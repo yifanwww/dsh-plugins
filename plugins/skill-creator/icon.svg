@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="sc3-page-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f8ff"/>
+      <stop offset="1" stop-color="#e4e8ff"/>
+    </linearGradient>
+    <linearGradient id="sc3-star-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc659"/>
+      <stop offset="1" stop-color="#ef9d1f"/>
+    </linearGradient>
+  </defs>
+  <path d="M11 6H21L26 11V28A3 3 0 0 1 23 31H11A3 3 0 0 1 8 28V9A3 3 0 0 1 11 6Z" fill="url(#sc3-page-fill)" stroke="#4f46e5" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M21 6L26 11H21Z" fill="#d8ddff"/>
+  <path d="M11.8 16.2h9.6M11.8 20.6h9.6M11.8 25h5.4" stroke="#8f98e8" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M28.4 4.3Q28.95 7.25 31.9 7.8Q28.95 8.35 28.4 11.3Q27.85 8.35 24.9 7.8Q27.85 7.25 28.4 4.3Z" fill="url(#sc3-star-fill)"/>
+  <path d="M23.2 2.2Q23.5 3.3 24.6 3.6Q23.5 3.9 23.2 5Q22.9 3.9 21.8 3.6Q22.9 3.3 23.2 2.2Z" fill="url(#sc3-star-fill)"/>
+</svg>

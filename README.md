@@ -30,6 +30,17 @@ back to typing without clicking first.
 - **Details:** [`plugins/composer-focus/README.md`](plugins/composer-focus/README.md) — on the
   Web runtime the shortcut ships unbound, so record one there first.
 
+### [`skill-creator`](plugins/skill-creator)
+
+Gives every session a `skill-creator` skill that teaches the agent how to write DSH skills: where
+they live, which frontmatter DSH reads, and how to keep the trigger description inside the catalog
+cap. Instructions only — no scripts, no validation, no eval loop.
+
+- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"`
+- **Use it:** ask for a skill ("make a skill for X"), or type `/skill-creator`.
+- **Details:** [`plugins/skill-creator/README.md`](plugins/skill-creator/README.md) — a same-name
+  project or user skill outranks the bundled copy.
+
 ## Developing
 
 dsh loads plugins from _bundles_: an npm package whose `dsh.bundle.patch` names a YAML file that
