@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-composer-focus",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Focus the chat composer from anywhere in the window with a keyboard shortcut.",
   "license": "MIT",
