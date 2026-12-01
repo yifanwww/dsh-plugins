@@ -30,6 +30,7 @@ knowledge lives. Read it once, then open the doc for the task at hand.
 
 - `pnpm new <slug> --title "…" --description "…"` — scaffold `plugins/<slug>` from `templates/plugin`
 - `pnpm check` — validate every plugin (manifest, patch, locales, icon, JS syntax)
+- `pnpm icon-preview [<plugin|file>...]` — render icons at Plugin Manager sizes into `out/icon-preview/`
 - `pnpm format` — rewrite files with Prettier (`.prettierrc.json`)
 - `pnpm test` — run each plugin's `test` script
 

@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-  <rect x="4" y="10" width="28" height="16" rx="5" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
-  <path d="M18 13.5v9M15 13.5h6M15 22.5h6" fill="none" stroke="#2f6fb3" stroke-width="2.2" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="cf-composer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f78f1"/>
+      <stop offset="1" stop-color="#3e50ce"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="26" height="26" rx="6.5" fill="url(#cf-composer)"/>
+  <rect x="10.3" y="12.2" width="2.5" height="11.6" rx="1.25" fill="#ffffff"/>
+  <rect x="15.3" y="12.4" width="10.4" height="2.8" rx="1.4" fill="#f0f4ff"/>
+  <rect x="15.3" y="20.8" width="6.8" height="2.8" rx="1.4" fill="#b8c3f5"/>
 </svg>

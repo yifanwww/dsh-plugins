@@ -30,6 +30,21 @@ plugin_manager action=install_bundle target=<absolute path of plugins/<slug>>
 
 A successful install reports `application: "applied"`.
 
+## Preview icons
+
+`pnpm icon-preview` renders every plugin icon the way Plugin Manager shows it — 36px artwork in a
+48px card frame, 30px artwork in a 40px row frame, and a 72px enlargement, each in light and dark —
+into `out/icon-preview/icon-preview.png`, which git ignores. Pass plugin slugs or icon files to
+compare alternatives:
+
+```sh
+pnpm icon-preview composer-focus temp/bolder.svg temp/quieter.svg
+```
+
+Judge the sheet at its printed sizes: balance and margins, contrast in both themes, and how the
+icon sits beside the other plugins. It previews the artwork only; the rendered Plugins page still
+has to be checked separately.
+
 ## Verify
 
 1. `plugin_manager action=list_bundles`: the bundle appears with `availability: "profile"`,

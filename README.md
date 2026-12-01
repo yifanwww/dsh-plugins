@@ -74,7 +74,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   icon.svg               row icon
   README.md              package documentation; the detail fallback without docs/DETAIL.md
 templates/plugin/        the starter copied by `pnpm new`
-scripts/                 new-plugin.mjs, check-plugins.mjs
+scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix
 .prettierrc.json         formatting rules for every file (.prettierignore skips pnpm-lock.yaml)
 .husky/pre-commit        git hook: lint-staged runs prettier on staged files
@@ -82,12 +82,13 @@ dsh-plugins.config.json  recorded dsh release + package prefix
 
 ## Scripts
 
-| Command           | What it does                                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm new <slug>` | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                     |
-| `pnpm check`      | Validate every plugin against the rules dsh applies on install/activation: manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax. |
-| `pnpm format`     | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                        |
-| `pnpm test`       | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                        |
+| Command             | What it does                                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                   |
+| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax.                               |
+| `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates. |
+| `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                      |
+| `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                      |
 
 ## Development loop
 
