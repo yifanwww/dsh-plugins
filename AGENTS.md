@@ -34,12 +34,6 @@ knowledge lives. Read it once, then open the doc for the task at hand.
 - `pnpm format` — rewrite files with Prettier (`.prettierrc.json`)
 - `pnpm test` — run each plugin's `test` script
 
-## Practical Notes
-
-- Use Conventional Commits: `<type>(<scope>): <description>`, See `git log --oneline` for examples
-  - `docs(skills): ...` when only skill changes
-  - `docs(agents): ...` when only AGENTS.md changes
-
 ## Definition of done
 
 Before reporting a change complete, satisfy [`docs/development.md`](docs/development.md)'s

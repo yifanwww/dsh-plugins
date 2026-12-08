@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "git-conventional-commit": {
+      "commit": "2be7fb2357f0d7bb9ee29ddf032efb234c4dce4f",
+      "computedHash": "63dd4a422def1f18f6e41a32a7611fc2a4a3d379a4deeb1b6e46652aeb98b376",
+      "skillPath": "skills/git-conventional-commit/SKILL.md",
+      "source": "yifanwww/easy-projs",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
