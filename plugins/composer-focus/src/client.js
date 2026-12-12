@@ -1,11 +1,10 @@
 /**
  * Browser half of dsh-plugin-composer-focus.
  *
- * Registers one application keyboard command, `composer.focus`, through the
- * client shortcut service. On Desktop the native keyboard bridge intercepts
- * the effective combination before DOM input, so the command runs even with
- * the composer unfocused; the command then returns the keyboard to the
- * session's message input through the product's own focus entry point.
+ * One document keydown listener returns the keyboard to the session's message
+ * input when the user starts typing on a surface that does not already own the
+ * key. The default action is left alone, so the first character lands in the
+ * editor that just gained focus.
  *
  * Only module-table entries may be required here. This half needs neither
  * React nor another Client package: every service it uses arrives through
@@ -14,10 +13,72 @@
 window.__ModuleLoader__.load({
   id: 'dsh-plugin-composer-focus',
   factory() {
-    /** Client locale namespace; unregistered locales fall back to English. */
-    const NS = 'composer-focus';
-    const en = { command: 'Focus message input' };
-    const zh = { command: '聚焦输入框' };
+    /**
+     * Surfaces that already own typed keys: text entry and widgets whose
+     * letters drive a typeahead. Page-level buttons and links are deliberately
+     * absent — Space and Enter activate them, and neither key reaches this
+     * guard.
+     */
+    const TYPING_SURFACES = [
+      'input',
+      'textarea',
+      'select',
+      '[contenteditable]:not([contenteditable="false"])',
+      '[role="textbox"]',
+      '[role="combobox"]',
+      '[role="listbox"]',
+      '[role="menu"]',
+      '[role="tree"]',
+      '[role="grid"]',
+      '.xterm',
+    ].join(', ');
+
+    /** Modal layers; Settings, the shortcut recorder, and drawers all carry one. */
+    const MODAL_LAYERS = '[data-shortcut-modal], [aria-modal="true"]';
+
+    /**
+     * Whether one keydown would produce text.
+     *
+     * Space stays a page-scroll key, so only a visible character counts. The
+     * first keystroke of an input-method composition arrives as `Process`
+     * (`keyCode` 229) before `compositionstart`; redirecting that key is the
+     * only chance to move the composition into the composer.
+     *
+     * @param event - document keydown.
+     * @returns whether the key starts typed input.
+     */
+    function startsTyping(event) {
+      if (event.key === 'Process' || event.keyCode === 229) return true;
+      return typeof event.key === 'string' && event.key.length === 1 && event.key !== ' ';
+    }
+
+    /**
+     * Resolve the deepest element of a key event's composed path.
+     *
+     * `composedPath()` reports the real target inside a shadow root; the
+     * `closest` duck check skips the Window and Document tails.
+     *
+     * @param event - document keydown.
+     * @returns the target element, or null when the path has none.
+     */
+    function eventElement(event) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
+      return path.find((node) => typeof node?.closest === 'function') ?? null;
+    }
+
+    /**
+     * Move the keyboard into a Session input without letting a stale editor
+     * break the document-level keydown.
+     *
+     * @param input - the Session input facade to focus.
+     */
+    function focusInput(input) {
+      try {
+        input.focus();
+      } catch (error) {
+        console.error('composer-focus: focusing the message input failed', error);
+      }
+    }
 
     /**
      * Resolve the input facade of the Session the main view displays.
@@ -37,66 +98,58 @@ window.__ModuleLoader__.load({
       return ctx.conversation.input.for(binding.ctx);
     }
 
+    /**
+     * Focus the displayed Session's input when the user starts typing on a
+     * surface that does not own the key.
+     *
+     * The default action is left alone on purpose: Chromium chooses the text
+     * insertion target after the keydown handlers, so the character lands in
+     * the editor that just received focus. Re-inserting it through `setDraft`
+     * would replace the whole draft and drop its chips, quotes, and undo
+     * history.
+     *
+     * @param ctx - client context carrying `uiSession`, `conversation`, `layout`.
+     * @param event - document keydown.
+     */
+    function focusWhenTyping(ctx, event) {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      // Shift and CapsLock legitimately produce characters; the other modifiers
+      // belong to shortcuts, including AltGr's Ctrl+Alt pairs.
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!startsTyping(event)) return;
+      const target = eventElement(event);
+      if (target !== null && target.closest(TYPING_SURFACES) !== null) return;
+      const document = window.document;
+      if (typeof document?.querySelector === 'function' && document.querySelector(MODAL_LAYERS) !== null) return;
+      // A global main panel (Settings, Plugins, …) replaces the Conversation, so
+      // its composer is not mounted to receive focus.
+      const layout = ctx.get('layout');
+      const panel = layout?.panelInfo?.getSnapshot?.()?.activePanelId;
+      if (panel !== undefined && panel !== null) return;
+      let input;
+      try {
+        input = mainSessionInput(ctx);
+      } catch (error) {
+        console.error('composer-focus: cannot resolve the message input', error);
+        return;
+      }
+      if (input !== undefined) focusInput(input);
+    }
+
     return {
       /** Services this module needs before it is applied. */
-      inject: ['shortcuts', 'locale', 'conversation', 'uiSession'],
+      inject: ['conversation', 'uiSession'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'composer-focus: dictionaries');
-        const t = ctx.locale.bind(NS);
-
-        ctx.effect(
-          () =>
-            ctx.shortcuts.register({
-              // A dotted id: the Desktop configuration boundary accepts only
-              // `<word>.<word>` command ids and rejects the whole catalog otherwise.
-              id: 'composer.focus',
-              label: () => t('command'),
-              aliases: ['focus composer', 'composer', 'message input', 'prompt'],
-              // Desktop only on purpose: the Web runtime admits only Mod+Alt,
-              // Mod+Shift and a few special combinations, so a Mod+letter default
-              // would be rejected there. An omitted profile stays unbound, and the
-              // Web shortcut can still be recorded in Settings.
-              defaults: {
-                'desktop:macos': { code: 'KeyI', modifiers: ['primary'] },
-                'desktop:windows': { code: 'KeyI', modifiers: ['primary'] },
-                'desktop:linux': { code: 'KeyI', modifiers: ['primary'] },
-              },
-              regions: ['page', 'editable'],
-              modals: [],
-              resolve: (context) => {
-                // Desktop gives application bindings priority over modal controls,
-                // so a dialog has to be declined here rather than by `modals`.
-                if (context.modal !== null) return { status: 'pass' };
-                // Ctrl+I is Tab inside a terminal; leave that surface alone.
-                if (context.region === 'terminal') return { status: 'pass' };
-                // A global main panel (Settings, Plugins, …) replaces the
-                // Conversation, so its composer is not mounted to receive focus.
-                const layout = ctx.get('layout');
-                if (layout !== undefined && layout.panelInfo.getSnapshot().activePanelId !== null) {
-                  return { status: 'pass' };
-                }
-                let input;
-                try {
-                  input = mainSessionInput(ctx);
-                } catch (error) {
-                  console.error('composer-focus: cannot resolve the message input', error);
-                  return { status: 'pass' };
-                }
-                if (input === undefined) return { status: 'pass' };
-                return {
-                  status: 'handled',
-                  run: () => {
-                    try {
-                      input.focus();
-                    } catch (error) {
-                      console.error('composer-focus: focusing the message input failed', error);
-                    }
-                  },
-                };
-              },
-            }),
-          'composer-focus: command',
-        );
+        // Bubble phase and registered after the app's shortcut dispatcher: a
+        // key a command already consumed has called preventDefault by now, and
+        // local controls keep the first refusal.
+        ctx.effect(() => {
+          const onKeyDown = (event) => {
+            focusWhenTyping(ctx, event);
+          };
+          window.addEventListener('keydown', onKeyDown);
+          return () => window.removeEventListener('keydown', onKeyDown);
+        }, 'composer-focus: type to focus');
       },
     };
   },

@@ -2,7 +2,7 @@
   "name": "dsh-plugin-composer-focus",
   "version": "0.1.1",
   "private": true,
-  "description": "Focus the chat composer from anywhere in the window with a keyboard shortcut.",
+  "description": "Focus the chat composer by typing anywhere in the window.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -34,7 +34,6 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-shortcuts",
         "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-client-ui-conversation"
       ]

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Composer focus",
-    "description": "Focus the chat composer from anywhere in the window with a keyboard shortcut.",
+    "description": "Focus the chat composer by typing anywhere in the window.",
     "detail": "docs/DETAIL.md"
   }
 }

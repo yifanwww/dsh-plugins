@@ -21,14 +21,14 @@ plugin with `dsh plugin remove dsh-plugin-<slug>`, or from **Plugins**.
 
 ### [`composer-focus`](plugins/composer-focus)
 
-Focus the chat composer from anywhere in the window, even while it's unfocused, so you can jump
-back to typing without clicking first.
+Focus the chat composer by just starting to type anywhere in the window, even while it's unfocused —
+so you can jump back to typing without clicking first.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"`
-- **Use it:** press `Ctrl+I` (`Cmd+I` on macOS).
-- **Change the shortcut:** **Settings → Keyboard shortcuts** → **Focus message input**.
-- **Details:** [`plugins/composer-focus/README.md`](plugins/composer-focus/README.md) — on the
-  Web runtime the shortcut ships unbound, so record one there first.
+- **Use it:** start typing.
+- **Details:** [`plugins/composer-focus/README.md`](plugins/composer-focus/README.md) — typing
+  declines in other inputs, dialogs, the terminal, and typeahead widgets; the plugin registers no
+  command or shortcut.
 
 ### [`skill-creator`](plugins/skill-creator)
 
