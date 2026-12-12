@@ -18,9 +18,11 @@ id, module id, and locale stubs. Then implement, keeping `pnpm check` at zero er
    [`references/plugin-development-notes.md`](references/plugin-development-notes.md).
 2. Keep `cordis.patch.yml` naming this package's own row. Add `config:` only when the plugin
    exports a `Config` schema.
-3. `pnpm check` must pass; the only acceptable warnings are `locale/zh.json` TODOs you are about
+3. Add or extend an `## Unreleased` section in `CHANGELOG.md` and record the user-visible change
+   there.
+4. `pnpm check` must pass; the only acceptable warnings are `locale/zh.json` TODOs you are about
    to translate. Then run `pnpm format`.
-4. Install and verify, then report exactly what you observed and what you could not observe.
+5. Install and verify, then report exactly what you observed and what you could not observe.
 
 ## Install
 
@@ -78,6 +80,7 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-<slug>"
 
 - `pnpm check` passes with no errors (warnings understood and reported).
 - `pnpm format` leaves no further diff, so the change is Prettier-clean.
+- `CHANGELOG.md` records the user-visible change under `## Unreleased`; no empty section is left.
 - The bundle installs with `application: "applied"` and its row is active in `list_bundles`.
 - Locale title/description, detail document if declared, and a real (non-placeholder) icon are in
   place; `locale/zh.json` is translated.

@@ -57,3 +57,7 @@ directory, or let an agent call `plugin_manager` `install_bundle` with that path
 
 Host changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see
 the repo's `docs/references/plugin-development-notes.md`). The skill body alone does not.
+
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the release history.

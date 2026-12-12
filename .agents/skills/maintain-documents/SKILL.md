@@ -2,8 +2,9 @@
 name: maintain-documents
 description: >-
   Use when adding, editing, reorganizing, or reviewing documentation in the dsh-plugins repository —
-  README.md, AGENTS.md, ARCHITECTURE.md, the docs/ tree, or plugin and template READMEs. States each
-  document's audience, where content belongs, and the conventions that keep the harness consistent.
+  README.md, AGENTS.md, ARCHITECTURE.md, the docs/ tree, or plugin and template READMEs and
+  changelogs. States each document's audience, where content belongs, and the conventions that keep
+  the harness consistent.
 ---
 
 # Maintaining dsh-plugins documentation
@@ -14,14 +15,16 @@ content where that audience looks, and nowhere else.
 
 ## Audiences
 
-| Document                     | Audience             | Job                                                     |
-| ---------------------------- | -------------------- | ------------------------------------------------------- |
-| `README.md`                  | users and developers | install/use the plugins; develop new ones               |
-| `AGENTS.md`                  | agents               | a ~100-line table of contents into the repo's knowledge |
-| `ARCHITECTURE.md`            | agents               | the bundle / host-browser / patch-layer model           |
-| `docs/*.md`                  | agents               | the system of record, organized by concern              |
-| `plugins/<slug>/README.md`   | users and developers | one plugin's install, usage, and development            |
-| `templates/plugin/README.md` | developers           | the starter `pnpm new` copies                           |
+| Document                        | Audience             | Job                                                     |
+| ------------------------------- | -------------------- | ------------------------------------------------------- |
+| `README.md`                     | users and developers | install/use the plugins; develop new ones               |
+| `AGENTS.md`                     | agents               | a ~100-line table of contents into the repo's knowledge |
+| `ARCHITECTURE.md`               | agents               | the bundle / host-browser / patch-layer model           |
+| `docs/*.md`                     | agents               | the system of record, organized by concern              |
+| `plugins/<slug>/README.md`      | users and developers | one plugin's install, usage, and development            |
+| `plugins/<slug>/CHANGELOG.md`   | users and developers | one plugin's release history                            |
+| `templates/plugin/README.md`    | developers           | the starter `pnpm new` copies                           |
+| `templates/plugin/CHANGELOG.md` | developers           | the starter release history `pnpm new` copies           |
 
 ## Rules
 
@@ -54,7 +57,9 @@ content where that audience looks, and nowhere else.
 ### Plugin and template READMEs
 
 - A plugin README leads with `## Install` (the Git command), then **What it does**, **Usage**,
-  **Limitations**, **Development**.
+  **Limitations**, **Development**, and closes with a **Changelog** link to `CHANGELOG.md`.
+- `CHANGELOG.md` follows Keep a Changelog: `## Unreleased` appears only while it has entries, a
+  released heading is `## {version} ({date})`, and only user-visible changes are listed.
 - The template uses `{{SLUG}}` and `{{PACKAGE_NAME}}` placeholders — never `__NAME__` in Markdown,
   which Prettier rewrites as bold. `scripts/new-plugin.mjs` fills them in.
 

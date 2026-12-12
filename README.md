@@ -29,6 +29,7 @@ so you can jump back to typing without clicking first.
 - **Details:** [`plugins/composer-focus/README.md`](plugins/composer-focus/README.md) — typing
   declines in other inputs, dialogs, the terminal, and typeahead widgets; the plugin registers no
   command or shortcut.
+- **Changelog:** [`plugins/composer-focus/CHANGELOG.md`](plugins/composer-focus/CHANGELOG.md)
 
 ### [`skill-creator`](plugins/skill-creator)
 
@@ -40,6 +41,7 @@ cap. Instructions only — no scripts, no validation, no eval loop.
 - **Use it:** ask for a skill ("make a skill for X"), or type `/skill-creator`.
 - **Details:** [`plugins/skill-creator/README.md`](plugins/skill-creator/README.md) — a same-name
   project or user skill outranks the bundled copy.
+- **Changelog:** [`plugins/skill-creator/CHANGELOG.md`](plugins/skill-creator/CHANGELOG.md)
 
 ## Developing
 
@@ -73,6 +75,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   docs/DETAIL.md         optional detail page: one feature image, plus a localized variant
   icon.svg               row icon
   README.md              package documentation; the detail fallback without docs/DETAIL.md
+  CHANGELOG.md           release history, newest first
 templates/plugin/        the starter copied by `pnpm new`
 scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix

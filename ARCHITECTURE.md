@@ -52,6 +52,7 @@ plugins/<slug>/
   docs/DETAIL.md         optional detail page (README.md is the fallback)
   icon.svg               row icon, 36×36 canvas, exported as ./icon
   README.md              package documentation
+  CHANGELOG.md           release history, newest first
 ```
 
 ## How a plugin reaches the running app

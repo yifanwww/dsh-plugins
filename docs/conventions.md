@@ -24,3 +24,10 @@ and update `files`.
 `<slug>_v<version>` (for example `composer-focus_v0.1.1`) only when that release is cut. Feature and
 fix commits leave it alone, so unreleased work keeps the last released version. `pnpm check` only
 requires a valid semver value, and `engines.dsh` is the supported dsh range, not this package's release.
+
+`CHANGELOG.md` records a plugin's notable, user-visible changes, and `files` ships it beside
+`README.md`. Add or extend an `## Unreleased` section with those entries in the same commit as the
+change, using the Keep a Changelog headings (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`,
+`Security`). When a release commit bumps `version`, rename that section to `## {version} ({date})`;
+release headings match the `<slug>_v<version>` tag, and an `## Unreleased` section exists only while
+it has entries. Internal refactors, formatting, and test-only edits stay out.

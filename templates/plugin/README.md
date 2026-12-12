@@ -38,9 +38,15 @@ Browser changes are picked up by the running page. Host changes need the
 plugin to restart: restart the app, or configure the profile's `hmr` row (see
 the repo's `docs/references/plugin-development-notes.md`).
 
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
+
 ## Before you ship
 
 - Replace `icon.svg` with an icon that reads at row size (36×36 canvas, no
   text, no background tile).
 - Translate `locale/zh.json`; `pnpm check` warns while its text says `TODO`.
 - Keep `engines.dsh` in step with the dsh release you test against.
+- Record user-visible changes under `## Unreleased` in `CHANGELOG.md`; leave
+  the version bump and `{{SLUG}}_v<version>` tag to the release commit.
