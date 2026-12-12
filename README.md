@@ -142,8 +142,9 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-my-plugin"
 
 ## Requirements
 
-- dsh 0.3.0-rc.1 (the release recorded in `dsh-plugins.config.json`; bump it and every plugin's
-  `engines.dsh` when upgrading).
+- dsh 0.3.0-rc.1 (the release recorded in `dsh-plugins.config.json`). Each plugin's `engines.dsh`
+  is the span it supports: keep the oldest supported release as the floor and raise the cap when
+  upgrading; see [`docs/reliability.md`](docs/reliability.md).
 - Node.js 20+ and pnpm 12 (pnpm is pinned by `packageManager` in `package.json`).
 - Git: `pnpm install` installs the pre-commit formatting hook. Where hooks cannot run, call
   `pnpm format` before committing.

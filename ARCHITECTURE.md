@@ -20,7 +20,7 @@ profile's own layers. A plugin enters dsh by inserting its Loader row through th
 {
   "name": "dsh-plugin-demo",
   "exports": { ".": "./src/index.js", "./client": "./src/client.js" },
-  "engines": { "dsh": ">=0.2.0 <0.3.0" },
+  "engines": { "dsh": "^0.3.0-rc.1" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
 ```

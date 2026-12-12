@@ -1,9 +1,10 @@
 # Plugin development reference
 
 Mechanics of building and running dsh plugins, gathered while setting up this repository against
-**dsh 0.2.2-rc.5** (Desktop, profile `desktop`). Paths beginning with `$DSH_INSTALL_DIR` live
-inside `app.asar`, where native tools cannot read; open them with the `read` tool. In examples,
-`<repo>` is this checkout's absolute path.
+**dsh 0.2.2-rc.5** (Desktop, profile `desktop`) and re-checked against **dsh 0.3.0-rc.1** for the
+plugin-compatibility facts. Paths beginning with `$DSH_INSTALL_DIR` live inside `app.asar`, where
+native tools cannot read; open them with the `read` tool. In examples, `<repo>` is this checkout's
+absolute path.
 
 Facts are marked **[verified]** when observed on this machine, and **[source]** / **[docs]** when
 they come from dsh's shipped code or documentation.
@@ -93,7 +94,7 @@ plugins by package name, not by relative path, so Node resolution finds the inst
   "version": "0.1.0",
   "type": "module",
   "exports": { ".": "./src/index.js" },
-  "engines": { "dsh": ">=0.2.0 <0.3.0" },
+  "engines": { "dsh": "^0.3.0-rc.1" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
 ```
@@ -167,12 +168,17 @@ and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
 
 **[source]** `engines.dsh` is evaluated with
 `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`
-(`dsh-app-boot/src/plugin-compatibility.ts:51-53`), so `">=0.2.0 <0.3.0"` accepts `0.2.2-rc.5`.
+(`dsh-app-boot/src/plugin-compatibility.ts:51-53`), so a cap above a line admits that line's
+prereleases and stable release. `">=0.2.2-rc.5 <0.4.0"` accepts `0.2.2-rc.5` and `0.3.0-rc.1` and
+will accept `0.3.0`; the earlier `">=0.2.0 <0.3.0"` admits `0.3.0-rc.1` only because of
+`includePrerelease` and rejects `0.3.0`. A caret on a 0.x version caps at the next minor
+(`^0.2.2-rc.5` admits neither `0.3.0-rc.1` nor `0.3.0`), so spell out the cap instead.
 Installation refuses a bundle whose range the running dsh does not satisfy (`publish.md:66`).
 When `engines.dsh` is absent, dsh checks `@deepseek-ai/dsh*` peer ranges instead.
 
 `pnpm check` compares each plugin's range against the release recorded in
-`dsh-plugins.config.json`, so bump both together after an upgrade.
+`dsh-plugins.config.json`. After an upgrade, raise every cap and keep each plugin's floor at the
+oldest release it still supports; a new plugin starts at the recorded release (`^0.3.0-rc.1`).
 
 ## 7. Dependencies of a linked package
 
@@ -192,6 +198,11 @@ Verified on 0.2.2-rc.5 by installing a generated template plugin and removing it
 dependency and junction creation, bundle selection, row activation (`include:smoke-test`),
 locale-driven description in the inventory, `application: "applied"`, exact restoration of the
 profile manifest on removal, and validator coverage of the failure modes it claims.
+
+Re-checked on 0.3.0-rc.1 (2026-12-12) against a live desktop profile: all three repository plugins
+load with active rows, the `skill-creator` catalog entry is listed, and the os-notify settings
+section is registered; their host and client surfaces match that release. See
+[`../reliability.md`](../reliability.md) for the support-span rule.
 
 Not verified here: how the plugin renders in the page (no browser control in this session — the
 GUI's HTTP surface requires an authenticated URL), and the live client-HMR swap, which follows

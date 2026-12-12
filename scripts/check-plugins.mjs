@@ -364,13 +364,13 @@ function checkPlugin(directoryName, config) {
   if (manifest.private !== true) warn(where, 'set "private": true unless you intend to publish this package');
   if (manifest.type !== 'module') error(where, '"type": "module" is required: the Host imports the plugin as ESM');
 
-  // dsh evaluates engines.dsh with includePrerelease, so ">=0.2.0 <0.3.0"
-  // accepts 0.2.2-rc.5; this check mirrors that exactly.
+  // dsh evaluates engines.dsh with includePrerelease, so a cap above a line
+  // admits that line's prereleases and stable release alike; mirror that here.
   const engine = manifest.engines?.dsh;
   if (typeof engine !== 'string' || engine.trim() === '') {
     warn(
       where,
-      'declare "engines": { "dsh": ">=0.2.0 <0.3.0" }; without it dsh checks @deepseek-ai/dsh* peer ranges instead, and the release recorded in dsh-plugins.config.json is not enforced',
+      `declare "engines": { "dsh": "^${config.dshVersion}" }; without it dsh checks @deepseek-ai/dsh* peer ranges instead, and the release recorded in dsh-plugins.config.json is not enforced`,
     );
   } else if (!semver.validRange(engine)) {
     error(where, `engines.dsh "${engine}" is not a valid semver range`);
@@ -448,7 +448,7 @@ function main() {
     process.exit(1);
   }
   if (!semver.valid(config.dshVersion)) {
-    error('dsh-plugins.config.json', 'dshVersion must be a semver version such as 0.2.2-rc.5');
+    error('dsh-plugins.config.json', 'dshVersion must be a semver version such as 0.3.0-rc.1');
   }
   if (typeof config.packagePrefix !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(config.packagePrefix)) {
     error('dsh-plugins.config.json', 'packagePrefix must look like "dsh-plugin-"');

@@ -4,10 +4,18 @@ The failure modes and rules that keep plugins working across dsh releases and in
 
 ## Version gating
 
-- `engines.dsh` is checked with `includePrerelease`, so `">=0.2.0 <0.3.0"` accepts `0.2.2-rc.5`.
+- `engines.dsh` is a supported span, not a pointer: put the oldest release a plugin supports at
+  the floor and the next breaking line in the cap. A new plugin starts at the recorded release
+  (`^0.3.0-rc.1`); a plugin that still supports older releases keeps its floor
+  (`">=0.2.2-rc.5 <0.4.0"`).
+- dsh checks the range with `includePrerelease`, so a cap above a line admits that line's
+  prereleases and stable release alike: `">=0.2.2-rc.5 <0.4.0"` accepts `0.2.2-rc.5`,
+  `0.3.0-rc.1`, and `0.3.0`. A cap of `<0.3.0` would admit `0.3.0-rc.1` but reject `0.3.0`, and a
+  caret on a 0.x version (`^0.2.2-rc.5`) caps at the next minor for the same reason.
 - Installation refuses a bundle whose range the running dsh does not satisfy.
-- `pnpm check` compares each plugin's range against the release in `dsh-plugins.config.json`; bump
-  both together after an upgrade.
+- `pnpm check` compares each plugin's range against the release in `dsh-plugins.config.json`; after
+  an upgrade, raise every cap, keep each floor at the oldest release that plugin supports, and
+  update the template.
 
 ## Known pitfalls
 

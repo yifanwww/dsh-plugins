@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Support dsh 0.3.x alongside 0.2.2-rc.5 and later: `engines.dsh` is now
+  `>=0.2.2-rc.5 <0.4.0`, so the 0.3 line installs, including 0.3.0 stable.
+
 ## 0.1.0 (2026-12-01)
 
 ### Added
