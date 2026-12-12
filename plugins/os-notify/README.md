@@ -1,0 +1,85 @@
+# dsh-plugin-os-notify
+
+System notifications when a turn finishes or a Session waits for you: in the Desktop app through
+the notification center, or in the browser through the Notification API.
+
+## Install
+
+```sh
+dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"
+```
+
+Remove it with `dsh plugin remove dsh-plugin-os-notify`, or from the app's **Plugins** page.
+
+> The third-party `c-ling/dsh-plugin-notify` can be installed alongside this package — the names no
+> longer collide — but both would raise notifications for the same events. Use one.
+
+## What it does
+
+The plugin watches the Session status the Client already maintains and shows one operating-system
+notification when either event happens:
+
+- **A turn finishes** — a Session goes from running to idle.
+- **A Session waits for you** — a confirmation appears, the model asks a question, or a plan needs
+  review.
+
+Clicking a notification focuses the window and opens that Session. Nothing is written to a Session
+log, and the plugin sends no network request other than the settings route.
+
+## Usage
+
+Leave the window, or switch to another application, and let a turn finish. Open **Settings →
+Notifications** (消息提醒) to tune it: five toggles, the permission state, and a test notification.
+Edits save immediately and apply to the running engine — there is no save button.
+
+| Setting                             | Default | Effect                                                   |
+| ----------------------------------- | ------- | -------------------------------------------------------- |
+| Turn finished                       | on      | Notify when any Session's turn ends.                     |
+| Waiting for you                     | on      | Notify for a confirmation, a question, or a plan review. |
+| Only when the window is not focused | on      | Stay quiet while you are looking at the app.             |
+| Include subagent Sessions           | off     | Also notify for subagent and Agent Team work.            |
+| Play the system sound               | on      | Use the notification sound of the operating system.      |
+
+`$DSH_HOME/storages/dsh-plugin-os-notify/config.json` (default `~/.dsh/...`), written atomically
+with mode `0600` and served by one authenticated route, `GET`/`POST
+/api/dsh-plugin-os-notify/config`. The Web page and the Desktop window read the same file, and
+copying it to another machine with the same `DSH_HOME` layout reproduces the settings. The settings
+page shows the exact absolute path.
+
+While that file is absent, `storages/dsh-plugin-notify/config.json` — left by this plugin's earlier
+name, or by the third-party package of that name — is read for its `turnEnd` / `approval` values;
+its other keys are ignored, and the first save writes only the new file.
+
+## Limitations
+
+- **The app must be running.** The notification is shown by the page, so a hidden or minimized
+  window works, and a fully quit app does not. There is no Host-side channel.
+- **The turn-end body is generic.** A client-only plugin does not receive the reason a turn ended,
+  so completed, aborted, and errored turns all read "Turn finished"; the old Host-side channel could
+  name the reason.
+- **Browser permission.** The Desktop app grants notifications to its own window. In a browser the
+  page needs a click on **Allow notifications** first; a blocked permission cannot be re-requested
+  from the plugin.
+- **Focused window.** With "Only when the window is not focused" on, a turn that ends while you are
+  watching that window stays silent by design.
+
+## Development
+
+The package is linked into a dsh profile, so the profile reads this working tree directly:
+
+```sh
+pnpm check    # validate manifests, patches, locales, icons, syntax
+pnpm format   # rewrite with prettier; the pre-commit hook also formats staged files
+pnpm test     # host-half unit tests
+```
+
+Then install it once per profile: **Plugins > Add plugin** with the absolute path of this directory,
+or let an agent call `plugin_manager` `install_bundle` with that path.
+
+Browser changes are picked up by the running page. Host changes need the plugin to restart: restart
+the app, or configure the profile's `hmr` row (see the repo's
+`docs/references/plugin-development-notes.md`).
+
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the release history.

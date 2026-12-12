@@ -43,6 +43,18 @@ cap. Instructions only — no scripts, no validation, no eval loop.
   project or user skill outranks the bundled copy.
 - **Changelog:** [`plugins/skill-creator/CHANGELOG.md`](plugins/skill-creator/CHANGELOG.md)
 
+### [`os-notify`](plugins/os-notify)
+
+System notifications when a turn finishes or a session waits for you — a confirmation, a question,
+or a plan review — with click-to-open and a small **Settings → Notifications** page. No webhooks, no
+channel integrations: only the operating system's own notification.
+
+- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"`
+- **Use it:** leave the window and let a turn finish; configure it in **Settings → Notifications**.
+- **Details:** [`plugins/os-notify/README.md`](plugins/os-notify/README.md) — settings persist in
+  `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`, so the file can be copied between machines.
+- **Changelog:** [`plugins/os-notify/CHANGELOG.md`](plugins/os-notify/CHANGELOG.md)
+
 ## Developing
 
 dsh loads plugins from _bundles_: an npm package whose `dsh.bundle.patch` names a YAML file that
@@ -130,7 +142,7 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-my-plugin"
 
 ## Requirements
 
-- dsh 0.2.2-rc.5 (the release recorded in `dsh-plugins.config.json`; bump it and every plugin's
+- dsh 0.3.0-rc.1 (the release recorded in `dsh-plugins.config.json`; bump it and every plugin's
   `engines.dsh` when upgrading).
 - Node.js 20+ and pnpm 12 (pnpm is pinned by `packageManager` in `package.json`).
 - Git: `pnpm install` installs the pre-commit formatting hook. Where hooks cannot run, call
