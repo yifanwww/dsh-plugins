@@ -12,7 +12,7 @@
     "icon-preview": "node scripts/icon-preview.mjs",
     "format": "prettier --write \"**/*.{cjs,cts,css,html,js,json,jsx,md,mjs,mts,ts,tsx,yaml,yml}\"",
     "prepare": "husky",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm run --recursive --no-sort --stream test"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
