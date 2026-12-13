@@ -1,10 +1,3 @@
-# The bundle layer this package contributes. Installing the package into a dsh
-# profile appends it to `dsh.profile.bundles` and applies this patch, which
-# inserts the plugin's Host row. The row id must stay unique across the
-# profile; the name is the package, so Node resolves it from the install.
 - insert:
     - id: os-notify
       name: 'dsh-plugin-os-notify'
-      # No `config:` block: the settings live in
-      # `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`, so the file can be
-      # copied between machines without touching this profile patch.

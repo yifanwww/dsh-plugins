@@ -9,6 +9,7 @@ host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 | Directory         | `plugins/<slug>` — lower-case words, single hyphens                                  |
 | Package name      | `dsh-plugin-<slug>` (prefix in `dsh-plugins.config.json`)                            |
 | Patch row id      | `<slug>`, unique across the whole repo                                               |
+| Patch row name    | the package name, so Node resolves it from the install                               |
 | Browser module id | exactly the package name                                                             |
 | Host entry        | `src/index.js`, plain ESM, exports `apply(ctx, config)`                              |
 | Browser entry     | `src/client.js`, classic script, calls `window.__ModuleLoader__.load`                |
