@@ -3,11 +3,14 @@
  *
  * Two contributions, both in this one module:
  *
- *   - `settings.section` — the **Plugins** page of the Settings panel. It hosts
- *     one expandable card per plugin, and this module contributes the **OS
- *     Notifications** card: five toggles, a permission line, and a test
- *     notification. It saves through the Host's single authenticated route, so
- *     the file is shared by Web and Desktop.
+ *   - a card on the **Plugins** page of the Settings panel — five toggles, a
+ *     permission line, and a test notification. The page belongs to
+ *     `dsh-plugin-settings-plugins`; this module registers the **OS
+ *     Notifications** card into the `settings.plugins.card` slot that page
+ *     declares, and claims the page through the hub's `pluginSettings` service
+ *     so the Settings entry exists only while this plugin is enabled. Without
+ *     that bundle the settings are not shown, and the notification engine below
+ *     still runs.
  *   - a notification engine — watches the Session status map and fires one
  *     operating-system notification when a turn finishes or a Session starts
  *     waiting for the user.
@@ -28,15 +31,12 @@ window.__ModuleLoader__.load({
       Button,
       IconChevronDownOutlineRegular,
       IconChevronRightOutlineRegular,
-      IconCordisPluginOutlineMedium,
       Switch,
     } = require('@deepseek-ai/dsh-client-ui-primitives');
 
     const NS = 'os-notify';
     const ROUTE = '/api/dsh-plugin-os-notify/config';
-    /** The Settings section this module owns; its cards live in the child slot below it. */
-    const SECTION = 'plugin-settings';
-    /** The list of expandable cards on the Plugins settings page. */
+    /** The list of cards that the Plugins settings page (`dsh-plugin-settings-plugins`) declares. */
     const CARD_SLOT = 'settings.plugins.card';
 
     /** Mirrors the Host defaults; the engine still runs before the file loads. */
@@ -50,7 +50,6 @@ window.__ModuleLoader__.load({
 
     const DICT = {
       en: {
-        pluginsNav: 'Plugins',
         cardTitle: 'OS Notifications',
         turnEndLabel: 'Turn finished',
         turnEndHint: 'Any Session, when its turn ends.',
@@ -82,7 +81,6 @@ window.__ModuleLoader__.load({
         fileLabel: 'Settings file',
       },
       zh: {
-        pluginsNav: '插件',
         cardTitle: '系统通知',
         turnEndLabel: '回合结束通知',
         turnEndHint: '任一会话的回合结束时提醒。',
@@ -124,10 +122,6 @@ window.__ModuleLoader__.load({
     ];
 
     const STYLES = [
-      // Settings → Plugins: the page and its list of cards.
-      '.dsh-plugin-os-notify-section{display:flex;flex-direction:column;gap:28px;width:100%;max-width:720px;min-width:0;padding:8px 0;color:var(--dsw-alias-label-primary,#111417);}',
-      '.dsh-plugin-os-notify-pageTitle{margin:0 0 -4px;font-size:18px;line-height:28px;font-weight:500;}',
-      '.dsh-plugin-os-notify-cards{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;}',
       // One expandable card, shaped like a General Settings card: 16px side
       // padding, a heading row that folds the rest, and 16px-padded rows.
       '.dsh-plugin-os-notify-card{box-sizing:border-box;width:100%;min-width:0;padding:0 16px;border:.5px solid var(--dsw-alias-settings-card-stroke,rgba(128,128,128,.32));border-radius:var(--dsw-radius-xl,14px);background:var(--dsw-alias-settings-card-fill,transparent);overflow:hidden;}',
@@ -504,11 +498,6 @@ window.__ModuleLoader__.load({
       };
     }
 
-    /** The Plugins navigation glyph beside the Settings rail entry. */
-    function PluginsIcon(props) {
-      return h(IconCordisPluginOutlineMedium, { size: typeof props.size === 'number' ? props.size : 16 });
-    }
-
     /**
      * One expandable settings card: its heading folds the settings, which stay
      * mounted while folded so a permission request or a test notice survives.
@@ -543,20 +532,6 @@ window.__ModuleLoader__.load({
       };
     }
 
-    /**
-     * The Settings → Plugins page: every card registered into the child slot,
-     * in registration order. Other plugins may contribute their own cards.
-     */
-    function PluginsSection(props) {
-      const t = typeof props.t === 'function' ? props.t : (key) => key;
-      return h(
-        'div',
-        { className: 'dsh-plugin-os-notify-section' },
-        h('h2', { className: 'dsh-plugin-os-notify-pageTitle' }, t('pluginsNav')),
-        h('div', { className: 'dsh-plugin-os-notify-cards' }, props.renderSlot(CARD_SLOT, {})),
-      );
-    }
-
     /** Install the card stylesheet for the lifetime of this module. */
     function installStyles() {
       const style = window.document.createElement('style');
@@ -587,29 +562,20 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => createEngine(ctx, store, t), 'os-notify: session notifications');
 
-        // Settings gains a Plugins section that hosts one expandable card per
-        // plugin; this module contributes the OS Notifications card.
-        ctx.slots.inject('settings.section', () =>
-          ctx.slots.register(
-            {
-              name: 'settings.section',
-              id: SECTION,
-              order: 30,
-              locale: NS,
-              label: () => t('pluginsNav'),
-              children: { [CARD_SLOT]: { kind: 'list', scope: 'root' } },
-            },
-            PluginsSection,
-          ),
-        );
+        // The Plugins settings page owns the section and appears only while a
+        // plugin claims it; claim it here so the entry follows this plugin.
+        // Without `dsh-plugin-settings-plugins` this inject never runs and the
+        // plugin simply shows no settings.
+        ctx.inject(['pluginSettings'], (scope) => {
+          scope.effect(() => scope.pluginSettings.contribute(), 'os-notify: settings page claim');
+        });
+
+        // The page declares the card slot; this module adds one card to it.
         ctx.slots.inject(CARD_SLOT, () =>
           ctx.slots.register(
-            { name: CARD_SLOT, id: 'os-notify', locale: NS, label: () => t('cardTitle') },
+            { name: CARD_SLOT, id: 'os-notify', order: 10, locale: NS, label: () => t('cardTitle') },
             createSettingsCard(store, t),
           ),
-        );
-        ctx.slots.inject('settings.section.icon', () =>
-          ctx.slots.register({ name: 'settings.section.icon', id: SECTION }, PluginsIcon),
         );
       },
     };

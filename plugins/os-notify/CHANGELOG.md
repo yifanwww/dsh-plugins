@@ -4,10 +4,11 @@
 
 ### Changed
 
-- The settings moved from a **Settings → Notifications** page of their own to a **Settings →
-  Plugins** page: expand the **OS Notifications** card there to reach the five toggles, the
-  permission state, and the test notification. The plugin is now titled **OS Notifications**
-  instead of **Session notifications**.
+- The settings moved from a **Settings → Notifications** page of their own onto the **Plugins**
+  page of Settings: expand the **OS Notifications** card there to reach the five toggles, the
+  permission state, and the test notification. That page belongs to `dsh-plugin-settings-plugins`;
+  without it the plugin notifies but shows no settings. The plugin is now titled **OS
+  Notifications** instead of **Session notifications**.
 
 ## 0.1.0 (2026-12-12)
 

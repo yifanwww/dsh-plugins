@@ -46,11 +46,12 @@ cap. Instructions only — no scripts, no validation, no eval loop.
 ### [`os-notify`](plugins/os-notify)
 
 System notifications when a turn finishes or a session waits for you — a confirmation, a question,
-or a plan review — with click-to-open and a small **Settings → Plugins → OS Notifications** card. No
-webhooks, no channel integrations: only the operating system's own notification.
+or a plan review — with click-to-open, plus an **OS Notifications** card on the Settings → Plugins
+page. No webhooks, no channel integrations: only the operating system's own notification.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"`
-- **Use it:** leave the window and let a turn finish; configure it in **Settings → Plugins**.
+- **Use it:** leave the window and let a turn finish; configure it in **Settings → Plugins**
+  (install [`settings-plugins`](plugins/settings-plugins) for that page).
 - **Details:** [`plugins/os-notify/README.md`](plugins/os-notify/README.md) — settings persist in
   `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`, so the file can be copied between machines.
 - **Changelog:** [`plugins/os-notify/CHANGELOG.md`](plugins/os-notify/CHANGELOG.md)

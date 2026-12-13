@@ -11,6 +11,10 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"
 
 Remove it with `dsh plugin remove dsh-plugin-os-notify`, or from the app's **Plugins** page.
 
+The settings card lives on the **Plugins** page of Settings, which the
+[`settings-plugins`](../settings-plugins/README.md) bundle provides. Install that once as well, or
+the plugin still notifies but shows no settings anywhere.
+
 > The third-party `c-ling/dsh-plugin-notify` can be installed alongside this package — the names no
 > longer collide — but both would raise notifications for the same events. Use one.
 
@@ -31,7 +35,8 @@ log, and the plugin sends no network request other than the settings route.
 Leave the window, or switch to another application, and let a turn finish. Open **Settings →
 Plugins** and expand **OS Notifications** (设置 → 插件 → 系统通知) to tune it: five toggles, the
 permission state, and a test notification. Edits save immediately and apply to the running
-engine — there is no save button.
+engine — there is no save button. The card exists while both this plugin and `settings-plugins`
+are enabled.
 
 | Setting                             | Default | Effect                                                   |
 | ----------------------------------- | ------- | -------------------------------------------------------- |

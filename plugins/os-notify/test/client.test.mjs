@@ -120,11 +120,22 @@ function makeContext() {
   const effects = [];
   const injections = [];
   const registrations = [];
+  const contributions = [];
   const ctx = {
     effect(callback, label) {
       const dispose = callback();
       effects.push({ dispose, label });
       return dispose;
+    },
+    inject(names, callback) {
+      if (names.includes('pluginSettings')) callback(ctx);
+      return () => {};
+    },
+    pluginSettings: {
+      contribute() {
+        contributions.push('contribute');
+        return () => contributions.push('release');
+      },
     },
     locale: {
       register: () => () => {},
@@ -144,7 +155,7 @@ function makeContext() {
     uiSession: { sessionStatus: { getSnapshot: () => new Map(), subscribe: () => () => {} } },
     uiWorkspace: { openSession() {} },
   };
-  return { ctx, effects, injections, registrations };
+  return { ctx, effects, injections, registrations, contributions };
 }
 
 /** Apply the loaded plugin, let the settings read settle, and return the captures. */
@@ -164,44 +175,16 @@ function registrationOf(registrations, name) {
   return registration;
 }
 
-test('contributes the Plugins settings section with one OS Notifications card', async () => {
-  const { injections, registrations } = await start();
-  assert.deepEqual(injections, ['settings.section', 'settings.plugins.card', 'settings.section.icon']);
-
-  const section = registrationOf(registrations, 'settings.section');
-  assert.equal(section.options.id, 'plugin-settings');
-  assert.equal(section.options.order, 30);
-  assert.equal(section.options.locale, 'os-notify');
-  assert.equal(section.options.label(), 'pluginsNav');
-  assert.deepEqual(section.options.children, {
-    'settings.plugins.card': { kind: 'list', scope: 'root' },
-  });
-
+test('claims the Plugins settings page and contributes one card', async () => {
+  const { injections, registrations, contributions } = await start();
+  assert.deepEqual(contributions, ['contribute'], 'the page exists while this plugin is enabled');
+  assert.deepEqual(injections, ['settings.plugins.card'], 'the card waits for the hub slot');
   const card = registrationOf(registrations, 'settings.plugins.card');
   assert.equal(card.options.id, 'os-notify');
+  assert.equal(card.options.order, 10);
   assert.equal(card.options.locale, 'os-notify');
   assert.equal(card.options.label(), 'cardTitle');
-
-  const icon = registrationOf(registrations, 'settings.section.icon');
-  assert.equal(icon.options.id, 'plugin-settings');
-});
-
-test('renders the Plugins page title and the card outlet', async () => {
-  const { registrations } = await start();
-  const section = registrationOf(registrations, 'settings.section');
-  const rendered = [];
-  const page = section.component({
-    t: (key) => key,
-    renderSlot(name, props) {
-      rendered.push({ name, props });
-      return null;
-    },
-  });
-  const [title, cards] = page.children;
-  assert.equal(title.type, 'h2');
-  assert.deepEqual(title.children, ['pluginsNav']);
-  assert.equal(cards.props.className, 'dsh-plugin-os-notify-cards');
-  assert.deepEqual(rendered, [{ name: 'settings.plugins.card', props: {} }]);
+  assert.equal(registrations.length, 1, 'the page itself belongs to dsh-plugin-settings-plugins');
 });
 
 test('folds the card and renders the five shared switches', async () => {

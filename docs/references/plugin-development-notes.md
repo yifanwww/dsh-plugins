@@ -206,11 +206,12 @@ dependency and junction creation, bundle selection, row activation (`include:smo
 locale-driven description in the inventory, `application: "applied"`, exact restoration of the
 profile manifest on removal, and validator coverage of the failure modes it claims.
 
-Re-checked on 0.3.0-rc.1 against a live desktop profile (2026-12-12, with the os-notify settings
-card added on 2026-12-13): all three repository plugins load with active rows, the `skill-creator`
-catalog entry is listed, and os-notify registers a `Settings → Plugins` section that hosts its OS
-Notifications card through a child slot; the APIs their host and client halves use match that
-release. See [`../reliability.md`](../reliability.md) for the support-span rule.
+Re-checked on 0.3.0-rc.1 against a live desktop profile (2026-12-12, with the Settings → Plugins
+hub added on 2026-12-13): all four repository plugins load with active rows, the `skill-creator`
+catalog entry is listed, `dsh-plugin-settings-plugins` registers the `Settings → Plugins` section
+and its `settings.plugins.card` child slot, and os-notify registers its OS Notifications card into
+that slot; the APIs their host and client halves use match that release. See
+[`../reliability.md`](../reliability.md) for the support-span rule.
 
 Not verified here: how the plugin renders in the page (no browser control in this session — the
 GUI's HTTP surface requires an authenticated URL), and the live client-HMR swap, which follows
