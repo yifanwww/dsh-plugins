@@ -29,8 +29,9 @@ log, and the plugin sends no network request other than the settings route.
 ## Usage
 
 Leave the window, or switch to another application, and let a turn finish. Open **Settings →
-Notifications** (消息提醒) to tune it: five toggles, the permission state, and a test notification.
-Edits save immediately and apply to the running engine — there is no save button.
+Plugins** and expand **OS Notifications** (设置 → 插件 → 系统通知) to tune it: five toggles, the
+permission state, and a test notification. Edits save immediately and apply to the running
+engine — there is no save button.
 
 | Setting                             | Default | Effect                                                   |
 | ----------------------------------- | ------- | -------------------------------------------------------- |

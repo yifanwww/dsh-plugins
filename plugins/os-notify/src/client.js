@@ -3,9 +3,11 @@
  *
  * Two contributions, both in this one module:
  *
- *   - `settings.section` — the "Notifications" page: five toggles, a permission
- *     line, and a test notification. It saves through the Host's single
- *     authenticated route, so the file is shared by Web and Desktop.
+ *   - `settings.section` — the **Plugins** page of the Settings panel. It hosts
+ *     one expandable card per plugin, and this module contributes the **OS
+ *     Notifications** card: five toggles, a permission line, and a test
+ *     notification. It saves through the Host's single authenticated route, so
+ *     the file is shared by Web and Desktop.
  *   - a notification engine — watches the Session status map and fires one
  *     operating-system notification when a turn finishes or a Session starts
  *     waiting for the user.
@@ -14,16 +16,28 @@
  * observable snapshot, and one `subscribe` covers every Session. The first
  * snapshot only records state, so opening the page never replays old turns.
  *
- * Only module-table entries may be required here. React is the only one.
+ * Only module-table entries may be required here: React and the shared UI
+ * primitives, so the card uses the same controls as the shipped settings pages.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-plugin-os-notify',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
+    const {
+      Button,
+      IconChevronDownOutlineRegular,
+      IconChevronRightOutlineRegular,
+      IconCordisPluginOutlineMedium,
+      Switch,
+    } = require('@deepseek-ai/dsh-client-ui-primitives');
 
     const NS = 'os-notify';
     const ROUTE = '/api/dsh-plugin-os-notify/config';
+    /** The Settings section this module owns; its cards live in the child slot below it. */
+    const SECTION = 'plugin-settings';
+    /** The list of expandable cards on the Plugins settings page. */
+    const CARD_SLOT = 'settings.plugins.card';
 
     /** Mirrors the Host defaults; the engine still runs before the file loads. */
     const DEFAULT_CONFIG = {
@@ -36,10 +50,8 @@ window.__ModuleLoader__.load({
 
     const DICT = {
       en: {
-        nav: 'Notifications',
-        title: 'Session notifications',
-        intro:
-          'Send a system notification when a turn finishes or a Session waits for your confirmation, question, or plan review.',
+        pluginsNav: 'Plugins',
+        cardTitle: 'OS Notifications',
         turnEndLabel: 'Turn finished',
         turnEndHint: 'Any Session, when its turn ends.',
         approvalLabel: 'Waiting for you',
@@ -70,9 +82,8 @@ window.__ModuleLoader__.load({
         fileLabel: 'Settings file',
       },
       zh: {
-        nav: '消息提醒',
-        title: '会话提醒',
-        intro: '回合结束，或会话等待你确认、回答、审阅方案时，发送系统通知。',
+        pluginsNav: '插件',
+        cardTitle: '系统通知',
         turnEndLabel: '回合结束通知',
         turnEndHint: '任一会话的回合结束时提醒。',
         approvalLabel: '等待你处理',
@@ -113,26 +124,38 @@ window.__ModuleLoader__.load({
     ];
 
     const STYLES = [
-      '.dsh-plugin-os-notify{display:flex;flex-direction:column;gap:18px;width:100%;max-width:640px;font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary,#111417);}',
-      '.dsh-plugin-os-notify-header{display:flex;flex-direction:column;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.25));}',
-      '.dsh-plugin-os-notify-title{margin:0;font-size:20px;line-height:28px;font-weight:500;}',
-      '.dsh-plugin-os-notify-intro{margin:0;font-size:14px;line-height:22px;color:var(--dsw-alias-label-tertiary,#6b7280);}',
-      '.dsh-plugin-os-notify-list{display:flex;flex-direction:column;}',
-      '.dsh-plugin-os-notify-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.18));cursor:pointer;}',
-      '.dsh-plugin-os-notify-row:last-child{border-bottom:none;}',
-      '.dsh-plugin-os-notify-label{display:flex;flex-direction:column;gap:2px;min-width:0;}',
-      '.dsh-plugin-os-notify-labelText{font-size:14px;line-height:22px;}',
-      '.dsh-plugin-os-notify-hint{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}',
-      '.dsh-plugin-os-notify-check{flex:none;width:16px;height:16px;margin-top:3px;accent-color:var(--dsw-alias-brand-primary,#111417);}',
-      '.dsh-plugin-os-notify-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));}',
+      // Settings → Plugins: the page and its list of cards.
+      '.dsh-plugin-os-notify-section{display:flex;flex-direction:column;gap:28px;width:100%;max-width:720px;min-width:0;padding:8px 0;color:var(--dsw-alias-label-primary,#111417);}',
+      '.dsh-plugin-os-notify-pageTitle{margin:0 0 -4px;font-size:18px;line-height:28px;font-weight:500;}',
+      '.dsh-plugin-os-notify-cards{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;}',
+      // One expandable card, shaped like a General Settings card: 16px side
+      // padding, a heading row that folds the rest, and 16px-padded rows.
+      '.dsh-plugin-os-notify-card{box-sizing:border-box;width:100%;min-width:0;padding:0 16px;border:.5px solid var(--dsw-alias-settings-card-stroke,rgba(128,128,128,.32));border-radius:var(--dsw-radius-xl,14px);background:var(--dsw-alias-settings-card-fill,transparent);overflow:hidden;}',
+      // A button keeps its intrinsic width even when laid out as a flex block, so
+      // the heading states its width: full-bleed through the card's 16px padding,
+      // with the title and chevron landing on the same edges as the rows.
+      '.dsh-plugin-os-notify-cardHead{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:calc(100% + 32px);margin:0 -16px;padding:16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
+      '.dsh-plugin-os-notify-cardHead:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08));}',
+      '.dsh-plugin-os-notify-cardHead:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4a7dff));outline-offset:-2px;}',
+      '.dsh-plugin-os-notify-cardTitle{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500;}',
+      '.dsh-plugin-os-notify-chevron{display:inline-flex;flex:none;color:var(--dsw-alias-label-tertiary,#6b7280);}',
+      // The heading's hover band runs edge to edge, so the divider under it must
+      // too: negative side margins widen the body to the card's padding box while
+      // its padding keeps the rows on the same 16px inset as the heading text.
+      '.dsh-plugin-os-notify-cardBody{display:flex;flex-direction:column;margin:0 -16px;padding:0 16px;border-top:.5px solid var(--dsw-alias-border-l2,rgba(128,128,128,.18));}',
+      '.dsh-plugin-os-notify-cardBody[hidden]{display:none;}',
+      // The card's settings: one ruled row each, like the shipped settings cards.
+      '.dsh-plugin-os-notify-settings{display:flex;flex-direction:column;width:100%;min-width:0;font-size:14px;line-height:20px;color:var(--dsw-alias-label-primary,#111417);}',
+      '.dsh-plugin-os-notify-settings>*{border-bottom:.5px solid var(--dsw-alias-border-l2,rgba(128,128,128,.18));}',
+      '.dsh-plugin-os-notify-settings>*:last-child{border-bottom:none;}',
+      '.dsh-plugin-os-notify-row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0;}',
+      '.dsh-plugin-os-notify-rowText{display:flex;flex-direction:column;min-width:0;}',
+      '.dsh-plugin-os-notify-labelText{font-size:14px;line-height:20px;}',
+      '.dsh-plugin-os-notify-hint{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#4b5563);}',
       '.dsh-plugin-os-notify-statusText{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#4b5563);}',
-      '.dsh-plugin-os-notify-button{flex:none;height:32px;padding:0 14px;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.35));border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:30px;cursor:pointer;}',
-      '.dsh-plugin-os-notify-button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.12));}',
-      '.dsh-plugin-os-notify-button:disabled{opacity:.5;cursor:not-allowed;}',
-      '.dsh-plugin-os-notify-test{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}',
       '.dsh-plugin-os-notify-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}',
       '.dsh-plugin-os-notify-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#e5484d);}',
-      '.dsh-plugin-os-notify-footer{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.18));}',
+      '.dsh-plugin-os-notify-footer{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:16px 0;}',
       '.dsh-plugin-os-notify-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#6b7280);overflow-wrap:anywhere;}',
     ].join('');
 
@@ -347,33 +370,32 @@ window.__ModuleLoader__.load({
     /** One row of the settings list. */
     function ToggleRow(props) {
       return h(
-        'label',
+        'div',
         { className: 'dsh-plugin-os-notify-row' },
         h(
-          'span',
-          { className: 'dsh-plugin-os-notify-label' },
+          'div',
+          { className: 'dsh-plugin-os-notify-rowText' },
           h('span', { className: 'dsh-plugin-os-notify-labelText' }, props.label),
           h('span', { className: 'dsh-plugin-os-notify-hint' }, props.hint),
         ),
-        h('input', {
-          type: 'checkbox',
-          className: 'dsh-plugin-os-notify-check',
+        h(Switch, {
           checked: props.checked,
+          label: props.label,
           disabled: props.disabled,
-          onChange: (event) => props.onChange(event.target.checked),
+          onChange: (value) => props.onChange(value),
         }),
       );
     }
 
     /**
-     * The Settings → Notifications section.
+     * The settings inside the OS Notifications card.
      *
      * The permission line matters because the browser surface cannot show a
      * notification before a user gesture asks for it; on Desktop Electron
      * grants the window up front, so the line just confirms it.
      */
-    function createSettingsSection(store, fallbackT) {
-      return function NotifySection(props) {
+    function createSettingsBody(store, fallbackT) {
+      return function OsNotificationsSettings(props) {
         const t = typeof props.t === 'function' ? props.t : fallbackT;
         const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
         const [permission, setPermission] = React.useState(() =>
@@ -429,74 +451,113 @@ window.__ModuleLoader__.load({
 
         return h(
           'div',
-          { className: 'dsh-plugin-os-notify' },
-          h(
-            'div',
-            { className: 'dsh-plugin-os-notify-header' },
-            h('h2', { className: 'dsh-plugin-os-notify-title' }, t('title')),
-            h('p', { className: 'dsh-plugin-os-notify-intro' }, t('intro')),
-          ),
-          h(
-            'div',
-            { className: 'dsh-plugin-os-notify-list' },
-            TOGGLES.map((toggle) =>
-              h(ToggleRow, {
-                key: toggle.key,
-                label: t(toggle.label),
-                hint: t(toggle.hint),
-                checked: state.config[toggle.key] === true,
-                disabled: state.saving,
-                onChange: (value) => store.save({ [toggle.key]: value }),
-              }),
-            ),
+          { className: 'dsh-plugin-os-notify-settings' },
+          TOGGLES.map((toggle) =>
+            h(ToggleRow, {
+              key: toggle.key,
+              label: t(toggle.label),
+              hint: t(toggle.hint),
+              checked: state.config[toggle.key] === true,
+              disabled: state.saving,
+              onChange: (value) => store.save({ [toggle.key]: value }),
+            }),
           ),
           permission === 'granted'
             ? null
             : h(
                 'div',
-                { className: 'dsh-plugin-os-notify-status' },
+                { className: 'dsh-plugin-os-notify-row' },
                 h('span', { className: 'dsh-plugin-os-notify-statusText' }, permissionText),
                 permission === 'default'
-                  ? h(
-                      'button',
-                      { type: 'button', className: 'dsh-plugin-os-notify-button', onClick: requestPermission },
-                      t('requestPermission'),
-                    )
+                  ? h(Button, { size: 'sm', variant: 'primary', onClick: requestPermission }, t('requestPermission'))
                   : null,
               ),
           h(
             'div',
-            { className: 'dsh-plugin-os-notify-test' },
-            h('button', { type: 'button', className: 'dsh-plugin-os-notify-button', onClick: test }, t('test')),
-            note === '' ? null : h('span', { className: 'dsh-plugin-os-notify-note' }, note),
+            { className: 'dsh-plugin-os-notify-row' },
+            h('span', { className: 'dsh-plugin-os-notify-note' }, note),
+            h(Button, { size: 'sm', variant: 'outline', onClick: test }, t('test')),
           ),
           state.status === 'error'
             ? h(
                 'div',
-                { className: 'dsh-plugin-os-notify-test' },
+                { className: 'dsh-plugin-os-notify-row' },
                 h('span', { className: 'dsh-plugin-os-notify-error' }, `${t('loadFailed')}: ${state.error}`),
-                h(
-                  'button',
-                  { type: 'button', className: 'dsh-plugin-os-notify-button', onClick: () => store.load() },
-                  t('retry'),
-                ),
+                h(Button, { size: 'sm', variant: 'outline', onClick: () => store.load() }, t('retry')),
               )
             : state.error === ''
               ? null
-              : h('span', { className: 'dsh-plugin-os-notify-error' }, `${t('saveFailed')}: ${state.error}`),
+              : h(
+                  'div',
+                  { className: 'dsh-plugin-os-notify-row' },
+                  h('span', { className: 'dsh-plugin-os-notify-error' }, `${t('saveFailed')}: ${state.error}`),
+                ),
           state.file === ''
             ? null
             : h(
                 'div',
                 { className: 'dsh-plugin-os-notify-footer' },
-                h('span', { className: 'dsh-plugin-os-notify-hint' }, t('fileLabel')),
+                h('span', { className: 'dsh-plugin-os-notify-note' }, t('fileLabel')),
                 h('span', { className: 'dsh-plugin-os-notify-path' }, state.file),
               ),
         );
       };
     }
 
-    /** Install the section stylesheet for the lifetime of this module. */
+    /** The Plugins navigation glyph beside the Settings rail entry. */
+    function PluginsIcon(props) {
+      return h(IconCordisPluginOutlineMedium, { size: typeof props.size === 'number' ? props.size : 16 });
+    }
+
+    /**
+     * One expandable settings card: its heading folds the settings, which stay
+     * mounted while folded so a permission request or a test notice survives.
+     */
+    function createSettingsCard(store, fallbackT) {
+      const SettingsBody = createSettingsBody(store, fallbackT);
+      return function OsNotificationsCard(props) {
+        const t = typeof props.t === 'function' ? props.t : fallbackT;
+        const [open, setOpen] = React.useState(false);
+        const bodyId = React.useId();
+        return h(
+          'section',
+          { className: 'dsh-plugin-os-notify-card', 'aria-label': t('cardTitle') },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-plugin-os-notify-cardHead',
+              'aria-expanded': open,
+              'aria-controls': bodyId,
+              onClick: () => setOpen((value) => !value),
+            },
+            h('span', { className: 'dsh-plugin-os-notify-cardTitle' }, t('cardTitle')),
+            h(
+              'span',
+              { className: 'dsh-plugin-os-notify-chevron', 'aria-hidden': 'true' },
+              h(open ? IconChevronDownOutlineRegular : IconChevronRightOutlineRegular, { size: 16 }),
+            ),
+          ),
+          h('div', { id: bodyId, className: 'dsh-plugin-os-notify-cardBody', hidden: !open }, h(SettingsBody, { t })),
+        );
+      };
+    }
+
+    /**
+     * The Settings → Plugins page: every card registered into the child slot,
+     * in registration order. Other plugins may contribute their own cards.
+     */
+    function PluginsSection(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => key;
+      return h(
+        'div',
+        { className: 'dsh-plugin-os-notify-section' },
+        h('h2', { className: 'dsh-plugin-os-notify-pageTitle' }, t('pluginsNav')),
+        h('div', { className: 'dsh-plugin-os-notify-cards' }, props.renderSlot(CARD_SLOT, {})),
+      );
+    }
+
+    /** Install the card stylesheet for the lifetime of this module. */
     function installStyles() {
       const style = window.document.createElement('style');
       style.setAttribute('data-plugin', 'dsh-plugin-os-notify');
@@ -526,17 +587,29 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => createEngine(ctx, store, t), 'os-notify: session notifications');
 
+        // Settings gains a Plugins section that hosts one expandable card per
+        // plugin; this module contributes the OS Notifications card.
         ctx.slots.inject('settings.section', () =>
           ctx.slots.register(
             {
               name: 'settings.section',
-              id: 'os-notify',
-              order: 70,
+              id: SECTION,
+              order: 30,
               locale: NS,
-              label: () => t('nav'),
+              label: () => t('pluginsNav'),
+              children: { [CARD_SLOT]: { kind: 'list', scope: 'root' } },
             },
-            createSettingsSection(store, t),
+            PluginsSection,
           ),
+        );
+        ctx.slots.inject(CARD_SLOT, () =>
+          ctx.slots.register(
+            { name: CARD_SLOT, id: 'os-notify', locale: NS, label: () => t('cardTitle') },
+            createSettingsCard(store, t),
+          ),
+        );
+        ctx.slots.inject('settings.section.icon', () =>
+          ctx.slots.register({ name: 'settings.section.icon', id: SECTION }, PluginsIcon),
         );
       },
     };

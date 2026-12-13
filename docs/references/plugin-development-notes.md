@@ -131,8 +131,15 @@ window.__ModuleLoader__.load({
 
 It is loaded with `document.createElement('script')` and no `type="module"`
 (`src/client/system.ts:15-29`), `factory` runs once when the module materializes, and duplicate
-registration throws. React/ReactDOM are the implicit baseline; anything else must be listed in
-`dsh.client.external`.
+registration throws. React/ReactDOM are the implicit baseline; a built bundle lists any other
+module request in `dsh.client.external`.
+
+**[verified]** A hand-written classic script may also `require('@deepseek-ai/dsh-client-ui-primitives')`
+at runtime: the shared module table is answered by the `immediately` rows of `ui-slots`,
+`ui-primitives`, and `ui-dockkit` (`dsh-client-modules/README.md`), so the plugin can render the
+same `Switch`, `Button`, and icons as the shipped settings pages. Naming the package in
+`dsh.client.inject` orders the bundle after it; the client graph ignores an `inject` name that is
+not a graph row (`src/client/system.ts:433-436`).
 
 Host-only plugins legitimately omit `dsh.client` entirely.
 
@@ -199,10 +206,11 @@ dependency and junction creation, bundle selection, row activation (`include:smo
 locale-driven description in the inventory, `application: "applied"`, exact restoration of the
 profile manifest on removal, and validator coverage of the failure modes it claims.
 
-Re-checked on 0.3.0-rc.1 (2026-12-12) against a live desktop profile: all three repository plugins
-load with active rows, the `skill-creator` catalog entry is listed, and the os-notify settings
-section is registered; their host and client surfaces match that release. See
-[`../reliability.md`](../reliability.md) for the support-span rule.
+Re-checked on 0.3.0-rc.1 against a live desktop profile (2026-12-12, with the os-notify settings
+card added on 2026-12-13): all three repository plugins load with active rows, the `skill-creator`
+catalog entry is listed, and os-notify registers a `Settings → Plugins` section that hosts its OS
+Notifications card through a child slot; the APIs their host and client halves use match that
+release. See [`../reliability.md`](../reliability.md) for the support-span rule.
 
 Not verified here: how the plugin renders in the page (no browser control in this session — the
 GUI's HTTP surface requires an authenticated URL), and the live client-HMR swap, which follows

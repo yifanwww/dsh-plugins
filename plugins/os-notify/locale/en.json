@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Session notifications",
+    "title": "OS Notifications",
     "description": "System notifications when a turn finishes or a session waits for your confirmation, question, or plan review."
   }
 }
