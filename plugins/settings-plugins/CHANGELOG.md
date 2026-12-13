@@ -1,0 +1,10 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- The **Plugins** page in Settings: one expandable settings card per contributing plugin, added
+  through the `settings.plugins.card` child slot.
+- The Settings entry exists only while a plugin claims the page through the `pluginSettings`
+  client service, so an unused page never appears.

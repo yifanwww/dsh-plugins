@@ -55,6 +55,17 @@ webhooks, no channel integrations: only the operating system's own notification.
   `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`, so the file can be copied between machines.
 - **Changelog:** [`plugins/os-notify/CHANGELOG.md`](plugins/os-notify/CHANGELOG.md)
 
+### [`settings-plugins`](plugins/settings-plugins)
+
+The **Plugins** page in Settings: one hub where each plugin expands its own settings card, instead
+of every plugin adding a separate Settings entry. The page holds no settings itself.
+
+- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"`
+- **Use it:** open **Settings → Plugins** and expand a plugin's card.
+- **Details:** [`plugins/settings-plugins/README.md`](plugins/settings-plugins/README.md) — plugins
+  contribute cards through the `settings.plugins.card` slot.
+- **Changelog:** [`plugins/settings-plugins/CHANGELOG.md`](plugins/settings-plugins/CHANGELOG.md)
+
 ## Developing
 
 dsh loads plugins from _bundles_: an npm package whose `dsh.bundle.patch` names a YAML file that
