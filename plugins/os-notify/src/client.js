@@ -43,7 +43,7 @@ window.__ModuleLoader__.load({
     const DEFAULT_CONFIG = {
       turnEnd: true,
       approval: true,
-      onlyWhenUnfocused: true,
+      whenFocused: false,
       includeSubagents: false,
       sound: true,
     };
@@ -55,8 +55,8 @@ window.__ModuleLoader__.load({
         turnEndHint: 'Any Session, when its turn ends.',
         approvalLabel: 'Waiting for you',
         approvalHint: 'A tool needs confirmation, a question arrived, or a plan needs review.',
-        unfocusedLabel: 'Only when the window is not focused',
-        unfocusedHint: 'Stay quiet while you are looking at the app.',
+        focusedLabel: 'Notify even when the window is focused',
+        focusedHint: 'Off: stay quiet while you are looking at the app.',
         subagentsLabel: 'Include subagent Sessions',
         subagentsHint: 'Also notify for subagent and Agent Team work.',
         soundLabel: 'Play the system sound',
@@ -86,8 +86,8 @@ window.__ModuleLoader__.load({
         turnEndHint: '任一会话的回合结束时提醒。',
         approvalLabel: '等待你处理',
         approvalHint: '工具等待确认、出现提问，或方案等待审阅时提醒。',
-        unfocusedLabel: '仅在窗口未聚焦时提醒',
-        unfocusedHint: '正在查看应用时不打扰。',
+        focusedLabel: '窗口聚焦时也提醒',
+        focusedHint: '关闭时，正在查看应用时不打扰。',
         subagentsLabel: '包含子代理会话',
         subagentsHint: '子代理与 Agent Team 的回合也提醒。',
         soundLabel: '播放系统提示音',
@@ -116,7 +116,7 @@ window.__ModuleLoader__.load({
     const TOGGLES = [
       { key: 'turnEnd', label: 'turnEndLabel', hint: 'turnEndHint' },
       { key: 'approval', label: 'approvalLabel', hint: 'approvalHint' },
-      { key: 'onlyWhenUnfocused', label: 'unfocusedLabel', hint: 'unfocusedHint' },
+      { key: 'whenFocused', label: 'focusedLabel', hint: 'focusedHint' },
       { key: 'includeSubagents', label: 'subagentsLabel', hint: 'subagentsHint' },
       { key: 'sound', label: 'soundLabel', hint: 'soundHint' },
     ];
@@ -167,6 +167,12 @@ window.__ModuleLoader__.load({
       const settings = {};
       for (const [key, fallback] of Object.entries(DEFAULT_CONFIG)) {
         settings[key] = typeof source[key] === 'boolean' ? source[key] : fallback;
+      }
+      // A Host that has not restarted yet still answers with the retired
+      // switch, which stored the opposite; keep the saved choice until the
+      // Host half runs its migration.
+      if (typeof source.whenFocused !== 'boolean' && typeof source.onlyWhenUnfocused === 'boolean') {
+        settings.whenFocused = !source.onlyWhenUnfocused;
       }
       return settings;
     }
@@ -343,7 +349,7 @@ window.__ModuleLoader__.load({
           previous.set(sessionId, { running: entry.running === true, pending: pendingKey });
           if (before === undefined) continue;
           if (row.origin === 'subagent' && config.includeSubagents !== true) continue;
-          if (config.onlyWhenUnfocused === true && !isAway()) continue;
+          if (config.whenFocused !== true && !isAway()) continue;
           const title =
             typeof row.displayTitle === 'string' && row.displayTitle !== '' ? row.displayTitle : shortId(sessionId);
           if (before.running === true && entry.running !== true && config.turnEnd === true) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The **Only when the window is not focused** toggle became the opt-in **Notify even when the window
+  is focused**, off by default, so the behavior stays the same until it is turned on. A saved
+  `onlyWhenUnfocused` value carries over inverted, so existing settings keep meaning what they did.
+
 ## 0.2.0 (2026-12-13)
 
 ### Changed

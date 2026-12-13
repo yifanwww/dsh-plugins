@@ -38,19 +38,20 @@ permission state, and a test notification. Edits save immediately and apply to t
 engine — there is no save button. The card exists while both this plugin and `settings-plugins`
 are enabled.
 
-| Setting                             | Default | Effect                                                   |
-| ----------------------------------- | ------- | -------------------------------------------------------- |
-| Turn finished                       | on      | Notify when any Session's turn ends.                     |
-| Waiting for you                     | on      | Notify for a confirmation, a question, or a plan review. |
-| Only when the window is not focused | on      | Stay quiet while you are looking at the app.             |
-| Include subagent Sessions           | off     | Also notify for subagent and Agent Team work.            |
-| Play the system sound               | on      | Use the notification sound of the operating system.      |
+| Setting                                | Default | Effect                                                   |
+| -------------------------------------- | ------- | -------------------------------------------------------- |
+| Turn finished                          | on      | Notify when any Session's turn ends.                     |
+| Waiting for you                        | on      | Notify for a confirmation, a question, or a plan review. |
+| Notify even when the window is focused | off     | Otherwise stay quiet while you are looking at the app.   |
+| Include subagent Sessions              | off     | Also notify for subagent and Agent Team work.            |
+| Play the system sound                  | on      | Use the notification sound of the operating system.      |
 
 `$DSH_HOME/storages/dsh-plugin-os-notify/config.json` (default `~/.dsh/...`), written atomically
 with mode `0600` and served by one authenticated route, `GET`/`POST
 /api/dsh-plugin-os-notify/config`. The Web page and the Desktop window read the same file, and
 copying it to another machine with the same `DSH_HOME` layout reproduces the settings. The settings
-page shows the exact absolute path.
+page shows the exact absolute path. A file saved before the focused-window toggle was inverted — one
+that still holds `onlyWhenUnfocused` — keeps the choice it recorded.
 
 While that file is absent, `storages/dsh-plugin-notify/config.json` — left by this plugin's earlier
 name, or by the third-party package of that name — is read for its `turnEnd` / `approval` values;
@@ -66,8 +67,8 @@ its other keys are ignored, and the first save writes only the new file.
 - **Browser permission.** The Desktop app grants notifications to its own window. In a browser the
   page needs a click on **Allow notifications** first; a blocked permission cannot be re-requested
   from the plugin.
-- **Focused window.** With "Only when the window is not focused" on, a turn that ends while you are
-  watching that window stays silent by design.
+- **Focused window.** With "Notify even when the window is focused" off — the default — a turn that
+  ends while you are watching that window stays silent by design.
 
 ## Development
 

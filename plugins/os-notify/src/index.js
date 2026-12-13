@@ -25,13 +25,14 @@ export const ROUTE = '/api/dsh-plugin-os-notify/config';
 const CONFIG_FILE = 'config.json';
 
 /**
- * Settings and their defaults. Every key is a boolean, and every default keeps
- * the plugin quiet only when the user is already looking at the app.
+ * Settings and their defaults. Every key is a boolean. `whenFocused` is the one
+ * opt-in that lifts the default rule of staying quiet while the user is already
+ * looking at the app.
  */
 export const DEFAULT_CONFIG = Object.freeze({
   turnEnd: true,
   approval: true,
-  onlyWhenUnfocused: true,
+  whenFocused: false,
   includeSubagents: false,
   sound: true,
 });
@@ -76,10 +77,19 @@ export function normalizeConfig(value) {
     if (typeof inherited === 'boolean') return inherited;
     return fallback;
   };
+  // The earlier switch stored the opposite of today's `whenFocused`: "only
+  // when unfocused" on meant "quiet while focused" off. A file or a request
+  // that still carries that key keeps the behavior it asked for.
+  const whenFocused =
+    typeof source.whenFocused === 'boolean'
+      ? source.whenFocused
+      : typeof source.onlyWhenUnfocused === 'boolean'
+        ? !source.onlyWhenUnfocused
+        : DEFAULT_CONFIG.whenFocused;
   return {
     turnEnd: flag('turnEnd', legacy?.turnEnd, DEFAULT_CONFIG.turnEnd),
     approval: flag('approval', legacy?.approval, DEFAULT_CONFIG.approval),
-    onlyWhenUnfocused: flag('onlyWhenUnfocused', undefined, DEFAULT_CONFIG.onlyWhenUnfocused),
+    whenFocused,
     includeSubagents: flag('includeSubagents', undefined, DEFAULT_CONFIG.includeSubagents),
     sound: flag('sound', undefined, DEFAULT_CONFIG.sound),
   };

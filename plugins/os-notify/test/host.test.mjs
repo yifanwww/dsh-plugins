@@ -52,6 +52,20 @@ test('normalizeConfig prefers an explicit key over the legacy trigger', () => {
   assert.equal(config.turnEnd, true);
 });
 
+test('normalizeConfig inverts the retired "only when unfocused" switch', () => {
+  assert.equal(normalizeConfig({ onlyWhenUnfocused: true }).whenFocused, false);
+  assert.equal(normalizeConfig({ onlyWhenUnfocused: false }).whenFocused, true);
+  assert.equal(normalizeConfig({ onlyWhenUnfocused: true, whenFocused: true }).whenFocused, true);
+  assert.deepEqual(Object.keys(normalizeConfig({ onlyWhenUnfocused: false })), Object.keys(DEFAULT_CONFIG));
+});
+
+test('readConfig carries a saved "only when unfocused" choice into the focused switch', async () => {
+  await withDirectory(async (directory) => {
+    await writeFile(join(directory, 'config.json'), JSON.stringify({ onlyWhenUnfocused: false }));
+    assert.deepEqual(await readConfig(directory), { ...DEFAULT_CONFIG, whenFocused: true });
+  });
+});
+
 test('readConfig returns the defaults when the file is missing or broken', async () => {
   await withDirectory(async (directory) => {
     assert.deepEqual(await readConfig(directory), DEFAULT_CONFIG);

@@ -67,13 +67,31 @@ function requireModule(name) {
   throw new Error(`unexpected module-table request: ${name}`);
 }
 
-/** Install the page globals the browser half reads. */
-function installWindow() {
+/** Notification constructor stand-in that records every toast the engine fires. */
+function installNotifications(record) {
+  function RecordingNotification(title, init) {
+    record.push({ title, body: init?.body, silent: init?.silent });
+    this.close = () => {};
+  }
+  RecordingNotification.permission = 'granted';
+  RecordingNotification.requestPermission = async () => 'granted';
+  globalThis.Notification = RecordingNotification;
+}
+
+/**
+ * Install the page globals the browser half reads.
+ *
+ * @param options.visibility - the `document.visibilityState` the engine sees.
+ * @param options.hasFocus - what `document.hasFocus()` reports.
+ * @param options.config - the settings the stubbed route answers with.
+ * @param options.notifications - array receiving each shown notification.
+ */
+function installWindow({ visibility = 'visible', hasFocus = true, config = {}, notifications = [] } = {}) {
   const listeners = new Map();
   const window = {
     document: {
-      visibilityState: 'visible',
-      hasFocus: () => true,
+      visibilityState: visibility,
+      hasFocus: () => hasFocus,
       createElement: () => ({
         setAttribute() {},
         remove() {},
@@ -90,18 +108,18 @@ function installWindow() {
     listeners,
   };
   globalThis.window = window;
-  globalThis.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
+  installNotifications(notifications);
   globalThis.fetch = async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ ok: true, config: {}, file: SETTINGS_FILE }),
+    json: async () => ({ ok: true, config, file: SETTINGS_FILE }),
   });
   return window;
 }
 
 /** Load the browser bundle and return the plugin object its factory builds. */
-async function loadPlugin() {
-  const window = installWindow();
+async function loadPlugin(windowOptions) {
+  const window = installWindow(windowOptions);
   let registration;
   window.__ModuleLoader__ = {
     load(value) {
@@ -116,7 +134,7 @@ async function loadPlugin() {
 }
 
 /** Build a Client context stand-in and capture the slots the module registers into. */
-function makeContext() {
+function makeContext(overrides = {}) {
   const effects = [];
   const injections = [];
   const registrations = [];
@@ -155,17 +173,48 @@ function makeContext() {
     uiSession: { sessionStatus: { getSnapshot: () => new Map(), subscribe: () => () => {} } },
     uiWorkspace: { openSession() {} },
   };
+  Object.assign(ctx, overrides);
   return { ctx, effects, injections, registrations, contributions };
 }
 
 /** Apply the loaded plugin, let the settings read settle, and return the captures. */
-async function start() {
+async function start({ window: windowOptions, context } = {}) {
   setters = [];
-  const plugin = await loadPlugin();
-  const context = makeContext();
-  plugin.apply(context.ctx);
+  const plugin = await loadPlugin(windowOptions);
+  const instance = makeContext(context);
+  plugin.apply(instance.ctx);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  return { ...context, plugin };
+  return { ...instance, plugin };
+}
+
+/**
+ * A context whose Session status map this test controls.
+ *
+ * `turn()` replaces the one-Session snapshot and runs every status subscriber,
+ * which is exactly what the engine watches.
+ */
+function createEngineHarness() {
+  let status = new Map();
+  const listeners = new Set();
+  const rows = { s1: { displayTitle: 'Ship the toggle', origin: undefined } };
+  return {
+    context: {
+      sessions: { list: { getSnapshot: () => ({ byId: rows }) } },
+      uiSession: {
+        sessionStatus: {
+          getSnapshot: () => status,
+          subscribe(listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+        },
+      },
+    },
+    turn(running) {
+      status = new Map([['s1', { running }]]);
+      for (const listener of listeners) listener();
+    },
+  };
 }
 
 /** Find one registration by slot name. */
@@ -217,6 +266,15 @@ test('folds the card and renders the five shared switches', async () => {
   const settings = body.children[0].type(body.children[0].props);
   const toggleRows = settings.children.filter((node) => typeof node.type === 'function');
   assert.equal(toggleRows.length, 5, 'one row per stored flag');
+  assert.deepEqual(
+    toggleRows.map((row) => row.props.label),
+    ['turnEndLabel', 'approvalLabel', 'focusedLabel', 'subagentsLabel', 'soundLabel'],
+  );
+  assert.deepEqual(
+    toggleRows.map((row) => row.type(row.props).children.find((node) => node.type === primitives.Switch).props.checked),
+    [true, true, false, false, true],
+    'the focused-window notification is opt-in',
+  );
   for (const row of toggleRows) {
     const rendered = row.type(row.props);
     assert.equal(rendered.props.className, 'dsh-plugin-os-notify-row');
@@ -233,4 +291,47 @@ test('folds the card and renders the five shared switches', async () => {
 
   const footer = settings.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-footer');
   assert.deepEqual(footer.children[1].children, [SETTINGS_FILE]);
+});
+
+test('stays silent for a finished turn while the window is focused by default', async () => {
+  const notifications = [];
+  const engine = createEngineHarness();
+  await start({ window: { hasFocus: true, notifications }, context: engine.context });
+  engine.turn(true);
+  engine.turn(false);
+  assert.deepEqual(notifications, [], 'the default settings keep the focused window quiet');
+});
+
+test('notifies for a finished turn while the window is focused when the toggle is on', async () => {
+  const notifications = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: true, config: { whenFocused: true }, notifications },
+    context: engine.context,
+  });
+  engine.turn(true);
+  engine.turn(false);
+  assert.deepEqual(notifications, [{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }]);
+});
+
+test('notifies for a finished turn while the window is unfocused, even with the toggle off', async () => {
+  const notifications = [];
+  const engine = createEngineHarness();
+  await start({ window: { hasFocus: false, notifications }, context: engine.context });
+  engine.turn(true);
+  engine.turn(false);
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].body, 'turnEndBody');
+});
+
+test('honors a settings reply from a Host that still serves the retired switch', async () => {
+  const notifications = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: true, config: { onlyWhenUnfocused: false }, notifications },
+    context: engine.context,
+  });
+  engine.turn(true);
+  engine.turn(false);
+  assert.equal(notifications.length, 1, 'the old "off" means notify while focused');
 });
