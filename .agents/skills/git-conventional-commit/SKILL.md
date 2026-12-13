@@ -9,6 +9,6 @@ Use Conventional Commits, subject only: `<type>(<scope>): <description>`. Do not
 
 These are project conventions, not Conventional Commits defaults:
 
-- `docs(skills): ...` — when only skill changes
-- `docs(agents): ...` — when only AGENTS.md changes
-- `chore(...): ...` — dependency, script and configuration changes
+- `docs(skills): ...`: when only skill changes
+- `docs(agents): ...`: when only AGENTS.md changes
+- `chore(...): ...`: when only dependency, script and configuration changes
