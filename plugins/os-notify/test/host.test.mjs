@@ -11,7 +11,7 @@ import {
   normalizeConfig,
   readConfig,
   writeConfig,
-} from '../src/index.js';
+} from '../lib/index.js';
 
 /** A throwaway directory that the cleanup callback removes. */
 async function withDirectory(run) {

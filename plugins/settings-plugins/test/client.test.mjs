@@ -2,7 +2,7 @@
  * Unit tests for the browser half: the claimed Settings → Plugins page and the
  * child slot other plugins contribute cards to.
  *
- * The page loads `src/client.js` as a classic script; these tests install the
+ * The page loads `lib/client.js` as a classic script; these tests install the
  * same `window.__ModuleLoader__` facade and a minimal React stand-in, then
  * check the claim contract, the section registration and the card outlet it
  * renders. They cannot prove how the Settings panel paints the page — only a
@@ -65,7 +65,7 @@ async function loadPlugin() {
     },
   };
   loads += 1;
-  await import(`../src/client.js?case=${loads}`);
+  await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, 'dsh-plugin-settings-plugins');
   return registration.factory(requireModule);

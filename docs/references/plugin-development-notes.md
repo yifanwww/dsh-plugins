@@ -93,7 +93,7 @@ plugins by package name, not by relative path, so Node resolution finds the inst
   "name": "dsh-plugin-demo",
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": "./src/index.js" },
+  "exports": { ".": "./lib/index.js" },
   "engines": { "dsh": "^0.3.0-rc.1" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }

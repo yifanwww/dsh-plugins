@@ -131,7 +131,7 @@ for (const rel of created) console.log(`  plugins/${slug}/${rel}`);
 
 console.log(`
 Next:
-  1. Implement src/index.js (Host) and src/client.js (browser).
+  1. Implement lib/index.js (Host) and lib/client.js (browser).
   2. Run "pnpm check" from the repo root.
   3. Install it into a profile by absolute path (it becomes a linked checkout):
        ${targetDir}

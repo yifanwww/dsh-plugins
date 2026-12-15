@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { apply } from '../src/index.js';
+import { apply } from '../lib/index.js';
 
 /** Run `apply` against a minimal registry stand-in and return the provider. */
 function registeredProvider() {

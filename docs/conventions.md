@@ -11,17 +11,24 @@ host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 | Patch row id      | `<slug>`, unique across the whole repo                                               |
 | Patch row name    | the package name, so Node resolves it from the install                               |
 | Browser module id | exactly the package name                                                             |
-| Host entry        | `src/index.js`, plain ESM, exports `apply(ctx, config)`                              |
-| Browser entry     | `src/client.js`, classic script, calls `window.__ModuleLoader__.load`                |
+| Host entry        | `lib/index.js`, plain ESM, exports `apply(ctx, config)`                              |
+| Browser entry     | `lib/client.js`, classic script, calls `window.__ModuleLoader__.load`                |
 | Locales           | `locale/en.json` and `locale/zh.json`, each with `meta.title` and `meta.description` |
 | Icon              | `icon.svg` on a 36×36 canvas, exported as `./icon`                                   |
 | Formatting        | Prettier via `.prettierrc.json`; run `pnpm format`, never hand-align the diff        |
 
-Most plugins have no build step: the files in `src/` are the files dsh executes and serves. Add a
-bundler only if a plugin needs JSX, TypeScript, or npm code in the browser half; then author the
-Browser source as `src/client.tsx`, build it into `lib/client.js`, export that file as `./client`,
-keep the build script and devDependencies in the plugin, and commit the refreshed `lib/client.js`
-(it is Prettier-ignored) so a Git-URL install needs no build step. `plugins/github` is the example.
+Runtime JavaScript — the files dsh loads or serves — lives in `lib/`; `src/` holds only sources
+that need compiling (`.ts`/`.tsx`) and builds into `lib/`. A pure-JS plugin has no `src/`, and
+`files` ships `lib/` while leaving `src/` checkout-only.
+
+Most plugins have no build step. A half that needs TypeScript, JSX, or npm code is authored under
+`src/` and built into `lib/`; for the browser half that means `src/client.tsx` → `lib/client.js`,
+exported as `./client`. Keep the build script and devDependencies in the plugin and commit the
+refreshed output so a Git-URL install needs no build step. `plugins/github` is the example.
+
+`lib/` is not a disposable build directory: it also holds hand-written runtime files, so do not
+ignore, delete, or format-skip it as a whole. Build scripts must overwrite only their specific
+outputs, and generated files are listed individually in `.prettierignore`.
 
 Every new plugin starts at version `0.0.0` — the template carries that value and `pnpm new` copies
 it. `package.json` `version` marks a release, not a change: bump it in its own commit and tag the

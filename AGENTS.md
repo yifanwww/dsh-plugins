@@ -33,13 +33,13 @@ duplicate.
 
 ## Commands
 
-| Command                                         | Purpose                                                                                                                                                                         | Agent access |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Scaffold `plugins/<slug>` from `templates/plugin`, filling the package name, row id, module id, and locale stubs.                                                               | Safe         |
-| `pnpm check`                                    | Validate every plugin against the rules dsh applies on install and activation: manifest, patch rows, client export and module id, locale text, icon limits, `files`, JS syntax. | Safe         |
-| `pnpm icon-preview [<plugin\|file>...]`         | Render icons at the sizes Plugin Manager shows them into `out/icon-preview/` (git-ignored) for design review.                                                                   | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier (`.prettierrc.json`); the pre-commit hook runs the same thing on staged files.                                                            | Safe         |
-| `pnpm test`                                     | Run the `test` script of every plugin that defines one (`node --test`).                                                                                                         | Safe         |
+| Command                                         | Purpose                                                                                                                                                                                         | Agent access |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Scaffold `plugins/<slug>` from `templates/plugin`, filling the package name, row id, module id, and locale stubs.                                                                               | Safe         |
+| `pnpm check`                                    | Validate every plugin against the rules dsh applies on install and activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files`, JS syntax. | Safe         |
+| `pnpm icon-preview [<plugin\|file>...]`         | Render icons at the sizes Plugin Manager shows them into `out/icon-preview/` (git-ignored) for design review.                                                                                   | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier (`.prettierrc.json`); the pre-commit hook runs the same thing on staged files.                                                                            | Safe         |
+| `pnpm test`                                     | Run the `test` script of every plugin that defines one (`node --test`).                                                                                                                         | Safe         |
 
 ## Definition of done
 

@@ -24,8 +24,7 @@ function wrap(code) {
     .split('\n')
     .map((line) => (line === '' ? '' : `    ${line}`))
     .join('\n');
-  return `// @generated from src/client.tsx by scripts/build-client.mjs — do not edit by hand.
-window.__ModuleLoader__.load({
+  return `window.__ModuleLoader__.load({
   id: ${JSON.stringify(manifest.name)},
   factory(require) {
     var module = { exports: {} };

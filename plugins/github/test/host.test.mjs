@@ -17,8 +17,8 @@ import {
   parseRepositories,
   tokenFromRecord,
   validateToken,
-} from '../src/github.js';
-import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../src/index.js';
+} from '../lib/github.js';
+import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../lib/index.js';
 
 async function withTemporaryDirectory(run) {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-github-'));

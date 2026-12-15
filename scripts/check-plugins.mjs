@@ -7,8 +7,10 @@
  *
  * Errors are things installation or activation would reject, or that produce a
  * visibly broken plugin (missing entry file, unregistered browser id, empty
- * locale text, oversized icon). Warnings are quality or packaging problems
- * that still install. Exit code is 1 when any error is reported.
+ * locale text, oversized icon), plus violations of the runtime layout:
+ * entries live under `lib/`, and `src/` holds only sources that need compiling.
+ * Warnings are quality or packaging problems that still install. Exit code is 1
+ * when any error is reported.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -115,6 +117,11 @@ function filesEntryMatches(entry, path) {
 }
 
 const filesCover = (files, path) => files.some((entry) => filesEntryMatches(entry, posix(path).replace(/^\.\//, '')));
+
+/** A package-relative path with any leading "./" removed. */
+const packagePath = (rel) => posix(rel).replace(/^\.\//, '');
+
+const isRuntimePath = (rel) => packagePath(rel).startsWith('lib/');
 
 /** Returns a short message when Node cannot parse the file as the module it is. */
 function syntaxProblem(file) {
@@ -309,6 +316,7 @@ function checkClient(where, dir, manifest, name) {
     error(where, 'declares dsh.client but exports no "./client" bundle; the client graph cannot load the browser half');
     return undefined;
   }
+  if (!isRuntimePath(clientRel)) error(where, `exports["./client"] must point under ./lib/; found ${clientRel}`);
   if (!isFile(join(dir, clientRel))) {
     error(where, `exports["./client"] points at ${clientRel}, which does not exist`);
     return clientRel;
@@ -403,12 +411,24 @@ function checkPlugin(directoryName, config) {
   }
 
   const mainRel = exportTarget(manifest.exports, '.');
-  if (mainRel === undefined) error(where, 'exports must map "." to the Host entry, for example "./src/index.js"');
+  if (mainRel === undefined) error(where, 'exports must map "." to the Host entry, for example "./lib/index.js"');
+  else if (!isRuntimePath(mainRel)) error(where, `exports["."] must point under ./lib/; found ${mainRel}`);
   else if (!isFile(join(dir, mainRel))) error(where, `exports["."] points at ${mainRel}, which does not exist`);
 
   const clientRel = checkClient(where, dir, manifest, name);
   const iconRel = checkIcon(where, dir, manifest);
   const locale = checkLocale(where, dir, manifest);
+
+  for (const rel of listFiles(join(dir, 'src'))) {
+    if (/\.(?:js|mjs|cjs)$/.test(rel)) {
+      error(where, `src/${posix(rel)} is runtime JavaScript; move it to lib/`);
+    }
+  }
+  for (const rel of listFiles(join(dir, 'lib'))) {
+    if (/\.(?:ts|tsx|mts|cts)$/.test(rel)) {
+      error(where, `lib/${posix(rel)} is TypeScript source; move it to src/ and build it into lib/`);
+    }
+  }
 
   for (const rel of listFiles(dir)) {
     if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
@@ -427,6 +447,7 @@ function checkPlugin(directoryName, config) {
     if (iconRel !== undefined) runtime.add(posix(iconRel));
     if (isDirectory(join(dir, 'locale'))) runtime.add('locale/en.json');
     if (locale.detail !== undefined) runtime.add(posix(locale.detail));
+    for (const rel of listFiles(join(dir, 'lib'))) runtime.add(`lib/${posix(rel)}`);
     for (const rel of runtime) {
       if (!filesCover(files, rel)) error(where, `"files" omits ${rel}, so a published tarball would leave it out`);
     }

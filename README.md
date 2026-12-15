@@ -17,6 +17,9 @@ Add `--profile <name>` to target a specific profile; on the Desktop app, use **P
 plugin** instead, since the `dsh` CLI can't manage the Desktop-managed `desktop` profile. Remove a
 plugin with `dsh plugin remove dsh-plugin-<slug>`, or from **Plugins**.
 
+The exact install and remove behavior — including the residue removal leaves behind — is in
+[`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md).
+
 ## Plugins
 
 ### [`composer-focus`](plugins/composer-focus)
@@ -91,7 +94,7 @@ its own manifest, patch, locale files, and icon.
 ```sh
 pnpm install
 pnpm new my-plugin --title "My plugin"   # creates plugins/my-plugin (dsh-plugin-my-plugin)
-# ... implement plugins/my-plugin/src/index.js and src/client.js (or src/client.tsx built to lib/client.js) ...
+# ... implement plugins/my-plugin/lib/index.js and lib/client.js (or src/client.tsx built to lib/client.js) ...
 pnpm check                                # validate manifests, patches, locales, icons, syntax
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
@@ -106,10 +109,10 @@ the running app without reinstalling.
 plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   package.json           dsh.bundle.patch, optional dsh.client, exports, engines.dsh
   cordis.patch.yml       the bundle layer: inserts the plugin's Loader row
-  src/index.js           Host half (plain ESM, run by Node inside dsh)
-  src/client.js          browser half (classic script registering window.__ModuleLoader__)
-  src/client.tsx         optional compiled browser source
-  lib/client.js          compiled browser half (exported as ./client)
+  lib/index.js           Host half (plain ESM, run by Node inside dsh)
+  lib/client.js          browser half (classic script registering window.__ModuleLoader__)
+  src/index.ts           optional Host source, built into lib/index.js
+  src/client.tsx         optional browser source, built into lib/client.js
   locale/en.json         title and description shown by Plugin Manager
   locale/zh.json         the same, in Chinese (the app falls back to English)
   docs/DETAIL.md         optional detail page: one feature image, plus a localized variant
@@ -119,46 +122,29 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
 templates/plugin/        the starter copied by `pnpm new`
 scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix
-.prettierrc.json         formatting rules for every file (.prettierignore skips pnpm-lock.yaml)
+.prettierrc.json         formatting rules; .prettierignore lists skipped files
 .husky/pre-commit        git hook: lint-staged runs prettier on staged files
 ```
+
+See [`docs/conventions.md`](docs/conventions.md) for the file-placement and build rules.
 
 ## Scripts
 
 | Command             | What it does                                                                                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                   |
-| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax.                               |
+| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax.               |
 | `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates. |
 | `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                      |
 | `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                      |
 
-## Development loop
+## Reloading
 
-- **Browser half**: the app polls each active plugin's client artifact (every 500 ms) and swaps
-  in a rewritten bundle, so saving `src/client.js` updates the page without a restart. Most plugins
-  serve that file directly; `dsh-plugin-github` compiles `src/client.tsx` into `lib/client.js`, so
-  run `pnpm --filter dsh-plugin-github build` after editing its UI. The page only reloads when the
-  built `lib/client.js` changes.
-- **Host half**: dsh replaces a linked plugin at the next profile recomposition. To get that
-  automatically, enable source watching for this repo in the profile's `cordis.patch.yml`,
-  setting `root` to this checkout's absolute path (`<repo>` below):
-
-  ```yaml
-  - id: hmr
-    disabled: false
-    config:
-      root: ['<repo>']
-  ```
-
-  Without it, restart the app after Host edits.
-
-- **`package.json`**: read when a row starts, so manifest changes need a restart.
-- **`cordis.patch.yml`**: applied on install; edit it in the repo and reinstall, or override the
-  row in the profile's own patch layer.
-
-Details, including exact install/remove behavior and the residue removal leaves behind, are in
-[`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md).
+Browser changes reach the running page when the served `lib/client.js` changes; a compiled browser
+half needs its build script run first. Host changes need a profile recomposition, or the profile's
+`hmr` row watching this checkout. See [`docs/development.md`](docs/development.md) for the working
+loop and [`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md)
+for the verified mechanics.
 
 ## Removing a plugin
 

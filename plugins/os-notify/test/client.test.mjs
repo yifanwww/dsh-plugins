@@ -1,7 +1,7 @@
 /**
  * Unit tests for the browser half's Settings → Plugins page and its card.
  *
- * The page loads `src/client.js` as a classic script; these tests install the
+ * The page loads `lib/client.js` as a classic script; these tests install the
  * same `window.__ModuleLoader__` facade, a minimal React stand-in, and the
  * shared UI primitives it requires, then check that the module contributes the
  * Plugins settings section with one expandable OS Notifications card. They
@@ -127,7 +127,7 @@ async function loadPlugin(windowOptions) {
     },
   };
   loads += 1;
-  await import(`../src/client.js?case=${loads}`);
+  await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, 'dsh-plugin-os-notify');
   return registration.factory(requireModule);

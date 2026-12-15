@@ -3,7 +3,7 @@
  *
  * The bundle row exists so the package is part of the active profile: the
  * client module system composes the browser roster from enabled Loader rows,
- * so `dsh.client` in `package.json` publishes `src/client.js` only while this
+ * so `dsh.client` in `package.json` publishes `lib/client.js` only while this
  * row is installed and enabled. Nothing in the Host contributes to the typing
  * behavior — focus routing is browser-side — so `apply` deliberately stays
  * empty.

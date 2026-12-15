@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "exports": {
-    ".": "./src/index.js",
+    ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
@@ -19,7 +19,6 @@
   },
   "files": [
     "lib",
-    "src",
     "cordis.patch.yml",
     "locale",
     "icon.svg",

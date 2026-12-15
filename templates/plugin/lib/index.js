@@ -3,7 +3,7 @@
  *
  * The bundle's `cordis.patch.yml` inserts the Loader row that points here, so
  * this plugin runs in the Host at profile start. The browser half lives in
- * `src/client.js` and is loaded separately through `dsh.client` in
+ * `lib/client.js` and is loaded separately through `dsh.client` in
  * `package.json`.
  *
  * Everything registered on `ctx` is an effect owned by this plugin: it is

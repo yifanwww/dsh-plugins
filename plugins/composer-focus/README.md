@@ -63,7 +63,7 @@ pnpm test     # browser-half unit tests
 Then install it once per profile: **Plugins > Add plugin** and give the absolute path of this directory,
 or let an agent call `plugin_manager` `install_bundle` with that path.
 
-Edits to `src/client.js` reach the running page through the client HMR transport, so no restart is
+Edits to `lib/client.js` reach the running page through the client HMR transport, so no restart is
 needed. The Host row exists only to publish that browser half and holds no runtime logic of its own —
 see `docs/references/plugin-development-notes.md` in the repo for the development loop.
 

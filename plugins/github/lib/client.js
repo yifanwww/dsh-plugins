@@ -1,4 +1,3 @@
-// @generated from src/client.tsx by scripts/build-client.mjs — do not edit by hand.
 window.__ModuleLoader__.load({
   id: "dsh-plugin-github",
   factory(require) {

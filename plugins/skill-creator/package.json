@@ -9,13 +9,13 @@
     "test": "node --test"
   },
   "exports": {
-    ".": "./src/index.js",
+    ".": "./lib/index.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
-    "src",
+    "lib",
     "assets",
     "cordis.patch.yml",
     "locale",

@@ -30,7 +30,7 @@ validator and no eval loop.
 
 The instructions ship with the package and are re-read on each load, so editing
 `assets/skill/skill-creator.md` changes later loads without reinstalling. A host restart is not
-required for the body, but `src/index.js` changes do need one.
+required for the body, but `lib/index.js` changes do need one.
 
 ## Limitations
 

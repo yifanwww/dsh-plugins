@@ -1,7 +1,7 @@
 /**
  * Unit tests for the browser half.
  *
- * The page loads `src/client.js` as a classic script; these tests install the
+ * The page loads `lib/client.js` as a classic script; these tests install the
  * same `window.__ModuleLoader__` facade, materialize the factory, and drive the
  * keydown listener against stubbed Client services. They cannot prove that
  * Chromium delivers the first character to the newly focused editor — only a
@@ -43,7 +43,7 @@ async function loadPlugin(options = {}) {
     },
   };
   loads += 1;
-  await import(`../src/client.js?case=${loads}`);
+  await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, 'dsh-plugin-composer-focus');
   return { plugin: registration.factory(), window };
