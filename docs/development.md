@@ -60,7 +60,10 @@ has to be checked separately.
 ## Reload
 
 - **Browser half** hot-reloads: the app stat-polls each active plugin's client artifact and swaps
-  a rewritten bundle in, so saving `src/client.js` reaches the page without a restart.
+  a rewritten bundle in, so saving `src/client.js` reaches the page without a restart. For a
+  compiled Browser half (`src/client.tsx` built to `lib/client.js`, as in `dsh-plugin-github`),
+  rebuild it with the plugin's `build` script after editing the source; the source edit alone is
+  not watched.
 - **Host half** does not: a linked package is replaced at the next profile recomposition.
   Automatic watching requires the profile's `hmr` row to include this repo (`root: [...]`,
   default `root: []`); otherwise restart the app.

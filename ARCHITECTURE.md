@@ -47,6 +47,8 @@ plugins/<slug>/
   cordis.patch.yml       the patch layer: inserts this package's Loader row
   src/index.js           Host half
   src/client.js          Browser half
+  src/client.tsx         optional compiled Browser source
+  lib/client.js          compiled Browser half for a compiled Client
   locale/en.json         title + description shown by Plugin Manager
   locale/zh.json         the same, in Chinese
   docs/DETAIL.md         optional detail page (README.md is the fallback)
@@ -58,10 +60,11 @@ plugins/<slug>/
 ## How a plugin reaches the running app
 
 1. The bundle is installed into a profile by absolute path; pnpm links the checkout
-   (`link:<abs path>`), so this working tree is what runs — no build step.
+   (`link:<abs path>`), so this working tree is what runs. A compiled Browser half needs its own
+   build script to refresh `lib/client.js`; see [`docs/development.md`](docs/development.md).
 2. dsh reads `cordis.patch.yml` and inserts the row; the profile recomposes.
-3. The Host half loads from `src/index.js` at recomposition. The Browser half is served from
-   `src/client.js` and hot-swapped while the page runs.
+3. The Host half loads from `src/index.js` at recomposition. The exported Browser half is served
+   from `src/client.js` (or `lib/client.js` when compiled) and hot-swapped while the page runs.
 
 Reload details are in [`docs/development.md`](docs/development.md); the verified mechanics are in
 [`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md).

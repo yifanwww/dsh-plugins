@@ -91,7 +91,7 @@ its own manifest, patch, locale files, and icon.
 ```sh
 pnpm install
 pnpm new my-plugin --title "My plugin"   # creates plugins/my-plugin (dsh-plugin-my-plugin)
-# ... implement plugins/my-plugin/src/index.js and src/client.js ...
+# ... implement plugins/my-plugin/src/index.js and src/client.js (or src/client.tsx built to lib/client.js) ...
 pnpm check                                # validate manifests, patches, locales, icons, syntax
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
@@ -108,6 +108,8 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   cordis.patch.yml       the bundle layer: inserts the plugin's Loader row
   src/index.js           Host half (plain ESM, run by Node inside dsh)
   src/client.js          browser half (classic script registering window.__ModuleLoader__)
+  src/client.tsx         optional compiled browser source
+  lib/client.js          compiled browser half (exported as ./client)
   locale/en.json         title and description shown by Plugin Manager
   locale/zh.json         the same, in Chinese (the app falls back to English)
   docs/DETAIL.md         optional detail page: one feature image, plus a localized variant
@@ -134,8 +136,10 @@ dsh-plugins.config.json  recorded dsh release + package prefix
 ## Development loop
 
 - **Browser half**: the app polls each active plugin's client artifact (every 500 ms) and swaps
-  in a rewritten bundle, so saving `src/client.js` updates the page without a restart. There is
-  no build step here — the source file _is_ the served artifact.
+  in a rewritten bundle, so saving `src/client.js` updates the page without a restart. Most plugins
+  serve that file directly; `dsh-plugin-github` compiles `src/client.tsx` into `lib/client.js`, so
+  run `pnpm --filter dsh-plugin-github build` after editing its UI. The page only reloads when the
+  built `lib/client.js` changes.
 - **Host half**: dsh replaces a linked plugin at the next profile recomposition. To get that
   automatically, enable source watching for this repo in the profile's `cordis.patch.yml`,
   setting `root` to this checkout's absolute path (`<repo>` below):

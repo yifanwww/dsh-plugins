@@ -12,6 +12,15 @@ import { test } from 'node:test';
 
 let loads = 0;
 
+function element(type, props) {
+  const { children, ...rest } = props ?? {};
+  return {
+    type,
+    props: rest,
+    children: children === undefined ? [] : Array.isArray(children) ? children : [children],
+  };
+}
+
 const React = {
   createElement(type, props, ...children) {
     return { type, props: props ?? {}, children };
@@ -29,6 +38,12 @@ const React = {
   useRef(initial) {
     return { current: initial };
   },
+};
+
+const jsxRuntime = {
+  Fragment: 'fragment',
+  jsx: element,
+  jsxs: element,
 };
 
 function installWindow() {
@@ -69,16 +84,17 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
 
   const { window, styles } = installWindow();
   loads += 1;
-  await import(`../src/client.js?case=${loads}`);
+  await import(`../lib/client.js?case=${loads}`);
   assert.ok(window.registration, 'client.js must register a module');
   assert.equal(window.registration.id, 'dsh-plugin-github');
-  const source = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
-  assert.match(source, /state: 'api\/dsh-plugin-github\/state'/);
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(source, /state:\s*['"]api\/dsh-plugin-github\/state['"]/);
   assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-github\//);
 
   const plugin = window.registration.factory((name) => {
-    assert.equal(name, 'react');
-    return React;
+    if (name === 'react') return React;
+    if (name === 'react/jsx-runtime') return jsxRuntime;
+    throw new Error(`unexpected module request: ${name}`);
   });
   assert.deepEqual(plugin.inject, ['slots', 'locale']);
 

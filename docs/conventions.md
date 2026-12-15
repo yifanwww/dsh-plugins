@@ -17,9 +17,11 @@ host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 | Icon              | `icon.svg` on a 36×36 canvas, exported as `./icon`                                   |
 | Formatting        | Prettier via `.prettierrc.json`; run `pnpm format`, never hand-align the diff        |
 
-No build step: the files in `src/` are the files dsh executes and serves. Add a bundler only if a
-plugin needs JSX, TypeScript, or npm code in the browser half; then export built files instead
-and update `files`.
+Most plugins have no build step: the files in `src/` are the files dsh executes and serves. Add a
+bundler only if a plugin needs JSX, TypeScript, or npm code in the browser half; then author the
+Browser source as `src/client.tsx`, build it into `lib/client.js`, export that file as `./client`,
+keep the build script and devDependencies in the plugin, and commit the refreshed `lib/client.js`
+(it is Prettier-ignored) so a Git-URL install needs no build step. `plugins/github` is the example.
 
 Every new plugin starts at version `0.0.0` — the template carries that value and `pnpm new` copies
 it. `package.json` `version` marks a release, not a change: bump it in its own commit and tag the
