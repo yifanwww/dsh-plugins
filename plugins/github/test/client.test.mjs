@@ -1,0 +1,165 @@
+/**
+ * Unit tests for the browser half's module and slot registration.
+ *
+ * These load the classic script through the page's module-loader facade with a
+ * minimal React stand-in, then apply the returned plugin to a Client context
+ * stand-in. They pin the package id, the two slots, the sidebar entry, and the
+ * locale dictionaries; painting the panel is left to a running app.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+let loads = 0;
+
+const React = {
+  createElement(type, props, ...children) {
+    return { type, props: props ?? {}, children };
+  },
+  useState(initial) {
+    return [typeof initial === 'function' ? initial() : initial, () => {}];
+  },
+  useEffect() {},
+  useMemo(compute) {
+    return compute();
+  },
+  useCallback(callback) {
+    return callback;
+  },
+  useRef(initial) {
+    return { current: initial };
+  },
+};
+
+function installWindow() {
+  const styles = [];
+  const window = {
+    document: {
+      createElement(tag) {
+        return {
+          tag,
+          textContent: '',
+          setAttribute() {},
+          remove() {},
+        };
+      },
+      head: {
+        append(style) {
+          styles.push(style);
+        },
+      },
+    },
+    __ModuleLoader__: {
+      load(value) {
+        window.registration = value;
+      },
+    },
+    registration: undefined,
+  };
+  globalThis.window = window;
+  return { window, styles };
+}
+
+test('client.js registers the GitHub main panel and sidebar entry', async (t) => {
+  const originalWindow = globalThis.window;
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+
+  const { window, styles } = installWindow();
+  loads += 1;
+  await import(`../src/client.js?case=${loads}`);
+  assert.ok(window.registration, 'client.js must register a module');
+  assert.equal(window.registration.id, 'dsh-plugin-github');
+  const source = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.match(source, /state: 'api\/dsh-plugin-github\/state'/);
+  assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-github\//);
+
+  const plugin = window.registration.factory((name) => {
+    assert.equal(name, 'react');
+    return React;
+  });
+  assert.deepEqual(plugin.inject, ['slots', 'locale']);
+
+  const registrations = [];
+  const dictionaries = [];
+  let labels;
+  const ctx = {
+    effect(callback) {
+      const dispose = callback();
+      return typeof dispose === 'function' ? dispose : () => {};
+    },
+    locale: {
+      register(namespace, dicts) {
+        dictionaries.push({ namespace, dicts });
+        return () => {};
+      },
+      bind() {
+        labels = (key) => (key === 'panel' ? 'GitHub' : key);
+        return labels;
+      },
+    },
+    slots: {
+      inject(_owner, callback) {
+        callback();
+        return () => {};
+      },
+      register(options, component) {
+        registrations.push({ options, component });
+        return () => {};
+      },
+    },
+  };
+
+  plugin.apply(ctx);
+  assert.equal(registrations.length, 2);
+  const main = registrations.find((entry) => entry.options.name === 'main');
+  const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
+  assert.ok(main, 'one main panel registration');
+  assert.equal(main.options.key, 'github');
+  assert.equal(typeof main.component, 'function');
+  assert.ok(sidebar, 'one sidebar entry registration');
+  assert.equal(sidebar.options.id, 'github');
+  assert.equal(sidebar.options.order, 20);
+  assert.equal(sidebar.options.label(), 'GitHub');
+  assert.equal(typeof sidebar.component, 'function');
+
+  assert.equal(dictionaries.length, 1);
+  assert.equal(dictionaries[0].namespace, 'dsh-plugin-github');
+  assert.ok(dictionaries[0].dicts.en.title === 'GitHub');
+  assert.ok(dictionaries[0].dicts.zh.setupTitle === '连接 GitHub');
+  assert.deepEqual(
+    Object.keys(dictionaries[0].dicts.en).sort(),
+    Object.keys(dictionaries[0].dicts.zh).sort(),
+    'both locale dictionaries define the same keys',
+  );
+  assert.ok(styles.length === 1);
+  assert.match(styles[0].textContent, /\.dsh-plugin-github-page\{/);
+  const css = styles[0].textContent;
+  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
+  const allowedVariables = new Set([
+    '--dsw-alias-bg-base',
+    '--dsw-alias-bg-layer-1',
+    '--dsw-alias-bg-layer-2',
+    '--dsw-alias-border-l1',
+    '--dsw-alias-border-l2',
+    '--dsw-alias-brand-primary',
+    '--dsw-alias-label-primary',
+    '--dsw-alias-label-secondary',
+    '--dsw-alias-state-error-primary',
+    '--dsw-alias-state-idle-primary',
+    '--dsw-alias-state-success-primary',
+    '--dsw-alias-state-warn-primary',
+    '--dsh-frame-top-clearance',
+  ]);
+  for (const match of css.matchAll(/var\((--[a-z0-9-]+)/g)) {
+    assert.ok(allowedVariables.has(match[1]), `unexpected CSS variable ${match[1]}`);
+  }
+
+  const mark = sidebar.component({ size: 16 });
+  assert.equal(mark.type, 'svg');
+  assert.equal(mark.props.fill, 'currentColor');
+  assert.equal(mark.children[0].type, 'path');
+  assert.match(mark.children[0].props.d, /^M6\.766 11\.328/);
+});

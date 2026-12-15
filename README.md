@@ -67,6 +67,20 @@ of every plugin adding a separate Settings entry. The page holds no settings its
   contribute cards through the `settings.plugins.card` slot.
 - **Changelog:** [`plugins/settings-plugins/CHANGELOG.md`](plugins/settings-plugins/CHANGELOG.md)
 
+### [`github`](plugins/github)
+
+Read the issues and pull requests of selected GitHub repositories in a **GitHub** panel in the
+left sidebar, with a **Needs me** filter, rendered descriptions and comments, and links to open
+items on GitHub. Read-only.
+
+- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"`
+- **Use it:** open **GitHub** in the sidebar and add the repositories to read. If `gh` is signed in,
+  its token is used automatically; otherwise add a fine-grained token with Read-only access to
+  Issues and Pull requests.
+- **Details:** [`plugins/github/README.md`](plugins/github/README.md) — token setup, the stored file,
+  and the item and comment limits.
+- **Changelog:** [`plugins/github/CHANGELOG.md`](plugins/github/CHANGELOG.md)
+
 ## Developing
 
 dsh loads plugins from _bundles_: an npm package whose `dsh.bundle.patch` names a YAML file that
