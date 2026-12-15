@@ -48,5 +48,6 @@ See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
   text, no background tile).
 - Translate `locale/zh.json`; `pnpm check` warns while its text says `TODO`.
 - Keep `engines.dsh` in step with the dsh release you test against.
+- The package starts at version `0.0.0`; the first release commit bumps it to `0.1.0`.
 - Record user-visible changes under `## Unreleased` in `CHANGELOG.md`; leave
   the version bump and `{{SLUG}}_v<version>` tag to the release commit.
