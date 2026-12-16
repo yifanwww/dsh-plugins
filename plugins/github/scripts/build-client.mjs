@@ -1,10 +1,11 @@
 import { build } from 'esbuild';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import manifest from '../package.json' with { type: 'json' };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const check = process.argv.includes('--check');
 
 const options = {
   entryPoints: [path.join(root, 'src', 'client.tsx')],
@@ -36,13 +37,31 @@ ${body}
 `;
 }
 
-async function writeOutput(result) {
+async function emitOutput(result) {
   const file = result.outputFiles?.[0];
   if (file === undefined) throw new Error('esbuild produced no client bundle');
-  const output = path.join(root, 'lib', 'client.js');
-  await mkdir(path.dirname(output), { recursive: true });
-  await writeFile(output, wrap(file.text));
-  console.log(`built ${path.relative(root, output)}`);
+  const outputPath = path.join(root, 'lib', 'client.js');
+  const output = wrap(file.text);
+  if (check) {
+    let current;
+    try {
+      current = await readFile(outputPath, 'utf8');
+    } catch {
+      current = undefined;
+    }
+    if (current !== output) {
+      console.error(
+        `${path.relative(root, outputPath)} is out of date; run "pnpm --filter ${manifest.name} build" to refresh it`,
+      );
+      process.exitCode = 1;
+    } else {
+      console.log(`${path.relative(root, outputPath)} is up to date`);
+    }
+    return;
+  }
+  await mkdir(path.dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, output);
+  console.log(`built ${path.relative(root, outputPath)}`);
 }
 
-await writeOutput(await build(options));
+await emitOutput(await build(options));

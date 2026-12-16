@@ -21,7 +21,8 @@ id, module id, and locale stubs. Then implement, keeping `pnpm check` at zero er
 3. Add or extend an `## Unreleased` section in `CHANGELOG.md` and record the user-visible change
    there.
 4. `pnpm check` must pass; the only acceptable warnings are `locale/zh.json` TODOs you are about
-   to translate. Then run `pnpm format`.
+   to translate. Run `pnpm typecheck` when the plugin defines a `typecheck` script, then run
+   `pnpm format`.
 5. Install and verify, then report exactly what you observed and what you could not observe.
 
 ## Install
@@ -63,7 +64,7 @@ has to be checked separately.
   a rewritten bundle in, so saving `lib/client.js` reaches the page without a restart. For a
   compiled Browser half (`src/client.tsx` built to `lib/client.js`, as in `dsh-plugin-github`),
   rebuild it with the plugin's `build` script after editing the source; the source edit alone is
-  not watched.
+  not watched, and `pnpm check` fails while the committed output is stale.
 - **Host half** does not: a linked package is replaced at the next profile recomposition.
   Automatic watching requires the profile's `hmr` row to include this repo (`root: [...]`,
   default `root: []`); otherwise restart the app.
@@ -82,6 +83,7 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-<slug>"
 ## Definition of done
 
 - `pnpm check` passes with no errors (warnings understood and reported).
+- `pnpm typecheck` passes for every plugin that defines the script.
 - `pnpm format` leaves no further diff, so the change is Prettier-clean.
 - `CHANGELOG.md` records the user-visible change under `## Unreleased`; no empty section is left.
 - The bundle installs with `application: "applied"` and its row is active in `list_bundles`.

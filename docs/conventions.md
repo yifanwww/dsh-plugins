@@ -24,7 +24,10 @@ that need compiling (`.ts`/`.tsx`) and builds into `lib/`. A pure-JS plugin has 
 Most plugins have no build step. A half that needs TypeScript, JSX, or npm code is authored under
 `src/` and built into `lib/`; for the browser half that means `src/client.tsx` → `lib/client.js`,
 exported as `./client`. Keep the build script and devDependencies in the plugin and commit the
-refreshed output so a Git-URL install needs no build step. `plugins/github` is the example.
+refreshed output so a Git-URL install needs no build step. `plugins/github` is the example. A plugin
+with compiled sources also carries a `typecheck` script and a `check:build` script that rebuilds in
+memory and fails when `lib/` differs; root `pnpm check` runs `check:build` and root `pnpm typecheck`
+runs `typecheck`, so a `src/` edit is not complete until its rebuilt `lib/` output is committed.
 
 `lib/` is not a disposable build directory: it also holds hand-written runtime files, so do not
 ignore, delete, or format-skip it as a whole. Build scripts must overwrite only their specific

@@ -72,16 +72,19 @@ when you click **Refresh**; it does not poll in the background.
 The package is linked into a dsh profile, so the profile reads this working tree directly:
 
 ```sh
-pnpm check                                  # validate the repository
+pnpm check                                  # validate plugins and verify lib/client.js
+pnpm typecheck                              # typecheck plugins that define it
 pnpm format                                 # write Prettier formatting
 pnpm --filter dsh-plugin-github typecheck   # TypeScript check for src/client.tsx
+pnpm --filter dsh-plugin-github check:build  # fail when lib/client.js is stale
 pnpm --filter dsh-plugin-github build       # rebuild lib/client.js from src/client.tsx
 pnpm test                                   # run the plugin tests
 ```
 
 `lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
 the served file by hand. The generated file is tracked so installing from the Git URL needs no
-build step.
+build step. The root `pnpm check` runs this plugin's `check:build`, and `pnpm typecheck` runs its
+TypeScript check, so a source edit without a matching rebuild fails the check.
 
 Then install it once per profile: **Plugins > Add plugin** and give the absolute path of this
 directory, or let an agent call `plugin_manager` `install_bundle` with that path.

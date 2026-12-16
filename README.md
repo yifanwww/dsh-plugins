@@ -95,7 +95,8 @@ its own manifest, patch, locale files, and icon.
 pnpm install
 pnpm new my-plugin --title "My plugin"   # creates plugins/my-plugin (dsh-plugin-my-plugin)
 # ... implement plugins/my-plugin/lib/index.js and lib/client.js (or src/client.tsx built to lib/client.js) ...
-pnpm check                                # validate manifests, patches, locales, icons, syntax
+pnpm check                                # validate plugins and verify built clients
+pnpm typecheck                            # typecheck plugins that define a typecheck script
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
 
@@ -130,13 +131,14 @@ See [`docs/conventions.md`](docs/conventions.md) for the file-placement and buil
 
 ## Scripts
 
-| Command             | What it does                                                                                                                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                   |
-| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax.               |
-| `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates. |
-| `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                      |
-| `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                      |
+| Command             | What it does                                                                                                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                                                  |
+| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax; then run each plugin's `check:build` script. |
+| `pnpm typecheck`    | Run the `typecheck` script of plugins that define one (for compiled TypeScript sources).                                                                                                                                                              |
+| `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates.                                |
+| `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                                                     |
+| `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                                                     |
 
 ## Reloading
 
