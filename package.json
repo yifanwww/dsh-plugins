@@ -7,12 +7,13 @@
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "new": "node scripts/new-plugin.mjs",
+    "build": "pnpm run --recursive --stream build",
     "check": "pnpm run check:build && pnpm run check:plugin",
     "check:build": "pnpm run --recursive --no-sort --stream check:build",
     "check:plugin": "node scripts/check-plugins.mjs",
     "icon-preview": "node scripts/icon-preview.mjs",
     "format": "prettier --write \"**/*.{cjs,cts,css,html,js,json,jsx,md,mjs,mts,ts,tsx,yaml,yml}\"",
+    "new": "node scripts/new-plugin.mjs",
     "prepare": "husky",
     "test": "pnpm run --recursive --no-sort --stream test",
     "typecheck": "pnpm run --recursive --no-sort --stream typecheck"
