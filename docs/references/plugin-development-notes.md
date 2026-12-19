@@ -143,7 +143,7 @@ not a graph row (`src/client/system.ts:433-436`).
 
 Host-only plugins legitimately omit `dsh.client` entirely.
 
-**[verified]** The slot used by this repo's template, `conversation.composer.dock`, is declared as
+**[verified]** The slot used by this repo's templates, `conversation.composer.dock`, is declared as
 `{ kind: 'list', scope: 'session' }` (`dsh-client-ui-conversation/src/client/contract/slots.ts:315`)
 and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
 

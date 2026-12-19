@@ -99,6 +99,9 @@ pnpm typecheck                            # typecheck plugins that define a type
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
 
+Pass `--tsx` to `pnpm new` to start from `templates/plugin-tsx`, whose browser half is
+`src/client.tsx` built to `lib/client.js` and listed in `.prettierignore`.
+
 Then install it into a profile by absolute directory path: **Plugins > Add plugin** in the dsh
 app, or `plugin_manager` `install_bundle`. The profile links the checkout, so later edits reach
 the running app without reinstalling.
@@ -119,7 +122,8 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   icon.svg               row icon
   README.md              package documentation; the detail fallback without docs/DETAIL.md
   CHANGELOG.md           release history, newest first
-templates/plugin/        the starter copied by `pnpm new`
+templates/plugin/        the plain-JS starter copied by `pnpm new`
+templates/plugin-tsx/    the TSX starter copied by `pnpm new --tsx`
 scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs, build-client.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix
 .prettierrc.json         formatting rules; .prettierignore lists skipped files
@@ -132,7 +136,7 @@ See [`docs/conventions.md`](docs/conventions.md) for the file-placement and buil
 
 | Command             | What it does                                                                                                                                                                                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                                                  |
+| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin` (or `templates/plugin-tsx` with `--tsx`), filling in the package name, row id, module id, and locale stubs.                                                                                         |
 | `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax; then run each plugin's `check:build` script. |
 | `pnpm typecheck`    | Run the `typecheck` script of plugins that define one (for compiled TypeScript sources).                                                                                                                                                              |
 | `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates.                                |

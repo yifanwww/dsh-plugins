@@ -36,7 +36,7 @@ plugin. A plugin with compiled sources also carries a `typecheck` script; root `
 ignore, delete, or format-skip it as a whole. Build scripts must overwrite only their specific
 outputs, and generated files are listed individually in `.prettierignore`.
 
-Every new plugin starts at version `0.0.0` — the template carries that value and `pnpm new` copies
+Every new plugin starts at version `0.0.0` — the templates carry that value and `pnpm new` copies
 it. `package.json` `version` marks a release, not a change: bump it in its own commit and tag the
 release `<slug>_v<version>` (for example `composer-focus_v0.1.1`) only when that release is cut.
 The first release bumps `0.0.0` to `0.1.0`, and later releases follow the same sequence. Feature and

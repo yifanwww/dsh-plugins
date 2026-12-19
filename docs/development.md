@@ -10,8 +10,11 @@ pnpm new <slug> --title "Sentence case title" --description "What it does and wh
 pnpm check
 ```
 
-`pnpm new` scaffolds `plugins/<slug>` from `templates/plugin`, filling in the package name, row
-id, module id, and locale stubs. Then implement, keeping `pnpm check` at zero errors:
+`pnpm new` scaffolds `plugins/<slug>` from `templates/plugin` with a hand-written `lib/client.js`.
+Pass `--tsx` to start from `templates/plugin-tsx` instead: the browser half is authored in
+`src/client.tsx`, built to `lib/client.js` by `scripts/build-client.mjs` when scaffolding, and the
+generated client is added to `.prettierignore`. Both fill in the package name, row id, module id,
+and locale stubs. Then implement, keeping `pnpm check` at zero errors:
 
 1. Decide the extension point first (Host effect, tool policy, slot, Chat row, settings section),
    and read the applicable reference before writing code — see
@@ -20,9 +23,10 @@ id, module id, and locale stubs. Then implement, keeping `pnpm check` at zero er
    exports a `Config` schema.
 3. Add or extend an `## Unreleased` section in `CHANGELOG.md` and record the user-visible change
    there.
-4. `pnpm check` must pass; the only acceptable warnings are `locale/zh.json` TODOs you are about
-   to translate. Run `pnpm typecheck` when the plugin defines a `typecheck` script, then run
-   `pnpm format`.
+4. For a TSX browser half, rebuild with `pnpm --filter <package-name> build` after editing
+   `src/client.tsx`; `pnpm check` fails while `lib/client.js` is stale. `pnpm check` must pass; the
+   only acceptable warnings are `locale/zh.json` TODOs you are about to translate. Run
+   `pnpm typecheck` when the plugin defines a `typecheck` script, then run `pnpm format`.
 5. Install and verify, then report exactly what you observed and what you could not observe.
 
 ## Install

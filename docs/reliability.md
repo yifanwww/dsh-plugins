@@ -15,7 +15,7 @@ The failure modes and rules that keep plugins working across dsh releases and in
 - Installation refuses a bundle whose range the running dsh does not satisfy.
 - `pnpm check` compares each plugin's range against the release in `dsh-plugins.config.json`; after
   an upgrade, raise every cap, keep each floor at the oldest release that plugin supports, and
-  update the template.
+  update the templates.
 
 ## Known pitfalls
 
@@ -35,6 +35,6 @@ The failure modes and rules that keep plugins working across dsh releases and in
 - The `desktop` profile is Desktop-managed: the npm `dsh` CLI refuses it, so use the app or
   `plugin_manager`, not `dsh plugin --profile desktop`.
 - Template placeholders are `__NAME__` in code, YAML, and JSON, and `{{NAME}}` in Markdown:
-  Prettier rewrites `__NAME__` there as bold, which is why `templates/plugin/README.md` uses the
-  braces form. `scripts/new-plugin.mjs` substitutes both forms; keep the matching form when
-  editing a template.
+  Prettier rewrites `__NAME__` there as bold, which is why the template READMEs use the braces
+  form. `scripts/new-plugin.mjs` substitutes both forms; keep the matching form when editing a
+  template.
