@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The **Turn finished** setting became **Enable Turn completion notifications**.
+- The test notification is now a titled row with a description and a **Send** button.
+- The settings card no longer shows the settings file path.
+- The focused-window setting is now titled **Notify when window is focused**, with the hint
+  "When on, notifications appear while you are looking at the app."
+
+### Fixed
+
+- The test notification no longer keeps a stale "Allow system notifications first." message after
+  notification permission is granted.
+
 ## 0.2.1 (2026-12-13)
 
 ### Changed

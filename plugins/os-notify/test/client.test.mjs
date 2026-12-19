@@ -79,13 +79,13 @@ function requireModule(name) {
 }
 
 /** Notification constructor stand-in that records every toast the engine fires. */
-function installNotifications(record) {
+function installNotifications(record, permission = 'granted') {
   function RecordingNotification(title, init) {
     record.push({ title, body: init?.body, silent: init?.silent });
     this.close = () => {};
   }
-  RecordingNotification.permission = 'granted';
-  RecordingNotification.requestPermission = async () => 'granted';
+  RecordingNotification.permission = permission;
+  RecordingNotification.requestPermission = async () => (permission === 'default' ? 'granted' : permission);
   globalThis.Notification = RecordingNotification;
 }
 
@@ -96,8 +96,15 @@ function installNotifications(record) {
  * @param options.hasFocus - what `document.hasFocus()` reports.
  * @param options.config - the settings the stubbed route answers with.
  * @param options.notifications - array receiving each shown notification.
+ * @param options.permission - the Notification API permission the window reports.
  */
-function installWindow({ visibility = 'visible', hasFocus = true, config = {}, notifications = [] } = {}) {
+function installWindow({
+  visibility = 'visible',
+  hasFocus = true,
+  config = {},
+  notifications = [],
+  permission = 'granted',
+} = {}) {
   const listeners = new Map();
   const window = {
     document: {
@@ -119,7 +126,7 @@ function installWindow({ visibility = 'visible', hasFocus = true, config = {}, n
     listeners,
   };
   globalThis.window = window;
-  installNotifications(notifications);
+  installNotifications(notifications, permission);
   globalThis.fetch = async () => ({
     ok: true,
     status: 200,
@@ -150,6 +157,7 @@ function makeContext(overrides = {}) {
   const injections = [];
   const registrations = [];
   const contributions = [];
+  const dictionaries = [];
   const ctx = {
     effect(callback, label) {
       const dispose = callback();
@@ -167,7 +175,10 @@ function makeContext(overrides = {}) {
       },
     },
     locale: {
-      register: () => () => {},
+      register(namespace, dicts) {
+        dictionaries.push({ namespace, dicts });
+        return () => {};
+      },
       bind: () => (key) => key,
     },
     slots: {
@@ -185,7 +196,7 @@ function makeContext(overrides = {}) {
     uiWorkspace: { openSession() {} },
   };
   Object.assign(ctx, overrides);
-  return { ctx, effects, injections, registrations, contributions };
+  return { ctx, effects, injections, registrations, contributions, dictionaries };
 }
 
 /** Apply the loaded plugin, let the settings read settle, and return the captures. */
@@ -247,6 +258,32 @@ test('claims the Plugins settings page and contributes one card', async () => {
   assert.equal(registrations.length, 1, 'the page itself belongs to dsh-plugin-settings-plugins');
 });
 
+test('registers matching English and Chinese dictionaries with the setting copy', async () => {
+  const { dictionaries } = await start();
+  assert.equal(dictionaries.length, 1);
+  const { namespace, dicts } = dictionaries[0];
+  assert.equal(namespace, 'os-notify');
+  assert.equal(dicts.en.turnEndLabel, 'Enable Turn completion notifications');
+  assert.equal(dicts.zh.turnEndLabel, '启用回合完成通知');
+  assert.equal(dicts.en.focusedLabel, 'Notify when window is focused');
+  assert.equal(dicts.zh.focusedLabel, '窗口聚焦时提醒');
+  assert.equal(dicts.en.focusedHint, 'When on, notifications appear while you are looking at the app.');
+  assert.equal(dicts.zh.focusedHint, '开启时，正在查看应用时仍会提醒。');
+  assert.equal(dicts.en.testLabel, 'Test notification');
+  assert.equal(dicts.en.testHint, 'Send one now to check that your system shows it.');
+  assert.equal(dicts.en.test, 'Send');
+  assert.equal(dicts.zh.testLabel, '测试通知');
+  assert.equal(dicts.zh.testHint, '立即发送一条，确认系统能够显示。');
+  assert.equal(dicts.zh.test, '发送');
+  assert.equal(dicts.en.fileLabel, undefined, 'the settings file label is gone');
+  assert.equal(dicts.zh.fileLabel, undefined, 'the settings file label is gone');
+  assert.deepEqual(
+    Object.keys(dicts.en).sort(),
+    Object.keys(dicts.zh).sort(),
+    'both locale dictionaries define the same keys',
+  );
+});
+
 test('folds the card and renders the five shared switches', async () => {
   const { registrations } = await start();
   const card = registrationOf(registrations, 'settings.plugins.card');
@@ -297,11 +334,47 @@ test('folds the card and renders the five shared switches', async () => {
 
   const actionRows = settings.children.filter((node) => node.props?.className === 'dsh-plugin-os-notify-row');
   const testRow = actionRows.find((row) => row.children.some((node) => node.type === primitives.Button));
+  assert.ok(testRow, 'the test notification has its own row');
+  const testText = testRow.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-rowText');
+  assert.ok(testText, 'the test notification row has a title and description');
+  assert.deepEqual(
+    testText.children.map((node) => [node.props.className, node.children]),
+    [
+      ['dsh-plugin-os-notify-labelText', ['testLabel']],
+      ['dsh-plugin-os-notify-hint', ['testHint']],
+    ],
+  );
   const button = testRow.children.find((node) => node.type === primitives.Button);
   assert.deepEqual(button.children, ['test']);
 
-  const footer = settings.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-footer');
-  assert.deepEqual(footer.children[1].children, [SETTINGS_FILE]);
+  assert.equal(
+    settings.children.some((node) => node.props?.className === 'dsh-plugin-os-notify-footer'),
+    false,
+    'the settings file path is not shown',
+  );
+  assert.equal(JSON.stringify(settings).includes(SETTINGS_FILE), false);
+});
+
+test('clears the permission prompt after notification permission is granted', async () => {
+  const { registrations } = await start({ window: { permission: 'default' } });
+  const card = registrationOf(registrations, 'settings.plugins.card');
+  const element = card.component({ t: (key) => key });
+  const body = element.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-cardBody');
+  const settings = body.children[0].type(body.children[0].props);
+  const rows = settings.children.filter((node) => node.props?.className === 'dsh-plugin-os-notify-row');
+  const buttonIn = (row, label) =>
+    row?.children.find((node) => node.type === primitives.Button && node.children[0] === label);
+  const testRow = rows.find((row) => buttonIn(row, 'test'));
+  const permissionRow = rows.find((row) => buttonIn(row, 'requestPermission'));
+  assert.ok(testRow, 'the test notification row is shown');
+  assert.ok(permissionRow, 'the permission row is shown while permission is undecided');
+
+  buttonIn(testRow, 'test').props.onClick();
+  assert.equal(setters.at(-1), 'permissionNeeded');
+
+  buttonIn(permissionRow, 'requestPermission').props.onClick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(setters.slice(-2), ['granted', ''], 'granting permission clears the stale instruction');
 });
 
 test('stays silent for a finished turn while the window is focused by default', async () => {

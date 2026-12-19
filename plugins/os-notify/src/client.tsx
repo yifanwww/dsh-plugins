@@ -48,7 +48,6 @@ interface SettingsState {
   status: 'loading' | 'ready' | 'error';
   saving: boolean;
   config: NotificationConfig;
-  file: string;
   error: string;
 }
 
@@ -136,12 +135,12 @@ const DEFAULT_CONFIG: Readonly<NotificationConfig> = Object.freeze({
 
 const en: Record<string, string> = {
   cardTitle: 'OS Notifications',
-  turnEndLabel: 'Turn finished',
+  turnEndLabel: 'Enable Turn completion notifications',
   turnEndHint: 'Any Session, when its turn ends.',
   approvalLabel: 'Waiting for you',
   approvalHint: 'A tool needs confirmation, a question arrived, or a plan needs review.',
-  focusedLabel: 'Notify even when the window is focused',
-  focusedHint: 'Off: stay quiet while you are looking at the app.',
+  focusedLabel: 'Notify when window is focused',
+  focusedHint: 'When on, notifications appear while you are looking at the app.',
   subagentsLabel: 'Include subagent Sessions',
   subagentsHint: 'Also notify for subagent and Agent Team work.',
   soundLabel: 'Play the system sound',
@@ -151,7 +150,9 @@ const en: Record<string, string> = {
   permissionUnsupported: 'This window cannot show system notifications.',
   permissionNeeded: 'Allow system notifications first.',
   requestPermission: 'Allow notifications',
-  test: 'Send a test notification',
+  testLabel: 'Test notification',
+  testHint: 'Send one now to check that your system shows it.',
+  test: 'Send',
   testTitle: 'DeepSeek Harness',
   testBody: 'System notifications are working.',
   testSent: 'Test notification sent.',
@@ -163,17 +164,16 @@ const en: Record<string, string> = {
   loadFailed: 'Could not load the settings',
   saveFailed: 'Could not save the setting',
   retry: 'Retry',
-  fileLabel: 'Settings file',
 };
 
 const zh: Record<string, string> = {
   cardTitle: '系统通知',
-  turnEndLabel: '回合结束通知',
+  turnEndLabel: '启用回合完成通知',
   turnEndHint: '任一会话的回合结束时提醒。',
   approvalLabel: '等待你处理',
   approvalHint: '工具等待确认、出现提问，或方案等待审阅时提醒。',
-  focusedLabel: '窗口聚焦时也提醒',
-  focusedHint: '关闭时，正在查看应用时不打扰。',
+  focusedLabel: '窗口聚焦时提醒',
+  focusedHint: '开启时，正在查看应用时仍会提醒。',
   subagentsLabel: '包含子代理会话',
   subagentsHint: '子代理与 Agent Team 的回合也提醒。',
   soundLabel: '播放系统提示音',
@@ -183,7 +183,9 @@ const zh: Record<string, string> = {
   permissionUnsupported: '当前窗口不支持系统通知。',
   permissionNeeded: '请先允许系统通知。',
   requestPermission: '允许通知',
-  test: '发送测试通知',
+  testLabel: '测试通知',
+  testHint: '立即发送一条，确认系统能够显示。',
+  test: '发送',
   testTitle: 'DeepSeek Harness',
   testBody: '系统通知工作正常。',
   testSent: '已发送测试通知。',
@@ -195,7 +197,6 @@ const zh: Record<string, string> = {
   loadFailed: '无法读取设置',
   saveFailed: '无法保存设置',
   retry: '重试',
-  fileLabel: '设置文件',
 };
 
 const DICT = { en, zh };
@@ -240,10 +241,8 @@ const STYLES = [
   '.dsh-plugin-os-notify-labelText{font-size:14px;line-height:20px;}',
   '.dsh-plugin-os-notify-hint{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#4b5563);}',
   '.dsh-plugin-os-notify-statusText{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#4b5563);}',
-  '.dsh-plugin-os-notify-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}',
+  '.dsh-plugin-os-notify-note{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}',
   '.dsh-plugin-os-notify-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#e5484d);}',
-  '.dsh-plugin-os-notify-footer{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:16px 0;}',
-  '.dsh-plugin-os-notify-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#6b7280);overflow-wrap:anywhere;}',
 ].join('');
 
 /** `abcd1234` for a Session id whose title is missing. */
@@ -290,7 +289,7 @@ function normalizeConfig(value: unknown): NotificationConfig {
  * the UI never claims a value the file does not hold.
  */
 function createStore(): SettingsStore {
-  let state: SettingsState = { status: 'loading', saving: false, config: { ...DEFAULT_CONFIG }, file: '', error: '' };
+  let state: SettingsState = { status: 'loading', saving: false, config: { ...DEFAULT_CONFIG }, error: '' };
   const listeners = new Set<() => void>();
 
   const set = (patch: Partial<SettingsState>) => {
@@ -321,7 +320,6 @@ function createStore(): SettingsStore {
       set({
         status: 'ready',
         config: normalizeConfig(body.config),
-        file: typeof body.file === 'string' ? body.file : '',
         error: '',
       });
     } catch (error) {
@@ -343,7 +341,6 @@ function createStore(): SettingsStore {
         status: 'ready',
         saving: false,
         config: normalizeConfig(body.config),
-        file: typeof body.file === 'string' ? body.file : state.file,
         error: '',
       });
     } catch (error) {
@@ -520,7 +517,10 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
     const requestPermission = () => {
       try {
         Promise.resolve(Notification.requestPermission()).then(
-          (next) => setPermission(next),
+          (next) => {
+            setPermission(next);
+            if (next === 'granted') setNote('');
+          },
           (error: unknown) => setNote(errorMessage(error)),
         );
       } catch (error) {
@@ -592,7 +592,15 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
           </div>
         )}
         <div className="dsh-plugin-os-notify-row">
-          <span className="dsh-plugin-os-notify-note">{note}</span>
+          <div className="dsh-plugin-os-notify-rowText">
+            <span className="dsh-plugin-os-notify-labelText">{t('testLabel')}</span>
+            <span className="dsh-plugin-os-notify-hint">{t('testHint')}</span>
+            {note === '' ? null : (
+              <span className="dsh-plugin-os-notify-note" role="status">
+                {note}
+              </span>
+            )}
+          </div>
           <Button size="sm" variant="outline" onClick={test}>
             {t('test')}
           </Button>
@@ -607,12 +615,6 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
         ) : state.error === '' ? null : (
           <div className="dsh-plugin-os-notify-row">
             <span className="dsh-plugin-os-notify-error">{`${t('saveFailed')}: ${state.error}`}</span>
-          </div>
-        )}
-        {state.file === '' ? null : (
-          <div className="dsh-plugin-os-notify-footer">
-            <span className="dsh-plugin-os-notify-note">{t('fileLabel')}</span>
-            <span className="dsh-plugin-os-notify-path">{state.file}</span>
           </div>
         )}
       </div>

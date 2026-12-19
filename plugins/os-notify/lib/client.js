@@ -44,12 +44,12 @@ window.__ModuleLoader__.load({
     });
     var en = {
       cardTitle: "OS Notifications",
-      turnEndLabel: "Turn finished",
+      turnEndLabel: "Enable Turn completion notifications",
       turnEndHint: "Any Session, when its turn ends.",
       approvalLabel: "Waiting for you",
       approvalHint: "A tool needs confirmation, a question arrived, or a plan needs review.",
-      focusedLabel: "Notify even when the window is focused",
-      focusedHint: "Off: stay quiet while you are looking at the app.",
+      focusedLabel: "Notify when window is focused",
+      focusedHint: "When on, notifications appear while you are looking at the app.",
       subagentsLabel: "Include subagent Sessions",
       subagentsHint: "Also notify for subagent and Agent Team work.",
       soundLabel: "Play the system sound",
@@ -59,7 +59,9 @@ window.__ModuleLoader__.load({
       permissionUnsupported: "This window cannot show system notifications.",
       permissionNeeded: "Allow system notifications first.",
       requestPermission: "Allow notifications",
-      test: "Send a test notification",
+      testLabel: "Test notification",
+      testHint: "Send one now to check that your system shows it.",
+      test: "Send",
       testTitle: "DeepSeek Harness",
       testBody: "System notifications are working.",
       testSent: "Test notification sent.",
@@ -70,17 +72,16 @@ window.__ModuleLoader__.load({
       waitingGeneric: "Waiting for you",
       loadFailed: "Could not load the settings",
       saveFailed: "Could not save the setting",
-      retry: "Retry",
-      fileLabel: "Settings file"
+      retry: "Retry"
     };
     var zh = {
       cardTitle: "\u7CFB\u7EDF\u901A\u77E5",
-      turnEndLabel: "\u56DE\u5408\u7ED3\u675F\u901A\u77E5",
+      turnEndLabel: "\u542F\u7528\u56DE\u5408\u5B8C\u6210\u901A\u77E5",
       turnEndHint: "\u4EFB\u4E00\u4F1A\u8BDD\u7684\u56DE\u5408\u7ED3\u675F\u65F6\u63D0\u9192\u3002",
       approvalLabel: "\u7B49\u5F85\u4F60\u5904\u7406",
       approvalHint: "\u5DE5\u5177\u7B49\u5F85\u786E\u8BA4\u3001\u51FA\u73B0\u63D0\u95EE\uFF0C\u6216\u65B9\u6848\u7B49\u5F85\u5BA1\u9605\u65F6\u63D0\u9192\u3002",
-      focusedLabel: "\u7A97\u53E3\u805A\u7126\u65F6\u4E5F\u63D0\u9192",
-      focusedHint: "\u5173\u95ED\u65F6\uFF0C\u6B63\u5728\u67E5\u770B\u5E94\u7528\u65F6\u4E0D\u6253\u6270\u3002",
+      focusedLabel: "\u7A97\u53E3\u805A\u7126\u65F6\u63D0\u9192",
+      focusedHint: "\u5F00\u542F\u65F6\uFF0C\u6B63\u5728\u67E5\u770B\u5E94\u7528\u65F6\u4ECD\u4F1A\u63D0\u9192\u3002",
       subagentsLabel: "\u5305\u542B\u5B50\u4EE3\u7406\u4F1A\u8BDD",
       subagentsHint: "\u5B50\u4EE3\u7406\u4E0E Agent Team \u7684\u56DE\u5408\u4E5F\u63D0\u9192\u3002",
       soundLabel: "\u64AD\u653E\u7CFB\u7EDF\u63D0\u793A\u97F3",
@@ -90,7 +91,9 @@ window.__ModuleLoader__.load({
       permissionUnsupported: "\u5F53\u524D\u7A97\u53E3\u4E0D\u652F\u6301\u7CFB\u7EDF\u901A\u77E5\u3002",
       permissionNeeded: "\u8BF7\u5148\u5141\u8BB8\u7CFB\u7EDF\u901A\u77E5\u3002",
       requestPermission: "\u5141\u8BB8\u901A\u77E5",
-      test: "\u53D1\u9001\u6D4B\u8BD5\u901A\u77E5",
+      testLabel: "\u6D4B\u8BD5\u901A\u77E5",
+      testHint: "\u7ACB\u5373\u53D1\u9001\u4E00\u6761\uFF0C\u786E\u8BA4\u7CFB\u7EDF\u80FD\u591F\u663E\u793A\u3002",
+      test: "\u53D1\u9001",
       testTitle: "DeepSeek Harness",
       testBody: "\u7CFB\u7EDF\u901A\u77E5\u5DE5\u4F5C\u6B63\u5E38\u3002",
       testSent: "\u5DF2\u53D1\u9001\u6D4B\u8BD5\u901A\u77E5\u3002",
@@ -101,8 +104,7 @@ window.__ModuleLoader__.load({
       waitingGeneric: "\u7B49\u5F85\u4F60\u5904\u7406",
       loadFailed: "\u65E0\u6CD5\u8BFB\u53D6\u8BBE\u7F6E",
       saveFailed: "\u65E0\u6CD5\u4FDD\u5B58\u8BBE\u7F6E",
-      retry: "\u91CD\u8BD5",
-      fileLabel: "\u8BBE\u7F6E\u6587\u4EF6"
+      retry: "\u91CD\u8BD5"
     };
     var DICT = { en, zh };
     var TOGGLES = [
@@ -138,10 +140,8 @@ window.__ModuleLoader__.load({
       ".dsh-plugin-os-notify-labelText{font-size:14px;line-height:20px;}",
       ".dsh-plugin-os-notify-hint{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#4b5563);}",
       ".dsh-plugin-os-notify-statusText{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#4b5563);}",
-      ".dsh-plugin-os-notify-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}",
-      ".dsh-plugin-os-notify-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#e5484d);}",
-      ".dsh-plugin-os-notify-footer{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:16px 0;}",
-      ".dsh-plugin-os-notify-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#6b7280);overflow-wrap:anywhere;}"
+      ".dsh-plugin-os-notify-note{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}",
+      ".dsh-plugin-os-notify-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#e5484d);}"
     ].join("");
     function shortId(sessionId) {
       const text = String(sessionId);
@@ -169,7 +169,7 @@ window.__ModuleLoader__.load({
       return settings;
     }
     function createStore() {
-      let state = { status: "loading", saving: false, config: { ...DEFAULT_CONFIG }, file: "", error: "" };
+      let state = { status: "loading", saving: false, config: { ...DEFAULT_CONFIG }, error: "" };
       const listeners = /* @__PURE__ */ new Set();
       const set = (patch) => {
         state = { ...state, ...patch };
@@ -197,7 +197,6 @@ window.__ModuleLoader__.load({
           set({
             status: "ready",
             config: normalizeConfig(body.config),
-            file: typeof body.file === "string" ? body.file : "",
             error: ""
           });
         } catch (error) {
@@ -218,7 +217,6 @@ window.__ModuleLoader__.load({
             status: "ready",
             saving: false,
             config: normalizeConfig(body.config),
-            file: typeof body.file === "string" ? body.file : state.file,
             error: ""
           });
         } catch (error) {
@@ -339,7 +337,10 @@ window.__ModuleLoader__.load({
         const requestPermission = () => {
           try {
             Promise.resolve(Notification.requestPermission()).then(
-              (next) => setPermission(next),
+              (next) => {
+                setPermission(next);
+                if (next === "granted") setNote("");
+              },
               (error) => setNote(errorMessage(error))
             );
           } catch (error) {
@@ -393,17 +394,17 @@ window.__ModuleLoader__.load({
             permission === "default" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Button, { size: "sm", variant: "primary", onClick: requestPermission, children: t("requestPermission") }) : null
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-note", children: note }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-rowText", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-labelText", children: t("testLabel") }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-hint", children: t("testHint") }),
+              note === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-note", role: "status", children: note })
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Button, { size: "sm", variant: "outline", onClick: test, children: t("test") })
           ] }),
           state.status === "error" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-error", children: `${t("loadFailed")}: ${state.error}` }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Button, { size: "sm", variant: "outline", onClick: () => void store.load(), children: t("retry") })
-          ] }) : state.error === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dsh-plugin-os-notify-row", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-error", children: `${t("saveFailed")}: ${state.error}` }) }),
-          state.file === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-footer", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-note", children: t("fileLabel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-path", children: state.file })
-          ] })
+          ] }) : state.error === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dsh-plugin-os-notify-row", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "dsh-plugin-os-notify-error", children: `${t("saveFailed")}: ${state.error}` }) })
         ] });
       };
     }
