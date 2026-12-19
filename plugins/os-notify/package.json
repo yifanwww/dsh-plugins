@@ -6,7 +6,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "build": "node scripts/build-client.mjs",
+    "check:build": "node scripts/build-client.mjs --check",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
   },
   "exports": {
     ".": "./lib/index.js",
@@ -37,5 +40,10 @@
         "@deepseek-ai/dsh-client-ui-primitives"
       ]
     }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
   }
 }

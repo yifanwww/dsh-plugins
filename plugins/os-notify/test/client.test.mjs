@@ -2,8 +2,8 @@
  * Unit tests for the browser half's Settings → Plugins page and its card.
  *
  * The page loads `lib/client.js` as a classic script; these tests install the
- * same `window.__ModuleLoader__` facade, a minimal React stand-in, and the
- * shared UI primitives it requires, then check that the module contributes the
+ * same `window.__ModuleLoader__` facade, minimal React and JSX-runtime
+ * stand-ins, and the shared UI primitives it requires, then check that the module contributes the
  * Plugins settings section with one expandable OS Notifications card. They
  * cannot prove how the Settings panel paints the page — only a running app can
  * — but they pin the slot contract, the shared controls, and the element trees.
@@ -20,15 +20,25 @@ let setters = [];
 /** The settings file the stubbed route reports. */
 const SETTINGS_FILE = '/home/user/.dsh/storages/dsh-plugin-os-notify/config.json';
 
+/** The automatic JSX runtime's element shape: React drops hidden children. */
+function jsxElement(type, props) {
+  const { children, ...rest } = props ?? {};
+  const values = children === undefined ? [] : Array.isArray(children) ? children : [children];
+  const visible = values
+    .flat(Infinity)
+    .filter((child) => child !== null && child !== undefined && typeof child !== 'boolean');
+  return { type, props: rest, children: visible };
+}
+
+/** The automatic JSX runtime the compiled browser bundle requires. */
+const jsxRuntime = {
+  Fragment: 'fragment',
+  jsx: jsxElement,
+  jsxs: jsxElement,
+};
+
 /** React stand-in: elements are plain trees, and hooks resolve synchronously. */
 const React = {
-  createElement(type, props, ...children) {
-    // React drops null, undefined, and boolean children; so does this stand-in.
-    const visible = children
-      .flat(Infinity)
-      .filter((child) => child !== null && child !== undefined && typeof child !== 'boolean');
-    return { type, props: props ?? {}, children: visible };
-  },
   useSyncExternalStore(_subscribe, getSnapshot) {
     return getSnapshot();
   },
@@ -63,6 +73,7 @@ const primitives = {
 /** The page module table: React and the shared UI primitives, nothing else. */
 function requireModule(name) {
   if (name === 'react') return React;
+  if (name === 'react/jsx-runtime') return jsxRuntime;
   if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives;
   throw new Error(`unexpected module-table request: ${name}`);
 }
