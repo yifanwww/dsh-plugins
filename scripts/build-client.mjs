@@ -51,6 +51,7 @@ const options = {
   jsx: 'automatic',
   external,
   logLevel: 'warning',
+  charset: 'utf8',
 };
 
 function wrap(code) {

@@ -86,10 +86,10 @@ window.__ModuleLoader__.load({
       panel: "GitHub",
       title: "GitHub",
       refresh: "Refresh",
-      refreshing: "Refreshing\u2026",
+      refreshing: "Refreshing…",
       settings: "Settings",
       retry: "Retry",
-      loadingSettings: "Loading GitHub settings\u2026",
+      loadingSettings: "Loading GitHub settings…",
       setupTitle: "Connect GitHub",
       setupIntro: "Read issues and pull requests from selected repositories. This view is read-only for now. The Host reads GitHub through the GitHub CLI (gh) signed in on the host.",
       ghReady: "Using the GitHub CLI (gh) signed in on the host.",
@@ -100,7 +100,7 @@ window.__ModuleLoader__.load({
       repositoriesPlaceholder: "octocat/hello-world",
       repositoriesHelp: "One per line or comma-separated. GitHub URLs also work.",
       save: "Save",
-      saving: "Saving\u2026",
+      saving: "Saving…",
       cancel: "Cancel",
       needRepositories: "Add at least one repository.",
       scopeGroupLabel: "Scope",
@@ -119,8 +119,8 @@ window.__ModuleLoader__.load({
       filterSearch: "Filter items",
       searchPlaceholder: "Filter by title, number, or author",
       listLabel: "Issues and pull requests",
-      loadingItems: "Loading issues and pull requests\u2026",
-      loadingDetail: "Loading the item\u2026",
+      loadingItems: "Loading issues and pull requests…",
+      loadingDetail: "Loading the item…",
       refreshed: "Refreshed",
       staleResults: "Showing the previous results.",
       emptyAllTitle: "No items to show",
@@ -152,8 +152,8 @@ window.__ModuleLoader__.load({
       "error.gh-timeout": "The GitHub CLI did not finish in time. Try again.",
       "error.gh-output-too-large": "The GitHub CLI returned more data than the plugin can read.",
       "error.forbidden": "The signed-in GitHub CLI account cannot access this repository. It needs access to Issues and Pull requests.",
-      "error.not-found": "GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account\u2019s repository access.",
-      "error.rate-limited": "GitHub\u2019s API rate limit was reached. Try again later.",
+      "error.not-found": "GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account’s repository access.",
+      "error.rate-limited": "GitHub’s API rate limit was reached. Try again later.",
       rateLimitedUntil: "The limit resets at",
       "error.network": "Could not reach GitHub. Check the network connection.",
       "error.timeout": "GitHub took too long to answer. Try again.",
@@ -166,95 +166,95 @@ window.__ModuleLoader__.load({
       "error.invalid-number": "That item number is not valid.",
       "error.invalid-state": "That state filter is not valid.",
       "error.too-many-repositories": "At most 20 repositories are supported here.",
-      "error.storage-error": "Could not read or write the plugin\u2019s settings file.",
+      "error.storage-error": "Could not read or write the plugin’s settings file.",
       "error.internal": "Unexpected plugin error."
     };
     var zh = {
       panel: "GitHub",
       title: "GitHub",
-      refresh: "\u5237\u65B0",
-      refreshing: "\u5237\u65B0\u4E2D\u2026",
-      settings: "\u8BBE\u7F6E",
-      retry: "\u91CD\u8BD5",
-      loadingSettings: "\u6B63\u5728\u52A0\u8F7D GitHub \u8BBE\u7F6E\u2026",
-      setupTitle: "\u8FDE\u63A5 GitHub",
-      setupIntro: "\u67E5\u770B\u6240\u9009\u4ED3\u5E93\u4E2D\u7684 Issue \u548C Pull request\u3002\u76EE\u524D\u4E3A\u53EA\u8BFB\u89C6\u56FE\u3002\u4E3B\u673A\u901A\u8FC7\u5DF2\u767B\u5F55\u7684 GitHub CLI\uFF08gh\uFF09\u8BFB\u53D6 GitHub\u3002",
-      ghReady: "\u6B63\u5728\u4F7F\u7528\u4E3B\u673A\u4E0A\u5DF2\u767B\u5F55\u7684 GitHub CLI\uFF08gh\uFF09\u3002",
-      ghUnauthenticated: "GitHub CLI\uFF08gh\uFF09\u5C1A\u672A\u767B\u5F55\u3002\u8BF7\u5728\u4E3B\u673A\u4E0A\u8FD0\u884C\u4EE5\u4E0B\u547D\u4EE4\uFF0C\u7136\u540E\u91CD\u65B0\u6253\u5F00\u9762\u677F\uFF1A",
-      ghMissing: "\u4E3B\u673A\u4E0A\u672A\u5B89\u88C5 GitHub CLI\uFF08gh\uFF09\u3002\u8BF7\u5148\u5B89\u88C5\uFF0C\u518D\u8FD0\u884C gh auth login\u3002",
-      ghUnavailable: "\u65E0\u6CD5\u542F\u52A8 GitHub CLI\uFF08gh\uFF09\u3002",
-      repositoriesField: "\u4ED3\u5E93",
+      refresh: "刷新",
+      refreshing: "刷新中…",
+      settings: "设置",
+      retry: "重试",
+      loadingSettings: "正在加载 GitHub 设置…",
+      setupTitle: "连接 GitHub",
+      setupIntro: "查看所选仓库中的 Issue 和 Pull request。目前为只读视图。主机通过已登录的 GitHub CLI（gh）读取 GitHub。",
+      ghReady: "正在使用主机上已登录的 GitHub CLI（gh）。",
+      ghUnauthenticated: "GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：",
+      ghMissing: "主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。",
+      ghUnavailable: "无法启动 GitHub CLI（gh）。",
+      repositoriesField: "仓库",
       repositoriesPlaceholder: "octocat/hello-world",
-      repositoriesHelp: "\u6BCF\u884C\u4E00\u4E2A\u6216\u7528\u9017\u53F7\u5206\u9694\uFF0C\u4E5F\u53EF\u4EE5\u586B\u5199 GitHub \u5730\u5740\u3002",
-      save: "\u4FDD\u5B58",
-      saving: "\u4FDD\u5B58\u4E2D\u2026",
-      cancel: "\u53D6\u6D88",
-      needRepositories: "\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u4ED3\u5E93\u3002",
-      scopeGroupLabel: "\u8303\u56F4",
-      scopeAll: "\u5168\u90E8",
-      scopeNeeds: "\u9700\u8981\u6211\u5904\u7406",
-      scopeNeedsHint: "\u5206\u914D\u7ED9\u4F60\u6216\u6B63\u5728\u7B49\u5F85\u4F60\u8BC4\u5BA1",
-      filterType: "\u6761\u76EE\u7C7B\u578B",
-      kindAll: "\u5168\u90E8\u7C7B\u578B",
+      repositoriesHelp: "每行一个或用逗号分隔，也可以填写 GitHub 地址。",
+      save: "保存",
+      saving: "保存中…",
+      cancel: "取消",
+      needRepositories: "至少添加一个仓库。",
+      scopeGroupLabel: "范围",
+      scopeAll: "全部",
+      scopeNeeds: "需要我处理",
+      scopeNeedsHint: "分配给你或正在等待你评审",
+      filterType: "条目类型",
+      kindAll: "全部类型",
       kindIssue: "Issue",
       kindPull: "Pull request",
-      filterState: "\u72B6\u6001",
-      stateOpen: "\u5F00\u542F",
-      stateClosed: "\u5DF2\u5173\u95ED",
-      stateMerged: "\u5DF2\u5408\u5E76",
-      stateAll: "\u5F00\u542F\u548C\u5DF2\u5173\u95ED",
-      filterSearch: "\u7B5B\u9009\u6761\u76EE",
-      searchPlaceholder: "\u6309\u6807\u9898\u3001\u7F16\u53F7\u6216\u4F5C\u8005\u7B5B\u9009",
-      listLabel: "Issue \u548C Pull request",
-      loadingItems: "\u6B63\u5728\u52A0\u8F7D Issue \u548C Pull request\u2026",
-      loadingDetail: "\u6B63\u5728\u52A0\u8F7D\u6761\u76EE\u2026",
-      refreshed: "\u5DF2\u5237\u65B0",
-      staleResults: "\u6B63\u5728\u663E\u793A\u4E0A\u4E00\u6B21\u7684\u7ED3\u679C\u3002",
-      emptyAllTitle: "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u6761\u76EE",
-      emptyAll: "\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684 Issue \u6216 Pull request\u3002",
-      emptyNeedsTitle: "\u6CA1\u6709\u9700\u8981\u4F60\u5904\u7406\u7684\u6761\u76EE",
-      emptyNeeds: "\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684\u6307\u6D3E\u6761\u76EE\u6216\u8BC4\u5BA1\u8BF7\u6C42\u3002",
-      emptyViewer: "GitHub \u6CA1\u6709\u8FD4\u56DE\u5F53\u524D\u767B\u5F55\u7528\u6237\uFF0C\u65E0\u6CD5\u5224\u65AD\u201C\u9700\u8981\u6211\u5904\u7406\u201D\u3002",
-      selectItem: "\u9009\u62E9\u4E00\u6761 Issue \u6216 Pull request \u6765\u9605\u8BFB\u3002",
-      openOnGitHub: "\u5728 GitHub \u4E0A\u6253\u5F00",
-      back: "\u8FD4\u56DE\u5217\u8868",
-      noDescription: "\u6CA1\u6709\u63CF\u8FF0\u3002",
-      comments: "\u8BC4\u8BBA",
-      noComments: "\u6682\u65E0\u8BC4\u8BBA\u3002",
-      commentsUnavailable: "\u65E0\u6CD5\u52A0\u8F7D\u8BC4\u8BBA\u3002",
-      commentsTruncated: "\u4EC5\u663E\u793A\u524D 100 \u6761\u8BC4\u8BBA\u3002\u8BF7\u5230 GitHub \u67E5\u770B\u5B8C\u6574\u8BA8\u8BBA\u3002",
-      truncated: "\u6BCF\u4E2A\u4ED3\u5E93\u6700\u591A\u663E\u793A\u6700\u8FD1\u66F4\u65B0\u7684 100 \u6761 Issue \u548C Pull request\u3002",
-      updated: "\u66F4\u65B0\u4E8E",
-      labels: "\u6807\u7B7E",
-      assignees: "\u8D1F\u8D23\u4EBA",
-      files: "\u4E2A\u6587\u4EF6",
-      draft: "\u8349\u7A3F",
-      reviewRequested: "\u7B49\u5F85\u8BC4\u5BA1",
-      assigned: "\u5DF2\u5206\u914D",
-      untitled: "\u65E0\u6807\u9898",
-      "error.repositories-missing": "\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u4ED3\u5E93\u3002",
-      "error.gh-missing": "\u4E3B\u673A\u4E0A\u672A\u5B89\u88C5 GitHub CLI\uFF08gh\uFF09\uFF0C\u6216\u5B83\u4E0D\u5728 PATH \u4E2D\u3002",
-      "error.gh-unavailable": "\u65E0\u6CD5\u542F\u52A8 GitHub CLI\uFF08gh\uFF09\u3002",
-      "error.gh-unauthenticated": "GitHub CLI\uFF08gh\uFF09\u5C1A\u672A\u767B\u5F55\u3002\u8BF7\u5728\u4E3B\u673A\u4E0A\u8FD0\u884C gh auth login\u3002",
-      "error.gh-timeout": "GitHub CLI \u54CD\u5E94\u8D85\u65F6\uFF0C\u8BF7\u91CD\u8BD5\u3002",
-      "error.gh-output-too-large": "GitHub CLI \u8FD4\u56DE\u7684\u6570\u636E\u8D85\u8FC7\u4E86\u63D2\u4EF6\u53EF\u8BFB\u53D6\u7684\u5927\u5C0F\u3002",
-      "error.forbidden": "\u5DF2\u767B\u5F55\u7684 GitHub CLI \u8D26\u53F7\u65E0\u6CD5\u8BBF\u95EE\u8FD9\u4E2A\u4ED3\u5E93\u3002\u8BE5\u8D26\u53F7\u9700\u8981 Issue \u548C Pull request \u7684\u8BBF\u95EE\u6743\u9650\u3002",
-      "error.not-found": "\u5DF2\u767B\u5F55\u7684 GitHub CLI \u8D26\u53F7\u627E\u4E0D\u5230\u8FD9\u4E2A\u4ED3\u5E93\u6216\u6761\u76EE\u3002\u8BF7\u68C0\u67E5\u540D\u79F0\u548C\u8BE5\u8D26\u53F7\u7684\u4ED3\u5E93\u8BBF\u95EE\u6743\u9650\u3002",
-      "error.rate-limited": "\u5DF2\u8FBE\u5230 GitHub API \u901F\u7387\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002",
-      rateLimitedUntil: "\u9650\u5236\u91CD\u7F6E\u65F6\u95F4\uFF1A",
-      "error.network": "\u65E0\u6CD5\u8FDE\u63A5 GitHub\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3002",
-      "error.timeout": "GitHub \u54CD\u5E94\u8D85\u65F6\uFF0C\u8BF7\u91CD\u8BD5\u3002",
-      "error.github-error": "GitHub \u8FD4\u56DE\u4E86\u9519\u8BEF\u3002",
-      "error.cancelled": "\u8BF7\u6C42\u5DF2\u53D6\u6D88\u3002",
-      "error.invalid-request": "\u8BF7\u6C42\u65E0\u6548\u3002",
-      "error.invalid-settings": "\u8BBE\u7F6E\u8BF7\u6C42\u65E0\u6548\u3002",
-      "error.invalid-repositories": "\u4EE5\u4E0B\u4ED3\u5E93\u65E0\u6548\uFF1A",
-      "error.invalid-repo": "\u8BE5\u4ED3\u5E93\u672A\u914D\u7F6E\u3002",
-      "error.invalid-number": "\u6761\u76EE\u7F16\u53F7\u65E0\u6548\u3002",
-      "error.invalid-state": "\u72B6\u6001\u7B5B\u9009\u503C\u65E0\u6548\u3002",
-      "error.too-many-repositories": "\u8FD9\u91CC\u6700\u591A\u652F\u6301 20 \u4E2A\u4ED3\u5E93\u3002",
-      "error.storage-error": "\u65E0\u6CD5\u8BFB\u53D6\u6216\u5199\u5165\u63D2\u4EF6\u7684\u8BBE\u7F6E\u6587\u4EF6\u3002",
-      "error.internal": "\u63D2\u4EF6\u53D1\u751F\u4E86\u610F\u5916\u9519\u8BEF\u3002"
+      filterState: "状态",
+      stateOpen: "开启",
+      stateClosed: "已关闭",
+      stateMerged: "已合并",
+      stateAll: "开启和已关闭",
+      filterSearch: "筛选条目",
+      searchPlaceholder: "按标题、编号或作者筛选",
+      listLabel: "Issue 和 Pull request",
+      loadingItems: "正在加载 Issue 和 Pull request…",
+      loadingDetail: "正在加载条目…",
+      refreshed: "已刷新",
+      staleResults: "正在显示上一次的结果。",
+      emptyAllTitle: "没有可显示的条目",
+      emptyAll: "没有符合筛选条件的 Issue 或 Pull request。",
+      emptyNeedsTitle: "没有需要你处理的条目",
+      emptyNeeds: "没有符合筛选条件的指派条目或评审请求。",
+      emptyViewer: "GitHub 没有返回当前登录用户，无法判断“需要我处理”。",
+      selectItem: "选择一条 Issue 或 Pull request 来阅读。",
+      openOnGitHub: "在 GitHub 上打开",
+      back: "返回列表",
+      noDescription: "没有描述。",
+      comments: "评论",
+      noComments: "暂无评论。",
+      commentsUnavailable: "无法加载评论。",
+      commentsTruncated: "仅显示前 100 条评论。请到 GitHub 查看完整讨论。",
+      truncated: "每个仓库最多显示最近更新的 100 条 Issue 和 Pull request。",
+      updated: "更新于",
+      labels: "标签",
+      assignees: "负责人",
+      files: "个文件",
+      draft: "草稿",
+      reviewRequested: "等待评审",
+      assigned: "已分配",
+      untitled: "无标题",
+      "error.repositories-missing": "请在设置中至少添加一个仓库。",
+      "error.gh-missing": "主机上未安装 GitHub CLI（gh），或它不在 PATH 中。",
+      "error.gh-unavailable": "无法启动 GitHub CLI（gh）。",
+      "error.gh-unauthenticated": "GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。",
+      "error.gh-timeout": "GitHub CLI 响应超时，请重试。",
+      "error.gh-output-too-large": "GitHub CLI 返回的数据超过了插件可读取的大小。",
+      "error.forbidden": "已登录的 GitHub CLI 账号无法访问这个仓库。该账号需要 Issue 和 Pull request 的访问权限。",
+      "error.not-found": "已登录的 GitHub CLI 账号找不到这个仓库或条目。请检查名称和该账号的仓库访问权限。",
+      "error.rate-limited": "已达到 GitHub API 速率限制，请稍后再试。",
+      rateLimitedUntil: "限制重置时间：",
+      "error.network": "无法连接 GitHub，请检查网络。",
+      "error.timeout": "GitHub 响应超时，请重试。",
+      "error.github-error": "GitHub 返回了错误。",
+      "error.cancelled": "请求已取消。",
+      "error.invalid-request": "请求无效。",
+      "error.invalid-settings": "设置请求无效。",
+      "error.invalid-repositories": "以下仓库无效：",
+      "error.invalid-repo": "该仓库未配置。",
+      "error.invalid-number": "条目编号无效。",
+      "error.invalid-state": "状态筛选值无效。",
+      "error.too-many-repositories": "这里最多支持 20 个仓库。",
+      "error.storage-error": "无法读取或写入插件的设置文件。",
+      "error.internal": "插件发生了意外错误。"
     };
     var STYLES = `
     .dsh-plugin-github-page{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);}
@@ -620,7 +620,7 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("notices"), children: notices.map((notice, index) => {
         const { tone, repo, ...error } = notice;
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `${C("notice")} ${C("notice-" + (tone === "warn" ? "warn" : "error"))}`, children: [
-          repo ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("notice-repo"), children: `${repo} \u2014 ` }) : null,
+          repo ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("notice-repo"), children: `${repo} — ` }) : null,
           describeError(error, t)
         ] }, index);
       }) });
@@ -737,7 +737,7 @@ window.__ModuleLoader__.load({
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: t("assigned") }, "assigned")
         );
       }
-      const meta = [`${item.repo}#${item.number}`, `@${item.author}`, formatShortDate(item.updatedAt)].filter((part) => part !== "").join(" \xB7 ");
+      const meta = [`${item.repo}#${item.number}`, `@${item.author}`, formatShortDate(item.updatedAt)].filter((part) => part !== "").join(" · ");
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
         "button",
         {
@@ -775,7 +775,7 @@ window.__ModuleLoader__.load({
           "aria-label": t("back"),
           title: t("back"),
           onClick: onBack,
-          children: "\u2190"
+          children: "←"
         }
       );
       const fallbackTitle = selected.title || t("untitled");
@@ -841,14 +841,14 @@ window.__ModuleLoader__.load({
       if (pull !== null) {
         if (pull.headRef && pull.baseRef) {
           pullFacts.push(
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: `${pull.headRef} \u2192 ${pull.baseRef}` }, "branches")
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: `${pull.headRef} → ${pull.baseRef}` }, "branches")
           );
         }
         if (pull.changedFiles !== null && pull.changedFiles !== void 0) {
           pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `${pull.changedFiles} ${t("files")}` }, "files"));
         }
         if (pull.additions !== null || pull.deletions !== null) {
-          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `+${pull.additions ?? 0} \u2212${pull.deletions ?? 0}` }, "lines"));
+          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `+${pull.additions ?? 0} −${pull.deletions ?? 0}` }, "lines"));
         }
       }
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: C("detail"), children: [
@@ -1146,7 +1146,7 @@ window.__ModuleLoader__.load({
               {
                 type: "button",
                 "aria-pressed": scope === "needs" ? "true" : "false",
-                "aria-label": `${tr("scopeNeeds")} \u2014 ${tr("scopeNeedsHint")}`,
+                "aria-label": `${tr("scopeNeeds")} — ${tr("scopeNeedsHint")}`,
                 title: tr("scopeNeedsHint"),
                 onClick: () => setScope("needs"),
                 children: tr("scopeNeeds")
