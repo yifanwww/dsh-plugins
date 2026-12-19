@@ -114,35 +114,6 @@ window.__ModuleLoader__.load({
       { key: "includeSubagents", label: "subagentsLabel", hint: "subagentsHint" },
       { key: "sound", label: "soundLabel", hint: "soundHint" }
     ];
-    var STYLES = [
-      // One expandable card, shaped like a General Settings card: 16px side
-      // padding, a heading row that folds the rest, and 16px-padded rows.
-      ".dsh-plugin-os-notify-card{box-sizing:border-box;width:100%;min-width:0;padding:0 16px;border:.5px solid var(--dsw-alias-settings-card-stroke,rgba(128,128,128,.32));border-radius:var(--dsw-radius-xl,14px);background:var(--dsw-alias-settings-card-fill,transparent);overflow:hidden;}",
-      // A button keeps its intrinsic width even when laid out as a flex block, so
-      // the heading states its width: full-bleed through the card's 16px padding,
-      // with the title and chevron landing on the same edges as the rows.
-      ".dsh-plugin-os-notify-cardHead{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:calc(100% + 32px);margin:0 -16px;padding:16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}",
-      ".dsh-plugin-os-notify-cardHead:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08));}",
-      ".dsh-plugin-os-notify-cardHead:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4a7dff));outline-offset:-2px;}",
-      ".dsh-plugin-os-notify-cardTitle{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500;}",
-      ".dsh-plugin-os-notify-chevron{display:inline-flex;flex:none;color:var(--dsw-alias-label-tertiary,#6b7280);}",
-      // The heading's hover band runs edge to edge, so the divider under it must
-      // too: negative side margins widen the body to the card's padding box while
-      // its padding keeps the rows on the same 16px inset as the heading text.
-      ".dsh-plugin-os-notify-cardBody{display:flex;flex-direction:column;margin:0 -16px;padding:0 16px;border-top:.5px solid var(--dsw-alias-border-l2,rgba(128,128,128,.18));}",
-      ".dsh-plugin-os-notify-cardBody[hidden]{display:none;}",
-      // The card's settings: one ruled row each, like the shipped settings cards.
-      ".dsh-plugin-os-notify-settings{display:flex;flex-direction:column;width:100%;min-width:0;font-size:14px;line-height:20px;color:var(--dsw-alias-label-primary,#111417);}",
-      ".dsh-plugin-os-notify-settings>*{border-bottom:.5px solid var(--dsw-alias-border-l2,rgba(128,128,128,.18));}",
-      ".dsh-plugin-os-notify-settings>*:last-child{border-bottom:none;}",
-      ".dsh-plugin-os-notify-row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0;}",
-      ".dsh-plugin-os-notify-rowText{display:flex;flex-direction:column;min-width:0;}",
-      ".dsh-plugin-os-notify-labelText{font-size:14px;line-height:20px;}",
-      ".dsh-plugin-os-notify-hint{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#4b5563);}",
-      ".dsh-plugin-os-notify-statusText{font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary,#4b5563);}",
-      ".dsh-plugin-os-notify-note{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,#6b7280);}",
-      ".dsh-plugin-os-notify-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,#e5484d);}"
-    ].join("");
     function shortId(sessionId) {
       const text = String(sessionId);
       const parts = text.split("-");
@@ -433,17 +404,9 @@ window.__ModuleLoader__.load({
         ] });
       };
     }
-    function installStyles() {
-      const style = window.document.createElement("style");
-      style.setAttribute("data-plugin", "dsh-plugin-os-notify");
-      style.textContent = STYLES;
-      window.document.head.append(style);
-      return () => style.remove();
-    }
     var inject = ["slots", "locale", "uiSession", "uiSession.sessionStatus", "sessions", "uiWorkspace"];
     function apply(ctx) {
       ctx.effect(() => ctx.locale.register(NS, DICT), "os-notify: dictionaries");
-      ctx.effect(installStyles, "os-notify: styles");
       const store = createStore();
       const t = ctx.locale.bind(NS);
       void store.load();
@@ -466,4 +429,11 @@ window.__ModuleLoader__.load({
     }
     return module.exports;
   },
+  meta: () => ({
+    stylesheets: {
+      "client.css": {
+        text: () => "/* src/client.css */\n.dsh-plugin-os-notify-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-os-notify-cardHead {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-os-notify-cardHead:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-os-notify-cardHead:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-os-notify-cardTitle {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-os-notify-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-os-notify-cardBody {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-os-notify-cardBody[hidden] {\n  display: none;\n}\n.dsh-plugin-os-notify-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-os-notify-settings > * {\n  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-os-notify-settings > *:last-child {\n  border-bottom: none;\n}\n.dsh-plugin-os-notify-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n}\n.dsh-plugin-os-notify-rowText {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-os-notify-labelText {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-os-notify-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-os-notify-statusText {\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-os-notify-note {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-os-notify-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n",
+      },
+    },
+  }),
 });

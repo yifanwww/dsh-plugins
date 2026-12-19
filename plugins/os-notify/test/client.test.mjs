@@ -110,12 +110,6 @@ function installWindow({
     document: {
       visibilityState: visibility,
       hasFocus: () => hasFocus,
-      createElement: () => ({
-        setAttribute() {},
-        remove() {},
-        textContent: '',
-      }),
-      head: { append() {} },
     },
     addEventListener(type, listener) {
       listeners.set(type, listener);
@@ -148,6 +142,12 @@ async function loadPlugin(windowOptions) {
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, 'dsh-plugin-os-notify');
+  assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = registration.meta().stylesheets;
+  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  const css = stylesheets['client.css'].text();
+  assert.match(css, /\.dsh-plugin-os-notify-card\s*\{/);
+  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   return registration.factory(requireModule);
 }
 

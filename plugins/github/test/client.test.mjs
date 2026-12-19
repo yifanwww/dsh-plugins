@@ -47,23 +47,7 @@ const jsxRuntime = {
 };
 
 function installWindow() {
-  const styles = [];
   const window = {
-    document: {
-      createElement(tag) {
-        return {
-          tag,
-          textContent: '',
-          setAttribute() {},
-          remove() {},
-        };
-      },
-      head: {
-        append(style) {
-          styles.push(style);
-        },
-      },
-    },
     __ModuleLoader__: {
       load(value) {
         window.registration = value;
@@ -72,7 +56,7 @@ function installWindow() {
     registration: undefined,
   };
   globalThis.window = window;
-  return { window, styles };
+  return { window };
 }
 
 test('client.js registers the GitHub main panel and sidebar entry', async (t) => {
@@ -82,7 +66,7 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
     else globalThis.window = originalWindow;
   });
 
-  const { window, styles } = installWindow();
+  const { window } = installWindow();
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(window.registration, 'client.js must register a module');
@@ -150,9 +134,11 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
     Object.keys(dictionaries[0].dicts.zh).sort(),
     'both locale dictionaries define the same keys',
   );
-  assert.ok(styles.length === 1);
-  assert.match(styles[0].textContent, /\.dsh-plugin-github-page\{/);
-  const css = styles[0].textContent;
+  assert.equal(typeof window.registration.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = window.registration.meta().stylesheets;
+  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  const css = stylesheets['client.css'].text();
+  assert.match(css, /\.dsh-plugin-github-page\s*\{/);
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsw-alias-bg-base',

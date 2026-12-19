@@ -1,0 +1,117 @@
+/* One expandable card, shaped like a General Settings card: 16px side
+   padding, a heading row that folds the rest, and 16px-padded rows. */
+.dsh-plugin-os-notify-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));
+  border-radius: var(--dsw-radius-xl, 14px);
+  background: var(--dsw-alias-settings-card-fill, transparent);
+  overflow: hidden;
+}
+/* A button keeps its intrinsic width even when laid out as a flex block, so
+   the heading states its width: full-bleed through the card's 16px padding,
+   with the title and chevron landing on the same edges as the rows. */
+.dsh-plugin-os-notify-cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dsh-plugin-os-notify-cardHead:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));
+}
+.dsh-plugin-os-notify-cardHead:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));
+  outline-offset: -2px;
+}
+.dsh-plugin-os-notify-cardTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.dsh-plugin-os-notify-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary, #6b7280);
+}
+/* The heading's hover band runs edge to edge, so the divider under it must
+   too: negative side margins widen the body to the card's padding box while
+   its padding keeps the rows on the same 16px inset as the heading text. */
+.dsh-plugin-os-notify-cardBody {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -16px;
+  padding: 0 16px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
+}
+.dsh-plugin-os-notify-cardBody[hidden] {
+  display: none;
+}
+/* The card's settings: one ruled row each, like the shipped settings cards. */
+.dsh-plugin-os-notify-settings {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary, #111417);
+}
+.dsh-plugin-os-notify-settings > * {
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
+}
+.dsh-plugin-os-notify-settings > *:last-child {
+  border-bottom: none;
+}
+.dsh-plugin-os-notify-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+}
+.dsh-plugin-os-notify-rowText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dsh-plugin-os-notify-labelText {
+  font-size: 14px;
+  line-height: 20px;
+}
+.dsh-plugin-os-notify-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #4b5563);
+}
+.dsh-plugin-os-notify-statusText {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary, #4b5563);
+}
+.dsh-plugin-os-notify-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #6b7280);
+}
+.dsh-plugin-os-notify-error {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary, #e5484d);
+}

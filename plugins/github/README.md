@@ -86,7 +86,8 @@ pnpm test                                   # run the plugin tests
 `lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
 the served file by hand. The generated file is tracked so installing from the Git URL needs no
 build step. The root `pnpm check` runs this plugin's `check:build`, and `pnpm typecheck` runs its
-TypeScript check, so a source edit without a matching rebuild fails the check.
+TypeScript check, so a source edit without a matching rebuild fails the check. The browser
+stylesheet lives in `src/client.css`; the build embeds it in `lib/client.js`.
 
 Then install it once per profile: **Plugins > Add plugin** and give the absolute path of this
 directory, or let an agent call `plugin_manager` `install_bundle` with that path.
