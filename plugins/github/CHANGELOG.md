@@ -9,13 +9,14 @@
   review.
 - One detail view with rendered Markdown descriptions, comments, labels, assignees, and pull
   request branch and size facts.
-- Token setup accepts a pasted fine-grained token stored as a DSH credential record, a
-  `GITHUB_TOKEN`/`GH_TOKEN` host environment token, or the token of a signed-in `gh` CLI. The Host
-  reads GitHub's REST API directly, using only Issues and Pull requests read permissions; it runs
-  `gh` only to read its token, so a fine-grained token restricted to one repository needs no
-  Checks/Contents or gh-driven GraphQL permissions.
+- Repository setup saves the selected repositories, accepting plain `owner/name` entries, GitHub
+  URLs, and SSH forms.
 
 ### Changed
 
+- GitHub requests now run through the signed-in GitHub CLI (`gh`) on the host using `gh api`,
+  instead of the Host reading GitHub's REST API with a stored or environment token. Sign in with
+  `gh auth login --hostname github.com`; the panel no longer accepts a token and `GH_TOKEN` or
+  `GITHUB_TOKEN` is not forwarded to `gh`.
 - The plugin and sidebar icons now use the GitHub mark from GitHub Octicons, recolored to match
   the plugin palette.

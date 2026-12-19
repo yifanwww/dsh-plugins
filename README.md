@@ -77,11 +77,10 @@ left sidebar, with a **Needs me** filter, rendered descriptions and comments, an
 items on GitHub. Read-only.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"`
-- **Use it:** open **GitHub** in the sidebar and add the repositories to read. If `gh` is signed in,
-  its token is used automatically; otherwise add a fine-grained token with Read-only access to
-  Issues and Pull requests.
-- **Details:** [`plugins/github/README.md`](plugins/github/README.md) — token setup, the stored file,
-  and the item and comment limits.
+- **Use it:** sign in with `gh auth login --hostname github.com` on the host, then open **GitHub** in
+  the sidebar and add the repositories to read.
+- **Details:** [`plugins/github/README.md`](plugins/github/README.md) — `gh` sign-in, the stored
+  repository file, and the item and comment limits.
 - **Changelog:** [`plugins/github/CHANGELOG.md`](plugins/github/CHANGELOG.md)
 
 ## Developing

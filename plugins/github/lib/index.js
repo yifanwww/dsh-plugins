@@ -1,12 +1,12 @@
 /**
  * Host half of dsh-plugin-github.
  *
- * The Host is the only half that talks to GitHub. It reads the token from the
- * DSH credential store, falling back to GITHUB_TOKEN / GH_TOKEN in the Host
- * environment and then to a signed-in gh CLI; it reads the configured
- * repository list from a plugin-owned file and answers four authenticated
- * routes for the browser half. The token never reaches the page, and the
- * routes only read Issues and Pull requests.
+ * The Host is the only half that talks to GitHub. It reads the configured
+ * repository list from a plugin-owned file, runs the GitHub CLI (`gh`) on the
+ * Host through DSH's subprocess service, and answers four authenticated
+ * routes for the browser half. `gh` uses its own stored sign-in, so no token
+ * reaches the page or the plugin, and the routes only read Issues and Pull
+ * requests.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -15,20 +15,19 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  GH_HOST,
   GitHubError,
   MAX_REPOSITORIES,
-  TOKEN_RECORD_KEY,
   assertState,
+  createGhRunner,
   createGitHubClient,
-  environmentToken,
   fetchItemDetail,
   fetchItems,
   fetchViewer,
+  firstGhDiagnostic,
   normalizeRepository,
   parseRepositories,
   publicError,
-  tokenFromRecord,
-  validateToken,
 } from './github.js';
 
 export const name = 'github';
@@ -97,14 +96,6 @@ export async function writeStoredRepositories(directory, repositories) {
   return normalized;
 }
 
-function getCredentials(ctx) {
-  try {
-    return typeof ctx.get === 'function' ? ctx.get('credentials') : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function getSubprocess(ctx) {
   try {
     return typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined;
@@ -114,103 +105,64 @@ function getSubprocess(ctx) {
 }
 
 /**
- * Read the token of the GitHub CLI's signed-in github.com account.
+ * Probe the GitHub CLI sign-in for github.com.
  *
- * Only `gh auth token` is used: GitHub requests still go directly to the REST
- * API, so a fine-grained token need not satisfy the GraphQL/check permissions
- * that a gh-driven integration would ask for. The child is started through
- * DSH's subprocess service, whose scrubbed environment keeps GH_TOKEN and
- * GITHUB_TOKEN (and other harness secrets) away from the child, and whose
- * stdin is closed so an expired login cannot prompt interactively.
+ * `gh auth status --hostname github.com` exits 0 when the CLI is signed in.
+ * Any other exit status reports the first diagnostic line and the sign-in
+ * command; a CLI that cannot be found or started reports why.
  *
  * @param ctx - Host context carrying the optional subprocess service.
- * @returns the gh token, or undefined when gh is missing, signed out, or slow.
+ * @returns the status, diagnostic, and sign-in command for the panel.
  */
-async function readGhToken(ctx) {
-  const subprocess = getSubprocess(ctx);
-  if (
-    subprocess === undefined ||
-    typeof subprocess.resolveExecutable !== 'function' ||
-    typeof subprocess.spawn !== 'function'
-  ) {
-    return undefined;
+async function probeGh(ctx) {
+  let runner;
+  try {
+    runner = createGhRunner(getSubprocess(ctx));
+  } catch (error) {
+    return {
+      status: 'unavailable',
+      message: error instanceof GitHubError ? error.message : 'The DSH subprocess service is unavailable.',
+      signIn: null,
+    };
   }
 
-  let executable;
   try {
-    executable = await subprocess.resolveExecutable('gh');
-  } catch {
-    return undefined;
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const handle = subprocess.spawn({
-      argv: [executable, 'auth', 'token', '--hostname', 'github.com'],
-      cwd: homedir(),
-      stdio: {
-        stdin: 'ignore',
-        stdout: { maxBytes: 64 * 1024 },
-        stderr: { maxBytes: 64 * 1024 },
-      },
-      graceMs: 2000,
-      env: { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' },
-      signal: controller.signal,
-    });
-    const outcome = await handle.done;
-    if (outcome.exitCode !== 0) return undefined;
-    return validateToken(handle.collected.stdout?.readFrom(0)?.text ?? '');
-  } catch {
-    return undefined;
-  } finally {
-    clearTimeout(timer);
+    const output = await runner(['auth', 'status', '--hostname', GH_HOST]);
+    if (output.exitCode === 0) return { status: 'ready', message: null, signIn: null };
+    return {
+      status: 'unauthenticated',
+      message: firstGhDiagnostic(output) ?? 'The GitHub CLI is not signed in.',
+      signIn: `gh auth login --hostname ${GH_HOST}`,
+    };
+  } catch (error) {
+    if (error instanceof GitHubError) {
+      return {
+        status: error.code === 'gh-missing' ? 'missing' : 'unavailable',
+        message: error.message,
+        signIn: null,
+      };
+    }
+    return { status: 'unavailable', message: 'The GitHub CLI could not be started.', signIn: null };
   }
 }
 
 /**
- * Resolve the token without ever exposing it to the browser.
- * @param ctx - Host context.
- * @param env - Host environment for the fallback token.
- * @returns credentials service, token, and its source.
+ * Create the GitHub client for one route call.
+ * @param ctx - Host context carrying the subprocess service.
+ * @param signal - cancellation of the browser request.
+ * @returns the client that runs `gh api` for each read.
  */
-async function readAuth(ctx, env) {
-  const credentials = getCredentials(ctx);
-  let stored;
-  if (credentials !== undefined) {
-    let record;
-    try {
-      record = await credentials.readRecord(TOKEN_RECORD_KEY);
-    } catch {
-      throw new GitHubError('Could not read the DSH credential store.', { code: 'credentials-error' });
-    }
-    stored = tokenFromRecord(record);
-  }
-  if (stored !== undefined) {
-    return { credentials, token: stored, source: 'stored' };
-  }
-  const envToken = environmentToken(env);
-  if (envToken !== undefined) {
-    return { credentials, token: envToken.token, source: envToken.source };
-  }
-  const ghToken = await readGhToken(ctx);
-  if (ghToken !== undefined) {
-    return { credentials, token: ghToken, source: 'gh' };
-  }
-  return { credentials, token: undefined, source: null };
+function createGhClient(ctx, signal) {
+  return createGitHubClient(createGhRunner(getSubprocess(ctx)), { signal });
 }
 
-async function statePayload(ctx, directory, env) {
+async function statePayload(ctx, directory) {
   const repositories = await readStoredRepositories(directory);
-  const auth = await readAuth(ctx, env);
+  const gh = await probeGh(ctx);
   return {
-    configured: auth.source !== null && repositories.length > 0,
+    configured: gh.status === 'ready' && repositories.length > 0,
     repositories,
-    token: {
-      configured: auth.source !== null,
-      source: auth.source,
-      canStore: auth.credentials !== undefined,
-    },
+    gh,
   };
 }
 
@@ -236,24 +188,24 @@ function errorResponse(error) {
         'invalid-request',
         'invalid-settings',
         'invalid-repositories',
-        'invalid-token',
         'invalid-repo',
         'invalid-number',
         'invalid-state',
         'too-many-repositories',
-        'token-missing',
         'repositories-missing',
       ].includes(error.code)
     ) {
       status = 400;
     } else if (
       [
-        'token-unauthenticated',
+        'gh-missing',
+        'gh-unavailable',
+        'gh-unauthenticated',
+        'gh-timeout',
+        'gh-output-too-large',
         'forbidden',
         'not-found',
         'rate-limited',
-        'network',
-        'timeout',
         'github-error',
       ].includes(error.code)
     ) {
@@ -315,75 +267,23 @@ function parseSettingsRepositories(value) {
   return parsed.repositories;
 }
 
-async function handleState(ctx, directory, env) {
-  return okResponse(await statePayload(ctx, directory, env));
+async function handleState(ctx, directory) {
+  return okResponse(await statePayload(ctx, directory));
 }
 
-async function handleSettings(ctx, directory, env, request) {
+async function handleSettings(ctx, directory, request) {
   const body = await readJsonBody(request);
   const repositories = parseSettingsRepositories(body.repositories);
-
-  let token;
-  if (body.token !== undefined) {
-    if (typeof body.token !== 'string') {
-      throw new GitHubError('The token must be a string.', { code: 'invalid-token' });
-    }
-    if (body.clearToken === true) {
-      throw new GitHubError('A token cannot be saved and cleared at the same time.', { code: 'invalid-settings' });
-    }
-    token = validateToken(body.token);
-    if (token === undefined) {
-      throw new GitHubError('The token is empty or contains characters that cannot be used.', {
-        code: 'invalid-token',
-      });
-    }
-  }
-  const clearToken = body.clearToken === true;
-  const tokenAction = token !== undefined || clearToken;
-
-  const credentials = getCredentials(ctx);
-  if (tokenAction && credentials === undefined) {
-    throw new GitHubError('The DSH credential store is unavailable.', { code: 'credentials-unavailable' });
-  }
-
-  let source;
-  if (token !== undefined) source = 'stored';
-  else if (clearToken) source = environmentToken(env)?.source ?? null;
-  else source = (await readAuth(ctx, env)).source;
-
-  const previousRepositories = await readStoredRepositories(directory);
   await writeStoredRepositories(directory, repositories);
-  if (tokenAction) {
-    try {
-      if (token !== undefined) {
-        await credentials.modifyRecord(TOKEN_RECORD_KEY, async () => ({ kind: 'api-key', key: token }));
-      } else {
-        await credentials.deleteRecord(TOKEN_RECORD_KEY);
-      }
-    } catch {
-      // Put the old repository list back when the credential write fails, so a
-      // failed save does not leave a half-applied settings change.
-      try {
-        await writeStoredRepositories(directory, previousRepositories);
-      } catch {
-        // Best effort: the credential error is still the reported failure.
-      }
-      throw new GitHubError('Could not save the token in the DSH credential store.', { code: 'credentials-error' });
-    }
-  }
-
+  const gh = await probeGh(ctx);
   return okResponse({
-    configured: source !== null && repositories.length > 0,
+    configured: gh.status === 'ready' && repositories.length > 0,
     repositories,
-    token: {
-      configured: source !== null,
-      source,
-      canStore: credentials !== undefined,
-    },
+    gh,
   });
 }
 
-async function handleItems(ctx, directory, env, request) {
+async function handleItems(ctx, directory, request) {
   const url = requestUrl(request);
   const state = url.searchParams.get('state') ?? 'open';
   assertState(state);
@@ -392,18 +292,14 @@ async function handleItems(ctx, directory, env, request) {
   if (repositories.length === 0) {
     throw new GitHubError('No repositories are configured.', { code: 'repositories-missing' });
   }
-  const auth = await readAuth(ctx, env);
-  if (auth.token === undefined) {
-    throw new GitHubError('No GitHub token is configured.', { code: 'token-missing' });
-  }
 
-  const client = createGitHubClient(auth.token, { signal: request.signal });
+  const client = createGhClient(ctx, request.signal);
   const viewer = await fetchViewer(client);
   const list = await fetchItems(client, repositories, state, viewer);
   return okResponse({ viewer: viewer?.login ?? null, ...list, fetchedAt: new Date().toISOString() });
 }
 
-async function handleDetail(ctx, directory, env, request) {
+async function handleDetail(ctx, directory, request) {
   const url = requestUrl(request);
   const requested = normalizeRepository(url.searchParams.get('repo') ?? '');
   if (requested === undefined) {
@@ -419,12 +315,8 @@ async function handleDetail(ctx, directory, env, request) {
   if (configured === undefined) {
     throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
   }
-  const auth = await readAuth(ctx, env);
-  if (auth.token === undefined) {
-    throw new GitHubError('No GitHub token is configured.', { code: 'token-missing' });
-  }
 
-  const client = createGitHubClient(auth.token, { signal: request.signal });
+  const client = createGhClient(ctx, request.signal);
   const detail = await fetchItemDetail(client, configured, Number(numberText));
   return okResponse(detail);
 }
@@ -442,31 +334,30 @@ export function apply(ctx) {
   }
 
   const directory = configDirectory();
-  const env = process.env;
   const routes = [
     {
       path: ROUTES.state,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'state', () => handleState(ctx, directory, env)),
+      fetch: guarded(ctx, 'state', () => handleState(ctx, directory)),
     },
     {
       path: ROUTES.settings,
       methods: ['POST'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'settings', (request) => handleSettings(ctx, directory, env, request)),
+      fetch: guarded(ctx, 'settings', (request) => handleSettings(ctx, directory, request)),
     },
     {
       path: ROUTES.items,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'items', (request) => handleItems(ctx, directory, env, request)),
+      fetch: guarded(ctx, 'items', (request) => handleItems(ctx, directory, request)),
     },
     {
       path: ROUTES.detail,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'detail', (request) => handleDetail(ctx, directory, env, request)),
+      fetch: guarded(ctx, 'detail', (request) => handleDetail(ctx, directory, request)),
     },
   ];
 

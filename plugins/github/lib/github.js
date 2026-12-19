@@ -1,19 +1,36 @@
 /**
- * Host-side GitHub REST access and helpers for dsh-plugin-github.
+ * Host-side GitHub access and helpers for dsh-plugin-github.
  *
- * Everything here runs in the dsh Host. The browser half never sees the token:
- * it calls the plugin's authenticated routes, and those routes use these
- * functions. Only repository Issues and Pull requests are read, so a
- * fine-grained token needs read-only access to those two kinds (and GitHub's
- * mandatory Metadata read) and no other repository permissions.
+ * Everything here runs in the dsh Host. GitHub requests go through the GitHub
+ * CLI (`gh`) on the host, using the sign-in that `gh auth login` stored; the
+ * plugin never handles a token. Only repository Issues and Pull requests are
+ * read, so the signed-in account's token needs read-only access to those two
+ * kinds (and GitHub's mandatory Metadata read) and no other repository
+ * permissions.
  */
 
-export const API_ROOT = 'https://api.github.com';
+import { homedir } from 'node:os';
+
+/** GitHub host every request targets. */
+export const GH_HOST = 'github.com';
+/** GitHub CLI executable looked up on the Host. */
+export const GH_COMMAND = 'gh';
+/** Deadline in milliseconds for one GitHub CLI invocation. */
+export const GH_TIMEOUT_MS = 30000;
+/** Maximum captured bytes of one GitHub CLI output stream. */
+export const GH_MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
+const GH_STDERR_BYTES = 256 * 1024;
+const GH_GRACE_MS = 2000;
+const GH_ENV = Object.freeze({
+  GH_PROMPT_DISABLED: '1',
+  GH_NO_UPDATE_NOTIFIER: '1',
+  GH_PAGER: '',
+  NO_COLOR: '1',
+  CLICOLOR: '0',
+});
+const HTTP_STATUS = /\(HTTP (\d{3})\)/;
 export const MAX_REPOSITORIES = 20;
 export const ITEM_PAGE_SIZE = 100;
-
-/** The credential record that holds the token. Its scope is the registered plugin name. */
-export const TOKEN_RECORD_KEY = 'github/token';
 
 const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const STATES = new Set(['open', 'closed', 'all']);
@@ -130,42 +147,6 @@ export function parseRepositories(input) {
 }
 
 /**
- * Read the token out of a stored credential record.
- * @param record - value returned by `credentials.readRecord`.
- * @returns the token, or undefined when the record holds none.
- */
-export function tokenFromRecord(record) {
-  return record?.kind === 'api-key' && typeof record.key === 'string' && record.key.trim() !== ''
-    ? record.key.trim()
-    : undefined;
-}
-
-/**
- * Find a token in the host environment, in the order the plugin prefers.
- * @param env - environment object; defaults to `process.env`.
- * @returns the token and the variable name it came from.
- */
-export function environmentToken(env = process.env) {
-  for (const name of ['GITHUB_TOKEN', 'GH_TOKEN']) {
-    const value = env?.[name];
-    if (typeof value === 'string' && value.trim() !== '') return { token: value.trim(), source: name };
-  }
-  return undefined;
-}
-
-/**
- * Accept a single-line printable token, or return undefined when unusable.
- * @param value - candidate token.
- * @returns the trimmed token.
- */
-export function validateToken(value) {
-  if (typeof value !== 'string') return undefined;
-  const token = value.trim();
-  if (token === '' || token.length > 1024 || /\s/.test(token) || /[^\x21-\x7E]/.test(token)) return undefined;
-  return token;
-}
-
-/**
  * Validate the list body's state value.
  * @param state - requested state filter.
  */
@@ -175,120 +156,201 @@ export function assertState(state) {
   }
 }
 
-function classifyRateLimit(status, headers, message) {
-  const remaining = headers?.get?.('x-ratelimit-remaining');
-  const reset = headers?.get?.('x-ratelimit-reset');
-  const retryAfter = headers?.get?.('retry-after');
-  const retryAfterSeconds =
-    typeof retryAfter === 'string' && /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) : undefined;
-  const rateLimited =
-    status === 429 ||
-    remaining === '0' ||
-    retryAfterSeconds !== undefined ||
-    /rate limit/i.test(typeof message === 'string' ? message : '');
-  if (!rateLimited) return undefined;
-
-  if (retryAfterSeconds !== undefined && retryAfterSeconds > 0) {
-    return { resetAt: new Date(Date.now() + retryAfterSeconds * 1000).toISOString() };
-  }
-  if (remaining === '0' && typeof reset === 'string') {
-    const seconds = Number(reset);
-    if (Number.isFinite(seconds) && seconds > 0) {
-      return { resetAt: new Date(seconds * 1000).toISOString() };
-    }
-  }
-  return {};
-}
-
-function linkedSignal(signal) {
-  const timeout = AbortSignal.timeout(20000);
-  if (signal === undefined) return timeout;
-  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout]);
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal.aborted) abort();
-  else signal.addEventListener('abort', abort, { once: true });
-  timeout.addEventListener('abort', abort, { once: true });
-  return controller.signal;
+function diagnosticLines(text) {
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*gh:\s*/i, '').trim())
+    .filter((line) => line !== '');
 }
 
 /**
- * Create the small REST client all reads share.
- * @param token - GitHub token used as a Bearer credential.
- * @param options - injectable fetch and the caller's cancellation signal.
+ * First diagnostic line a failed GitHub CLI run printed.
+ * @param output - exit code and output of one run.
+ * @returns the line, or undefined when the run printed none.
+ */
+export function firstGhDiagnostic(output) {
+  const stderr = diagnosticLines(output?.stderr);
+  return (stderr.length > 0 ? stderr : diagnosticLines(output?.stdout))[0];
+}
+
+function ghFailure(output) {
+  const stderr = diagnosticLines(output.stderr);
+  const lines = stderr.length > 0 ? stderr : diagnosticLines(output.stdout);
+  const message = lines.at(-1) ?? `The GitHub CLI exited with status ${output.exitCode}.`;
+  const text = lines.join('\n');
+  const statusText = HTTP_STATUS.exec(output.stderr)?.[1] ?? HTTP_STATUS.exec(output.stdout)?.[1];
+  const status = statusText === undefined ? undefined : Number(statusText);
+  const code =
+    /rate limit/i.test(text) || status === 429
+      ? 'rate-limited'
+      : status === 401 || /bad credentials|not logged in|gh auth login|authentication/i.test(text)
+        ? 'gh-unauthenticated'
+        : status === 403
+          ? 'forbidden'
+          : status === 404
+            ? 'not-found'
+            : 'github-error';
+  return new GitHubError(message, { code, status });
+}
+
+/**
+ * Build a runner for the GitHub CLI on the Host.
+ *
+ * The DSH subprocess service starts the child from a scrubbed environment, so
+ * `GH_TOKEN`, `GITHUB_TOKEN`, and the other secrets in the Host environment
+ * never reach it; `gh` authenticates from its own credential store. Prompts,
+ * update notices, pagers, and colors are disabled, and the child runs from
+ * the user's home directory so a checkout's remotes cannot choose a
+ * repository.
+ *
+ * @param subprocess - DSH subprocess service.
+ * @param options - executable and limits.
+ * @returns a runner for literal `gh` arguments.
+ */
+export function createGhRunner(
+  subprocess,
+  { ghCommand = GH_COMMAND, timeoutMs = GH_TIMEOUT_MS, maxOutputBytes = GH_MAX_OUTPUT_BYTES } = {},
+) {
+  if (
+    subprocess === undefined ||
+    subprocess === null ||
+    typeof subprocess.resolveExecutable !== 'function' ||
+    typeof subprocess.spawn !== 'function'
+  ) {
+    throw new GitHubError('The DSH subprocess service is unavailable.', { code: 'gh-unavailable' });
+  }
+
+  return async (args, signal, input) => {
+    let executable;
+    try {
+      executable = await subprocess.resolveExecutable(ghCommand);
+    } catch (error) {
+      if (error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND' || error?.code === 'ENOENT') {
+        throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+          code: 'gh-missing',
+        });
+      }
+      throw new GitHubError(`The GitHub CLI (${ghCommand}) could not be resolved.`, { code: 'gh-unavailable' });
+    }
+    if (signal?.aborted) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+
+    const controller = new AbortController();
+    let timedOut = false;
+    let cancelled = false;
+    const onAbort = () => {
+      cancelled = true;
+      controller.abort(signal.reason);
+    };
+    if (signal !== undefined) signal.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' }));
+    }, timeoutMs);
+
+    try {
+      let handle;
+      try {
+        handle = subprocess.spawn({
+          argv: [executable, ...args],
+          cwd: homedir(),
+          stdio: {
+            stdin: input === undefined ? 'ignore' : { data: input },
+            stdout: { maxBytes: maxOutputBytes },
+            stderr: { maxBytes: GH_STDERR_BYTES },
+          },
+          graceMs: GH_GRACE_MS,
+          env: GH_ENV,
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+        if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+        if (error?.code === 'ENOENT' || error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
+          throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+            code: 'gh-missing',
+          });
+        }
+        throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+      }
+
+      let outcome;
+      try {
+        outcome = await handle.done;
+      } catch (error) {
+        if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+        if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+        if (error?.code === 'ENOENT' || error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
+          throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+            code: 'gh-missing',
+          });
+        }
+        throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+      }
+      if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+      if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+
+      const stdout = handle.collected?.stdout?.readFrom(0);
+      const stderr = handle.collected?.stderr?.readFrom(0);
+      if (stdout?.lossy === true || stderr?.lossy === true) {
+        throw new GitHubError('The GitHub CLI output exceeded the limit.', { code: 'gh-output-too-large' });
+      }
+      if (outcome?.exitCode === null || outcome?.exitCode === undefined) {
+        throw new GitHubError('The GitHub CLI was terminated.', { code: 'gh-unavailable' });
+      }
+      return { exitCode: outcome.exitCode, stdout: stdout?.text ?? '', stderr: stderr?.text ?? '' };
+    } finally {
+      clearTimeout(timer);
+      if (signal !== undefined) signal.removeEventListener('abort', onAbort);
+    }
+  };
+}
+
+/**
+ * Create the small GitHub client all reads share.
+ * @param runner - runner from createGhRunner.
+ * @param options - the caller's cancellation signal.
  * @returns an object with one `request(path, { accept })` method.
  */
-export function createGitHubClient(token, { fetchImpl = globalThis.fetch, signal } = {}) {
-  const usable = validateToken(token);
-  if (usable === undefined) {
-    throw new GitHubError('No valid GitHub token is configured.', { code: 'token-missing' });
-  }
-  if (typeof fetchImpl !== 'function') {
-    throw new GitHubError('Network fetch is unavailable in this host.', { code: 'network' });
+export function createGitHubClient(runner, { signal } = {}) {
+  if (typeof runner !== 'function') {
+    throw new GitHubError('The GitHub CLI is unavailable.', { code: 'gh-unavailable' });
   }
 
   async function request(path, { accept = 'application/vnd.github+json' } = {}) {
-    let response;
+    if (typeof path !== 'string' || path === '') {
+      throw new GitHubError('The GitHub API path is invalid.', { code: 'invalid-request' });
+    }
+    const args = ['api', '--hostname', GH_HOST];
+    if (typeof accept === 'string' && accept !== '') args.push('-H', `Accept: ${accept}`);
+    args.push(path.replace(/^\/+/, ''));
+
+    let output;
     try {
-      response = await fetchImpl(`${API_ROOT}${path}`, {
-        method: 'GET',
-        headers: {
-          accept,
-          authorization: `Bearer ${usable}`,
-          'user-agent': 'dsh-plugin-github',
-          'x-github-api-version': '2022-11-28',
-        },
-        signal: linkedSignal(signal),
-      });
+      output = await runner(args, signal);
     } catch (error) {
-      if (signal?.aborted) {
-        throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
-      }
-      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
-        throw new GitHubError('GitHub did not answer in time.', { code: 'timeout' });
-      }
-      throw new GitHubError('Could not reach GitHub.', { code: 'network' });
+      if (error instanceof GitHubError) throw error;
+      throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
     }
-
-    if (!response.ok) {
-      let body;
-      try {
-        body = await response.json();
-      } catch {
-        body = undefined;
-      }
-      const message =
-        typeof body?.message === 'string' && body.message.trim() !== ''
-          ? body.message.trim().slice(0, 500)
-          : `GitHub returned HTTP ${response.status}.`;
-      const limit = classifyRateLimit(response.status, response.headers, message);
-      const code =
-        response.status === 401
-          ? 'token-unauthenticated'
-          : limit !== undefined
-            ? 'rate-limited'
-            : response.status === 403
-              ? 'forbidden'
-              : response.status === 404
-                ? 'not-found'
-                : 'github-error';
-      const resetAt = limit?.resetAt;
-      throw new GitHubError(message, { code, status: response.status, resetAt });
-    }
-
-    if (response.status === 204) return null;
+    if (output.exitCode !== 0) throw ghFailure(output);
     try {
-      return await response.json();
+      return JSON.parse(output.stdout);
     } catch {
-      throw new GitHubError('GitHub returned a response that was not JSON.', {
-        code: 'github-error',
-        status: response.status,
-      });
+      throw new GitHubError('GitHub returned a response that was not JSON.', { code: 'github-error' });
     }
   }
 
   return { request };
 }
+
+const FATAL_READ_CODES = new Set([
+  'gh-missing',
+  'gh-unavailable',
+  'gh-unauthenticated',
+  'gh-timeout',
+  'gh-output-too-large',
+  'rate-limited',
+  'cancelled',
+]);
 
 /**
  * Read the signed-in user's login, when GitHub reports it.
@@ -300,12 +362,7 @@ export async function fetchViewer(client) {
     const user = await client.request('/user');
     return typeof user?.login === 'string' && user.login !== '' ? { login: user.login } : undefined;
   } catch (error) {
-    if (
-      error instanceof GitHubError &&
-      ['token-unauthenticated', 'rate-limited', 'network', 'timeout'].includes(error.code)
-    ) {
-      throw error;
-    }
+    if (error instanceof GitHubError && FATAL_READ_CODES.has(error.code)) throw error;
     return undefined;
   }
 }
@@ -367,7 +424,6 @@ function repoPath(repo) {
 }
 
 const REPOSITORY_CONCURRENCY = 4;
-const FATAL_READ_CODES = new Set(['token-unauthenticated', 'rate-limited']);
 
 function isFatalReadError(error) {
   return error instanceof GitHubError && FATAL_READ_CODES.has(error.code);

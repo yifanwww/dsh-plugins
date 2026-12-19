@@ -91,26 +91,18 @@ window.__ModuleLoader__.load({
       retry: "Retry",
       loadingSettings: "Loading GitHub settings\u2026",
       setupTitle: "Connect GitHub",
-      setupIntro: "Read issues and pull requests from selected repositories. This view is read-only for now.",
-      tokenField: "Fine-grained token",
-      tokenOptional: "Use a different token",
-      tokenPlaceholder: "github_pat_\u2026",
-      tokenStored: "A token is stored in DSH.",
-      tokenFromGh: "Using the token from the signed-in GitHub CLI (gh).",
-      tokenFromEnv: "The host environment provides a token:",
-      tokenMissing: "No token is configured.",
-      tokenStoreUnavailable: "DSH\u2019s credential store is unavailable, so a token can only come from GITHUB_TOKEN or GH_TOKEN in the host environment.",
-      tokenHelp: "Use a fine-grained token with repository access to these repositories and Read-only access to Issues and Pull requests. GitHub adds Metadata access automatically.",
-      createToken: "Create a fine-grained token",
+      setupIntro: "Read issues and pull requests from selected repositories. This view is read-only for now. The Host reads GitHub through the GitHub CLI (gh) signed in on the host.",
+      ghReady: "Using the GitHub CLI (gh) signed in on the host.",
+      ghUnauthenticated: "The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:",
+      ghMissing: "The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.",
+      ghUnavailable: "The GitHub CLI (gh) could not be started.",
       repositoriesField: "Repositories",
       repositoriesPlaceholder: "octocat/hello-world",
       repositoriesHelp: "One per line or comma-separated. GitHub URLs also work.",
       save: "Save",
       saving: "Saving\u2026",
       cancel: "Cancel",
-      removeToken: "Remove stored token",
       needRepositories: "Add at least one repository.",
-      needToken: "Add a token.",
       scopeGroupLabel: "Scope",
       scopeAll: "All",
       scopeNeeds: "Needs me",
@@ -153,11 +145,14 @@ window.__ModuleLoader__.load({
       reviewRequested: "Review requested",
       assigned: "Assigned",
       untitled: "Untitled",
-      "error.token-missing": "Add a GitHub token in Settings.",
       "error.repositories-missing": "Add at least one repository in Settings.",
-      "error.token-unauthenticated": "GitHub rejected the token. Check that it is valid and not expired.",
-      "error.forbidden": "The token cannot access this repository. It needs Read-only access to Issues and Pull requests.",
-      "error.not-found": "GitHub could not find that repository or item with this token. Check the name and the token\u2019s repository access.",
+      "error.gh-missing": "The GitHub CLI (gh) is not installed on the host, or it is not on PATH.",
+      "error.gh-unavailable": "The GitHub CLI (gh) could not be started.",
+      "error.gh-unauthenticated": "The GitHub CLI (gh) is not signed in. Run gh auth login on the host.",
+      "error.gh-timeout": "The GitHub CLI did not finish in time. Try again.",
+      "error.gh-output-too-large": "The GitHub CLI returned more data than the plugin can read.",
+      "error.forbidden": "The signed-in GitHub CLI account cannot access this repository. It needs access to Issues and Pull requests.",
+      "error.not-found": "GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account\u2019s repository access.",
       "error.rate-limited": "GitHub\u2019s API rate limit was reached. Try again later.",
       rateLimitedUntil: "The limit resets at",
       "error.network": "Could not reach GitHub. Check the network connection.",
@@ -167,13 +162,10 @@ window.__ModuleLoader__.load({
       "error.invalid-request": "The request was not valid.",
       "error.invalid-settings": "The settings request was not valid.",
       "error.invalid-repositories": "These repositories are not valid:",
-      "error.invalid-token": "The token is empty or contains characters that cannot be used.",
       "error.invalid-repo": "That repository is not configured.",
       "error.invalid-number": "That item number is not valid.",
       "error.invalid-state": "That state filter is not valid.",
       "error.too-many-repositories": "At most 20 repositories are supported here.",
-      "error.credentials-unavailable": "DSH\u2019s credential store is unavailable. Set GITHUB_TOKEN or GH_TOKEN in the host environment instead.",
-      "error.credentials-error": "Could not read or write the DSH credential store.",
       "error.storage-error": "Could not read or write the plugin\u2019s settings file.",
       "error.internal": "Unexpected plugin error."
     };
@@ -186,26 +178,18 @@ window.__ModuleLoader__.load({
       retry: "\u91CD\u8BD5",
       loadingSettings: "\u6B63\u5728\u52A0\u8F7D GitHub \u8BBE\u7F6E\u2026",
       setupTitle: "\u8FDE\u63A5 GitHub",
-      setupIntro: "\u67E5\u770B\u6240\u9009\u4ED3\u5E93\u4E2D\u7684 Issue \u548C Pull request\u3002\u76EE\u524D\u4E3A\u53EA\u8BFB\u89C6\u56FE\u3002",
-      tokenField: "\u7EC6\u7C92\u5EA6\u4EE4\u724C",
-      tokenOptional: "\u4F7F\u7528\u5176\u4ED6\u4EE4\u724C",
-      tokenPlaceholder: "github_pat_\u2026",
-      tokenStored: "\u4EE4\u724C\u5DF2\u4FDD\u5B58\u5728 DSH \u4E2D\u3002",
-      tokenFromGh: "\u6B63\u5728\u4F7F\u7528\u5DF2\u767B\u5F55\u7684 GitHub CLI\uFF08gh\uFF09\u63D0\u4F9B\u7684\u4EE4\u724C\u3002",
-      tokenFromEnv: "\u4E3B\u673A\u73AF\u5883\u53D8\u91CF\u63D0\u4F9B\u4E86\u4EE4\u724C\uFF1A",
-      tokenMissing: "\u5C1A\u672A\u914D\u7F6E\u4EE4\u724C\u3002",
-      tokenStoreUnavailable: "DSH \u7684\u51ED\u636E\u5B58\u50A8\u4E0D\u53EF\u7528\uFF0C\u53EA\u80FD\u4F7F\u7528\u4E3B\u673A\u73AF\u5883\u4E2D\u7684 GITHUB_TOKEN \u6216 GH_TOKEN\u3002",
-      tokenHelp: "\u4F7F\u7528\u4E00\u4E2A\u53EF\u8BBF\u95EE\u8FD9\u4E9B\u4ED3\u5E93\u3001\u5E76\u62E5\u6709 Issue \u548C Pull request \u53EA\u8BFB\u6743\u9650\u7684\u7EC6\u7C92\u5EA6\u4EE4\u724C\u3002GitHub \u4F1A\u81EA\u52A8\u9644\u5E26 Metadata \u6743\u9650\u3002",
-      createToken: "\u521B\u5EFA\u7EC6\u7C92\u5EA6\u4EE4\u724C",
+      setupIntro: "\u67E5\u770B\u6240\u9009\u4ED3\u5E93\u4E2D\u7684 Issue \u548C Pull request\u3002\u76EE\u524D\u4E3A\u53EA\u8BFB\u89C6\u56FE\u3002\u4E3B\u673A\u901A\u8FC7\u5DF2\u767B\u5F55\u7684 GitHub CLI\uFF08gh\uFF09\u8BFB\u53D6 GitHub\u3002",
+      ghReady: "\u6B63\u5728\u4F7F\u7528\u4E3B\u673A\u4E0A\u5DF2\u767B\u5F55\u7684 GitHub CLI\uFF08gh\uFF09\u3002",
+      ghUnauthenticated: "GitHub CLI\uFF08gh\uFF09\u5C1A\u672A\u767B\u5F55\u3002\u8BF7\u5728\u4E3B\u673A\u4E0A\u8FD0\u884C\u4EE5\u4E0B\u547D\u4EE4\uFF0C\u7136\u540E\u91CD\u65B0\u6253\u5F00\u9762\u677F\uFF1A",
+      ghMissing: "\u4E3B\u673A\u4E0A\u672A\u5B89\u88C5 GitHub CLI\uFF08gh\uFF09\u3002\u8BF7\u5148\u5B89\u88C5\uFF0C\u518D\u8FD0\u884C gh auth login\u3002",
+      ghUnavailable: "\u65E0\u6CD5\u542F\u52A8 GitHub CLI\uFF08gh\uFF09\u3002",
       repositoriesField: "\u4ED3\u5E93",
       repositoriesPlaceholder: "octocat/hello-world",
       repositoriesHelp: "\u6BCF\u884C\u4E00\u4E2A\u6216\u7528\u9017\u53F7\u5206\u9694\uFF0C\u4E5F\u53EF\u4EE5\u586B\u5199 GitHub \u5730\u5740\u3002",
       save: "\u4FDD\u5B58",
       saving: "\u4FDD\u5B58\u4E2D\u2026",
       cancel: "\u53D6\u6D88",
-      removeToken: "\u79FB\u9664\u5DF2\u4FDD\u5B58\u7684\u4EE4\u724C",
       needRepositories: "\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u4ED3\u5E93\u3002",
-      needToken: "\u8BF7\u586B\u5199\u4EE4\u724C\u3002",
       scopeGroupLabel: "\u8303\u56F4",
       scopeAll: "\u5168\u90E8",
       scopeNeeds: "\u9700\u8981\u6211\u5904\u7406",
@@ -248,11 +232,14 @@ window.__ModuleLoader__.load({
       reviewRequested: "\u7B49\u5F85\u8BC4\u5BA1",
       assigned: "\u5DF2\u5206\u914D",
       untitled: "\u65E0\u6807\u9898",
-      "error.token-missing": "\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u6DFB\u52A0 GitHub \u4EE4\u724C\u3002",
       "error.repositories-missing": "\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u4ED3\u5E93\u3002",
-      "error.token-unauthenticated": "GitHub \u62D2\u7EDD\u4E86\u8FD9\u4E2A\u4EE4\u724C\u3002\u8BF7\u68C0\u67E5\u4EE4\u724C\u662F\u5426\u6709\u6548\u3001\u662F\u5426\u5DF2\u8FC7\u671F\u3002",
-      "error.forbidden": "\u8BE5\u4EE4\u724C\u65E0\u6CD5\u8BBF\u95EE\u8FD9\u4E2A\u4ED3\u5E93\u3002\u5B83\u9700\u8981 Issue \u548C Pull request \u7684\u53EA\u8BFB\u6743\u9650\u3002",
-      "error.not-found": "\u4F7F\u7528\u8BE5\u4EE4\u724C\u627E\u4E0D\u5230\u8FD9\u4E2A\u4ED3\u5E93\u6216\u6761\u76EE\u3002\u8BF7\u68C0\u67E5\u540D\u79F0\u548C\u4EE4\u724C\u7684\u4ED3\u5E93\u8BBF\u95EE\u8303\u56F4\u3002",
+      "error.gh-missing": "\u4E3B\u673A\u4E0A\u672A\u5B89\u88C5 GitHub CLI\uFF08gh\uFF09\uFF0C\u6216\u5B83\u4E0D\u5728 PATH \u4E2D\u3002",
+      "error.gh-unavailable": "\u65E0\u6CD5\u542F\u52A8 GitHub CLI\uFF08gh\uFF09\u3002",
+      "error.gh-unauthenticated": "GitHub CLI\uFF08gh\uFF09\u5C1A\u672A\u767B\u5F55\u3002\u8BF7\u5728\u4E3B\u673A\u4E0A\u8FD0\u884C gh auth login\u3002",
+      "error.gh-timeout": "GitHub CLI \u54CD\u5E94\u8D85\u65F6\uFF0C\u8BF7\u91CD\u8BD5\u3002",
+      "error.gh-output-too-large": "GitHub CLI \u8FD4\u56DE\u7684\u6570\u636E\u8D85\u8FC7\u4E86\u63D2\u4EF6\u53EF\u8BFB\u53D6\u7684\u5927\u5C0F\u3002",
+      "error.forbidden": "\u5DF2\u767B\u5F55\u7684 GitHub CLI \u8D26\u53F7\u65E0\u6CD5\u8BBF\u95EE\u8FD9\u4E2A\u4ED3\u5E93\u3002\u8BE5\u8D26\u53F7\u9700\u8981 Issue \u548C Pull request \u7684\u8BBF\u95EE\u6743\u9650\u3002",
+      "error.not-found": "\u5DF2\u767B\u5F55\u7684 GitHub CLI \u8D26\u53F7\u627E\u4E0D\u5230\u8FD9\u4E2A\u4ED3\u5E93\u6216\u6761\u76EE\u3002\u8BF7\u68C0\u67E5\u540D\u79F0\u548C\u8BE5\u8D26\u53F7\u7684\u4ED3\u5E93\u8BBF\u95EE\u6743\u9650\u3002",
       "error.rate-limited": "\u5DF2\u8FBE\u5230 GitHub API \u901F\u7387\u9650\u5236\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002",
       rateLimitedUntil: "\u9650\u5236\u91CD\u7F6E\u65F6\u95F4\uFF1A",
       "error.network": "\u65E0\u6CD5\u8FDE\u63A5 GitHub\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3002",
@@ -262,13 +249,10 @@ window.__ModuleLoader__.load({
       "error.invalid-request": "\u8BF7\u6C42\u65E0\u6548\u3002",
       "error.invalid-settings": "\u8BBE\u7F6E\u8BF7\u6C42\u65E0\u6548\u3002",
       "error.invalid-repositories": "\u4EE5\u4E0B\u4ED3\u5E93\u65E0\u6548\uFF1A",
-      "error.invalid-token": "\u4EE4\u724C\u4E3A\u7A7A\uFF0C\u6216\u5305\u542B\u65E0\u6CD5\u4F7F\u7528\u7684\u5B57\u7B26\u3002",
       "error.invalid-repo": "\u8BE5\u4ED3\u5E93\u672A\u914D\u7F6E\u3002",
       "error.invalid-number": "\u6761\u76EE\u7F16\u53F7\u65E0\u6548\u3002",
       "error.invalid-state": "\u72B6\u6001\u7B5B\u9009\u503C\u65E0\u6548\u3002",
       "error.too-many-repositories": "\u8FD9\u91CC\u6700\u591A\u652F\u6301 20 \u4E2A\u4ED3\u5E93\u3002",
-      "error.credentials-unavailable": "DSH \u7684\u51ED\u636E\u5B58\u50A8\u4E0D\u53EF\u7528\u3002\u8BF7\u5728\u4E3B\u673A\u73AF\u5883\u53D8\u91CF\u4E2D\u8BBE\u7F6E GITHUB_TOKEN \u6216 GH_TOKEN\u3002",
-      "error.credentials-error": "\u65E0\u6CD5\u8BFB\u53D6\u6216\u5199\u5165 DSH \u7684\u51ED\u636E\u5B58\u50A8\u3002",
       "error.storage-error": "\u65E0\u6CD5\u8BFB\u53D6\u6216\u5199\u5165\u63D2\u4EF6\u7684\u8BBE\u7F6E\u6587\u4EF6\u3002",
       "error.internal": "\u63D2\u4EF6\u53D1\u751F\u4E86\u610F\u5916\u9519\u8BEF\u3002"
     };
@@ -282,7 +266,6 @@ window.__ModuleLoader__.load({
     .dsh-plugin-github-button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);}
     .dsh-plugin-github-button:disabled{opacity:.55;cursor:default;}
     .dsh-plugin-github-button-primary{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);}
-    .dsh-plugin-github-button-quiet{margin-left:auto;color:var(--dsw-alias-label-secondary);background:transparent;border-color:transparent;}
     .dsh-plugin-github-button:focus-visible,.dsh-plugin-github-icon-button:focus-visible,.dsh-plugin-github-segmented button:focus-visible,.dsh-plugin-github-row:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
     .dsh-plugin-github-icon-button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;font:inherit;font-size:18px;line-height:1;color:var(--dsw-alias-label-primary);background:transparent;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;cursor:pointer;}
     .dsh-plugin-github-icon-button:hover{background:var(--dsw-alias-bg-layer-1);}
@@ -299,7 +282,7 @@ window.__ModuleLoader__.load({
     .dsh-plugin-github-input:disabled,.dsh-plugin-github-textarea:disabled,.dsh-plugin-github-select:disabled,.dsh-plugin-github-search:disabled{opacity:.6;cursor:default;}
     .dsh-plugin-github-input::placeholder,.dsh-plugin-github-textarea::placeholder,.dsh-plugin-github-search::placeholder{color:var(--dsw-alias-label-secondary);opacity:.75;}
     .dsh-plugin-github-hint{margin:0;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
-    .dsh-plugin-github-token-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
+    .dsh-plugin-github-auth-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
     .dsh-plugin-github-code{display:inline-block;max-width:100%;padding:1px 5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:4px;overflow-wrap:anywhere;}
     .dsh-plugin-github-form-error{margin:0;font-size:12px;line-height:1.55;color:var(--dsw-alias-state-error-primary);}
     .dsh-plugin-github-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
@@ -435,14 +418,15 @@ window.__ModuleLoader__.load({
     }
     function normalizeState(body) {
       const record = asObject(body);
-      const token = asObject(record.token);
+      const gh = asObject(record.gh);
+      const status = gh.status;
       return {
         configured: record.configured === true,
         repositories: Array.isArray(record.repositories) ? record.repositories.filter((repository) => typeof repository === "string") : [],
-        token: {
-          configured: token.configured === true,
-          source: typeof token.source === "string" ? token.source : null,
-          canStore: token.canStore === true
+        gh: {
+          status: status === "ready" || status === "unauthenticated" || status === "missing" || status === "unavailable" ? status : "unavailable",
+          message: typeof gh.message === "string" ? gh.message : null,
+          signIn: typeof gh.signIn === "string" ? gh.signIn : null
         }
       };
     }
@@ -666,19 +650,15 @@ window.__ModuleLoader__.load({
       t,
       state,
       onSave,
-      onCancel,
-      onClearToken
+      onCancel
     }) {
       const [repositoriesText, setRepositoriesText] = (0, import_react.useState)(() => state.repositories.join("\n"));
-      const [token, setToken] = (0, import_react.useState)("");
       const [busy, setBusy] = (0, import_react.useState)(null);
       const [error, setError] = (0, import_react.useState)(null);
-      const tokenConfigured = state.token.configured === true;
-      const canStore = state.token.canStore === true;
-      const source = typeof state.token.source === "string" ? state.token.source : null;
-      const sourceKey = source === "stored" ? "tokenStored" : source === "gh" ? "tokenFromGh" : source !== null ? "tokenFromEnv" : "tokenMissing";
-      const sourceCode = source !== null && source !== "stored" && source !== "gh" ? source : null;
-      const cannotSave = busy !== null || !tokenConfigured && !canStore;
+      const gh = state.gh;
+      const statusKey = gh.status === "ready" ? "ghReady" : gh.status === "unauthenticated" ? "ghUnauthenticated" : gh.status === "missing" ? "ghMissing" : "ghUnavailable";
+      const signIn = gh.status === "unauthenticated" ? gh.signIn : null;
+      const detail = gh.status === "unavailable" && gh.message !== null && gh.message.trim() !== "" ? gh.message : null;
       const submit = async (event) => {
         event.preventDefault();
         if (busy !== null) return;
@@ -686,40 +666,10 @@ window.__ModuleLoader__.load({
           setError(t("needRepositories"));
           return;
         }
-        if (!tokenConfigured && !canStore) {
-          setError(t("error.credentials-unavailable"));
-          return;
-        }
-        const trimmedToken = token.trim();
-        if (!tokenConfigured && trimmedToken === "") {
-          setError(t("needToken"));
-          return;
-        }
-        if (trimmedToken !== "" && !canStore) {
-          setError(t("error.credentials-unavailable"));
-          return;
-        }
         setBusy("save");
         setError(null);
         try {
-          await onSave({
-            repositories: repositoriesText,
-            ...trimmedToken !== "" ? { token: trimmedToken } : {}
-          });
-          setToken("");
-        } catch (failure) {
-          setError(describeError(failure, t));
-        } finally {
-          setBusy(null);
-        }
-      };
-      const remove = async () => {
-        if (busy !== null || typeof onClearToken !== "function") return;
-        setBusy("clear");
-        setError(null);
-        try {
-          await onClearToken();
-          setToken("");
+          await onSave({ repositories: repositoriesText });
         } catch (failure) {
           setError(describeError(failure, t));
         } finally {
@@ -729,42 +679,10 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: C("setup"), onSubmit: submit, "aria-busy": busy !== null ? "true" : void 0, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: C("setup-title"), children: t("setupTitle") }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("setup-intro"), children: t("setupIntro") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("token-status"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t(sourceKey) }),
-          sourceCode !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: sourceCode }) : null,
-          !canStore ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t("tokenStoreUnavailable") }) : null
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("field"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-token", children: tokenConfigured ? t("tokenOptional") : t("tokenField") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "input",
-            {
-              id: "dsh-plugin-github-token",
-              className: C("input"),
-              type: "password",
-              name: "token",
-              value: token,
-              placeholder: t("tokenPlaceholder"),
-              autoComplete: "off",
-              spellCheck: false,
-              disabled: busy !== null || !canStore,
-              onChange: (event) => setToken(event.target.value)
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: C("hint"), children: [
-            t("tokenHelp"),
-            " ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              "a",
-              {
-                className: C("link"),
-                href: "https://github.com/settings/personal-access-tokens/new",
-                target: "_blank",
-                rel: "noopener noreferrer",
-                children: t("createToken")
-              }
-            )
-          ] })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("auth-status"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t(statusKey) }),
+          signIn !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: signIn }) : null,
+          detail !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: detail }) : null
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("field"), children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-repositories", children: t("repositoriesField") }),
@@ -786,18 +704,8 @@ window.__ModuleLoader__.load({
         ] }),
         error !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: error }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("form-actions"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: cannotSave, children: busy === "save" ? t("saving") : t("save") }),
-          onCancel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: busy !== null, onClick: onCancel, children: t("cancel") }) : null,
-          source === "stored" && typeof onClearToken === "function" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "button",
-            {
-              type: "button",
-              className: `${C("button")} ${C("button-quiet")}`,
-              disabled: busy !== null,
-              onClick: remove,
-              children: t("removeToken")
-            }
-          ) : null
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: busy !== null, children: busy === "save" ? t("saving") : t("save") }),
+          onCancel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: busy !== null, onClick: onCancel, children: t("cancel") }) : null
         ] })
       ] });
     }
@@ -1117,14 +1025,6 @@ window.__ModuleLoader__.load({
         },
         [applyState]
       );
-      const clearStoredToken = (0, import_react.useCallback)(async () => {
-        const body = await apiRequest(ROUTES.settings, {
-          method: "POST",
-          body: JSON.stringify({ repositories: state?.repositories ?? [], clearToken: true })
-        });
-        applyState(body);
-        setRefreshTick((tick) => tick + 1);
-      }, [applyState, state]);
       const openSettings = (0, import_react.useCallback)(() => setShowSettings(true), []);
       const closeSettings = (0, import_react.useCallback)(() => setShowSettings(false), []);
       const listNotices = (0, import_react.useMemo)(() => {
@@ -1166,8 +1066,7 @@ window.__ModuleLoader__.load({
             t: tr,
             state: state ?? normalizeState({}),
             onSave: saveSettings,
-            onCancel: configured ? closeSettings : void 0,
-            onClearToken: clearStoredToken
+            onCancel: configured ? closeSettings : void 0
           }
         ) });
       } else {

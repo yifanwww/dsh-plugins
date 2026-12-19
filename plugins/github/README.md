@@ -2,7 +2,8 @@
 
 Read issues and pull requests from selected GitHub repositories inside DSH. Adds a **GitHub** entry
 to the left sidebar and a read-only view of those repositories, with a **Needs me** filter for
-items assigned to you or awaiting your review.
+items assigned to you or awaiting your review. GitHub requests run through the GitHub CLI (`gh`)
+signed in on the host.
 
 ## Install
 
@@ -29,37 +30,38 @@ palette; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution 
 
 ## Usage
 
+Sign in to the GitHub CLI on the host once:
+
+```sh
+gh auth login --hostname github.com
+```
+
+The Host runs `gh` through DSH's subprocess service and uses the CLI's own stored sign-in. The
+plugin never accepts or stores a GitHub token, and `GH_TOKEN` or `GITHUB_TOKEN` in the Host
+environment is not forwarded to the child.
+
 Open **GitHub** from the left sidebar. The first-run form asks for:
 
-- **Fine-grained token** — optional when a usable token already exists, as described below. A pasted
-  token needs repository access to the repositories you want to read, plus **Issues: Read-only** and
-  **Pull requests: Read-only**. GitHub adds Metadata access automatically. No Contents, Checks,
-  Actions, or Workflows permission is needed. A classic read token also works.
 - **Repositories** — `owner/name` entries, one per line or comma-separated. GitHub repository URLs
   and SSH forms are accepted; only `github.com` is supported.
 
-The token is stored as the DSH credential record `github/token` through the Host's credential
-store. It never reaches the browser and is never written to the plugin's settings file.
-The Host resolves a token in this order: the stored DSH record, `GITHUB_TOKEN`, `GH_TOKEN`, then
-the signed-in GitHub CLI's github.com token from `gh auth token`. The panel says which source it is
-using. If the profile has no credential store, the environment and `gh` sources still work; the
-token field in the form is disabled, and the form only saves repositories.
+The form shows whether `gh` is signed in, not signed in, missing, or cannot start. When `gh` is not
+signed in, it shows the sign-in command to run on the host.
 
 The repository list is saved in `$DSH_HOME/storages/dsh-plugin-github/config.json` (normally
-`~/.dsh/storages/...`), separate from the token. The **Settings** button reopens the same form from
-the panel.
+`~/.dsh/storages/...`). The **Settings** button reopens the same form from the panel.
 
-The Host reads GitHub's REST API directly. It runs `gh` only to read the CLI's stored token, never
-for its API calls, checks, or GraphQL queries; a fine-grained token signed in to `gh` therefore
-needs only Issues and Pull requests read access (for example, one repository can be selected). It
+Every request runs `gh api` on the host, so a fine-grained token signed in to `gh` needs only
+Issues and Pull requests read access (for example, one repository can be selected). The Host
 fetches the list when the panel opens, when the state filter changes or after settings change, and
 when you click **Refresh**; it does not poll in the background.
 
 ## Limitations
 
+- Requires the GitHub CLI (`gh`) installed and signed in on the host, and DSH's subprocess service.
 - Only `github.com`; GitHub Enterprise hosts are not recognized.
 - Read-only: no comment, label, assignee, review, merge, or other write action.
-- One token covers every configured repository. Fine-grained tokens restricted to certain
+- One `gh` sign-in covers every configured repository. Fine-grained tokens restricted to certain
   repositories work as long as every listed repository is granted (at most 20 repositories).
 - The list is the 100 most recently updated issues and pull requests per repository and state;
   comments are the first 100. There is no older-page navigation.

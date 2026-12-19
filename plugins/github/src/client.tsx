@@ -17,16 +17,18 @@ type ListState = 'open' | 'closed' | 'all';
 type Scope = 'all' | 'needs';
 type KindFilter = 'all' | ItemKind;
 
-interface TokenState {
-  configured: boolean;
-  source: string | null;
-  canStore: boolean;
+type GhStatus = 'ready' | 'unauthenticated' | 'missing' | 'unavailable';
+
+interface GhState {
+  status: GhStatus;
+  message: string | null;
+  signIn: string | null;
 }
 
 interface PluginState {
   configured: boolean;
   repositories: string[];
-  token: TokenState;
+  gh: GhState;
 }
 
 interface ErrorPayload {
@@ -138,7 +140,6 @@ type DetailState =
 
 interface SettingsPayload {
   repositories: string;
-  token?: string;
 }
 
 interface SlotRegistrationOptions {
@@ -227,28 +228,19 @@ const en: Record<string, string> = {
   retry: 'Retry',
   loadingSettings: 'Loading GitHub settings…',
   setupTitle: 'Connect GitHub',
-  setupIntro: 'Read issues and pull requests from selected repositories. This view is read-only for now.',
-  tokenField: 'Fine-grained token',
-  tokenOptional: 'Use a different token',
-  tokenPlaceholder: 'github_pat_…',
-  tokenStored: 'A token is stored in DSH.',
-  tokenFromGh: 'Using the token from the signed-in GitHub CLI (gh).',
-  tokenFromEnv: 'The host environment provides a token:',
-  tokenMissing: 'No token is configured.',
-  tokenStoreUnavailable:
-    'DSH’s credential store is unavailable, so a token can only come from GITHUB_TOKEN or GH_TOKEN in the host environment.',
-  tokenHelp:
-    'Use a fine-grained token with repository access to these repositories and Read-only access to Issues and Pull requests. GitHub adds Metadata access automatically.',
-  createToken: 'Create a fine-grained token',
+  setupIntro:
+    'Read issues and pull requests from selected repositories. This view is read-only for now. The Host reads GitHub through the GitHub CLI (gh) signed in on the host.',
+  ghReady: 'Using the GitHub CLI (gh) signed in on the host.',
+  ghUnauthenticated: 'The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:',
+  ghMissing: 'The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.',
+  ghUnavailable: 'The GitHub CLI (gh) could not be started.',
   repositoriesField: 'Repositories',
   repositoriesPlaceholder: 'octocat/hello-world',
   repositoriesHelp: 'One per line or comma-separated. GitHub URLs also work.',
   save: 'Save',
   saving: 'Saving…',
   cancel: 'Cancel',
-  removeToken: 'Remove stored token',
   needRepositories: 'Add at least one repository.',
-  needToken: 'Add a token.',
   scopeGroupLabel: 'Scope',
   scopeAll: 'All',
   scopeNeeds: 'Needs me',
@@ -291,12 +283,16 @@ const en: Record<string, string> = {
   reviewRequested: 'Review requested',
   assigned: 'Assigned',
   untitled: 'Untitled',
-  'error.token-missing': 'Add a GitHub token in Settings.',
   'error.repositories-missing': 'Add at least one repository in Settings.',
-  'error.token-unauthenticated': 'GitHub rejected the token. Check that it is valid and not expired.',
-  'error.forbidden': 'The token cannot access this repository. It needs Read-only access to Issues and Pull requests.',
+  'error.gh-missing': 'The GitHub CLI (gh) is not installed on the host, or it is not on PATH.',
+  'error.gh-unavailable': 'The GitHub CLI (gh) could not be started.',
+  'error.gh-unauthenticated': 'The GitHub CLI (gh) is not signed in. Run gh auth login on the host.',
+  'error.gh-timeout': 'The GitHub CLI did not finish in time. Try again.',
+  'error.gh-output-too-large': 'The GitHub CLI returned more data than the plugin can read.',
+  'error.forbidden':
+    'The signed-in GitHub CLI account cannot access this repository. It needs access to Issues and Pull requests.',
   'error.not-found':
-    'GitHub could not find that repository or item with this token. Check the name and the token’s repository access.',
+    'GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account’s repository access.',
   'error.rate-limited': 'GitHub’s API rate limit was reached. Try again later.',
   rateLimitedUntil: 'The limit resets at',
   'error.network': 'Could not reach GitHub. Check the network connection.',
@@ -306,14 +302,10 @@ const en: Record<string, string> = {
   'error.invalid-request': 'The request was not valid.',
   'error.invalid-settings': 'The settings request was not valid.',
   'error.invalid-repositories': 'These repositories are not valid:',
-  'error.invalid-token': 'The token is empty or contains characters that cannot be used.',
   'error.invalid-repo': 'That repository is not configured.',
   'error.invalid-number': 'That item number is not valid.',
   'error.invalid-state': 'That state filter is not valid.',
   'error.too-many-repositories': 'At most 20 repositories are supported here.',
-  'error.credentials-unavailable':
-    'DSH’s credential store is unavailable. Set GITHUB_TOKEN or GH_TOKEN in the host environment instead.',
-  'error.credentials-error': 'Could not read or write the DSH credential store.',
   'error.storage-error': 'Could not read or write the plugin’s settings file.',
   'error.internal': 'Unexpected plugin error.',
 };
@@ -327,27 +319,18 @@ const zh: Record<string, string> = {
   retry: '重试',
   loadingSettings: '正在加载 GitHub 设置…',
   setupTitle: '连接 GitHub',
-  setupIntro: '查看所选仓库中的 Issue 和 Pull request。目前为只读视图。',
-  tokenField: '细粒度令牌',
-  tokenOptional: '使用其他令牌',
-  tokenPlaceholder: 'github_pat_…',
-  tokenStored: '令牌已保存在 DSH 中。',
-  tokenFromGh: '正在使用已登录的 GitHub CLI（gh）提供的令牌。',
-  tokenFromEnv: '主机环境变量提供了令牌：',
-  tokenMissing: '尚未配置令牌。',
-  tokenStoreUnavailable: 'DSH 的凭据存储不可用，只能使用主机环境中的 GITHUB_TOKEN 或 GH_TOKEN。',
-  tokenHelp:
-    '使用一个可访问这些仓库、并拥有 Issue 和 Pull request 只读权限的细粒度令牌。GitHub 会自动附带 Metadata 权限。',
-  createToken: '创建细粒度令牌',
+  setupIntro: '查看所选仓库中的 Issue 和 Pull request。目前为只读视图。主机通过已登录的 GitHub CLI（gh）读取 GitHub。',
+  ghReady: '正在使用主机上已登录的 GitHub CLI（gh）。',
+  ghUnauthenticated: 'GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：',
+  ghMissing: '主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。',
+  ghUnavailable: '无法启动 GitHub CLI（gh）。',
   repositoriesField: '仓库',
   repositoriesPlaceholder: 'octocat/hello-world',
   repositoriesHelp: '每行一个或用逗号分隔，也可以填写 GitHub 地址。',
   save: '保存',
   saving: '保存中…',
   cancel: '取消',
-  removeToken: '移除已保存的令牌',
   needRepositories: '至少添加一个仓库。',
-  needToken: '请填写令牌。',
   scopeGroupLabel: '范围',
   scopeAll: '全部',
   scopeNeeds: '需要我处理',
@@ -390,11 +373,14 @@ const zh: Record<string, string> = {
   reviewRequested: '等待评审',
   assigned: '已分配',
   untitled: '无标题',
-  'error.token-missing': '请在设置中添加 GitHub 令牌。',
   'error.repositories-missing': '请在设置中至少添加一个仓库。',
-  'error.token-unauthenticated': 'GitHub 拒绝了这个令牌。请检查令牌是否有效、是否已过期。',
-  'error.forbidden': '该令牌无法访问这个仓库。它需要 Issue 和 Pull request 的只读权限。',
-  'error.not-found': '使用该令牌找不到这个仓库或条目。请检查名称和令牌的仓库访问范围。',
+  'error.gh-missing': '主机上未安装 GitHub CLI（gh），或它不在 PATH 中。',
+  'error.gh-unavailable': '无法启动 GitHub CLI（gh）。',
+  'error.gh-unauthenticated': 'GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。',
+  'error.gh-timeout': 'GitHub CLI 响应超时，请重试。',
+  'error.gh-output-too-large': 'GitHub CLI 返回的数据超过了插件可读取的大小。',
+  'error.forbidden': '已登录的 GitHub CLI 账号无法访问这个仓库。该账号需要 Issue 和 Pull request 的访问权限。',
+  'error.not-found': '已登录的 GitHub CLI 账号找不到这个仓库或条目。请检查名称和该账号的仓库访问权限。',
   'error.rate-limited': '已达到 GitHub API 速率限制，请稍后再试。',
   rateLimitedUntil: '限制重置时间：',
   'error.network': '无法连接 GitHub，请检查网络。',
@@ -404,13 +390,10 @@ const zh: Record<string, string> = {
   'error.invalid-request': '请求无效。',
   'error.invalid-settings': '设置请求无效。',
   'error.invalid-repositories': '以下仓库无效：',
-  'error.invalid-token': '令牌为空，或包含无法使用的字符。',
   'error.invalid-repo': '该仓库未配置。',
   'error.invalid-number': '条目编号无效。',
   'error.invalid-state': '状态筛选值无效。',
   'error.too-many-repositories': '这里最多支持 20 个仓库。',
-  'error.credentials-unavailable': 'DSH 的凭据存储不可用。请在主机环境变量中设置 GITHUB_TOKEN 或 GH_TOKEN。',
-  'error.credentials-error': '无法读取或写入 DSH 的凭据存储。',
   'error.storage-error': '无法读取或写入插件的设置文件。',
   'error.internal': '插件发生了意外错误。',
 };
@@ -425,7 +408,6 @@ html[data-platform='darwin'] .dsh-plugin-github-header{padding-top:calc(28px + v
 .dsh-plugin-github-button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);}
 .dsh-plugin-github-button:disabled{opacity:.55;cursor:default;}
 .dsh-plugin-github-button-primary{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);}
-.dsh-plugin-github-button-quiet{margin-left:auto;color:var(--dsw-alias-label-secondary);background:transparent;border-color:transparent;}
 .dsh-plugin-github-button:focus-visible,.dsh-plugin-github-icon-button:focus-visible,.dsh-plugin-github-segmented button:focus-visible,.dsh-plugin-github-row:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
 .dsh-plugin-github-icon-button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;font:inherit;font-size:18px;line-height:1;color:var(--dsw-alias-label-primary);background:transparent;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;cursor:pointer;}
 .dsh-plugin-github-icon-button:hover{background:var(--dsw-alias-bg-layer-1);}
@@ -442,7 +424,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header{padding-top:calc(28px + v
 .dsh-plugin-github-input:disabled,.dsh-plugin-github-textarea:disabled,.dsh-plugin-github-select:disabled,.dsh-plugin-github-search:disabled{opacity:.6;cursor:default;}
 .dsh-plugin-github-input::placeholder,.dsh-plugin-github-textarea::placeholder,.dsh-plugin-github-search::placeholder{color:var(--dsw-alias-label-secondary);opacity:.75;}
 .dsh-plugin-github-hint{margin:0;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
-.dsh-plugin-github-token-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
+.dsh-plugin-github-auth-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;line-height:1.55;color:var(--dsw-alias-label-secondary);}
 .dsh-plugin-github-code{display:inline-block;max-width:100%;padding:1px 5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:4px;overflow-wrap:anywhere;}
 .dsh-plugin-github-form-error{margin:0;font-size:12px;line-height:1.55;color:var(--dsw-alias-state-error-primary);}
 .dsh-plugin-github-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
@@ -586,16 +568,20 @@ function errorNotice(error: unknown, tone: Notice['tone'] = 'error'): Notice {
 
 function normalizeState(body: unknown): PluginState {
   const record = asObject(body);
-  const token = asObject(record.token);
+  const gh = asObject(record.gh);
+  const status = gh.status;
   return {
     configured: record.configured === true,
     repositories: Array.isArray(record.repositories)
       ? record.repositories.filter((repository): repository is string => typeof repository === 'string')
       : [],
-    token: {
-      configured: token.configured === true,
-      source: typeof token.source === 'string' ? token.source : null,
-      canStore: token.canStore === true,
+    gh: {
+      status:
+        status === 'ready' || status === 'unauthenticated' || status === 'missing' || status === 'unavailable'
+          ? status
+          : 'unavailable',
+      message: typeof gh.message === 'string' ? gh.message : null,
+      signIn: typeof gh.signIn === 'string' ? gh.signIn : null,
     },
   };
 }
@@ -851,31 +837,26 @@ function SettingsForm({
   state,
   onSave,
   onCancel,
-  onClearToken,
 }: {
   t: Translate;
   state: PluginState;
   onSave: (payload: SettingsPayload) => Promise<void>;
   onCancel?: () => void;
-  onClearToken?: () => Promise<void>;
 }) {
   const [repositoriesText, setRepositoriesText] = useState(() => state.repositories.join('\n'));
-  const [token, setToken] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const tokenConfigured = state.token.configured === true;
-  const canStore = state.token.canStore === true;
-  const source = typeof state.token.source === 'string' ? state.token.source : null;
-  const sourceKey =
-    source === 'stored'
-      ? 'tokenStored'
-      : source === 'gh'
-        ? 'tokenFromGh'
-        : source !== null
-          ? 'tokenFromEnv'
-          : 'tokenMissing';
-  const sourceCode = source !== null && source !== 'stored' && source !== 'gh' ? source : null;
-  const cannotSave = busy !== null || (!tokenConfigured && !canStore);
+  const gh = state.gh;
+  const statusKey =
+    gh.status === 'ready'
+      ? 'ghReady'
+      : gh.status === 'unauthenticated'
+        ? 'ghUnauthenticated'
+        : gh.status === 'missing'
+          ? 'ghMissing'
+          : 'ghUnavailable';
+  const signIn = gh.status === 'unauthenticated' ? gh.signIn : null;
+  const detail = gh.status === 'unavailable' && gh.message !== null && gh.message.trim() !== '' ? gh.message : null;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -884,41 +865,10 @@ function SettingsForm({
       setError(t('needRepositories'));
       return;
     }
-    if (!tokenConfigured && !canStore) {
-      setError(t('error.credentials-unavailable'));
-      return;
-    }
-    const trimmedToken = token.trim();
-    if (!tokenConfigured && trimmedToken === '') {
-      setError(t('needToken'));
-      return;
-    }
-    if (trimmedToken !== '' && !canStore) {
-      setError(t('error.credentials-unavailable'));
-      return;
-    }
     setBusy('save');
     setError(null);
     try {
-      await onSave({
-        repositories: repositoriesText,
-        ...(trimmedToken !== '' ? { token: trimmedToken } : {}),
-      });
-      setToken('');
-    } catch (failure) {
-      setError(describeError(failure, t));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const remove = async () => {
-    if (busy !== null || typeof onClearToken !== 'function') return;
-    setBusy('clear');
-    setError(null);
-    try {
-      await onClearToken();
-      setToken('');
+      await onSave({ repositories: repositoriesText });
     } catch (failure) {
       setError(describeError(failure, t));
     } finally {
@@ -930,38 +880,10 @@ function SettingsForm({
     <form className={C('setup')} onSubmit={submit} aria-busy={busy !== null ? 'true' : undefined}>
       <h2 className={C('setup-title')}>{t('setupTitle')}</h2>
       <p className={C('setup-intro')}>{t('setupIntro')}</p>
-      <div className={C('token-status')}>
-        <span>{t(sourceKey)}</span>
-        {sourceCode !== null ? <code className={C('code')}>{sourceCode}</code> : null}
-        {!canStore ? <span>{t('tokenStoreUnavailable')}</span> : null}
-      </div>
-      <div className={C('field')}>
-        <label className={C('field-label')} htmlFor="dsh-plugin-github-token">
-          {tokenConfigured ? t('tokenOptional') : t('tokenField')}
-        </label>
-        <input
-          id="dsh-plugin-github-token"
-          className={C('input')}
-          type="password"
-          name="token"
-          value={token}
-          placeholder={t('tokenPlaceholder')}
-          autoComplete="off"
-          spellCheck={false}
-          disabled={busy !== null || !canStore}
-          onChange={(event) => setToken(event.target.value)}
-        />
-        <p className={C('hint')}>
-          {t('tokenHelp')}{' '}
-          <a
-            className={C('link')}
-            href="https://github.com/settings/personal-access-tokens/new"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t('createToken')}
-          </a>
-        </p>
+      <div className={C('auth-status')}>
+        <span>{t(statusKey)}</span>
+        {signIn !== null ? <code className={C('code')}>{signIn}</code> : null}
+        {detail !== null ? <span>{detail}</span> : null}
       </div>
       <div className={C('field')}>
         <label className={C('field-label')} htmlFor="dsh-plugin-github-repositories">
@@ -986,22 +908,12 @@ function SettingsForm({
         </p>
       ) : null}
       <div className={C('form-actions')}>
-        <button type="submit" className={`${C('button')} ${C('button-primary')}`} disabled={cannotSave}>
+        <button type="submit" className={`${C('button')} ${C('button-primary')}`} disabled={busy !== null}>
           {busy === 'save' ? t('saving') : t('save')}
         </button>
         {onCancel ? (
           <button type="button" className={C('button')} disabled={busy !== null} onClick={onCancel}>
             {t('cancel')}
-          </button>
-        ) : null}
-        {source === 'stored' && typeof onClearToken === 'function' ? (
-          <button
-            type="button"
-            className={`${C('button')} ${C('button-quiet')}`}
-            disabled={busy !== null}
-            onClick={remove}
-          >
-            {t('removeToken')}
           </button>
         ) : null}
       </div>
@@ -1449,15 +1361,6 @@ function GitHubPanel({ t }: { t?: Translate }) {
     [applyState],
   );
 
-  const clearStoredToken = useCallback(async () => {
-    const body = await apiRequest<unknown>(ROUTES.settings, {
-      method: 'POST',
-      body: JSON.stringify({ repositories: state?.repositories ?? [], clearToken: true }),
-    });
-    applyState(body);
-    setRefreshTick((tick) => tick + 1);
-  }, [applyState, state]);
-
   const openSettings = useCallback(() => setShowSettings(true), []);
   const closeSettings = useCallback(() => setShowSettings(false), []);
 
@@ -1523,7 +1426,6 @@ function GitHubPanel({ t }: { t?: Translate }) {
           state={state ?? normalizeState({})}
           onSave={saveSettings}
           onCancel={configured ? closeSettings : undefined}
-          onClearToken={clearStoredToken}
         />
       </div>
     );
