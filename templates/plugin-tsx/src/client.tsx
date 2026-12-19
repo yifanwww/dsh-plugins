@@ -9,6 +9,10 @@
  * Only module-table entries may be imported from outside this package:
  * `react` and `react-dom` are always available. List anything else in
  * `dsh.client.external` and declare any missing types under `src/`.
+ *
+ * CSS imports are bundled: `./styles.css` is global, and a `.module.css`
+ * import returns a class map with scoped names. Images and fonts imported
+ * from CSS or TSX are inlined as data URLs.
  */
 import type { ComponentType } from 'react';
 

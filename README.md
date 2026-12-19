@@ -100,7 +100,9 @@ pnpm format                               # rewrite with prettier (the pre-commi
 ```
 
 Pass `--tsx` to `pnpm new` to start from `templates/plugin-tsx`, whose browser half is
-`src/client.tsx` built to `lib/client.js` and listed in `.prettierignore`.
+`src/client.tsx` built to `lib/client.js` and listed in `.prettierignore`. The TSX browser half can
+import CSS (`./styles.css` for global styles, `./card.module.css` for a class map); the build
+embeds the compiled stylesheet in `lib/client.js`.
 
 Then install it into a profile by absolute directory path: **Plugins > Add plugin** in the dsh
 app, or `plugin_manager` `install_bundle`. The profile links the checkout, so later edits reach
@@ -116,6 +118,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   lib/client.js          browser half (classic script registering window.__ModuleLoader__)
   src/index.ts           optional Host source, built into lib/index.js
   src/client.tsx         optional browser source, built into lib/client.js
+  src/client.css         optional styles imported by src/client.tsx, embedded in lib/client.js
   locale/en.json         title and description shown by Plugin Manager
   locale/zh.json         the same, in Chinese (the app falls back to English)
   docs/DETAIL.md         optional detail page: one feature image, plus a localized variant

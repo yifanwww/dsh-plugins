@@ -49,6 +49,7 @@ plugins/<slug>/
   lib/client.js          Browser half
   src/index.ts           optional compiled Host source
   src/client.tsx         optional compiled Browser source
+  src/client.css         optional styles imported by that source, embedded in lib/client.js
   locale/en.json         title + description shown by Plugin Manager
   locale/zh.json         the same, in Chinese
   docs/DETAIL.md         optional detail page (README.md is the fallback)

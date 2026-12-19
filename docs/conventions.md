@@ -32,6 +32,14 @@ plugin. A plugin with compiled sources also carries a `typecheck` script; root `
 `check:build` (which rebuilds in memory and fails when `lib/` differs) and root `pnpm typecheck` runs
 `typecheck`, so a `src/` edit is not complete until its rebuilt `lib/` output is committed.
 
+Browser sources may also import CSS: a plain `.css` import is global, and a `.module.css` import
+returns a class map whose names carry a per-plugin, per-file hash prefix. The bundler compiles those
+imports into one stylesheet and embeds it in `lib/client.js`'s module metadata
+(`meta().stylesheets`), so a plugin ships no separate CSS file; dsh installs the styles when the
+module materializes and removes them with the plugin. Images and fonts referenced from CSS or TSX
+are inlined as data URLs, because the module loader serves only `lib/client.js`; the `/plugins`
+package-asset route is not used.
+
 `lib/` is not a disposable build directory: it also holds hand-written runtime files, so do not
 ignore, delete, or format-skip it as a whole. Build scripts must overwrite only their specific
 outputs, and generated files are listed individually in `.prettierignore`.

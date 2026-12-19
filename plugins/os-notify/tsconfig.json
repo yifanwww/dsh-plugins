@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/client.tsx", "src/ui-primitives.d.ts"]
+  "include": ["src/client.tsx", "src/ui-primitives.d.ts", "src/client-assets.d.ts"]
 }
