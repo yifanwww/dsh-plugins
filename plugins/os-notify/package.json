@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-os-notify",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "System notifications when a turn finishes or a session waits for you.",
   "license": "MIT",
