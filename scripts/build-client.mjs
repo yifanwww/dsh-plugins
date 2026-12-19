@@ -1,11 +1,45 @@
+#!/usr/bin/env node
+/**
+ * Build one plugin's browser half from src/client.tsx into lib/client.js.
+ *
+ * Run from a plugin directory, as its package scripts do:
+ *
+ *   node ../../scripts/build-client.mjs [--check]
+ *
+ * The plugin manifest supplies the module id (its package name) and any
+ * non-baseline module-table imports (`dsh.client.external`), which stay
+ * external so they resolve from the page's shared module table.
+ */
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import manifest from '../package.json' with { type: 'json' };
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.cwd();
 const check = process.argv.includes('--check');
+
+// React and the shared virtualizer come from the page's module table.
+const BASELINE_EXTERNAL = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@tanstack/react-virtual'];
+
+let manifest;
+try {
+  manifest = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+} catch (cause) {
+  console.error(`build-client: cannot read package.json in ${root}: ${cause.message}`);
+  process.exit(1);
+}
+if (typeof manifest.name !== 'string' || manifest.name === '') {
+  console.error('build-client: package.json has no "name"');
+  process.exit(1);
+}
+const declared = manifest.dsh?.client?.external;
+if (
+  declared !== undefined &&
+  (!Array.isArray(declared) || declared.some((entry) => typeof entry !== 'string' || entry === ''))
+) {
+  console.error('build-client: dsh.client.external must be a list of module specifiers');
+  process.exit(1);
+}
+const external = [...new Set([...BASELINE_EXTERNAL, ...(declared ?? [])])];
 
 const options = {
   entryPoints: [path.join(root, 'src', 'client.tsx')],
@@ -15,7 +49,7 @@ const options = {
   platform: 'browser',
   target: 'es2022',
   jsx: 'automatic',
-  external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@tanstack/react-virtual'],
+  external,
   logLevel: 'warning',
 };
 

@@ -178,6 +178,12 @@ importers:
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -190,35 +196,18 @@ importers:
       semver:
         specifier: ^7.8.6
         version: 7.8.6
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
 
   plugins/composer-focus: {}
 
-  plugins/github:
-    devDependencies:
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+  plugins/github: {}
 
-  plugins/os-notify:
-    devDependencies:
-      '@types/react':
-        specifier: ^19.3.4
-        version: 19.3.4
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+  plugins/os-notify: {}
 
   plugins/settings-plugins: {}
 

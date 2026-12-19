@@ -120,7 +120,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   README.md              package documentation; the detail fallback without docs/DETAIL.md
   CHANGELOG.md           release history, newest first
 templates/plugin/        the starter copied by `pnpm new`
-scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs
+scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs, build-client.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix
 .prettierrc.json         formatting rules; .prettierignore lists skipped files
 .husky/pre-commit        git hook: lint-staged runs prettier on staged files

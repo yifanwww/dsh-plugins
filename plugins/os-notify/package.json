@@ -6,8 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-client.mjs",
-    "check:build": "node scripts/build-client.mjs --check",
+    "build": "node ../../scripts/build-client.mjs",
+    "check:build": "node ../../scripts/build-client.mjs --check",
     "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
@@ -38,12 +38,10 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-primitives"
+      ],
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives"
       ]
     }
-  },
-  "devDependencies": {
-    "@types/react": "^19.3.4",
-    "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
   }
 }
