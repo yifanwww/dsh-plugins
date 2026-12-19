@@ -28,6 +28,24 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   line-height: 28px;
   font-weight: 500;
 }
+.dsh-plugin-github-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dsh-plugin-github-current-repository {
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
 .dsh-plugin-github-header-actions {
   display: flex;
   flex: none;
@@ -58,10 +76,17 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   color: var(--dsw-alias-brand-primary);
   border-color: var(--dsw-alias-brand-primary);
 }
+.dsh-plugin-github-button-danger {
+  color: var(--dsw-alias-state-error-primary);
+}
+.dsh-plugin-github-button-danger:hover:not(:disabled) {
+  border-color: var(--dsw-alias-state-error-primary);
+}
 .dsh-plugin-github-button:focus-visible,
 .dsh-plugin-github-icon-button:focus-visible,
 .dsh-plugin-github-segmented button:focus-visible,
-.dsh-plugin-github-row:focus-visible {
+.dsh-plugin-github-row:focus-visible,
+.dsh-plugin-github-repository-open:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
@@ -113,6 +138,219 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   font-size: 13px;
   line-height: 1.6;
   color: var(--dsw-alias-label-secondary);
+}
+.dsh-plugin-github-home {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(12px, 4vh, 40px) 0 24px;
+}
+.dsh-plugin-github-content-home {
+  display: flex;
+  flex-direction: column;
+}
+.dsh-plugin-github-content-home .dsh-plugin-github-home {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+.dsh-plugin-github-home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.dsh-plugin-github-home-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 16px;
+}
+.dsh-plugin-github-home-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.dsh-plugin-github-home-intro {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-plugin-github-gh-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+  text-align: left;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+}
+.dsh-plugin-github-home-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-top: 6px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+.dsh-plugin-github-home-add-icon {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 400;
+}
+.dsh-plugin-github-home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.dsh-plugin-github-home-section-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-plugin-github-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 6px;
+  padding: 14px;
+  text-align: left;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+}
+.dsh-plugin-github-add-form .dsh-plugin-github-input {
+  background: var(--dsw-alias-bg-base);
+}
+.dsh-plugin-github-home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--dsw-alias-bg-base);
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: 10px;
+}
+.dsh-plugin-github-home-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+}
+.dsh-plugin-github-repository-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+.dsh-plugin-github-repository-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+}
+.dsh-plugin-github-repository-open {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.dsh-plugin-github-repository-open:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dsh-plugin-github-repository-open:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dsh-plugin-github-repository-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-plugin-github-repository-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.dsh-plugin-github-repository-open-hint {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-plugin-github-repository-row .dsh-plugin-github-button {
+  flex: none;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+  background: transparent;
+  border-color: transparent;
+}
+.dsh-plugin-github-repository-row .dsh-plugin-github-button:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-2);
+  border-color: var(--dsw-alias-border-l1);
+}
+.dsh-plugin-github-repository-row .dsh-plugin-github-repository-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
 }
 .dsh-plugin-github-field {
   display: flex;
@@ -728,6 +966,9 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   }
   .dsh-plugin-github-search {
     max-width: none;
+  }
+  .dsh-plugin-github-repository-list {
+    grid-template-columns: minmax(0, 1fr);
   }
   .dsh-plugin-github-layout {
     grid-template-columns: minmax(0, 1fr);

@@ -704,6 +704,70 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
   });
 });
 
+test('the items route scopes a read to one configured repository', async (t) => {
+  await withTemporaryDirectory(async (directory) => {
+    const originalDshHome = process.env.DSH_HOME;
+    process.env.DSH_HOME = directory;
+    t.after(() => {
+      if (originalDshHome === undefined) delete process.env.DSH_HOME;
+      else process.env.DSH_HOME = originalDshHome;
+    });
+
+    const issueFor = (repo, number, title) => ({
+      number,
+      title,
+      state: 'open',
+      user: { login: 'author' },
+      labels: [],
+      assignees: [],
+      comments: 0,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-02T00:00:00Z',
+      html_url: `https://github.com/${repo}/issues/${number}`,
+    });
+    const { subprocess, spawned } = fakeProcessSubprocess((spec) => {
+      if (spec.argv.includes('auth')) return ghOutput();
+      const endpoint = endpointOf(spec);
+      if (endpoint === 'user') return jsonOutput({ login: 'viewer' });
+      if (endpoint.startsWith('repos/octo/one/issues?')) return jsonOutput([issueFor('octo/one', 1, 'One')]);
+      if (endpoint.startsWith('repos/octo/two/issues?')) return jsonOutput([issueFor('octo/two', 2, 'Two')]);
+      return ghOutput({ exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' });
+    });
+
+    const { ctx, routes } = routeHarness(subprocess);
+    apply(ctx);
+    await writeStoredRepositories(configDirectory({ DSH_HOME: directory }), ['octo/one', 'octo/two']);
+
+    const itemsRoute = routes.get(ROUTES.items);
+    const one = await (
+      await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/one`))
+    ).json();
+    assert.equal(one.ok, true);
+    assert.deepEqual(
+      one.items.map((item) => item.key),
+      ['octo/one#1'],
+    );
+    assert.deepEqual(
+      spawned.map(endpointOf).filter((endpoint) => endpoint.includes('/issues?')),
+      ['repos/octo/one/issues?state=open&per_page=100&sort=updated&direction=desc'],
+    );
+
+    const all = await (await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`))).json();
+    assert.equal(all.ok, true);
+    assert.deepEqual(all.items.map((item) => item.key).sort(), ['octo/one#1', 'octo/two#2']);
+
+    const unconfigured = await itemsRoute.fetch(
+      new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/three`),
+    );
+    assert.equal(unconfigured.status, 400);
+    assert.equal((await unconfigured.json()).error.code, 'invalid-repo');
+
+    const malformed = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=not-a-repo`));
+    assert.equal(malformed.status, 400);
+    assert.equal((await malformed.json()).error.code, 'invalid-repo');
+  });
+});
+
 test('the Host reports an unsigned-in gh CLI and does not ask for a token', async (t) => {
   await withTemporaryDirectory(async (directory) => {
     const originalDshHome = process.env.DSH_HOME;

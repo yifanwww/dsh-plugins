@@ -15,18 +15,25 @@ Remove it with `dsh plugin remove dsh-plugin-github`, or from the app's **Plugin
 
 ## What it does
 
-The **GitHub** sidebar entry opens a global panel with a repository item list and a detail view.
-It shows the first 100 issues and pull requests of each configured repository in the selected
-state, rendered Markdown descriptions, the first 100 comments, labels, assignees, and pull request
-branch and size facts. **Needs me** narrows the list to items assigned to the signed-in user or
-whose review was requested directly from that user. Selecting an item shows it beside the list; on
-narrow windows the detail replaces the list and a back button returns.
+The **GitHub** sidebar entry opens a welcome page on each fresh app start. It has a GitHub welcome
+header, the stored repositories as cards, an **Add repository** button, and a **Remove** button
+beside each repository. Choosing a repository opens its item list and detail view. The chosen
+repository is remembered for the rest of the app session, so returning to the GitHub page skips
+the welcome page; the switch icon beside the repository name opens it again.
+
+The item list shows the first 100 issues and pull requests of the selected repository in the
+chosen state, rendered Markdown descriptions, the first 100 comments, labels, assignees, and pull
+request branch and size facts. **Needs me** narrows the list to items assigned to the signed-in
+user or whose review was requested directly from that user. Selecting an item shows it beside the
+list; on narrow windows the detail replaces the list and a back button returns.
 
 This first version is **read-only**: commenting, closing, labeling, assigning, reviewing, and
 merging are not included. Every item has an **Open on GitHub** link for those actions.
 
 The plugin and sidebar icons use the GitHub mark from GitHub Octicons, recolored for the plugin
-palette; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
+palette, and the repository remove and switch buttons use Lucide's trash and arrow-left-right
+icons; see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
 
 ## Usage
 
@@ -40,27 +47,32 @@ The Host runs `gh` through DSH's subprocess service and uses the CLI's own store
 plugin never accepts or stores a GitHub token, and `GH_TOKEN` or `GITHUB_TOKEN` in the Host
 environment is not forwarded to the child.
 
-Open **GitHub** from the left sidebar. The first-run form asks for:
+Open **GitHub** from the left sidebar. On a fresh app start the welcome page lists the stored
+repositories. **Add repository** opens a one-field form that accepts an `owner/name` entry, a
+GitHub repository URL, or an SSH form; only `github.com` is supported, and up to 20 repositories
+can be stored. Each stored repository has a **Remove** button. Choosing a repository opens its
+issues and pull requests.
 
-- **Repositories** — `owner/name` entries, one per line or comma-separated. GitHub repository URLs
-  and SSH forms are accepted; only `github.com` is supported.
-
-The form shows whether `gh` is signed in, not signed in, missing, or cannot start. When `gh` is not
-signed in, it shows the sign-in command to run on the host.
+When `gh` needs attention — not signed in, missing, or unable to start — the welcome page shows
+the reason. When `gh` is not signed in, it also shows the sign-in command to run on the host.
 
 The repository list is saved in `$DSH_HOME/storages/dsh-plugin-github/config.json` (normally
-`~/.dsh/storages/...`). The **Settings** button reopens the same form from the panel.
+`~/.dsh/storages/...`). The chosen repository is kept only in page memory for the current app
+session: returning to the GitHub page keeps it, and restarting the app returns to the welcome page.
+The icon-only switch button beside the repository name returns to the welcome page to choose
+another repository or manage the stored list.
 
 Every request runs `gh api` on the host, so a fine-grained token signed in to `gh` needs only
 Issues and Pull requests read access (for example, one repository can be selected). The Host
-fetches the list when the panel opens, when the state filter changes or after settings change, and
-when you click **Refresh**; it does not poll in the background.
+fetches the list when a repository opens, when the state filter changes or after the stored
+repository list changes, and when you click **Refresh**; it does not poll in the background.
 
 ## Limitations
 
 - Requires the GitHub CLI (`gh`) installed and signed in on the host, and DSH's subprocess service.
 - Only `github.com`; GitHub Enterprise hosts are not recognized.
 - Read-only: no comment, label, assignee, review, merge, or other write action.
+- The chosen repository is not restored after an app restart; the welcome page is shown again.
 - One `gh` sign-in covers every configured repository. Fine-grained tokens restricted to certain
   repositories work as long as every listed repository is granted (at most 20 repositories).
 - The list is the 100 most recently updated issues and pull requests per repository and state;

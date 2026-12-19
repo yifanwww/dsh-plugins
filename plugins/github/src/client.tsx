@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { ArrowLeftRight, Trash as TrashIcon } from 'lucide-react';
 import './client.css';
 
 type Translate = (key: string) => string;
@@ -139,8 +140,8 @@ type DetailState =
   | { status: 'error'; data: null; error: unknown }
   | { status: 'ready'; data: DetailData; error: null };
 
-interface SettingsPayload {
-  repositories: string;
+interface RepositoriesPayload {
+  repositories: string[];
 }
 
 interface SlotRegistrationOptions {
@@ -175,6 +176,10 @@ const ROUTES = Object.freeze({
   detail: 'api/dsh-plugin-github/detail',
 });
 const C = (name: string) => `dsh-plugin-github-${name}`;
+// Remember the repository the user last opened for this page session. A module
+// value survives the panel unmounting when the user switches pages, but not an
+// app restart, so a fresh start opens on the welcome page.
+let rememberedRepository: string | null = null;
 const BLOCKED_TAGS = new Set([
   'script',
   'style',
@@ -225,23 +230,28 @@ const en: Record<string, string> = {
   title: 'GitHub',
   refresh: 'Refresh',
   refreshing: 'Refreshing…',
-  settings: 'Settings',
   retry: 'Retry',
-  loadingSettings: 'Loading GitHub settings…',
-  setupTitle: 'Connect GitHub',
-  setupIntro:
-    'Read issues and pull requests from selected repositories. This view is read-only for now. The Host reads GitHub through the GitHub CLI (gh) signed in on the host.',
-  ghReady: 'Using the GitHub CLI (gh) signed in on the host.',
+  loadingSettings: 'Loading GitHub…',
+  homeTitle: 'Welcome to GitHub',
+  homeIntro: 'Choose a repository to browse its issues and pull requests.',
   ghUnauthenticated: 'The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:',
   ghMissing: 'The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.',
   ghUnavailable: 'The GitHub CLI (gh) could not be started.',
-  repositoriesField: 'Repositories',
-  repositoriesPlaceholder: 'octocat/hello-world',
-  repositoriesHelp: 'One per line or comma-separated. GitHub URLs also work.',
-  save: 'Save',
-  saving: 'Saving…',
+  storedRepositories: 'Your repositories',
+  addRepository: 'Add repository',
+  adding: 'Adding…',
+  add: 'Add',
+  repositoryField: 'Repository',
+  repositoryPlaceholder: 'octocat/hello-world',
+  repositoryHelp: 'Enter owner/name or a GitHub URL.',
+  repositoryExists: 'That repository is already stored.',
+  needRepository: 'Enter a repository.',
+  switchRepository: 'Switch repository',
+  removeRepository: 'Remove',
+  removing: 'Removing…',
+  noRepositoriesTitle: 'No repositories yet',
+  noRepositories: 'Add your first repository to start browsing issues and pull requests.',
   cancel: 'Cancel',
-  needRepositories: 'Add at least one repository.',
   scopeGroupLabel: 'Scope',
   scopeAll: 'All',
   scopeNeeds: 'Needs me',
@@ -284,7 +294,7 @@ const en: Record<string, string> = {
   reviewRequested: 'Review requested',
   assigned: 'Assigned',
   untitled: 'Untitled',
-  'error.repositories-missing': 'Add at least one repository in Settings.',
+  'error.repositories-missing': 'No repositories are stored. Add one from the GitHub page.',
   'error.gh-missing': 'The GitHub CLI (gh) is not installed on the host, or it is not on PATH.',
   'error.gh-unavailable': 'The GitHub CLI (gh) could not be started.',
   'error.gh-unauthenticated': 'The GitHub CLI (gh) is not signed in. Run gh auth login on the host.',
@@ -316,22 +326,28 @@ const zh: Record<string, string> = {
   title: 'GitHub',
   refresh: '刷新',
   refreshing: '刷新中…',
-  settings: '设置',
   retry: '重试',
-  loadingSettings: '正在加载 GitHub 设置…',
-  setupTitle: '连接 GitHub',
-  setupIntro: '查看所选仓库中的 Issue 和 Pull request。目前为只读视图。主机通过已登录的 GitHub CLI（gh）读取 GitHub。',
-  ghReady: '正在使用主机上已登录的 GitHub CLI（gh）。',
+  loadingSettings: '正在加载 GitHub…',
+  homeTitle: '欢迎使用 GitHub',
+  homeIntro: '选择一个仓库，查看其中的 Issue 和 Pull request。',
   ghUnauthenticated: 'GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：',
   ghMissing: '主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。',
   ghUnavailable: '无法启动 GitHub CLI（gh）。',
-  repositoriesField: '仓库',
-  repositoriesPlaceholder: 'octocat/hello-world',
-  repositoriesHelp: '每行一个或用逗号分隔，也可以填写 GitHub 地址。',
-  save: '保存',
-  saving: '保存中…',
+  storedRepositories: '你的仓库',
+  addRepository: '添加仓库',
+  adding: '添加中…',
+  add: '添加',
+  repositoryField: '仓库',
+  repositoryPlaceholder: 'octocat/hello-world',
+  repositoryHelp: '输入 owner/name 或 GitHub 地址。',
+  repositoryExists: '该仓库已在列表中。',
+  needRepository: '请输入仓库。',
+  switchRepository: '切换仓库',
+  removeRepository: '移除',
+  removing: '移除中…',
+  noRepositoriesTitle: '还没有仓库',
+  noRepositories: '添加你的第一个仓库，开始查看 Issue 和 Pull request。',
   cancel: '取消',
-  needRepositories: '至少添加一个仓库。',
   scopeGroupLabel: '范围',
   scopeAll: '全部',
   scopeNeeds: '需要我处理',
@@ -374,7 +390,7 @@ const zh: Record<string, string> = {
   reviewRequested: '等待评审',
   assigned: '已分配',
   untitled: '无标题',
-  'error.repositories-missing': '请在设置中至少添加一个仓库。',
+  'error.repositories-missing': '还没有保存仓库，请在 GitHub 页面添加。',
   'error.gh-missing': '主机上未安装 GitHub CLI（gh），或它不在 PATH 中。',
   'error.gh-unavailable': '无法启动 GitHub CLI（gh）。',
   'error.gh-unauthenticated': 'GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。',
@@ -652,10 +668,56 @@ function GitHubPanelIcon({ size }: { size?: number }) {
   );
 }
 
-function PageHeader({ t, actions }: { t: Translate; actions: ReactNode | null }) {
+function RepositoryIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9H4.5A1.5 1.5 0 0 1 3 11.5v-9Z" />
+      <path d="M3 11.5A1.5 1.5 0 0 1 4.5 10H12" />
+    </svg>
+  );
+}
+
+function PageHeader({
+  t,
+  actions,
+  repository,
+  onSwitchRepository,
+}: {
+  t: Translate;
+  actions: ReactNode | null;
+  repository?: string | null;
+  onSwitchRepository?: (() => void) | null;
+}) {
   return (
     <header className={C('header')}>
-      <h1 className={C('title')}>{t('title')}</h1>
+      <div className={C('title-row')}>
+        <h1 className={C('title')}>{t('title')}</h1>
+        {typeof repository === 'string' && repository !== '' ? (
+          <span className={C('current-repository')}>{repository}</span>
+        ) : null}
+        {typeof onSwitchRepository === 'function' ? (
+          <button
+            type="button"
+            className={`${C('icon-button')} ${C('switch-repository')}`}
+            aria-label={t('switchRepository')}
+            title={t('switchRepository')}
+            onClick={onSwitchRepository}
+          >
+            <ArrowLeftRight size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
+          </button>
+        ) : null}
+      </div>
       {Array.isArray(actions) && actions.length > 0 ? <div className={C('header-actions')}>{actions}</div> : null}
     </header>
   );
@@ -707,92 +769,206 @@ function RichText({
   return null;
 }
 
-function SettingsForm({
+function GhStatus({ t, gh }: { t: Translate; gh: GhState }) {
+  if (gh.status === 'ready') return null;
+  const statusKey =
+    gh.status === 'unauthenticated' ? 'ghUnauthenticated' : gh.status === 'missing' ? 'ghMissing' : 'ghUnavailable';
+  const signIn = gh.status === 'unauthenticated' ? gh.signIn : null;
+  const detail = gh.status === 'unavailable' && gh.message !== null && gh.message.trim() !== '' ? gh.message : null;
+  return (
+    <div className={C('gh-alert')} role="status">
+      <span>{t(statusKey)}</span>
+      {signIn !== null ? <code className={C('code')}>{signIn}</code> : null}
+      {detail !== null ? <span>{detail}</span> : null}
+    </div>
+  );
+}
+
+function RepositoriesHome({
   t,
   state,
-  onSave,
-  onCancel,
+  onOpen,
+  onAdd,
+  onRemove,
 }: {
   t: Translate;
   state: PluginState;
-  onSave: (payload: SettingsPayload) => Promise<void>;
-  onCancel?: () => void;
+  onOpen: (repository: string) => void;
+  onAdd: (repository: string) => Promise<boolean>;
+  onRemove: (repository: string) => Promise<void>;
 }) {
-  const [repositoriesText, setRepositoriesText] = useState(() => state.repositories.join('\n'));
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const gh = state.gh;
-  const statusKey =
-    gh.status === 'ready'
-      ? 'ghReady'
-      : gh.status === 'unauthenticated'
-        ? 'ghUnauthenticated'
-        : gh.status === 'missing'
-          ? 'ghMissing'
-          : 'ghUnavailable';
-  const signIn = gh.status === 'unauthenticated' ? gh.signIn : null;
-  const detail = gh.status === 'unavailable' && gh.message !== null && gh.message.trim() !== '' ? gh.message : null;
+  const [adding, setAdding] = useState(false);
+  const [repositoryText, setRepositoryText] = useState('');
+  const [addBusy, setAddBusy] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const busy = addBusy || removing !== null;
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const openAdd = () => {
+    setAdding(true);
+    setAddError(null);
+  };
+
+  const closeAdd = () => {
+    if (addBusy) return;
+    setAdding(false);
+    setRepositoryText('');
+    setAddError(null);
+  };
+
+  const submitAdd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy !== null) return;
-    if (repositoriesText.trim() === '') {
-      setError(t('needRepositories'));
+    if (busy) return;
+    if (repositoryText.trim() === '') {
+      setAddError(t('needRepository'));
       return;
     }
-    setBusy('save');
-    setError(null);
+    setAddBusy(true);
+    setAddError(null);
     try {
-      await onSave({ repositories: repositoriesText });
+      const added = await onAdd(repositoryText.trim());
+      if (!added) {
+        setAddError(t('repositoryExists'));
+        return;
+      }
+      setAdding(false);
+      setRepositoryText('');
     } catch (failure) {
-      setError(describeError(failure, t));
+      setAddError(describeError(failure, t));
     } finally {
-      setBusy(null);
+      setAddBusy(false);
+    }
+  };
+
+  const remove = async (repository: string) => {
+    if (busy) return;
+    setRemoving(repository);
+    setRemoveError(null);
+    try {
+      await onRemove(repository);
+    } catch (failure) {
+      setRemoveError(describeError(failure, t));
+    } finally {
+      setRemoving(null);
     }
   };
 
   return (
-    <form className={C('setup')} onSubmit={submit} aria-busy={busy !== null ? 'true' : undefined}>
-      <h2 className={C('setup-title')}>{t('setupTitle')}</h2>
-      <p className={C('setup-intro')}>{t('setupIntro')}</p>
-      <div className={C('auth-status')}>
-        <span>{t(statusKey)}</span>
-        {signIn !== null ? <code className={C('code')}>{signIn}</code> : null}
-        {detail !== null ? <span>{detail}</span> : null}
-      </div>
-      <div className={C('field')}>
-        <label className={C('field-label')} htmlFor="dsh-plugin-github-repositories">
-          {t('repositoriesField')}
-        </label>
-        <textarea
-          id="dsh-plugin-github-repositories"
-          className={C('textarea')}
-          name="repositories"
-          rows={4}
-          value={repositoriesText}
-          placeholder={t('repositoriesPlaceholder')}
-          spellCheck={false}
-          disabled={busy !== null}
-          onChange={(event) => setRepositoriesText(event.target.value)}
-        />
-        <p className={C('hint')}>{t('repositoriesHelp')}</p>
-      </div>
-      {error !== null ? (
-        <p className={C('form-error')} role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className={C('form-actions')}>
-        <button type="submit" className={`${C('button')} ${C('button-primary')}`} disabled={busy !== null}>
-          {busy === 'save' ? t('saving') : t('save')}
-        </button>
-        {onCancel ? (
-          <button type="button" className={C('button')} disabled={busy !== null} onClick={onCancel}>
-            {t('cancel')}
-          </button>
-        ) : null}
-      </div>
-    </form>
+    <div className={`${C('content')} ${C('content-home')}`}>
+      <section
+        className={C('home')}
+        aria-labelledby="dsh-plugin-github-home-title"
+        aria-busy={busy ? 'true' : undefined}
+      >
+        <div className={C('home-hero')}>
+          <span className={C('home-mark')} aria-hidden="true">
+            <GitHubPanelIcon size={30} />
+          </span>
+          <h2 id="dsh-plugin-github-home-title" className={C('home-title')}>
+            {t('homeTitle')}
+          </h2>
+          <p className={C('home-intro')}>{t('homeIntro')}</p>
+          <GhStatus t={t} gh={state.gh} />
+          {adding ? (
+            <form className={C('add-form')} onSubmit={submitAdd} aria-busy={addBusy ? 'true' : undefined}>
+              <div className={C('field')}>
+                <label className={C('field-label')} htmlFor="dsh-plugin-github-add-repository">
+                  {t('repositoryField')}
+                </label>
+                <input
+                  id="dsh-plugin-github-add-repository"
+                  className={C('input')}
+                  name="repository"
+                  type="text"
+                  value={repositoryText}
+                  placeholder={t('repositoryPlaceholder')}
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoFocus
+                  disabled={busy}
+                  onChange={(event) => setRepositoryText(event.target.value)}
+                />
+                <p className={C('hint')}>{t('repositoryHelp')}</p>
+              </div>
+              {addError !== null ? (
+                <p className={C('form-error')} role="alert">
+                  {addError}
+                </p>
+              ) : null}
+              <div className={C('form-actions')}>
+                <button type="submit" className={`${C('button')} ${C('button-primary')}`} disabled={busy}>
+                  {addBusy ? t('adding') : t('add')}
+                </button>
+                <button type="button" className={C('button')} disabled={busy} onClick={closeAdd}>
+                  {t('cancel')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className={`${C('button')} ${C('button-primary')} ${C('home-add')}`}
+              disabled={busy}
+              onClick={openAdd}
+            >
+              <span className={C('home-add-icon')} aria-hidden="true">
+                +
+              </span>
+              {t('addRepository')}
+            </button>
+          )}
+        </div>
+        <div className={C('home-section')}>
+          <h3 className={C('home-section-title')}>{t('storedRepositories')}</h3>
+          {removeError !== null ? (
+            <p className={C('form-error')} role="alert">
+              {removeError}
+            </p>
+          ) : null}
+          {state.repositories.length === 0 ? (
+            <div className={C('home-empty')}>
+              <span className={C('home-empty-icon')} aria-hidden="true">
+                <RepositoryIcon size={22} />
+              </span>
+              <span className={C('empty-title')}>{t('noRepositoriesTitle')}</span>
+              <p className={C('empty-text')}>{t('noRepositories')}</p>
+            </div>
+          ) : (
+            <ul className={C('repository-list')}>
+              {state.repositories.map((repository) => (
+                <li key={repository} className={C('repository-row')}>
+                  <button
+                    type="button"
+                    className={C('repository-open')}
+                    disabled={busy}
+                    onClick={() => onOpen(repository)}
+                  >
+                    <span className={C('repository-icon')} aria-hidden="true">
+                      <RepositoryIcon />
+                    </span>
+                    <span className={C('repository-name')}>{repository}</span>
+                    <span className={C('repository-open-hint')} aria-hidden="true">
+                      →
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${C('button')} ${C('button-danger')} ${C('repository-remove')}`}
+                    disabled={busy}
+                    aria-label={removing === repository ? t('removing') : `${t('removeRepository')} ${repository}`}
+                    title={removing === repository ? t('removing') : `${t('removeRepository')} ${repository}`}
+                    onClick={() => remove(repository)}
+                  >
+                    <TrashIcon size={16} strokeWidth={2} aria-hidden="true" focusable="false" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -1083,7 +1259,8 @@ function GitHubPanel({ t }: { t?: Translate }) {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [state, setState] = useState<PluginState | null>(null);
   const [stateError, setStateError] = useState<unknown>(null);
-  const [showSettings, setShowSettings] = useState(false);
+  const [activeRepository, setActiveRepository] = useState<string | null>(rememberedRepository);
+  const [home, setHome] = useState(() => rememberedRepository === null);
   const [list, setList] = useState<ListData | null>(null);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<unknown>(null);
@@ -1102,14 +1279,21 @@ function GitHubPanel({ t }: { t?: Translate }) {
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false);
   const narrow = useNarrowLayout();
-  const configured = state?.configured === true;
 
   const applyState = useCallback((body: unknown) => {
     const next = normalizeState(body);
+    const remembered = rememberedRepository;
+    if (
+      remembered !== null &&
+      !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())
+    ) {
+      rememberedRepository = null;
+      setActiveRepository(null);
+      setHome(true);
+    }
     setState(next);
     setStateError(null);
     setPhase('ready');
-    setShowSettings(next.configured !== true);
   }, []);
 
   const loadState = useCallback(async () => {
@@ -1132,11 +1316,14 @@ function GitHubPanel({ t }: { t?: Translate }) {
   }, [loadState]);
 
   const loadList = useCallback(async () => {
+    if (activeRepository === null) return;
     const id = ++listRequest.current;
     setListLoading(true);
     setListError(null);
     try {
-      const body = await apiRequest<ListResponse>(`${ROUTES.items}?state=${encodeURIComponent(listState)}`);
+      const body = await apiRequest<ListResponse>(
+        `${ROUTES.items}?state=${encodeURIComponent(listState)}&repo=${encodeURIComponent(activeRepository)}`,
+      );
       if (id !== listRequest.current) return;
       setList({
         items: Array.isArray(body.items) ? body.items : [],
@@ -1152,12 +1339,12 @@ function GitHubPanel({ t }: { t?: Translate }) {
     } finally {
       if (id === listRequest.current) setListLoading(false);
     }
-  }, [listState]);
+  }, [listState, activeRepository]);
 
   useEffect(() => {
-    if (phase !== 'ready' || !configured || showSettings) return;
+    if (phase !== 'ready' || home || activeRepository === null) return;
     loadList();
-  }, [phase, configured, showSettings, listState, refreshTick, loadList]);
+  }, [phase, home, activeRepository, listState, refreshTick, loadList]);
 
   useEffect(() => {
     if (selected === null) {
@@ -1215,6 +1402,7 @@ function GitHubPanel({ t }: { t?: Translate }) {
   const changeListState = useCallback(
     (value: ListState) => {
       if (value === listState) return;
+      listRequest.current += 1;
       setListState(value);
       setList(null);
       setListError(null);
@@ -1227,17 +1415,50 @@ function GitHubPanel({ t }: { t?: Translate }) {
     setRefreshTick((tick) => tick + 1);
   }, []);
 
-  const saveSettings = useCallback(
-    async (payload: SettingsPayload) => {
+  const saveRepositories = useCallback(
+    async (repositories: string[]) => {
+      const payload: RepositoriesPayload = { repositories };
       const body = await apiRequest<unknown>(ROUTES.settings, { method: 'POST', body: JSON.stringify(payload) });
       applyState(body);
       setRefreshTick((tick) => tick + 1);
+      return normalizeState(body);
     },
     [applyState],
   );
 
-  const openSettings = useCallback(() => setShowSettings(true), []);
-  const closeSettings = useCallback(() => setShowSettings(false), []);
+  const addRepository = useCallback(
+    async (repository: string) => {
+      const before = state?.repositories ?? [];
+      const next = await saveRepositories([...before, repository]);
+      return next.repositories.length > before.length;
+    },
+    [saveRepositories, state],
+  );
+
+  const removeRepository = useCallback(
+    async (repository: string) => {
+      const before = state?.repositories ?? [];
+      await saveRepositories(before.filter((entry) => entry.toLowerCase() !== repository.toLowerCase()));
+    },
+    [saveRepositories, state],
+  );
+
+  const openRepository = useCallback((repository: string) => {
+    listRequest.current += 1;
+    rememberedRepository = repository;
+    setActiveRepository(repository);
+    setHome(false);
+    setList(null);
+    setListError(null);
+    setSelected(null);
+  }, []);
+
+  const openHome = useCallback(() => {
+    listRequest.current += 1;
+    setListLoading(false);
+    setHome(true);
+    setSelected(null);
+  }, []);
 
   const listNotices = useMemo<Notice[]>(() => {
     const notices: Notice[] = [];
@@ -1253,22 +1474,20 @@ function GitHubPanel({ t }: { t?: Translate }) {
     const items = list?.items ?? [];
     const query = search.trim().toLowerCase();
     return items.filter((item) => {
+      if (activeRepository === null || item.repo.toLowerCase() !== activeRepository.toLowerCase()) return false;
       if (scope === 'needs' && !(Array.isArray(item.needsMe) && item.needsMe.length > 0)) return false;
       if (kind !== 'all' && item.kind !== kind) return false;
       if (query === '') return true;
       const haystack = `${item.repo ?? ''}#${item.number ?? ''} ${item.title ?? ''} ${item.author ?? ''}`.toLowerCase();
       return haystack.includes(query);
     });
-  }, [list, scope, kind, search]);
+  }, [list, activeRepository, scope, kind, search]);
 
   const headerActions: ReactNode[] | null =
-    phase === 'ready' && configured && !showSettings
+    phase === 'ready' && !home && activeRepository !== null
       ? [
           <button key="refresh" type="button" className={C('button')} disabled={listLoading} onClick={refresh}>
             {listLoading ? tr('refreshing') : tr('refresh')}
-          </button>,
-          <button key="settings" type="button" className={C('button')} onClick={openSettings}>
-            {tr('settings')}
           </button>,
         ]
       : null;
@@ -1293,16 +1512,15 @@ function GitHubPanel({ t }: { t?: Translate }) {
         </div>
       </div>
     );
-  } else if (showSettings || !configured) {
+  } else if (home || activeRepository === null) {
     content = (
-      <div className={C('content')}>
-        <SettingsForm
-          t={tr}
-          state={state ?? normalizeState({})}
-          onSave={saveSettings}
-          onCancel={configured ? closeSettings : undefined}
-        />
-      </div>
+      <RepositoriesHome
+        t={tr}
+        state={state ?? normalizeState({})}
+        onOpen={openRepository}
+        onAdd={addRepository}
+        onRemove={removeRepository}
+      />
     );
   } else {
     const listChildren: ReactNode[] = [];
@@ -1314,9 +1532,6 @@ function GitHubPanel({ t }: { t?: Translate }) {
             <div className={C('form-actions')}>
               <button type="button" className={`${C('button')} ${C('button-primary')}`} onClick={refresh}>
                 {tr('retry')}
-              </button>
-              <button type="button" className={C('button')} onClick={openSettings}>
-                {tr('settings')}
               </button>
             </div>
           </div>,
@@ -1467,7 +1682,12 @@ function GitHubPanel({ t }: { t?: Translate }) {
 
   return (
     <div className={C('page')}>
-      <PageHeader t={tr} actions={headerActions} />
+      <PageHeader
+        t={tr}
+        actions={headerActions}
+        repository={home ? null : activeRepository}
+        onSwitchRepository={home ? null : openHome}
+      />
       {content}
     </div>
   );

@@ -35,6 +35,15 @@ const React = {
   useCallback(callback) {
     return callback;
   },
+  createContext(value) {
+    return { Provider: 'Provider', Consumer: 'Consumer', value };
+  },
+  useContext() {
+    return {};
+  },
+  forwardRef(render) {
+    return render;
+  },
   useRef(initial) {
     return { current: initial };
   },
@@ -128,7 +137,9 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   assert.equal(dictionaries.length, 1);
   assert.equal(dictionaries[0].namespace, 'dsh-plugin-github');
   assert.ok(dictionaries[0].dicts.en.title === 'GitHub');
-  assert.ok(dictionaries[0].dicts.zh.setupTitle === '连接 GitHub');
+  assert.ok(dictionaries[0].dicts.zh.homeTitle === '欢迎使用 GitHub');
+  assert.ok(dictionaries[0].dicts.en.addRepository === 'Add repository');
+  assert.ok(dictionaries[0].dicts.en.removeRepository === 'Remove');
   assert.deepEqual(
     Object.keys(dictionaries[0].dicts.en).sort(),
     Object.keys(dictionaries[0].dicts.zh).sort(),

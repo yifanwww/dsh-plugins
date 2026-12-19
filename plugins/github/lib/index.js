@@ -288,9 +288,21 @@ async function handleItems(ctx, directory, request) {
   const state = url.searchParams.get('state') ?? 'open';
   assertState(state);
 
-  const repositories = await readStoredRepositories(directory);
+  let repositories = await readStoredRepositories(directory);
   if (repositories.length === 0) {
     throw new GitHubError('No repositories are configured.', { code: 'repositories-missing' });
+  }
+  const requestedText = url.searchParams.get('repo');
+  if (requestedText !== null) {
+    const requested = normalizeRepository(requestedText);
+    if (requested === undefined) {
+      throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
+    }
+    const configured = repositories.find((entry) => entry.toLowerCase() === requested.toLowerCase());
+    if (configured === undefined) {
+      throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
+    }
+    repositories = [configured];
   }
 
   const client = createGhClient(ctx, request.signal);

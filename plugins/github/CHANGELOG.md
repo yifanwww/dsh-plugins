@@ -4,6 +4,10 @@
 
 ### Added
 
+- A GitHub welcome page with a GitHub-mark hero, the stored repositories as cards, an **Add
+  repository** action, and **Remove** controls. Choosing a repository opens it, the choice is
+  remembered while the app runs, and a switch icon beside the repository name returns to the
+  welcome page.
 - A **GitHub** panel in the left sidebar that lists the selected repositories' issues and pull
   requests, with a **Needs me** filter for items assigned to the signed-in user or awaiting their
   review.
@@ -14,6 +18,8 @@
 
 ### Changed
 
+- The panel now loads the chosen repository's issues and pull requests, and repository setup moved
+  from the Settings button to the welcome page.
 - GitHub requests now run through the signed-in GitHub CLI (`gh`) on the host using `gh api`,
   instead of the Host reading GitHub's REST API with a stored or environment token. Sign in with
   `gh auth login --hostname github.com`; the panel no longer accepts a token and `GH_TOKEN` or

@@ -29,7 +29,272 @@ window.__ModuleLoader__.load({
       inject: () => inject
     });
     module.exports = __toCommonJS(client_exports);
+    var import_react4 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    var import_react3 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+    var toKebabCase = (value) => (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+    function toLucideIconData(iconName, iconNode, aliases = []) {
+      if (iconNode == null) {
+        throw new Error("[lucide]: iconNode is required when icon name is used");
+      }
+      return {
+        name: toKebabCase(iconName),
+        size: 24,
+        node: iconNode,
+        ...aliases.length > 0 ? { aliases } : {}
+      };
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+    var toCamelCase = (string) => {
+      let out = "";
+      let upperNext = false;
+      for (const ch of string) {
+        if (ch === "-" || ch === "_" || ch <= " ") {
+          upperNext = out.length > 0;
+          continue;
+        }
+        if (out.length === 0) {
+          out += ch.toLowerCase();
+        } else {
+          out += upperNext ? ch.toUpperCase() : ch;
+        }
+        upperNext = false;
+      }
+      return out;
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+    var toPascalCase = (string) => {
+      const camelCase = toCamelCase(string);
+      return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    var import_react2 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+    var mergeClasses = (...classes) => {
+      const tokens = /* @__PURE__ */ new Set();
+      for (const cls of classes) {
+        if (typeof cls !== "string") continue;
+        for (const token of cls.split(/\s+/)) {
+          if (token) tokens.add(token);
+        }
+      }
+      return [...tokens].join(" ");
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+    var defaultAttributes = {
+      xmlns: "http://www.w3.org/2000/svg",
+      width: 24,
+      height: 24,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+    function isDefined(value) {
+      return value !== null && value !== void 0;
+    }
+    function buildLucideIconNode(icon, params = {}) {
+      const attributeNames = params.attributeNames ?? {};
+      const getAttributeName = (attributeName) => attributeNames[attributeName] ?? attributeName;
+      const viewBoxWidth = icon.size ?? icon.width ?? defaultAttributes["width"];
+      const viewBoxHeight = icon.size ?? icon.height ?? defaultAttributes["height"];
+      const aliasClassNames = icon.aliases?.filter((alias) => typeof alias === "string" && alias.trim() !== "").map((alias) => `lucide-${alias}`) ?? [];
+      const iconClassNames = [...icon.name ? [`lucide-${icon.name}`] : [], ...aliasClassNames];
+      const classNamesFromClassName = params.className?.split(" ").filter(Boolean) ?? [];
+      const className = params.includeDefaultClasses === false ? mergeClasses(...classNamesFromClassName) : mergeClasses("lucide", ...iconClassNames, ...classNamesFromClassName);
+      let calculatedStrokeWidth = params.strokeWidth ?? defaultAttributes["stroke-width"];
+      if (params.absoluteStrokeWidth) {
+        const scaled = Number(calculatedStrokeWidth) * Number(icon.size ?? icon.width ?? defaultAttributes["width"]) / Number(params.size ?? params.width ?? defaultAttributes["width"]);
+        if (Number.isFinite(scaled)) calculatedStrokeWidth = scaled;
+      }
+      const attributes = {
+        ...Object.entries(defaultAttributes).reduce((attrs, [attrName, value]) => {
+          attrs[getAttributeName(attrName)] = value;
+          return attrs;
+        }, {}),
+        ..."color" in params && params.color && {
+          [getAttributeName("stroke")]: params.color
+        },
+        ..."size" in params && isDefined(params.size) && {
+          [getAttributeName("width")]: params.size,
+          [getAttributeName("height")]: params.size
+        },
+        ..."width" in params && isDefined(params.width) && {
+          [getAttributeName("width")]: params.width
+        },
+        ..."height" in params && isDefined(params.height) && {
+          [getAttributeName("height")]: params.height
+        },
+        [getAttributeName("stroke-width")]: calculatedStrokeWidth,
+        ...className && {
+          [getAttributeName("class")]: className
+        },
+        [getAttributeName("viewBox")]: `0 0 ${viewBoxWidth} ${viewBoxHeight}`,
+        ...params.hasA11yProp === false ? {
+          [getAttributeName("aria-hidden")]: "true"
+        } : {},
+        ..."attributes" in params && params.attributes
+      };
+      return [
+        "svg",
+        attributes,
+        icon.node.map((child) => {
+          const [name, attrs, children] = child;
+          const nextAttrs = params.nonScalingStroke ? { [getAttributeName("vector-effect")]: "non-scaling-stroke", ...attrs } : attrs;
+          return children ? [name, nextAttrs, children] : [name, nextAttrs];
+        })
+      ];
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+    function buildLucideIconForReact(icon, params = {}) {
+      return buildLucideIconNode(icon, {
+        ...params,
+        attributeNames: {
+          ...params.attributeNames,
+          class: "className",
+          "stroke-width": "strokeWidth",
+          "stroke-linecap": "strokeLinecap",
+          "stroke-linejoin": "strokeLinejoin",
+          "vector-effect": "vectorEffect"
+        }
+      });
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+    var hasA11yProp = (props) => {
+      if (props == null || typeof props !== "object") {
+        return false;
+      }
+      for (const prop in props) {
+        if (Object.prototype.hasOwnProperty.call(props, prop) && (prop.startsWith("aria-") || prop === "role" || prop === "title") && props[prop] != null) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/context.mjs
     var import_react = require("react");
+    var LucideContext = (0, import_react.createContext)({});
+    var useLucideContext = () => (0, import_react.useContext)(LucideContext);
+
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    var Icon = (0, import_react2.forwardRef)(
+      ({
+        color,
+        size,
+        width,
+        height,
+        strokeWidth,
+        absoluteStrokeWidth,
+        nonScalingStroke,
+        className = "",
+        children,
+        iconNode = [],
+        icon = {
+          node: iconNode,
+          aliases: [],
+          size: 24
+        },
+        ...rest
+      }, ref) => {
+        const {
+          size: contextSize = 24,
+          strokeWidth: contextStrokeWidth = 2,
+          absoluteStrokeWidth: contextAbsoluteStrokeWidth = false,
+          nonScalingStroke: contextNonScalingStroke = false,
+          color: contextColor = "currentColor",
+          className: contextClass = ""
+        } = useLucideContext() ?? {};
+        const hasAccessibleProp = hasA11yProp(rest);
+        const [name, svgAttributes, builtIconNode = []] = buildLucideIconForReact(icon, {
+          color: color ?? contextColor,
+          width: width ?? size ?? contextSize,
+          height: height ?? size ?? contextSize,
+          strokeWidth: strokeWidth ?? contextStrokeWidth,
+          absoluteStrokeWidth: absoluteStrokeWidth ?? contextAbsoluteStrokeWidth,
+          nonScalingStroke: nonScalingStroke ?? contextNonScalingStroke,
+          className: mergeClasses(contextClass, className),
+          hasA11yProp: hasAccessibleProp,
+          attributes: rest
+        });
+        return (0, import_react2.createElement)(
+          name,
+          {
+            ref,
+            ...svgAttributes
+          },
+          [
+            ...builtIconNode.map(([tag, attrs]) => (0, import_react2.createElement)(tag, attrs)),
+            ...Array.isArray(children) ? children : [children]
+          ]
+        );
+      }
+    );
+
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
+      const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
+      const Component = (0, import_react3.forwardRef)(
+        ({ className, ...props }, ref) => (0, import_react3.createElement)(Icon, {
+          ref,
+          icon: iconData,
+          className,
+          ...props
+        })
+      );
+      if (iconData.name) {
+        Component.displayName = toPascalCase(iconData.name);
+      }
+      return Component;
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-left-right.mjs
+    var __iconData = {
+      name: "arrow-left-right",
+      size: 24,
+      node: [
+        ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }],
+        ["path", { d: "M4 7h16", key: "6tx8e3" }],
+        ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }],
+        ["path", { d: "M20 17H4", key: "h6l3hr" }]
+      ]
+    };
+    __iconData.node;
+    var ArrowLeftRight = createLucideIcon(__iconData);
+
+    // ../../node_modules/lucide-react/dist/esm/icons/trash.mjs
+    var __iconData2 = {
+      name: "trash",
+      size: 24,
+      node: [
+        ["path", { d: "M10 11v6", key: "nco0om" }],
+        ["path", { d: "M14 11v6", key: "outv1u" }],
+        ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", key: "miytrc" }],
+        ["path", { d: "M3 6h18", key: "d0wm0j" }],
+        ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", key: "e791ji" }]
+      ],
+      aliases: ["trash-2"]
+    };
+    __iconData2.node;
+    var Trash = createLucideIcon(__iconData2);
+
+    // src/client.tsx
     var import_jsx_runtime = require("react/jsx-runtime");
     var NS = "dsh-plugin-github";
     var PANEL_ID = "github";
@@ -40,6 +305,7 @@ window.__ModuleLoader__.load({
       detail: "api/dsh-plugin-github/detail"
     });
     var C = (name) => `dsh-plugin-github-${name}`;
+    var rememberedRepository = null;
     var BLOCKED_TAGS = /* @__PURE__ */ new Set([
       "script",
       "style",
@@ -87,22 +353,28 @@ window.__ModuleLoader__.load({
       title: "GitHub",
       refresh: "Refresh",
       refreshing: "Refreshing…",
-      settings: "Settings",
       retry: "Retry",
-      loadingSettings: "Loading GitHub settings…",
-      setupTitle: "Connect GitHub",
-      setupIntro: "Read issues and pull requests from selected repositories. This view is read-only for now. The Host reads GitHub through the GitHub CLI (gh) signed in on the host.",
-      ghReady: "Using the GitHub CLI (gh) signed in on the host.",
+      loadingSettings: "Loading GitHub…",
+      homeTitle: "Welcome to GitHub",
+      homeIntro: "Choose a repository to browse its issues and pull requests.",
       ghUnauthenticated: "The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:",
       ghMissing: "The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.",
       ghUnavailable: "The GitHub CLI (gh) could not be started.",
-      repositoriesField: "Repositories",
-      repositoriesPlaceholder: "octocat/hello-world",
-      repositoriesHelp: "One per line or comma-separated. GitHub URLs also work.",
-      save: "Save",
-      saving: "Saving…",
+      storedRepositories: "Your repositories",
+      addRepository: "Add repository",
+      adding: "Adding…",
+      add: "Add",
+      repositoryField: "Repository",
+      repositoryPlaceholder: "octocat/hello-world",
+      repositoryHelp: "Enter owner/name or a GitHub URL.",
+      repositoryExists: "That repository is already stored.",
+      needRepository: "Enter a repository.",
+      switchRepository: "Switch repository",
+      removeRepository: "Remove",
+      removing: "Removing…",
+      noRepositoriesTitle: "No repositories yet",
+      noRepositories: "Add your first repository to start browsing issues and pull requests.",
       cancel: "Cancel",
-      needRepositories: "Add at least one repository.",
       scopeGroupLabel: "Scope",
       scopeAll: "All",
       scopeNeeds: "Needs me",
@@ -145,7 +417,7 @@ window.__ModuleLoader__.load({
       reviewRequested: "Review requested",
       assigned: "Assigned",
       untitled: "Untitled",
-      "error.repositories-missing": "Add at least one repository in Settings.",
+      "error.repositories-missing": "No repositories are stored. Add one from the GitHub page.",
       "error.gh-missing": "The GitHub CLI (gh) is not installed on the host, or it is not on PATH.",
       "error.gh-unavailable": "The GitHub CLI (gh) could not be started.",
       "error.gh-unauthenticated": "The GitHub CLI (gh) is not signed in. Run gh auth login on the host.",
@@ -174,22 +446,28 @@ window.__ModuleLoader__.load({
       title: "GitHub",
       refresh: "刷新",
       refreshing: "刷新中…",
-      settings: "设置",
       retry: "重试",
-      loadingSettings: "正在加载 GitHub 设置…",
-      setupTitle: "连接 GitHub",
-      setupIntro: "查看所选仓库中的 Issue 和 Pull request。目前为只读视图。主机通过已登录的 GitHub CLI（gh）读取 GitHub。",
-      ghReady: "正在使用主机上已登录的 GitHub CLI（gh）。",
+      loadingSettings: "正在加载 GitHub…",
+      homeTitle: "欢迎使用 GitHub",
+      homeIntro: "选择一个仓库，查看其中的 Issue 和 Pull request。",
       ghUnauthenticated: "GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：",
       ghMissing: "主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。",
       ghUnavailable: "无法启动 GitHub CLI（gh）。",
-      repositoriesField: "仓库",
-      repositoriesPlaceholder: "octocat/hello-world",
-      repositoriesHelp: "每行一个或用逗号分隔，也可以填写 GitHub 地址。",
-      save: "保存",
-      saving: "保存中…",
+      storedRepositories: "你的仓库",
+      addRepository: "添加仓库",
+      adding: "添加中…",
+      add: "添加",
+      repositoryField: "仓库",
+      repositoryPlaceholder: "octocat/hello-world",
+      repositoryHelp: "输入 owner/name 或 GitHub 地址。",
+      repositoryExists: "该仓库已在列表中。",
+      needRepository: "请输入仓库。",
+      switchRepository: "切换仓库",
+      removeRepository: "移除",
+      removing: "移除中…",
+      noRepositoriesTitle: "还没有仓库",
+      noRepositories: "添加你的第一个仓库，开始查看 Issue 和 Pull request。",
       cancel: "取消",
-      needRepositories: "至少添加一个仓库。",
       scopeGroupLabel: "范围",
       scopeAll: "全部",
       scopeNeeds: "需要我处理",
@@ -232,7 +510,7 @@ window.__ModuleLoader__.load({
       reviewRequested: "等待评审",
       assigned: "已分配",
       untitled: "无标题",
-      "error.repositories-missing": "请在设置中至少添加一个仓库。",
+      "error.repositories-missing": "还没有保存仓库，请在 GitHub 页面添加。",
       "error.gh-missing": "主机上未安装 GitHub CLI（gh），或它不在 PATH 中。",
       "error.gh-unavailable": "无法启动 GitHub CLI（gh）。",
       "error.gh-unauthenticated": "GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。",
@@ -423,8 +701,8 @@ window.__ModuleLoader__.load({
     function useNarrowLayout() {
       const query = "(max-width: 900px)";
       const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
-      const [narrow, setNarrow] = (0, import_react.useState)(read);
-      (0, import_react.useEffect)(() => {
+      const [narrow, setNarrow] = (0, import_react4.useState)(read);
+      (0, import_react4.useEffect)(() => {
         if (typeof window === "undefined" || typeof window.matchMedia !== "function") return void 0;
         const media = window.matchMedia(query);
         const update = () => setNarrow(media.matches);
@@ -484,9 +762,49 @@ window.__ModuleLoader__.load({
       const edge = typeof size === "number" ? size : 16;
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: edge, height: edge, viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: GITHUB_MARK_PATH }) });
     }
-    function PageHeader({ t, actions }) {
+    function RepositoryIcon({ size = 16 }) {
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.5,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          focusable: "false",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9H4.5A1.5 1.5 0 0 1 3 11.5v-9Z" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 11.5A1.5 1.5 0 0 1 4.5 10H12" })
+          ]
+        }
+      );
+    }
+    function PageHeader({
+      t,
+      actions,
+      repository,
+      onSwitchRepository
+    }) {
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: C("header"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: C("title"), children: t("title") }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("title-row"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: C("title"), children: t("title") }),
+          typeof repository === "string" && repository !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("current-repository"), children: repository }) : null,
+          typeof onSwitchRepository === "function" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "button",
+            {
+              type: "button",
+              className: `${C("icon-button")} ${C("switch-repository")}`,
+              "aria-label": t("switchRepository"),
+              title: t("switchRepository"),
+              onClick: onSwitchRepository,
+              children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeftRight, { size: 14, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
+            }
+          ) : null
+        ] }),
         Array.isArray(actions) && actions.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("header-actions"), children: actions }) : null
       ] });
     }
@@ -512,7 +830,7 @@ window.__ModuleLoader__.load({
       text,
       baseUrl
     }) {
-      const clean = (0, import_react.useMemo)(() => sanitizeGitHubHtml(html, baseUrl), [html, baseUrl]);
+      const clean = (0, import_react4.useMemo)(() => sanitizeGitHubHtml(html, baseUrl), [html, baseUrl]);
       if (clean !== "") {
         return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("markdown"), dangerouslySetInnerHTML: { __html: clean } });
       }
@@ -521,68 +839,167 @@ window.__ModuleLoader__.load({
       }
       return null;
     }
-    function SettingsForm({
-      t,
-      state,
-      onSave,
-      onCancel
-    }) {
-      const [repositoriesText, setRepositoriesText] = (0, import_react.useState)(() => state.repositories.join("\n"));
-      const [busy, setBusy] = (0, import_react.useState)(null);
-      const [error, setError] = (0, import_react.useState)(null);
-      const gh = state.gh;
-      const statusKey = gh.status === "ready" ? "ghReady" : gh.status === "unauthenticated" ? "ghUnauthenticated" : gh.status === "missing" ? "ghMissing" : "ghUnavailable";
+    function GhStatus({ t, gh }) {
+      if (gh.status === "ready") return null;
+      const statusKey = gh.status === "unauthenticated" ? "ghUnauthenticated" : gh.status === "missing" ? "ghMissing" : "ghUnavailable";
       const signIn = gh.status === "unauthenticated" ? gh.signIn : null;
       const detail = gh.status === "unavailable" && gh.message !== null && gh.message.trim() !== "" ? gh.message : null;
-      const submit = async (event) => {
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("gh-alert"), role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t(statusKey) }),
+        signIn !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: signIn }) : null,
+        detail !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: detail }) : null
+      ] });
+    }
+    function RepositoriesHome({
+      t,
+      state,
+      onOpen,
+      onAdd,
+      onRemove
+    }) {
+      const [adding, setAdding] = (0, import_react4.useState)(false);
+      const [repositoryText, setRepositoryText] = (0, import_react4.useState)("");
+      const [addBusy, setAddBusy] = (0, import_react4.useState)(false);
+      const [addError, setAddError] = (0, import_react4.useState)(null);
+      const [removing, setRemoving] = (0, import_react4.useState)(null);
+      const [removeError, setRemoveError] = (0, import_react4.useState)(null);
+      const busy = addBusy || removing !== null;
+      const openAdd = () => {
+        setAdding(true);
+        setAddError(null);
+      };
+      const closeAdd = () => {
+        if (addBusy) return;
+        setAdding(false);
+        setRepositoryText("");
+        setAddError(null);
+      };
+      const submitAdd = async (event) => {
         event.preventDefault();
-        if (busy !== null) return;
-        if (repositoriesText.trim() === "") {
-          setError(t("needRepositories"));
+        if (busy) return;
+        if (repositoryText.trim() === "") {
+          setAddError(t("needRepository"));
           return;
         }
-        setBusy("save");
-        setError(null);
+        setAddBusy(true);
+        setAddError(null);
         try {
-          await onSave({ repositories: repositoriesText });
+          const added = await onAdd(repositoryText.trim());
+          if (!added) {
+            setAddError(t("repositoryExists"));
+            return;
+          }
+          setAdding(false);
+          setRepositoryText("");
         } catch (failure) {
-          setError(describeError(failure, t));
+          setAddError(describeError(failure, t));
         } finally {
-          setBusy(null);
+          setAddBusy(false);
         }
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: C("setup"), onSubmit: submit, "aria-busy": busy !== null ? "true" : void 0, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: C("setup-title"), children: t("setupTitle") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("setup-intro"), children: t("setupIntro") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("auth-status"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t(statusKey) }),
-          signIn !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: signIn }) : null,
-          detail !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: detail }) : null
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("field"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-repositories", children: t("repositoriesField") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "textarea",
-            {
-              id: "dsh-plugin-github-repositories",
-              className: C("textarea"),
-              name: "repositories",
-              rows: 4,
-              value: repositoriesText,
-              placeholder: t("repositoriesPlaceholder"),
-              spellCheck: false,
-              disabled: busy !== null,
-              onChange: (event) => setRepositoriesText(event.target.value)
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("hint"), children: t("repositoriesHelp") })
-        ] }),
-        error !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: error }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("form-actions"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: busy !== null, children: busy === "save" ? t("saving") : t("save") }),
-          onCancel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: busy !== null, onClick: onCancel, children: t("cancel") }) : null
-        ] })
-      ] });
+      const remove = async (repository) => {
+        if (busy) return;
+        setRemoving(repository);
+        setRemoveError(null);
+        try {
+          await onRemove(repository);
+        } catch (failure) {
+          setRemoveError(describeError(failure, t));
+        } finally {
+          setRemoving(null);
+        }
+      };
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `${C("content")} ${C("content-home")}`, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "section",
+        {
+          className: C("home"),
+          "aria-labelledby": "dsh-plugin-github-home-title",
+          "aria-busy": busy ? "true" : void 0,
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-hero"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-mark"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GitHubPanelIcon, { size: 30 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { id: "dsh-plugin-github-home-title", className: C("home-title"), children: t("homeTitle") }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("home-intro"), children: t("homeIntro") }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GhStatus, { t, gh: state.gh }),
+              adding ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: C("add-form"), onSubmit: submitAdd, "aria-busy": addBusy ? "true" : void 0, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("field"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-add-repository", children: t("repositoryField") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                    "input",
+                    {
+                      id: "dsh-plugin-github-add-repository",
+                      className: C("input"),
+                      name: "repository",
+                      type: "text",
+                      value: repositoryText,
+                      placeholder: t("repositoryPlaceholder"),
+                      spellCheck: false,
+                      autoComplete: "off",
+                      autoFocus: true,
+                      disabled: busy,
+                      onChange: (event) => setRepositoryText(event.target.value)
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("hint"), children: t("repositoryHelp") })
+                ] }),
+                addError !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: addError }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("form-actions"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: busy, children: addBusy ? t("adding") : t("add") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: busy, onClick: closeAdd, children: t("cancel") })
+                ] })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  className: `${C("button")} ${C("button-primary")} ${C("home-add")}`,
+                  disabled: busy,
+                  onClick: openAdd,
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-add-icon"), "aria-hidden": "true", children: "+" }),
+                    t("addRepository")
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-section"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: C("home-section-title"), children: t("storedRepositories") }),
+              removeError !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: removeError }) : null,
+              state.repositories.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-empty"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-empty-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RepositoryIcon, { size: 22 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("empty-title"), children: t("noRepositoriesTitle") }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("empty-text"), children: t("noRepositories") })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: C("repository-list"), children: state.repositories.map((repository) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { className: C("repository-row"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    className: C("repository-open"),
+                    disabled: busy,
+                    onClick: () => onOpen(repository),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RepositoryIcon, {}) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-name"), children: repository }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-open-hint"), "aria-hidden": "true", children: "→" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: `${C("button")} ${C("button-danger")} ${C("repository-remove")}`,
+                    disabled: busy,
+                    "aria-label": removing === repository ? t("removing") : `${t("removeRepository")} ${repository}`,
+                    title: removing === repository ? t("removing") : `${t("removeRepository")} ${repository}`,
+                    onClick: () => remove(repository),
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash, { size: 16, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
+                  }
+                )
+              ] }, repository)) })
+            ] })
+          ]
+        }
+      ) });
     }
     function ItemRow({
       t,
@@ -761,37 +1178,42 @@ window.__ModuleLoader__.load({
     }
     function GitHubPanel({ t }) {
       const tr = typeof t === "function" ? t : (key) => en[key] ?? key;
-      const [phase, setPhase] = (0, import_react.useState)("loading");
-      const [state, setState] = (0, import_react.useState)(null);
-      const [stateError, setStateError] = (0, import_react.useState)(null);
-      const [showSettings, setShowSettings] = (0, import_react.useState)(false);
-      const [list, setList] = (0, import_react.useState)(null);
-      const [listLoading, setListLoading] = (0, import_react.useState)(false);
-      const [listError, setListError] = (0, import_react.useState)(null);
-      const [listState, setListState] = (0, import_react.useState)("open");
-      const [scope, setScope] = (0, import_react.useState)("all");
-      const [kind, setKind] = (0, import_react.useState)("all");
-      const [search, setSearch] = (0, import_react.useState)("");
-      const [selected, setSelected] = (0, import_react.useState)(null);
-      const [detail, setDetail] = (0, import_react.useState)(null);
-      const [refreshTick, setRefreshTick] = (0, import_react.useState)(0);
-      const stateRequest = (0, import_react.useRef)(0);
-      const listRequest = (0, import_react.useRef)(0);
-      const detailRequest = (0, import_react.useRef)(0);
-      const detailPane = (0, import_react.useRef)(null);
-      const detailHeading = (0, import_react.useRef)(null);
-      const returnFocusTo = (0, import_react.useRef)(null);
-      const restoreFocus = (0, import_react.useRef)(false);
+      const [phase, setPhase] = (0, import_react4.useState)("loading");
+      const [state, setState] = (0, import_react4.useState)(null);
+      const [stateError, setStateError] = (0, import_react4.useState)(null);
+      const [activeRepository, setActiveRepository] = (0, import_react4.useState)(rememberedRepository);
+      const [home, setHome] = (0, import_react4.useState)(() => rememberedRepository === null);
+      const [list, setList] = (0, import_react4.useState)(null);
+      const [listLoading, setListLoading] = (0, import_react4.useState)(false);
+      const [listError, setListError] = (0, import_react4.useState)(null);
+      const [listState, setListState] = (0, import_react4.useState)("open");
+      const [scope, setScope] = (0, import_react4.useState)("all");
+      const [kind, setKind] = (0, import_react4.useState)("all");
+      const [search, setSearch] = (0, import_react4.useState)("");
+      const [selected, setSelected] = (0, import_react4.useState)(null);
+      const [detail, setDetail] = (0, import_react4.useState)(null);
+      const [refreshTick, setRefreshTick] = (0, import_react4.useState)(0);
+      const stateRequest = (0, import_react4.useRef)(0);
+      const listRequest = (0, import_react4.useRef)(0);
+      const detailRequest = (0, import_react4.useRef)(0);
+      const detailPane = (0, import_react4.useRef)(null);
+      const detailHeading = (0, import_react4.useRef)(null);
+      const returnFocusTo = (0, import_react4.useRef)(null);
+      const restoreFocus = (0, import_react4.useRef)(false);
       const narrow = useNarrowLayout();
-      const configured = state?.configured === true;
-      const applyState = (0, import_react.useCallback)((body) => {
+      const applyState = (0, import_react4.useCallback)((body) => {
         const next = normalizeState(body);
+        const remembered = rememberedRepository;
+        if (remembered !== null && !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())) {
+          rememberedRepository = null;
+          setActiveRepository(null);
+          setHome(true);
+        }
         setState(next);
         setStateError(null);
         setPhase("ready");
-        setShowSettings(next.configured !== true);
       }, []);
-      const loadState = (0, import_react.useCallback)(async () => {
+      const loadState = (0, import_react4.useCallback)(async () => {
         const id = ++stateRequest.current;
         setPhase("loading");
         setStateError(null);
@@ -805,15 +1227,18 @@ window.__ModuleLoader__.load({
           setPhase("error");
         }
       }, [applyState]);
-      (0, import_react.useEffect)(() => {
+      (0, import_react4.useEffect)(() => {
         loadState();
       }, [loadState]);
-      const loadList = (0, import_react.useCallback)(async () => {
+      const loadList = (0, import_react4.useCallback)(async () => {
+        if (activeRepository === null) return;
         const id = ++listRequest.current;
         setListLoading(true);
         setListError(null);
         try {
-          const body = await apiRequest(`${ROUTES.items}?state=${encodeURIComponent(listState)}`);
+          const body = await apiRequest(
+            `${ROUTES.items}?state=${encodeURIComponent(listState)}&repo=${encodeURIComponent(activeRepository)}`
+          );
           if (id !== listRequest.current) return;
           setList({
             items: Array.isArray(body.items) ? body.items : [],
@@ -829,12 +1254,12 @@ window.__ModuleLoader__.load({
         } finally {
           if (id === listRequest.current) setListLoading(false);
         }
-      }, [listState]);
-      (0, import_react.useEffect)(() => {
-        if (phase !== "ready" || !configured || showSettings) return;
+      }, [listState, activeRepository]);
+      (0, import_react4.useEffect)(() => {
+        if (phase !== "ready" || home || activeRepository === null) return;
         loadList();
-      }, [phase, configured, showSettings, listState, refreshTick, loadList]);
-      (0, import_react.useEffect)(() => {
+      }, [phase, home, activeRepository, listState, refreshTick, loadList]);
+      (0, import_react4.useEffect)(() => {
         if (selected === null) {
           detailRequest.current += 1;
           setDetail(null);
@@ -856,32 +1281,33 @@ window.__ModuleLoader__.load({
           active = false;
         };
       }, [selected, refreshTick]);
-      (0, import_react.useEffect)(() => {
+      (0, import_react4.useEffect)(() => {
         if (selected !== null && detailPane.current !== null) detailPane.current.scrollTop = 0;
       }, [selected]);
-      const selectItem = (0, import_react.useCallback)((item, trigger) => {
+      const selectItem = (0, import_react4.useCallback)((item, trigger) => {
         returnFocusTo.current = trigger ?? null;
         setSelected(item);
       }, []);
-      const goBack = (0, import_react.useCallback)(() => {
+      const goBack = (0, import_react4.useCallback)(() => {
         if (narrow) restoreFocus.current = true;
         setSelected(null);
       }, [narrow]);
-      (0, import_react.useEffect)(() => {
+      (0, import_react4.useEffect)(() => {
         if (!narrow || selected === null) return;
         const heading = detailHeading.current;
         if (heading !== null && typeof heading.focus === "function") heading.focus();
       }, [narrow, selected]);
-      (0, import_react.useEffect)(() => {
+      (0, import_react4.useEffect)(() => {
         if (selected !== null || !restoreFocus.current) return;
         restoreFocus.current = false;
         if (!narrow) return;
         const row = returnFocusTo.current;
         if (row !== null && row.isConnected !== false && typeof row.focus === "function") row.focus();
       }, [narrow, selected]);
-      const changeListState = (0, import_react.useCallback)(
+      const changeListState = (0, import_react4.useCallback)(
         (value) => {
           if (value === listState) return;
+          listRequest.current += 1;
           setListState(value);
           setList(null);
           setListError(null);
@@ -889,20 +1315,50 @@ window.__ModuleLoader__.load({
         },
         [listState]
       );
-      const refresh = (0, import_react.useCallback)(() => {
+      const refresh = (0, import_react4.useCallback)(() => {
         setRefreshTick((tick) => tick + 1);
       }, []);
-      const saveSettings = (0, import_react.useCallback)(
-        async (payload) => {
+      const saveRepositories = (0, import_react4.useCallback)(
+        async (repositories) => {
+          const payload = { repositories };
           const body = await apiRequest(ROUTES.settings, { method: "POST", body: JSON.stringify(payload) });
           applyState(body);
           setRefreshTick((tick) => tick + 1);
+          return normalizeState(body);
         },
         [applyState]
       );
-      const openSettings = (0, import_react.useCallback)(() => setShowSettings(true), []);
-      const closeSettings = (0, import_react.useCallback)(() => setShowSettings(false), []);
-      const listNotices = (0, import_react.useMemo)(() => {
+      const addRepository = (0, import_react4.useCallback)(
+        async (repository) => {
+          const before = state?.repositories ?? [];
+          const next = await saveRepositories([...before, repository]);
+          return next.repositories.length > before.length;
+        },
+        [saveRepositories, state]
+      );
+      const removeRepository = (0, import_react4.useCallback)(
+        async (repository) => {
+          const before = state?.repositories ?? [];
+          await saveRepositories(before.filter((entry) => entry.toLowerCase() !== repository.toLowerCase()));
+        },
+        [saveRepositories, state]
+      );
+      const openRepository = (0, import_react4.useCallback)((repository) => {
+        listRequest.current += 1;
+        rememberedRepository = repository;
+        setActiveRepository(repository);
+        setHome(false);
+        setList(null);
+        setListError(null);
+        setSelected(null);
+      }, []);
+      const openHome = (0, import_react4.useCallback)(() => {
+        listRequest.current += 1;
+        setListLoading(false);
+        setHome(true);
+        setSelected(null);
+      }, []);
+      const listNotices = (0, import_react4.useMemo)(() => {
         const notices = [];
         if (listError !== null) notices.push(errorNotice(listError));
         if (list !== null) {
@@ -911,20 +1367,20 @@ window.__ModuleLoader__.load({
         }
         return notices;
       }, [list, listError]);
-      const visibleItems = (0, import_react.useMemo)(() => {
+      const visibleItems = (0, import_react4.useMemo)(() => {
         const items = list?.items ?? [];
         const query = search.trim().toLowerCase();
         return items.filter((item) => {
+          if (activeRepository === null || item.repo.toLowerCase() !== activeRepository.toLowerCase()) return false;
           if (scope === "needs" && !(Array.isArray(item.needsMe) && item.needsMe.length > 0)) return false;
           if (kind !== "all" && item.kind !== kind) return false;
           if (query === "") return true;
           const haystack = `${item.repo ?? ""}#${item.number ?? ""} ${item.title ?? ""} ${item.author ?? ""}`.toLowerCase();
           return haystack.includes(query);
         });
-      }, [list, scope, kind, search]);
-      const headerActions = phase === "ready" && configured && !showSettings ? [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: listLoading, onClick: refresh, children: listLoading ? tr("refreshing") : tr("refresh") }, "refresh"),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), onClick: openSettings, children: tr("settings") }, "settings")
+      }, [list, activeRepository, scope, kind, search]);
+      const headerActions = phase === "ready" && !home && activeRepository !== null ? [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: listLoading, onClick: refresh, children: listLoading ? tr("refreshing") : tr("refresh") }, "refresh")
       ] : null;
       let content;
       if (phase === "loading") {
@@ -934,16 +1390,17 @@ window.__ModuleLoader__.load({
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: describeError(stateError, tr) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), onClick: loadState, children: tr("retry") })
         ] }) });
-      } else if (showSettings || !configured) {
-        content = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("content"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-          SettingsForm,
+      } else if (home || activeRepository === null) {
+        content = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          RepositoriesHome,
           {
             t: tr,
             state: state ?? normalizeState({}),
-            onSave: saveSettings,
-            onCancel: configured ? closeSettings : void 0
+            onOpen: openRepository,
+            onAdd: addRepository,
+            onRemove: removeRepository
           }
-        ) });
+        );
       } else {
         const listChildren = [];
         if (list === null) {
@@ -951,10 +1408,7 @@ window.__ModuleLoader__.load({
             listChildren.push(
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("inline-block"), children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Notices, { t: tr, notices: listNotices }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("form-actions"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `${C("button")} ${C("button-primary")}`, onClick: refresh, children: tr("retry") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), onClick: openSettings, children: tr("settings") })
-                ] })
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("form-actions"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `${C("button")} ${C("button-primary")}`, onClick: refresh, children: tr("retry") }) })
               ] }, "load-error")
             );
           } else {
@@ -1087,7 +1541,15 @@ window.__ModuleLoader__.load({
         content = [toolbar, layout];
       }
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("page"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PageHeader, { t: tr, actions: headerActions }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          PageHeader,
+          {
+            t: tr,
+            actions: headerActions,
+            repository: home ? null : activeRepository,
+            onSwitchRepository: home ? null : openHome
+          }
+        ),
         content
       ] });
     }
@@ -1120,12 +1582,22 @@ window.__ModuleLoader__.load({
         )
       );
     }
+    /*! Bundled license information:
+
+    lucide-react/dist/esm/Icon.mjs:
+      (**
+       * @license lucide-react v1.94.0 - ISC
+       *
+       * This source code is licensed under the ISC license.
+       * See the LICENSE file in the root directory of this source tree.
+       *)
+    */
     return module.exports;
   },
   meta: () => ({
     stylesheets: {
       "client.css": {
-        text: () => "/* src/client.css */\n.dsh-plugin-github-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-github-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-github-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-github-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-github-header-actions {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-github-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-github-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-button:focus-visible,\n.dsh-plugin-github-icon-button:focus-visible,\n.dsh-plugin-github-segmented button:focus-visible,\n.dsh-plugin-github-row:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-github-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-icon-button:hover {\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-back {\n  display: none;\n}\n.dsh-plugin-github-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-github-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  width: 100%;\n  max-width: 680px;\n  margin: 0 auto;\n}\n.dsh-plugin-github-setup-title {\n  margin: 0;\n  font-size: 18px;\n  line-height: 26px;\n  font-weight: 500;\n}\n.dsh-plugin-github-setup-intro {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.dsh-plugin-github-field-label {\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-input,\n.dsh-plugin-github-textarea,\n.dsh-plugin-github-select {\n  box-sizing: border-box;\n  width: 100%;\n  min-height: 32px;\n  padding: 6px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-textarea {\n  min-height: 88px;\n  resize: vertical;\n  line-height: 1.5;\n}\n.dsh-plugin-github-input:focus,\n.dsh-plugin-github-textarea:focus,\n.dsh-plugin-github-select:focus,\n.dsh-plugin-github-search:focus {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 0;\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-input:disabled,\n.dsh-plugin-github-textarea:disabled,\n.dsh-plugin-github-select:disabled,\n.dsh-plugin-github-search:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dsh-plugin-github-input::placeholder,\n.dsh-plugin-github-textarea::placeholder,\n.dsh-plugin-github-search::placeholder {\n  color: var(--dsw-alias-label-secondary);\n  opacity: 0.75;\n}\n.dsh-plugin-github-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-auth-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-code {\n  display: inline-block;\n  max-width: 100%;\n  padding: 1px 5px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-2);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-form-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-form-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-github-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-state-card p {\n  margin: 0;\n}\n.dsh-plugin-github-toolbar {\n  flex: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 16px;\n  box-sizing: border-box;\n  padding: 0 clamp(20px, 4vw, 48px) 14px;\n}\n.dsh-plugin-github-toolbar-group {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-plugin-github-toolbar-filters {\n  flex: 1 1 420px;\n  justify-content: flex-end;\n}\n.dsh-plugin-github-segmented {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 2px;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dsh-plugin-github-segmented button {\n  height: 26px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: transparent;\n  border: 1px solid transparent;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-segmented button[aria-pressed=true] {\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-github-select {\n  width: auto;\n  min-height: 30px;\n  padding: 4px 8px;\n  font-size: 12px;\n}\n.dsh-plugin-github-search {\n  box-sizing: border-box;\n  flex: 1 1 200px;\n  min-width: 160px;\n  max-width: 340px;\n  height: 30px;\n  padding: 4px 10px;\n  font: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-layout {\n  flex: 1;\n  display: grid;\n  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);\n  min-height: 0;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-list-pane {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow-y: auto;\n  border-right: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-detail-pane {\n  box-sizing: border-box;\n  min-width: 0;\n  min-height: 0;\n  overflow-y: auto;\n  padding: 22px clamp(20px, 3vw, 40px) 48px;\n}\n.dsh-plugin-github-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding: 8px;\n}\n.dsh-plugin-github-notices {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.dsh-plugin-github-list-notices {\n  padding: 8px 8px 0;\n}\n.dsh-plugin-github-inline-block {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 16px 8px;\n}\n.dsh-plugin-github-notice {\n  padding: 8px 10px;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-notice-error {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-notice-warn {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-github-notice-repo {\n  font-weight: 600;\n}\n.dsh-plugin-github-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 28px 20px;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-empty-text {\n  margin: 0;\n}\n.dsh-plugin-github-list-status {\n  margin: 0;\n  padding: 8px 14px 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-footer-note {\n  margin: 0;\n  padding: 6px 14px 14px;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-row {\n  box-sizing: border-box;\n  display: grid;\n  grid-template-columns: 18px minmax(0, 1fr);\n  gap: 9px;\n  align-items: start;\n  width: 100%;\n  padding: 9px 10px;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  background: transparent;\n  border: 1px solid transparent;\n  border-radius: 8px;\n  cursor: pointer;\n}\n.dsh-plugin-github-row:hover {\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-row[aria-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-row-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: 21px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-row-main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n.dsh-plugin-github-row-title {\n  display: -webkit-box;\n  overflow: hidden;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  font-size: 13px;\n  line-height: 1.45;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-row-meta {\n  font-size: 11.5px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-row-badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n.dsh-plugin-github-pill {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  white-space: nowrap;\n}\n.dsh-plugin-github-state-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: nowrap;\n}\n.dsh-plugin-github-state-dot {\n  width: 8px;\n  height: 8px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-idle-primary);\n}\n.dsh-plugin-github-state-badge[data-state=open] .dsh-plugin-github-state-dot {\n  background: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-github-state-badge[data-state=merged] .dsh-plugin-github-state-dot {\n  background: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n.dsh-plugin-github-detail-top {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-start;\n  gap: 10px;\n}\n.dsh-plugin-github-detail-heading {\n  display: flex;\n  flex: 1 1 300px;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.dsh-plugin-github-detail-title {\n  margin: 0;\n  font-size: 18px;\n  line-height: 26px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-detail-meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-detail-actions {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-link {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-brand-primary);\n  text-decoration: none;\n  white-space: nowrap;\n}\n.dsh-plugin-github-link:hover {\n  text-decoration: underline;\n}\n.dsh-plugin-github-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-plugin-github-fact {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dsh-plugin-github-fact-label {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n.dsh-plugin-github-pull-facts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-detail-section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n.dsh-plugin-github-detail-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-comment {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 14px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-comment-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-comment-author {\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-muted {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-markdown {\n  min-width: 0;\n  font-size: 13.5px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-markdown > :first-child {\n  margin-top: 0;\n}\n.dsh-plugin-github-markdown > :last-child {\n  margin-bottom: 0;\n}\n.dsh-plugin-github-markdown h1,\n.dsh-plugin-github-markdown h2,\n.dsh-plugin-github-markdown h3,\n.dsh-plugin-github-markdown h4,\n.dsh-plugin-github-markdown h5,\n.dsh-plugin-github-markdown h6 {\n  margin: 1.1em 0 0.5em;\n  font-weight: 600;\n  line-height: 1.3;\n}\n.dsh-plugin-github-markdown h1 {\n  font-size: 1.5em;\n}\n.dsh-plugin-github-markdown h2 {\n  font-size: 1.3em;\n}\n.dsh-plugin-github-markdown h3 {\n  font-size: 1.15em;\n}\n.dsh-plugin-github-markdown h4,\n.dsh-plugin-github-markdown h5,\n.dsh-plugin-github-markdown h6 {\n  font-size: 1em;\n}\n.dsh-plugin-github-markdown p,\n.dsh-plugin-github-markdown ul,\n.dsh-plugin-github-markdown ol,\n.dsh-plugin-github-markdown blockquote,\n.dsh-plugin-github-markdown pre,\n.dsh-plugin-github-markdown table,\n.dsh-plugin-github-markdown details {\n  margin: 0 0 0.85em;\n}\n.dsh-plugin-github-markdown ul,\n.dsh-plugin-github-markdown ol {\n  padding-left: 1.5em;\n}\n.dsh-plugin-github-markdown li + li {\n  margin-top: 0.2em;\n}\n.dsh-plugin-github-markdown blockquote {\n  padding-left: 12px;\n  color: var(--dsw-alias-label-secondary);\n  border-left: 3px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-markdown code {\n  padding: 1px 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 0.92em;\n  background: var(--dsw-alias-bg-layer-2);\n  border-radius: 4px;\n}\n.dsh-plugin-github-markdown pre {\n  overflow: auto;\n  padding: 10px 12px;\n  background: var(--dsw-alias-bg-layer-2);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-markdown pre code {\n  padding: 0;\n  font-size: 12.5px;\n  background: transparent;\n}\n.dsh-plugin-github-markdown a {\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-markdown img {\n  max-width: 100%;\n  height: auto;\n  border-radius: 4px;\n}\n.dsh-plugin-github-markdown table {\n  display: block;\n  max-width: 100%;\n  overflow: auto;\n  border-collapse: collapse;\n}\n.dsh-plugin-github-markdown th,\n.dsh-plugin-github-markdown td {\n  padding: 6px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-markdown th {\n  font-weight: 600;\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-markdown hr {\n  margin: 1em 0;\n  border: 0;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-plain {\n  margin: 0;\n  font: inherit;\n  font-size: 13.5px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n@media (max-width: 900px) {\n  .dsh-plugin-github-toolbar-filters {\n    flex-basis: 100%;\n    justify-content: flex-start;\n  }\n  .dsh-plugin-github-search {\n    max-width: none;\n  }\n  .dsh-plugin-github-layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .dsh-plugin-github-list-pane {\n    border-right: 0;\n  }\n  .dsh-plugin-github-detail-pane {\n    padding: 18px 20px 40px;\n  }\n  .dsh-plugin-github-layout[data-detail-open=true] .dsh-plugin-github-list-pane {\n    display: none;\n  }\n  .dsh-plugin-github-layout:not([data-detail-open=true]) .dsh-plugin-github-detail-pane {\n    display: none;\n  }\n  .dsh-plugin-github-back {\n    display: inline-flex;\n  }\n}\n@media (pointer: coarse) {\n  .dsh-plugin-github-input,\n  .dsh-plugin-github-textarea,\n  .dsh-plugin-github-select,\n  .dsh-plugin-github-search {\n    font-size: 16px;\n  }\n}\n",
+        text: () => "/* src/client.css */\n.dsh-plugin-github-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-github-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-github-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-github-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-github-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-github-current-repository {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-header-actions {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-github-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-github-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-button-danger {\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-button-danger:hover:not(:disabled) {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-button:focus-visible,\n.dsh-plugin-github-icon-button:focus-visible,\n.dsh-plugin-github-segmented button:focus-visible,\n.dsh-plugin-github-row:focus-visible,\n.dsh-plugin-github-repository-open:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-github-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-icon-button:hover {\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-back {\n  display: none;\n}\n.dsh-plugin-github-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-github-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  width: 100%;\n  max-width: 680px;\n  margin: 0 auto;\n}\n.dsh-plugin-github-setup-title {\n  margin: 0;\n  font-size: 18px;\n  line-height: 26px;\n  font-weight: 500;\n}\n.dsh-plugin-github-setup-intro {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: 0 auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-github-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-github-content-home .dsh-plugin-github-home {\n  margin-top: auto;\n  margin-bottom: auto;\n}\n.dsh-plugin-github-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-github-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 64px;\n  height: 64px;\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 16px;\n}\n.dsh-plugin-github-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-github-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-gh-alert {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 100%;\n  max-width: 560px;\n  margin-top: 6px;\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dsh-plugin-github-home-add {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 36px;\n  margin-top: 6px;\n  padding: 0 16px;\n  font-weight: 500;\n}\n.dsh-plugin-github-home-add-icon {\n  font-size: 18px;\n  line-height: 1;\n  font-weight: 400;\n}\n.dsh-plugin-github-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-github-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-add-form {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 560px;\n  margin-top: 6px;\n  padding: 14px;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-github-add-form .dsh-plugin-github-input {\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-github-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  background: var(--dsw-alias-bg-base);\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-github-home-empty-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 40px;\n  height: 40px;\n  margin-bottom: 2px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-github-repository-list {\n  list-style: none;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-github-repository-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  padding: 6px;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-github-repository-open {\n  box-sizing: border-box;\n  display: flex;\n  flex: 1;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  min-height: 36px;\n  padding: 8px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  text-align: left;\n  background: transparent;\n  border: 0;\n  border-radius: 8px;\n  cursor: pointer;\n}\n.dsh-plugin-github-repository-open:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-github-repository-open:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-github-repository-icon {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-repository-name {\n  flex: 1;\n  min-width: 0;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-repository-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-repository-row .dsh-plugin-github-button {\n  flex: none;\n  min-height: 32px;\n  height: 32px;\n  padding: 0 8px;\n  font-size: 12px;\n  background: transparent;\n  border-color: transparent;\n}\n.dsh-plugin-github-repository-row .dsh-plugin-github-button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-repository-row .dsh-plugin-github-repository-remove {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  padding: 0;\n}\n.dsh-plugin-github-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.dsh-plugin-github-field-label {\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-input,\n.dsh-plugin-github-textarea,\n.dsh-plugin-github-select {\n  box-sizing: border-box;\n  width: 100%;\n  min-height: 32px;\n  padding: 6px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-textarea {\n  min-height: 88px;\n  resize: vertical;\n  line-height: 1.5;\n}\n.dsh-plugin-github-input:focus,\n.dsh-plugin-github-textarea:focus,\n.dsh-plugin-github-select:focus,\n.dsh-plugin-github-search:focus {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 0;\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-input:disabled,\n.dsh-plugin-github-textarea:disabled,\n.dsh-plugin-github-select:disabled,\n.dsh-plugin-github-search:disabled {\n  opacity: 0.6;\n  cursor: default;\n}\n.dsh-plugin-github-input::placeholder,\n.dsh-plugin-github-textarea::placeholder,\n.dsh-plugin-github-search::placeholder {\n  color: var(--dsw-alias-label-secondary);\n  opacity: 0.75;\n}\n.dsh-plugin-github-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-auth-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-code {\n  display: inline-block;\n  max-width: 100%;\n  padding: 1px 5px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-2);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-form-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-form-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-github-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-state-card p {\n  margin: 0;\n}\n.dsh-plugin-github-toolbar {\n  flex: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 16px;\n  box-sizing: border-box;\n  padding: 0 clamp(20px, 4vw, 48px) 14px;\n}\n.dsh-plugin-github-toolbar-group {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-plugin-github-toolbar-filters {\n  flex: 1 1 420px;\n  justify-content: flex-end;\n}\n.dsh-plugin-github-segmented {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 2px;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dsh-plugin-github-segmented button {\n  height: 26px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: transparent;\n  border: 1px solid transparent;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-github-segmented button[aria-pressed=true] {\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-github-select {\n  width: auto;\n  min-height: 30px;\n  padding: 4px 8px;\n  font-size: 12px;\n}\n.dsh-plugin-github-search {\n  box-sizing: border-box;\n  flex: 1 1 200px;\n  min-width: 160px;\n  max-width: 340px;\n  height: 30px;\n  padding: 4px 10px;\n  font: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-layout {\n  flex: 1;\n  display: grid;\n  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);\n  min-height: 0;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-list-pane {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow-y: auto;\n  border-right: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-detail-pane {\n  box-sizing: border-box;\n  min-width: 0;\n  min-height: 0;\n  overflow-y: auto;\n  padding: 22px clamp(20px, 3vw, 40px) 48px;\n}\n.dsh-plugin-github-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 0;\n  padding: 8px;\n}\n.dsh-plugin-github-notices {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.dsh-plugin-github-list-notices {\n  padding: 8px 8px 0;\n}\n.dsh-plugin-github-inline-block {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 16px 8px;\n}\n.dsh-plugin-github-notice {\n  padding: 8px 10px;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-notice-error {\n  border-color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-github-notice-warn {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-github-notice-repo {\n  font-weight: 600;\n}\n.dsh-plugin-github-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 28px 20px;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-empty-text {\n  margin: 0;\n}\n.dsh-plugin-github-list-status {\n  margin: 0;\n  padding: 8px 14px 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-footer-note {\n  margin: 0;\n  padding: 6px 14px 14px;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-row {\n  box-sizing: border-box;\n  display: grid;\n  grid-template-columns: 18px minmax(0, 1fr);\n  gap: 9px;\n  align-items: start;\n  width: 100%;\n  padding: 9px 10px;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  background: transparent;\n  border: 1px solid transparent;\n  border-radius: 8px;\n  cursor: pointer;\n}\n.dsh-plugin-github-row:hover {\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-row[aria-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-row-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: 21px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-row-main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n.dsh-plugin-github-row-title {\n  display: -webkit-box;\n  overflow: hidden;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  font-size: 13px;\n  line-height: 1.45;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-row-meta {\n  font-size: 11.5px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-row-badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n.dsh-plugin-github-pill {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  white-space: nowrap;\n}\n.dsh-plugin-github-state-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: nowrap;\n}\n.dsh-plugin-github-state-dot {\n  width: 8px;\n  height: 8px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-idle-primary);\n}\n.dsh-plugin-github-state-badge[data-state=open] .dsh-plugin-github-state-dot {\n  background: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-github-state-badge[data-state=merged] .dsh-plugin-github-state-dot {\n  background: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n.dsh-plugin-github-detail-top {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-start;\n  gap: 10px;\n}\n.dsh-plugin-github-detail-heading {\n  display: flex;\n  flex: 1 1 300px;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.dsh-plugin-github-detail-title {\n  margin: 0;\n  font-size: 18px;\n  line-height: 26px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-detail-meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-detail-actions {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-github-link {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-brand-primary);\n  text-decoration: none;\n  white-space: nowrap;\n}\n.dsh-plugin-github-link:hover {\n  text-decoration: underline;\n}\n.dsh-plugin-github-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-plugin-github-fact {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dsh-plugin-github-fact-label {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n.dsh-plugin-github-pull-facts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-detail-section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n.dsh-plugin-github-detail-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-comment {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 14px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-comment-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-comment-author {\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-github-muted {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-github-markdown {\n  min-width: 0;\n  font-size: 13.5px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-github-markdown > :first-child {\n  margin-top: 0;\n}\n.dsh-plugin-github-markdown > :last-child {\n  margin-bottom: 0;\n}\n.dsh-plugin-github-markdown h1,\n.dsh-plugin-github-markdown h2,\n.dsh-plugin-github-markdown h3,\n.dsh-plugin-github-markdown h4,\n.dsh-plugin-github-markdown h5,\n.dsh-plugin-github-markdown h6 {\n  margin: 1.1em 0 0.5em;\n  font-weight: 600;\n  line-height: 1.3;\n}\n.dsh-plugin-github-markdown h1 {\n  font-size: 1.5em;\n}\n.dsh-plugin-github-markdown h2 {\n  font-size: 1.3em;\n}\n.dsh-plugin-github-markdown h3 {\n  font-size: 1.15em;\n}\n.dsh-plugin-github-markdown h4,\n.dsh-plugin-github-markdown h5,\n.dsh-plugin-github-markdown h6 {\n  font-size: 1em;\n}\n.dsh-plugin-github-markdown p,\n.dsh-plugin-github-markdown ul,\n.dsh-plugin-github-markdown ol,\n.dsh-plugin-github-markdown blockquote,\n.dsh-plugin-github-markdown pre,\n.dsh-plugin-github-markdown table,\n.dsh-plugin-github-markdown details {\n  margin: 0 0 0.85em;\n}\n.dsh-plugin-github-markdown ul,\n.dsh-plugin-github-markdown ol {\n  padding-left: 1.5em;\n}\n.dsh-plugin-github-markdown li + li {\n  margin-top: 0.2em;\n}\n.dsh-plugin-github-markdown blockquote {\n  padding-left: 12px;\n  color: var(--dsw-alias-label-secondary);\n  border-left: 3px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-markdown code {\n  padding: 1px 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 0.92em;\n  background: var(--dsw-alias-bg-layer-2);\n  border-radius: 4px;\n}\n.dsh-plugin-github-markdown pre {\n  overflow: auto;\n  padding: 10px 12px;\n  background: var(--dsw-alias-bg-layer-2);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-github-markdown pre code {\n  padding: 0;\n  font-size: 12.5px;\n  background: transparent;\n}\n.dsh-plugin-github-markdown a {\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-github-markdown img {\n  max-width: 100%;\n  height: auto;\n  border-radius: 4px;\n}\n.dsh-plugin-github-markdown table {\n  display: block;\n  max-width: 100%;\n  overflow: auto;\n  border-collapse: collapse;\n}\n.dsh-plugin-github-markdown th,\n.dsh-plugin-github-markdown td {\n  padding: 6px 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-markdown th {\n  font-weight: 600;\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-github-markdown hr {\n  margin: 1em 0;\n  border: 0;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-github-plain {\n  margin: 0;\n  font: inherit;\n  font-size: 13.5px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n@media (max-width: 900px) {\n  .dsh-plugin-github-toolbar-filters {\n    flex-basis: 100%;\n    justify-content: flex-start;\n  }\n  .dsh-plugin-github-search {\n    max-width: none;\n  }\n  .dsh-plugin-github-repository-list {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .dsh-plugin-github-layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .dsh-plugin-github-list-pane {\n    border-right: 0;\n  }\n  .dsh-plugin-github-detail-pane {\n    padding: 18px 20px 40px;\n  }\n  .dsh-plugin-github-layout[data-detail-open=true] .dsh-plugin-github-list-pane {\n    display: none;\n  }\n  .dsh-plugin-github-layout:not([data-detail-open=true]) .dsh-plugin-github-detail-pane {\n    display: none;\n  }\n  .dsh-plugin-github-back {\n    display: inline-flex;\n  }\n}\n@media (pointer: coarse) {\n  .dsh-plugin-github-input,\n  .dsh-plugin-github-textarea,\n  .dsh-plugin-github-select,\n  .dsh-plugin-github-search {\n    font-size: 16px;\n  }\n}\n",
       },
     },
   }),
