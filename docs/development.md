@@ -59,8 +59,28 @@ has to be checked separately.
    (`entryId: "include:<slug>"`).
 2. The profile `package.json` gained `"<package name>": "link:<absolute path>"` and appended the
    package to `dsh.profile.bundles`. The user's `cordis.patch.yml` stays untouched.
-3. The feature itself. Without browser control you cannot confirm rendering: say so, and do not
-   claim visual success from installation alone.
+3. The feature itself, with a compact live check — see below.
+
+### Right-size the live check
+
+Automated checks and tests are the primary coverage; the live app is for integration and appearance
+that tests cannot show. Before opening the UI, use slot inspection (for example `cordis_inspect`'s
+`Slots.listSubTree`) to confirm the registrations are active. When browser control is available, do
+one compact smoke pass:
+
+1. Open the new or changed surface and confirm the main user flow reaches its result.
+2. Exercise the main changed control once (a save, a load-more, an open/close) and check its visible
+   feedback and final state.
+3. Take a screenshot for the visual review. Check light and dark only when the change affects
+   styling, icons, or layout.
+
+Trust deterministic tests for edge cases, error branches, timers, and settings permutations rather
+than replaying every one in the UI. After a rebuild or review fix, recheck only the path that
+changed. Stop once the requested result is visible; do not toggle unrelated settings or wait out
+real intervals just to duplicate test coverage.
+
+Without browser control, report rendering as unverified rather than inferring visual success from
+installation or tests. In the final report, say what was observed live and what remains unverified.
 
 ## Reload
 
