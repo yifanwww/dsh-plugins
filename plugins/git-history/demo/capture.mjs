@@ -190,6 +190,7 @@ try {
       const currentRow = rows.find((row) => row.dataset.current === 'true');
       const otherRow = rows.find((row) => row.dataset.current !== 'true' && row.dataset.expanded !== 'true');
       const expandedRow = rows.find((row) => row.dataset.expanded === 'true');
+      const more = document.querySelector('.dsh-plugin-git-history-more');
       return {
         rows: rows.length,
         currentRows: rows.filter((row) => row.dataset.current === 'true').length,
@@ -217,6 +218,10 @@ try {
         expanded: svg?.querySelectorAll('circle[data-expanded=true]').length ?? 0,
         contentScrollHeight: content?.scrollHeight ?? 0,
         contentScrollTop: content?.scrollTop ?? 0,
+        moreButtons: more ? more.querySelectorAll('button').length : 0,
+        moreStatus: document.querySelector('.dsh-plugin-git-history-more-status')?.textContent ?? null,
+        allLoaded: document.querySelector('.dsh-plugin-git-history-list-note')?.textContent ?? null,
+        requests: window.__graphHarness?.calls?.length ?? 0,
         clipped: svg?.getAttribute('data-clipped') ?? null,
         width: innerWidth,
         height: innerHeight,
@@ -227,12 +232,12 @@ try {
   await send('Runtime.enable');
 
   const scenarios = [
-    { fixture: 'branchy', theme: 'light', width: 1280, height: 1000, loadMore: true },
+    { fixture: 'branchy', theme: 'light', width: 1280, height: 1000, autoFill: true },
     { fixture: 'branchy', theme: 'dark', width: 1280, height: 1000 },
-    { fixture: 'linear', theme: 'light', width: 1280, height: 900 },
+    { fixture: 'linear', theme: 'light', width: 1280, height: 900, autoLoadPages: 1 },
     { fixture: 'wide', theme: 'light', width: 1280, height: 900 },
     { fixture: 'wide', theme: 'dark', width: 1280, height: 900 },
-    { fixture: 'branchy', theme: 'light', width: 760, height: 900 },
+    { fixture: 'branchy', theme: 'light', width: 760, height: 900, autoLoadPages: 1 },
     { fixture: 'wide', theme: 'light', width: 760, height: 900 },
     { fixture: 'branchy', theme: 'light', width: 420, height: 900 },
     { fixture: 'wide', theme: 'light', width: 420, height: 900 },
@@ -257,6 +262,10 @@ try {
 
     const name = `${fixture}-${theme}-${width}`;
     const initial = await metrics();
+    if (initial.moreButtons !== 0) throw new Error(`${name}: a manual load-more button is rendered`);
+    if (scenario.autoFill && (initial.allLoaded === null || initial.requests < 2)) {
+      throw new Error(`${name}: the end of the first page did not automatically load the next page`);
+    }
     await shot(name);
 
     if (fixture === 'branchy' && width === 1280) {
@@ -281,28 +290,37 @@ try {
     await settle();
 
     let afterLoadMore = null;
-    if (scenario.loadMore) {
-      const before = await metrics();
-      await evaluate(
-        `document.querySelector('.dsh-plugin-git-history-more .dsh-plugin-git-history-button-primary')?.click()`,
-      );
-      const moreDone = await waitFor(
-        `document.querySelectorAll('.dsh-plugin-git-history-commit').length > ${before.rows}`,
-        30000,
-      );
-      if (!moreDone) throw new Error(`${name}: Load more did not add commits: ${pageErrors.join(' | ')}`);
-      await settle();
-      afterLoadMore = await metrics();
+    if (scenario.autoLoadPages) {
+      for (let page = 1; page <= scenario.autoLoadPages; page += 1) {
+        const before = await metrics();
+        await evaluate(`(() => {
+          const content = document.querySelector('.dsh-plugin-git-history-content');
+          if (content) content.scrollTop = content.scrollHeight;
+        })()`);
+        const moreDone = await waitFor(
+          `document.querySelectorAll('.dsh-plugin-git-history-commit').length > ${before.rows}`,
+          30000,
+        );
+        if (!moreDone) {
+          throw new Error(`${name}: scrolling to the last commit did not load page ${page}: ${pageErrors.join(' | ')}`);
+        }
+        await settle();
+        const after = await metrics();
+        if (after.requests <= before.requests) throw new Error(`${name}: scrolling did not request another page`);
+        if (after.moreButtons !== 0) throw new Error(`${name}: a manual load-more button is rendered`);
+        afterLoadMore = after;
+      }
       // Show the join between page one and page two.
       await evaluate(`(() => {
         const content = document.querySelector('.dsh-plugin-git-history-content');
-        const row = document.querySelectorAll('.dsh-plugin-git-history-commit')[${before.rows - 3}];
+        const row = document.querySelectorAll('.dsh-plugin-git-history-commit')[${initial.rows - 3}];
         if (content && row) content.scrollTop += row.getBoundingClientRect().top - content.getBoundingClientRect().top - 20;
       })()`);
       await settle();
       await shot(`${name}-loadmore-join`);
       await evaluate(`document.querySelector('.dsh-plugin-git-history-content').scrollTop = 0`);
       await settle();
+      if (afterLoadMore.allLoaded === null) throw new Error(`${name}: all commits did not finish loading`);
     }
 
     if (pageErrors.length > 0) throw new Error(`${name}: page errors: ${pageErrors.join(' | ')}`);

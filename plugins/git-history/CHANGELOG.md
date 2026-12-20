@@ -11,10 +11,11 @@
   badge for each ref on its commit and expandable commit details.
 - A commit graph beside the history: colored lanes follow branches and merges, the checked-out
   commit has an outlined vertex, and lanes continue through expanded details and across
-  **Load more commits** pages. The rail sizes itself to the loaded graph, uses colors for both
+  automatically loaded pages. The rail sizes itself to the loaded graph, uses colors for both
   DSH themes, and fades very wide graphs at 176px.
-- Loading commits initially and on each **Load more**, with the refresh button re-reading the
-  repository's current refs and commits after you fetch remotes with your own Git client.
+- Loading commits initially and then automatically as you scroll to the last loaded commit, with
+  the refresh button re-reading the repository's current refs and commits after you fetch remotes
+  with your own Git client. A failed automatic load shows its error with a **Retry** button.
 - A **Git History** settings card under **Settings → Plugins** with separate initial-load and
   load-more commit counts.
 
@@ -48,6 +49,9 @@
   order.
 - The refresh button is now an icon-only button beside the workspace switch button; it uses
   Lucide's refresh icon and swaps to Lucide's spinning loading icon while refreshing.
+- Commits now load more automatically when you scroll down to the last loaded commit. The next
+  page uses the **Load more** count, and a page too short to fill the view keeps loading until it
+  does or no commits remain.
 
 ### Removed
 
@@ -57,6 +61,8 @@
   repository's refs and commits after you fetch remotes with your own Git client.
 - The **Merge commit** label in commit rows is gone. Expanded commit details still list every
   parent.
+- The manual **Load more commits** button is gone. When a page fails to load, the error and a
+  **Retry** button appear at the end of the list instead.
 
 ### Fixed
 

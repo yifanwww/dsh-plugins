@@ -16,7 +16,7 @@ Remove it with `dsh plugin remove dsh-plugin-git-history`, or from the app's **P
 The settings card lives on the **Plugins** page of Settings, which the
 [`settings-plugins`](../settings-plugins/README.md) bundle provides. Install that once as well, or
 Git History still works but shows no settings anywhere and keeps its defaults of 300 commits for
-the initial load and 300 for each **Load more**.
+the initial load and 300 for each automatic load-more page.
 
 ## What it does
 
@@ -51,11 +51,13 @@ resizes. When more commits are loaded, the graph is redrawn for the larger set s
 open at the bottom continue into the next page. A graph with very many concurrent lanes fades
 past its 176px limit; every commit stays listed at full width to the right of the rail.
 
-The initial load shows 300 commits by default, and each **Load more commits** click adds the next 300.
-Both counts can be set independently. Git History never fetches remotes itself. When you or an
-agent fetch them with a Git client, press the refresh button beside the switch button in the
-panel header to re-read the repository's current refs and commits. Refresh only reloads; it does
-not run Git fetch.
+The initial load shows 300 commits by default. When you scroll down to the last loaded commit, the
+next 300 load automatically; if those still do not fill the view, loading continues until it does
+or no commits remain. Both counts can be set independently. If loading the next page fails, the
+end of the list shows the error with a **Retry** button. Git History never fetches remotes itself.
+When you or an agent fetch them with a Git client, press the refresh button beside the switch
+button in the panel header to re-read the repository's current refs and commits. Refresh only
+reloads; it does not run Git fetch.
 
 ## Usage
 
@@ -71,8 +73,8 @@ beside the switch button in the Git History header to reload the current refs an
 Change the settings in **Settings → Plugins → Git History**:
 
 - **Initial load** (1–5000, default 300) is how many commits a history view loads when it opens.
-- **Load more** (1–5000, default 300) is how many additional commits each **Load more commits**
-  click adds.
+- **Load more** (1–5000, default 300) is how many additional commits load each time you scroll to
+  the last loaded commit.
 
 The counts save automatically when you leave a field or press Enter; there is no Save button.
 After a count saves, a check icon appears beside that field for three seconds. The check,
@@ -81,7 +83,7 @@ arrow-left-right, refresh-cw, and loader-circle icons are from Lucide; see
 
 The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
 `~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first
-page; changing the Load more count applies to the next **Load more commits** click. A `pageSize`
+page; changing the Load more count applies to the next automatically loaded page. A `pageSize`
 saved before the counts were split carries over to both until the next save. The chosen workspace
 or welcome page is kept only in page memory for the app session and is not restored after an app
 restart.
@@ -99,13 +101,14 @@ changes.
   (or reopen the workspace) to see the new refs and commits.
 - Commit details show the message and metadata, not diffs or changed files.
 - The graph is drawn from the loaded commits. A parent that is not loaded yet ends in an open lane
-  at the bottom of the list until **Load more commits** brings it in.
+  at the bottom of the list until scrolling to the end loads the next page.
 - The log has no text search or per-ref filter. Refs appear only as badges on the commits they point
   at.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
   that are not in a Git work tree are skipped.
-- If another process adds commits between pages, one **Load more** request can overlap or skip
-  relative to a fresh log; the refresh button or reopening the workspace reloads the first page.
+- If another process adds commits between pages, one automatic load-more request can overlap or
+  skip relative to a fresh log; the refresh button or reopening the workspace reloads the first
+  page.
 - The selected workspace is remembered in memory only, so reloading the app returns to the
   welcome page.
 
@@ -140,8 +143,8 @@ repo's `docs/references/plugin-development-notes.md`).
 
 The `demo/` folder renders the plugin's real `GitHistoryView` component and stylesheet against
 deterministic fixture histories in headless Chrome. It is a development surface for checking the
-graph rail, theme colours, compact commit rows, expanding details, and **Load more commits**
-without opening DSH. Nothing in `demo/` is part of the installed plugin package.
+graph rail, theme colours, compact commit rows, expanding details, and automatic loading of the
+next page without opening DSH. Nothing in `demo/` is part of the installed plugin package.
 
 From the repository root:
 
@@ -170,7 +173,8 @@ $env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 
 The fixture generator, screenshot script, and harness stylesheet are tracked in `demo/`; its
 generated `data/`, `dist/`, and `shots/` folders are ignored. Screenshot scenarios cover light and
-dark themes, 1280px, 760px, and 420px widths, an expanded commit, and loading the next page.
+dark themes, 1280px, 760px, and 420px widths, an expanded commit, and scrolling to load the next
+page.
 
 ## Changelog
 

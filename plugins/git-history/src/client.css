@@ -110,10 +110,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   opacity: 0.55;
   cursor: default;
 }
-.dsh-plugin-git-history-button-primary {
-  color: var(--dsw-alias-brand-primary);
-  border-color: var(--dsw-alias-brand-primary);
-}
 .dsh-plugin-git-history-icon-button {
   display: inline-flex;
   align-items: center;
@@ -579,6 +575,12 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-state-error-primary);
+}
+.dsh-plugin-git-history-more-status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
 }
 .dsh-plugin-git-history-list-note {
   margin: 0;

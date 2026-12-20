@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { apiRequest, normalizeCommitPage } from './api';
+import { useAutoLoadMore } from './auto-load-more';
 import { CommitRow } from './commit-row';
 import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
 import { C, ROUTES } from './constants';
@@ -30,13 +31,18 @@ export function GitHistoryView({
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [firstPageBusy, setFirstPageBusy] = useState(false);
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
+  const [loadRevision, setLoadRevision] = useState(0);
 
   const commitsRef = useRef<Commit[]>([]);
   const listRef = useRef<HTMLUListElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const moreMarkerRef = useRef<HTMLDivElement>(null);
   const pageRequest = useRef(0);
   const loadingMoreRef = useRef(false);
   const refreshingRef = useRef(false);
+  const firstPageBusyRef = useRef(false);
   const aliveRef = useRef(true);
   const initialLoadSizeRef = useRef(settings.initialLoadSize);
 
@@ -60,6 +66,8 @@ export function GitHistoryView({
     async (options: { quiet?: boolean } = {}) => {
       if (!aliveRef.current) return;
       const id = ++pageRequest.current;
+      firstPageBusyRef.current = true;
+      setFirstPageBusy(true);
       const hadCommits = commitsRef.current.length > 0;
       const quiet = options.quiet === true && hadCommits;
       if (!quiet) {
@@ -94,10 +102,28 @@ export function GitHistoryView({
           setListState('error');
           setListError(error);
         }
+      } finally {
+        if (id === pageRequest.current) {
+          setFirstPageBusy(false);
+          setLoadRevision((revision) => revision + 1);
+        }
       }
     },
     [workspace.id],
   );
+
+  // Clear the immediate guards only after React has committed the state they
+  // mirror, so a callback from the previous render cannot start a duplicate
+  // request in the gap between the response and the next render. The effect
+  // has no dependency list because React may coalesce a busy state back to
+  // false before rendering it, and it is declared before the effects that
+  // start a request so a stale `false` here cannot undo one started in this
+  // same flush.
+  useEffect(() => {
+    if (!loadingMore) loadingMoreRef.current = false;
+    if (!firstPageBusy) firstPageBusyRef.current = false;
+    if (!refreshing) refreshingRef.current = false;
+  });
 
   useEffect(() => {
     aliveRef.current = true;
@@ -121,13 +147,14 @@ export function GitHistoryView({
     try {
       await loadFirstPage({ quiet: true });
     } finally {
-      refreshingRef.current = false;
       if (aliveRef.current) setRefreshing(false);
     }
   }, [loadFirstPage]);
 
   const loadMore = useCallback(async () => {
-    if (!aliveRef.current || !hasMore || loadingMoreRef.current) return;
+    if (!aliveRef.current || !hasMore || loadingMoreRef.current || firstPageBusyRef.current || refreshingRef.current) {
+      return;
+    }
     loadingMoreRef.current = true;
     const id = ++pageRequest.current;
     setLoadingMore(true);
@@ -161,11 +188,33 @@ export function GitHistoryView({
       setMoreError(error);
     } finally {
       if (id === pageRequest.current) {
-        loadingMoreRef.current = false;
         setLoadingMore(false);
       }
     }
   }, [workspace.id, hasMore, nextOffset, total, loadFirstPage, refresh]);
+
+  const autoLoadMoreEnabled =
+    listState === 'ready' && hasMore && moreError === null && !loadingMore && !refreshing && !firstPageBusy;
+
+  useAutoLoadMore({
+    rootRef: contentRef,
+    markerRef: moreMarkerRef,
+    enabled: autoLoadMoreEnabled,
+    onReachEnd: () => {
+      if (
+        !autoLoadMoreEnabled ||
+        loadingMoreRef.current ||
+        firstPageBusyRef.current ||
+        refreshingRef.current ||
+        moreError !== null ||
+        !hasMore
+      ) {
+        return;
+      }
+      void loadMore();
+    },
+    recheckKey: `${loadRevision}:${commits.length}:${expandedHash ?? ''}`,
+  });
 
   return (
     <div className={C('page')}>
@@ -178,7 +227,7 @@ export function GitHistoryView({
         onRefresh={() => void refresh()}
         refreshing={refreshing || listState === 'loading'}
       />
-      <div className={C('content')}>
+      <div ref={contentRef} className={C('content')}>
         <div className={C('history')}>
           {listState === 'loading' ? (
             <PageState>
@@ -228,20 +277,28 @@ export function GitHistoryView({
                 </ul>
               )}
               {hasMore ? (
-                <div className={C('more')}>
+                <div ref={moreMarkerRef} className={C('more')}>
                   {moreError !== null ? (
-                    <p className={C('more-error')} role="alert">
-                      {describeError(moreError, t)}
+                    <>
+                      <p className={C('more-error')} role="alert">
+                        {t('loadMoreFailed')} {describeError(moreError, t)}
+                      </p>
+                      <button
+                        type="button"
+                        className={C('button')}
+                        onClick={() => {
+                          setMoreError(null);
+                          void loadMore();
+                        }}
+                      >
+                        {t('retry')}
+                      </button>
+                    </>
+                  ) : loadingMore ? (
+                    <p className={C('more-status')} role="status">
+                      {t('loadingMore')}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    className={`${C('button')} ${C('button-primary')}`}
-                    disabled={loadingMore || refreshing}
-                    onClick={() => void loadMore()}
-                  >
-                    {loadingMore ? t('loadingMore') : t('loadMore').replace('{count}', String(settings.loadMoreSize))}
-                  </button>
                 </div>
               ) : commits.length > 0 && (total === null || commits.length === total) ? (
                 <p className={C('list-note')}>{t('allLoaded')}</p>

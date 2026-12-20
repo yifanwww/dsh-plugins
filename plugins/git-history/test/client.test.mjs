@@ -178,6 +178,9 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.equal(dictionaries[0].dicts.en.loadMoreSizeLabel, 'Load more');
   assert.equal(dictionaries[0].dicts.zh.initialLoadSizeLabel, '首次加载');
   assert.equal(dictionaries[0].dicts.zh.loadMoreSizeLabel, '加载更多');
+  assert.equal('loadMore' in dictionaries[0].dicts.en, false, 'the manual load-more label is gone');
+  assert.equal(dictionaries[0].dicts.en.loadMoreFailed, 'Could not load more commits.');
+  assert.equal(dictionaries[0].dicts.zh.loadMoreFailed, '无法加载更多提交。');
   assert.equal(dictionaries[0].dicts.en.refresh, 'Refresh');
   assert.equal(dictionaries[0].dicts.en.commitProgress, 'Loaded commits: {count} of {total}');
   assert.equal(dictionaries[0].dicts.zh.commitProgress, '已加载 {count} / {total} 个提交');
@@ -209,6 +212,9 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.match(css, /\.dsh-plugin-git-history-icon-button\s*\{[^}]*height:\s*28px;/);
   assert.doesNotMatch(css, /\.dsh-plugin-git-history-header-actions\b/, 'the refresh button moves next to the switch');
   assert.match(css, /\.dsh-plugin-git-history-icon-button:disabled\s*\{[^}]*opacity:\s*0\.55;/);
+  assert.doesNotMatch(css, /\.dsh-plugin-git-history-button-primary\b/, 'the manual load-more button style is gone');
+  assert.match(css, /\.dsh-plugin-git-history-more-status\s*\{/, 'auto loading shows a status line');
+  assert.match(source, /IntersectionObserver/, 'scrolling to the end is observed');
   assert.match(
     css,
     /\.dsh-plugin-git-history-refresh\[aria-busy[^\]]*\] svg\s*\{[^}]*animation:\s*dsh-plugin-git-history-refresh-spin\s+0\.8s\s+linear\s+infinite;/,
