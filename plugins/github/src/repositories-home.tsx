@@ -85,7 +85,7 @@ export function RepositoriesHome({
       >
         <div className={C('home-hero')}>
           <span className={C('home-mark')} aria-hidden="true">
-            <GitHubPanelIcon size={30} />
+            <GitHubPanelIcon size={48} />
           </span>
           <h2 id="dsh-plugin-github-home-title" className={C('home-title')}>
             {t('homeTitle')}

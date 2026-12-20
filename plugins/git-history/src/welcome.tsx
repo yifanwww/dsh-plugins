@@ -22,7 +22,7 @@ export function GitHistoryWelcome({
         <section className={C('home')} aria-labelledby="dsh-plugin-git-history-home-title">
           <div className={C('home-hero')}>
             <span className={C('home-mark')} aria-hidden="true">
-              <GitHistoryIcon size={30} />
+              <GitHistoryIcon size={48} />
             </span>
             <h2 id="dsh-plugin-git-history-home-title" className={C('home-title')}>
               {t('homeTitle')}

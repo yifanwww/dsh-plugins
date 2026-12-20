@@ -24,3 +24,4 @@
   card no longer needs a Save button; a check icon appears beside the saved field for three
   seconds.
 - The plugin icon now reuses the sidebar entry's branch glyph, colored with the plugin palette.
+- The welcome page shows the Git History icon at 48px without a bordered tile behind it.

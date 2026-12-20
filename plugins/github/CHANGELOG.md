@@ -26,6 +26,7 @@
   `GITHUB_TOKEN` is not forwarded to `gh`.
 - The plugin and sidebar icons now use the GitHub mark from GitHub Octicons, recolored to match
   the plugin palette.
+- The welcome page shows the GitHub mark at 48px without a bordered tile behind it.
 
 ### Fixed
 
