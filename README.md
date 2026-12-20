@@ -77,6 +77,21 @@ items on GitHub. Read-only.
 - **Details:** [`README.md`](plugins/github/README.md)
 - **Changelog:** [`plugins/github/CHANGELOG.md`](plugins/github/CHANGELOG.md)
 
+### [`git-history`](plugins/git-history)
+
+Read the Git history of your workspaces in a **Git History** panel in the left sidebar. A welcome
+page lists the workspaces that are Git repositories; choosing one shows all local branches, remote
+branches, tags, and commits in a read-only view.
+
+- **Install latest release:** no tagged release yet.
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"`
+- **Optional dependency:** [`settings-plugins`](plugins/settings-plugins) for the settings card —
+  Git History still works without it.
+- **Configure it:** set commits per page in **Settings → Plugins → Git History**.
+- **Get started:** open **Git History** in the sidebar and choose a Git workspace.
+- **Details:** [`README.md`](plugins/git-history/README.md)
+- **Changelog:** [`plugins/git-history/CHANGELOG.md`](plugins/git-history/CHANGELOG.md)
+
 ## Developing
 
 dsh loads plugins from _bundles_: an npm package whose `dsh.bundle.patch` names a YAML file that

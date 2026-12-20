@@ -1,0 +1,226 @@
+/**
+ * Unit tests for the browser half's module and slot registration.
+ *
+ * These load the classic script through the page's module-loader facade with a
+ * minimal React stand-in, then apply the returned plugin to a Client context
+ * stand-in. They pin the package id, the main panel, the sidebar entry, the
+ * settings card, and the locale dictionaries; painting the panel is left to
+ * a running app.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+let loads = 0;
+
+function element(type, props) {
+  const { children, ...rest } = props ?? {};
+  return {
+    type,
+    props: rest,
+    children: children === undefined ? [] : Array.isArray(children) ? children : [children],
+  };
+}
+
+const React = {
+  createElement(type, props, ...children) {
+    return { type, props: props ?? {}, children };
+  },
+  useState(initial) {
+    return [typeof initial === 'function' ? initial() : initial, () => {}];
+  },
+  useEffect() {},
+  useMemo(compute) {
+    return compute();
+  },
+  useCallback(callback) {
+    return callback;
+  },
+  useId() {
+    return 'test-id';
+  },
+  createContext(value) {
+    return { Provider: 'Provider', Consumer: 'Consumer', value };
+  },
+  useContext() {
+    return {};
+  },
+  forwardRef(render) {
+    return render;
+  },
+  useRef(initial) {
+    return { current: initial };
+  },
+};
+
+const jsxRuntime = {
+  Fragment: 'fragment',
+  jsx: element,
+  jsxs: element,
+};
+
+function installWindow() {
+  const window = {
+    __ModuleLoader__: {
+      load(value) {
+        window.registration = value;
+      },
+    },
+    registration: undefined,
+  };
+  globalThis.window = window;
+  return { window };
+}
+
+test('client.js registers the Git History main panel, sidebar entry, and settings card', async (t) => {
+  const originalWindow = globalThis.window;
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+
+  const { window } = installWindow();
+  loads += 1;
+  await import(`../lib/client.js?case=${loads}`);
+  assert.ok(window.registration, 'client.js must register a module');
+  assert.equal(window.registration.id, 'dsh-plugin-git-history');
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(source, /state:\s*['"]api\/dsh-plugin-git-history\/state['"]/);
+  assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-git-history\//);
+
+  const plugin = window.registration.factory((name) => {
+    if (name === 'react') return React;
+    if (name === 'react/jsx-runtime') return jsxRuntime;
+    throw new Error(`unexpected module request: ${name}`);
+  });
+  assert.deepEqual(plugin.inject, ['slots', 'locale']);
+
+  const registrations = [];
+  const dictionaries = [];
+  const owners = [];
+  let injectNames;
+  let claims = 0;
+  let labels;
+  const ctx = {
+    effect(callback) {
+      const dispose = callback();
+      return typeof dispose === 'function' ? dispose : () => {};
+    },
+    inject(names, callback) {
+      injectNames = [...names];
+      return callback({
+        ...ctx,
+        pluginSettings: {
+          contribute() {
+            claims += 1;
+            return () => {
+              claims -= 1;
+            };
+          },
+        },
+      });
+    },
+    locale: {
+      register(namespace, dicts) {
+        dictionaries.push({ namespace, dicts });
+        return () => {};
+      },
+      bind() {
+        labels = (key) => dictionaries[0].dicts.en[key] ?? key;
+        return labels;
+      },
+    },
+    slots: {
+      inject(owner, callback) {
+        owners.push(owner);
+        callback();
+        return () => {};
+      },
+      register(options, component) {
+        registrations.push({ options, component });
+        return () => {};
+      },
+    },
+  };
+
+  plugin.apply(ctx);
+  assert.equal(registrations.length, 3);
+  const main = registrations.find((entry) => entry.options.name === 'main');
+  const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
+  const card = registrations.find((entry) => entry.options.name === 'settings.plugins.card');
+  assert.ok(main, 'one main panel registration');
+  assert.equal(main.options.key, 'git-history');
+  assert.equal(main.options.locale, 'dsh-plugin-git-history');
+  assert.equal(typeof main.component, 'function');
+  assert.ok(sidebar, 'one sidebar entry registration');
+  assert.equal(sidebar.options.id, 'git-history');
+  assert.equal(sidebar.options.order, 30);
+  assert.equal(sidebar.options.label(), 'Git History');
+  assert.equal(typeof sidebar.component, 'function');
+  assert.ok(card, 'one settings card registration');
+  assert.equal(card.options.id, 'git-history');
+  assert.equal(card.options.order, 20);
+  assert.equal(card.options.label(), 'Git History');
+  assert.equal(typeof card.component, 'function');
+  assert.deepEqual(injectNames, ['pluginSettings']);
+  assert.equal(claims, 1, 'the plugin claims the Plugins settings page');
+  assert.deepEqual(
+    [...owners].sort(),
+    ['main', 'settings.plugins.card', 'sidebar.panellist'],
+    'the main slot, sidebar list, and card slot are injected',
+  );
+
+  assert.equal(dictionaries.length, 1);
+  assert.equal(dictionaries[0].namespace, 'dsh-plugin-git-history');
+  assert.equal(dictionaries[0].dicts.en.title, 'Git History');
+  assert.equal(dictionaries[0].dicts.zh.homeTitle, '欢迎使用 Git 历史');
+  assert.equal(dictionaries[0].dicts.en.pageSizeLabel, 'Commits per page');
+  assert.equal(dictionaries[0].dicts.zh.pageSizeLabel, '每次加载的提交数');
+  assert.equal(dictionaries[0].dicts.en.refresh, 'Refresh');
+  assert.deepEqual(
+    Object.keys(dictionaries[0].dicts.en).sort(),
+    Object.keys(dictionaries[0].dicts.zh).sort(),
+    'both locale dictionaries define the same keys',
+  );
+
+  assert.equal(typeof window.registration.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = window.registration.meta().stylesheets;
+  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  const css = stylesheets['client.css'].text();
+  assert.match(css, /\.dsh-plugin-git-history-page\s*\{/);
+  assert.match(css, /\.dsh-plugin-git-history-card\s*\{/);
+  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
+  const allowedVariables = new Set([
+    '--dsh-frame-top-clearance',
+    '--dsw-alias-bg-base',
+    '--dsw-alias-bg-layer-1',
+    '--dsw-alias-bg-layer-2',
+    '--dsw-alias-border-l1',
+    '--dsw-alias-border-l2',
+    '--dsw-alias-brand-primary',
+    '--dsw-alias-interactive-bg-hover',
+    '--dsw-alias-label-primary',
+    '--dsw-alias-label-secondary',
+    '--dsw-alias-label-tertiary',
+    '--dsw-alias-settings-card-fill',
+    '--dsw-alias-settings-card-stroke',
+    '--dsw-alias-state-business-primary',
+    '--dsw-alias-state-error-primary',
+    '--dsw-alias-state-success-primary',
+    '--dsw-alias-state-warn-primary',
+    '--dsw-focus-ring-color',
+    '--dsw-focus-ring-width',
+    '--dsw-radius-xl',
+  ]);
+  for (const match of css.matchAll(/var\((--[a-z0-9-]+)/g)) {
+    assert.ok(allowedVariables.has(match[1]), `unexpected CSS variable ${match[1]}`);
+  }
+
+  const mark = sidebar.component({ size: 16 });
+  assert.equal(mark.type, 'svg');
+  assert.equal(mark.props.width, 16);
+  assert.equal(mark.props.height, 16);
+  assert.equal(mark.props.stroke, 'currentColor');
+  assert.equal(mark.children.length, 5);
+  assert.equal(mark.children[0].type, 'circle');
+});

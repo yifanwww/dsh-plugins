@@ -1,0 +1,3 @@
+- insert:
+    - id: git-history
+      name: 'dsh-plugin-git-history'

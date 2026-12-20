@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiRequest, normalizeSettings, normalizeState } from './api';
+import { C, ROUTES } from './constants';
+import { describeError } from './errors';
+import { GitHistoryView } from './history-view';
+import { en } from './locales';
+import type { PluginState, Translate } from './types';
+import { PageHeader, PageState } from './ui';
+import { forgetWorkspace, rememberWelcomePage, rememberWorkspace, viewMemory } from './view-memory';
+import { GitHistoryWelcome } from './welcome';
+import { onSettingsChanged } from './settings-events';
+
+export function GitHistoryPanel({ t }: { t?: Translate }) {
+  const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [state, setState] = useState<PluginState | null>(null);
+  const [stateError, setStateError] = useState<unknown>(null);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(() => viewMemory.workspaceId);
+  const stateRequest = useRef(0);
+
+  const loadState = useCallback(async () => {
+    const id = ++stateRequest.current;
+    setPhase('loading');
+    setStateError(null);
+    try {
+      const next = normalizeState(await apiRequest<unknown>(ROUTES.state));
+      if (id !== stateRequest.current) return;
+      setState(next);
+      setPhase('ready');
+      const remembered = viewMemory.workspaceId;
+      if (remembered !== null) {
+        const workspace = next.workspaces.find((entry) => entry.id === remembered);
+        if (workspace === undefined || !workspace.isGitRepo) {
+          forgetWorkspace(remembered);
+          setWorkspaceId(null);
+        }
+      }
+    } catch (error) {
+      if (id !== stateRequest.current) return;
+      setStateError(error);
+      setPhase('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadState();
+    return () => {
+      stateRequest.current += 1;
+    };
+  }, [loadState]);
+
+  useEffect(
+    () =>
+      onSettingsChanged((settings) => {
+        const normalized = normalizeSettings(settings);
+        setState((previous) => (previous === null ? previous : { ...previous, settings: normalized }));
+      }),
+    [],
+  );
+
+  const openWorkspace = useCallback((id: string) => {
+    rememberWorkspace(id);
+    setWorkspaceId(id);
+  }, []);
+
+  const openWelcome = useCallback(() => {
+    rememberWelcomePage();
+    setWorkspaceId(null);
+  }, []);
+
+  if (phase === 'loading') {
+    return (
+      <div className={C('page')}>
+        <PageHeader t={tr} />
+        <PageState>
+          <p role="status">{tr('loading')}</p>
+        </PageState>
+      </div>
+    );
+  }
+
+  if (phase === 'error' || state === null) {
+    return (
+      <div className={C('page')}>
+        <PageHeader t={tr} />
+        <PageState>
+          <p role="alert">{describeError(stateError, tr)}</p>
+          <button type="button" className={C('button')} onClick={() => void loadState()}>
+            {tr('retry')}
+          </button>
+        </PageState>
+      </div>
+    );
+  }
+
+  const active = state.workspaces.find((workspace) => workspace.id === workspaceId && workspace.isGitRepo);
+  if (active === undefined) {
+    return <GitHistoryWelcome t={tr} workspaces={state.workspaces} onOpen={openWorkspace} />;
+  }
+
+  return (
+    <GitHistoryView
+      key={active.id}
+      t={tr}
+      workspace={active}
+      settings={state.settings}
+      onSwitchWorkspace={openWelcome}
+    />
+  );
+}

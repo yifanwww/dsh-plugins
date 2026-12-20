@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="git-history-main" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5f78f1"/>
+      <stop offset="1" stop-color="#3e50ce"/>
+    </linearGradient>
+    <linearGradient id="git-history-branch" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc659"/>
+      <stop offset="1" stop-color="#ef9d1f"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#git-history-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="6" cy="5" r="2.2"/>
+    <circle cx="6" cy="19" r="2.2"/>
+    <path d="M6 7.2v9.6"/>
+  </g>
+  <g fill="none" stroke="url(#git-history-branch)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="18" cy="7" r="2.2"/>
+    <path d="M18 9.2c0 4.2-3.2 5.8-7.2 5.8H6"/>
+  </g>
+</svg>

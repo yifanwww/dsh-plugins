@@ -1,0 +1,112 @@
+# dsh-plugin-git-history
+
+Read the Git history of your DSH workspaces. Adds a **Git History** entry to the left sidebar: its
+welcome page lists the workspaces Git recognizes as repositories, and choosing one opens a
+read-only commit history with all local branches, remote branches, and tags. Git runs on the host
+through DSH's subprocess service.
+
+## Install
+
+```sh
+dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"
+```
+
+Remove it with `dsh plugin remove dsh-plugin-git-history`, or from the app's **Plugins** page.
+
+The settings card lives on the **Plugins** page of Settings, which the
+[`settings-plugins`](../settings-plugins/README.md) bundle provides. Install that once as well, or
+Git History still works but shows no settings anywhere and keeps its default of 300 commits per
+page.
+
+## What it does
+
+The **Git History** sidebar entry opens a welcome page on each fresh app start. The Host reads
+DSH's workspace list, probes each workspace directory with Git, and the page lists the workspaces
+that are Git repositories (a workspace inside a repository counts, and its history covers the
+whole repository). Workspaces that are not Git repositories are skipped with a count. Choosing a
+workspace opens its history; the chosen workspace — or the welcome page when none is chosen — is
+remembered for the rest of the app session, so returning to the page restores what you viewed
+last. **Switch workspace** returns to the welcome page.
+
+The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
+first), with a badge for each ref that points at a commit. A collapsible refs panel above the list
+shows every local branch, remote branch, and tag, including refs whose commits are beyond the
+loaded pages. Selecting a commit expands its full message, hash, author, committer, dates, and
+parents. This is a read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or
+change repository configuration.
+
+The first page loads 300 commits by default, and **Load more commits** loads the next 300. Git
+History never fetches remotes itself. When you or an agent fetch them with a Git client, press
+**Refresh** in the panel header to re-read the repository's current refs and commits. Refresh only
+reloads; it does not run Git fetch.
+
+## Usage
+
+Open **Git History** from the left sidebar. On a fresh app start the welcome page lists the
+workspaces that are Git repositories. Choosing one opens its commit history. The header's
+**Switch workspace** button returns to the welcome page to choose another workspace.
+
+Fetch remotes with your own Git client or agent when needed, then press **Refresh** in the Git
+History header to reload the current refs and commits.
+
+Change the setting in **Settings → Plugins → Git History**:
+
+- **Commits per page** (1–5000, default 300) is both the initial page size and how many more
+  commits **Load more commits** adds.
+
+The setting is stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
+`~/.dsh/storages/...`). A page-size change reloads an open Git History view's first page. The
+chosen workspace or welcome page is kept only in page memory for the app session and is not
+restored after an app restart.
+
+Reading the history runs `git for-each-ref`, `git rev-parse`, and `git log` on the host. The plugin
+runs no Git command that changes the repository: no fetch, no branch, tag, or configuration
+changes.
+
+## Limitations
+
+- Requires Git installed on the host and DSH's subprocess service.
+- Read-only: there are no branch, commit, push, fetch, reset, merge, tag, or configuration actions,
+  and no issue or pull-request features.
+- Git History does not fetch remotes. After fetching outside the plugin, press **Refresh** (or
+  reopen the workspace) to see the new refs and commits.
+- Commit details show the message and metadata, not diffs or changed files.
+- The log has no text search or per-ref filter; the refs panel lists all branches, remote branches,
+  and tags.
+- A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
+  that are not in a Git work tree are skipped.
+- If another process adds commits between pages, one **Load more** request can overlap or skip
+  relative to a fresh log; **Refresh** or reopening the workspace reloads the first page.
+- The selected workspace is remembered in memory only, so reloading the app returns to the
+  welcome page.
+
+## Development
+
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
+
+```sh
+pnpm check                                    # validate plugins and verify lib/client.js
+pnpm typecheck                                # typecheck plugins that define it
+pnpm format                                   # write Prettier formatting
+pnpm --filter dsh-plugin-git-history build    # rebuild lib/client.js from src/client.tsx
+pnpm --filter dsh-plugin-git-history check:build  # fail when lib/client.js is stale
+pnpm test                                     # run the plugin tests
+```
+
+`lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
+the served file by hand. The generated file is tracked so installing from the Git URL needs no
+build step. The root `pnpm check` runs this plugin's `check:build`, and `pnpm typecheck` runs its
+TypeScript check, so a source edit without a matching rebuild fails the check. The browser
+stylesheet lives in `src/client.css`; the build embeds it in `lib/client.js`.
+
+Then install it once per profile: **Plugins > Add plugin** and give the absolute path of this
+directory, or let an agent call `plugin_manager` `install_bundle` with that path.
+
+Browser changes are picked up by the running page once the build rewrites `lib/client.js`. Host
+changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see the
+repo's `docs/references/plugin-development-notes.md`).
+
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
