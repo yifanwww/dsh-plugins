@@ -36,6 +36,7 @@ duplicate.
 | Command                                         | Purpose                                                                  | Agent access |
 | ----------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
 | `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin from `templates/plugin`, with its browser half in TSX. | Safe         |
+| `pnpm build`                                    | Rebuild each plugin's browser half from its TypeScript sources.          | Safe         |
 | `pnpm check`                                    | Run `check:build` then `check:plugin`.                                   | Safe         |
 | `pnpm check:build`                              | Verify compiled plugin output matches its source.                        | Safe         |
 | `pnpm check:plugin`                             | Validate plugin layouts, manifests, patches, locales, icons, and syntax. | Safe         |
@@ -47,6 +48,6 @@ duplicate.
 ## Definition of done
 
 Before reporting a change complete, satisfy [`docs/development.md`](docs/development.md)'s
-definition of done: `pnpm check` and `pnpm typecheck` pass, `pnpm format` leaves no diff, the bundle
-installs with `application: "applied"`, and the report states what was verified and what remains
-unverified.
+definition of done: `pnpm check`, `pnpm typecheck`, and `pnpm test` pass, `pnpm format` leaves no
+diff, the bundle installs with `application: "applied"`, and the report states what was verified
+and what remains unverified.

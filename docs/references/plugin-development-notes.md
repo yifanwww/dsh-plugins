@@ -15,8 +15,9 @@ Do not guess service methods, event names, slot names, or props. Use the real so
 
 1. Load the `dsh-doc` skill (`skill` tool) — the maintained entry point, routing to package
    READMEs, templates, and authoring references.
-2. If the session has `cordis_inspect_list`/`cordis_inspect_query`, use them: they report the real
-   services, events, mounted config schemas, and live Client slots.
+2. If the session has `cordis_inspect`, use it: omit `query` to discover runtime providers and
+   methods, then query the exact entry for its input schema. It reports the real services, events,
+   mounted config schemas, and (with a connected page) live Client slots.
 3. Otherwise read the installation. On Desktop everything is inside an ASAR, where native tools
    (`grep`, `glob`, `ls`, `node`) fail; use the `read` tool on absolute paths:
 
@@ -131,13 +132,16 @@ window.__ModuleLoader__.load({
 
 It is loaded with `document.createElement('script')` and no `type="module"`
 (`src/client/system.ts:15-29`), `factory` runs once when the module materializes, and duplicate
-registration throws. React/ReactDOM are the implicit baseline; a built bundle lists any other
-module request in `dsh.client.external`.
+registration throws. The implicit baseline is broader than React/ReactDOM: `react`,
+`react/jsx-runtime`, `react-dom`, `react-dom/client`, and `@tanstack/react-virtual` are answered
+by the shared module table and kept external by `scripts/build-client.mjs`. Any other module-table
+request must be listed in `dsh.client.external`.
 
 **[verified]** A browser bundle may also `require('@deepseek-ai/dsh-client-ui-primitives')`
 at runtime: the shared module table is answered by the `immediately` rows of `ui-slots`,
 `ui-primitives`, and `ui-dockkit` (`dsh-client-modules/README.md`), so the plugin can render the
-same `Switch`, `Button`, and icons as the shipped settings pages. Naming the package in
+same `Switch`, `Button`, and icons as the shipped settings pages. Listing the package in
+`dsh.client.external` lets the bundler leave the request for the module table, and naming it in
 `dsh.client.inject` orders the bundle after it; the client graph ignores an `inject` name that is
 not a graph row (`src/client/system.ts:433-436`).
 
@@ -195,7 +199,9 @@ independently versioned third-party dependencies and stateless dsh utilities und
 `dependencies`." (`publish.md:105`). Peers resolve from the running installation at the link's
 lookup position (`publish.md:107`).
 
-This repo's plugins start with no runtime dependencies, so a linked install needs nothing else.
+This repo's plugins have no runtime dependencies, so a linked install needs nothing else. A
+browser-only library that the shared bundler inlines (for example `lucide-react` in `github`) is a
+`devDependency` of its plugin; the shared build tooling lives in the root `devDependencies`.
 `Config` schemas need `@deepseek-ai/schemastery` as a dependency (that is how shipped plugins do
 it, e.g. `dsh-repeat-tool-reminder/src/index.ts:10,52`).
 
@@ -207,10 +213,12 @@ locale-driven description in the inventory, `application: "applied"`, exact rest
 profile manifest on removal, and validator coverage of the failure modes it claims.
 
 Re-checked on 0.3.0-rc.1 against a live desktop profile (2026-12-12, with the Settings → Plugins
-hub added on 2026-12-13): all four repository plugins load with active rows, the `skill-creator`
-catalog entry is listed, `dsh-plugin-settings-plugins` registers the `Settings → Plugins` section
-and its `settings.plugins.card` child slot, and os-notify registers its OS Notifications card into
-that slot; the APIs their host and client halves use match that release. See
+hub added on 2026-12-13): the four plugins present at that time loaded with active rows, the
+`skill-creator` catalog entry is listed, `dsh-plugin-settings-plugins` registers the
+`Settings → Plugins` section and its `settings.plugins.card` child slot, and os-notify registers
+its OS Notifications card into that slot; the APIs their host and client halves use match that
+release. The `github` plugin was added after that live check; its Host routes and browser
+registration are covered by unit tests, not by this verification record. See
 [`../reliability.md`](../reliability.md) for the support-span rule.
 
 Not verified here: how the plugin renders in the page (no browser control in this session — the

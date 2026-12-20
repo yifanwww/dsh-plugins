@@ -47,9 +47,7 @@ plugins/<slug>/
   cordis.patch.yml       the patch layer: inserts this package's Loader row
   lib/index.js           Host half
   lib/client.js          Browser half output, built from src/client.tsx
-  src/index.ts           optional compiled Host source
-  src/client.tsx         Browser source when the plugin has a browser half
-  src/client.css         optional styles imported by that source, embedded in lib/client.js
+  src/                   Browser TS/TSX sources (entry: client.tsx) and optional CSS, built into lib/client.js
   locale/en.json         title + description shown by Plugin Manager
   locale/zh.json         the same, in Chinese
   docs/DETAIL.md         optional detail page (README.md is the fallback)
@@ -58,10 +56,11 @@ plugins/<slug>/
   CHANGELOG.md           release history, newest first
 ```
 
-`lib/` is the runtime tree; `src/` holds only sources that compile into it. A browser half is
-always authored in `src/client.tsx` and built to `lib/client.js` by `scripts/build-client.mjs`;
-the committed `lib/client.js` is never edited by hand. File-placement and build rules live in
-[`docs/conventions.md`](docs/conventions.md).
+`lib/` is the runtime tree; `src/` holds browser sources that compile into it. A browser half is
+always entered at `src/client.tsx` and built to `lib/client.js` by `scripts/build-client.mjs`;
+imported TS/TSX modules and CSS are bundled into that output. Host code stays plain ESM in
+`lib/index.js` and has no TypeScript build step. The committed `lib/client.js` is never edited by
+hand. File-placement and build rules live in [`docs/conventions.md`](docs/conventions.md).
 
 ## How a plugin reaches the running app
 

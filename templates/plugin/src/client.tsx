@@ -6,9 +6,10 @@
  * module-level code free of side effects: `apply` runs when the module
  * materializes, with `ctx` bound to the Client context.
  *
- * Only module-table entries may be imported from outside this package:
- * `react` and `react-dom` are always available. List anything else in
- * `dsh.client.external` and declare any missing types under `src/`.
+ * Imports kept external for the page's shared module table are the baseline
+ * (React, ReactDOM, and TanStack Virtual, including their subpaths) plus any
+ * entries listed in `dsh.client.external`. Other npm imports are bundled into
+ * `lib/client.js`; declare any missing types under `src/`.
  *
  * CSS imports are bundled: `./styles.css` is global, and a `.module.css`
  * import returns a class map with scoped names. Images and fonts imported

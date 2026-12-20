@@ -94,8 +94,10 @@ its own manifest, patch, locale files, and icon.
 pnpm install
 pnpm new my-plugin --title "My plugin"   # creates plugins/my-plugin (dsh-plugin-my-plugin)
 # ... implement plugins/my-plugin/lib/index.js and src/client.tsx (built to lib/client.js) ...
-pnpm check                                # validate plugins and verify built clients
+pnpm build                                # rebuild every plugin's browser half from src/
+pnpm check                                # verify built clients, then validate plugins
 pnpm typecheck                            # typecheck plugins that define a typecheck script
+pnpm test                                 # run each plugin's tests
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
 
@@ -116,9 +118,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   cordis.patch.yml       the bundle layer: inserts the plugin's Loader row
   lib/index.js           Host half (plain ESM, run by Node inside dsh)
   lib/client.js          browser half output (classic script registering window.__ModuleLoader__)
-  src/index.ts           optional Host source, built into lib/index.js
-  src/client.tsx         browser source, built into lib/client.js; omit for a Host-only plugin
-  src/client.css         optional styles imported by src/client.tsx, embedded in lib/client.js
+  src/                   browser TS/TSX sources (entry: client.tsx) and optional CSS, built into lib/client.js
   locale/en.json         title and description shown by Plugin Manager
   locale/zh.json         the same, in Chinese (the app falls back to English)
   docs/DETAIL.md         optional detail page: one feature image, plus a localized variant
@@ -127,6 +127,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   CHANGELOG.md           release history, newest first
 templates/plugin/        the TSX starter copied by `pnpm new`
 scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs, build-client.mjs
+.github/workflows/regular.yml  CI: build, typecheck, check, and test on Node.js 26
 dsh-plugins.config.json  recorded dsh release + package prefix
 .prettierrc.json         formatting rules; .prettierignore lists skipped files
 .husky/pre-commit        git hook: lint-staged runs prettier on staged files
@@ -136,14 +137,15 @@ See [`docs/conventions.md`](docs/conventions.md) for the file-placement and buil
 
 ## Scripts
 
-| Command             | What it does                                                                                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from the TSX `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                                          |
-| `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax; then run each plugin's `check:build` script. |
-| `pnpm typecheck`    | Run the `typecheck` script of plugins that define one (for compiled TypeScript sources).                                                                                                                                                              |
-| `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates.                                |
-| `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                                                     |
-| `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                                                     |
+| Command             | What it does                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from the TSX `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                   |
+| `pnpm build`        | Rebuild every plugin's browser half (`lib/client.js`) from its TypeScript sources.                                                                                                                                             |
+| `pnpm check`        | Rebuild browser halves in memory with `check:build` (failing on stale output), then validate manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax with `check:plugin`. |
+| `pnpm typecheck`    | Run the `typecheck` script of plugins that define one (for compiled TypeScript sources).                                                                                                                                       |
+| `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates.         |
+| `pnpm format`       | Rewrite every supported file with Prettier (configuration in `.prettierrc.json`).                                                                                                                                              |
+| `pnpm test`         | Run `test` scripts of plugins that define them (`node --test` is a good default).                                                                                                                                              |
 
 ## Reloading
 
@@ -168,7 +170,8 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-my-plugin"
 - dsh 0.3.0-rc.1 (the release recorded in `dsh-plugins.config.json`). Each plugin's `engines.dsh`
   is the span it supports: keep the oldest supported release as the floor and raise the cap when
   upgrading; see [`docs/reliability.md`](docs/reliability.md).
-- Node.js 20+ and pnpm 12 (pnpm is pinned by `packageManager` in `package.json`).
+- Node.js 22.22.1+ (required by `lint-staged`; CI uses Node.js 26) and pnpm 12 (pinned by
+  `packageManager` in `package.json`).
 - Git: `pnpm install` installs the pre-commit formatting hook. Where hooks cannot run, call
   `pnpm format` before committing.
 - The `desktop` profile is managed by the Desktop app; the npm `dsh` CLI refuses it and is only

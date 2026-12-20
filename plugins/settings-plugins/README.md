@@ -39,7 +39,7 @@ ctx.slots.inject('settings.plugins.card', () =>
   ctx.slots.register(
     {
       name: 'settings.plugins.card',
-      id: '<package name>',
+      id: 'my-plugin',
       order: 10,
       locale: NS,
     },
@@ -51,8 +51,9 @@ ctx.slots.inject('settings.plugins.card', () =>
 - The claim keeps the Settings entry visible; when the last claim is withdrawn the page — and its
   cards — disappear again. Without this bundle installed the injected callback never runs and the
   slot is never declared, so the plugin works with no settings surface at all.
-- Use the package name as the card `id`: the slot is a list with id-keyed cells, and a second
-  entry with the same id at the same priority throws. `order` places the cards.
+- Give each card a stable `id` that is unique in the slot; the bundled contributor uses
+  `os-notify`. The slot is a list with id-keyed cells, and a second entry with the same `id` at the
+  same priority throws. `order` places the cards.
 - Register the title and copy through your own locale namespace, as the card's `locale` option
   names it.
 - The entry renders as a child of the page, so style it as a self-contained settings card.
@@ -70,7 +71,8 @@ ctx.slots.inject('settings.plugins.card', () =>
 
 ## Development
 
-The package is linked into a dsh profile, so the profile reads this working tree directly:
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
 
 ```sh
 pnpm check                                           # validate plugins and verify lib/client.js

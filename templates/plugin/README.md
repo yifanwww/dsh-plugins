@@ -13,17 +13,21 @@ Remove it with `dsh plugin remove {{PACKAGE_NAME}}`, or from the app's **Plugins
 ## What it does
 
 <!-- The capability, in one or two sentences. Name the surface and the labels a
-user sees. This text is the Plugin Manager detail page whenever no
+user sees. The whole README is the Plugin Manager detail page whenever no
 `meta.detail` document is declared. -->
 
 ## Usage
 
-<!-- How to trigger it, what it reads or sends, and the limitations that matter. -->
+<!-- How to trigger it, and what it reads or sends. -->
+
+## Limitations
+
+<!-- What it does not do, and any requirements or costs the user should know. -->
 
 ## Development
 
-The package is linked into a dsh profile, so the profile reads this working
-tree directly:
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
 
 ```sh
 pnpm check                                      # validate plugins and verify lib/client.js
@@ -53,11 +57,7 @@ Browser changes are picked up by the running page once the build rewrites `lib/c
 changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see
 the repo's `docs/references/plugin-development-notes.md`).
 
-## Changelog
-
-See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
-
-## Before you ship
+### Before you ship
 
 - Replace `icon.svg` with an icon that reads at row size (36×36 canvas, no
   text, no background tile).
@@ -66,3 +66,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
 - The package starts at version `0.0.0`; the first release commit bumps it to `0.1.0`.
 - Record user-visible changes under `## Unreleased` in `CHANGELOG.md`; leave
   the version bump and `{{SLUG}}_v<version>` tag to the release commit.
+
+## Changelog
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the release history.

@@ -44,7 +44,8 @@ required for the body, but `lib/index.js` changes do need one.
 
 ## Development
 
-The package is linked into a dsh profile, so the profile reads this working tree directly:
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
 
 ```sh
 pnpm check    # validate manifests, patches, locales, icons, syntax

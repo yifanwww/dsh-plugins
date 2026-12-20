@@ -22,10 +22,15 @@ The failure modes and rules that keep plugins working across dsh releases and in
 - A bundle without `dsh.bundle` installs as a plain dependency and contributes no rows.
 - Declaring `dsh.client` without exporting `./client` fails activation; declaring neither is a
   valid Host-only plugin.
-- The browser half is a classic script: no `import`, no `export`, no top-level side effects. Only
-  `react`/`react-dom` and modules named in `dsh.client.external` may be required.
-- A throwing component blanks its slot entry. Do not import `@deepseek-ai/*` Client packages as
-  modules at runtime; copy the markup/behavior you need instead.
+- The browser half is a classic script: no `import`, no `export`, and no top-level side effects
+  inside the factory. Only baseline module-table entries (`react`, `react/jsx-runtime`,
+  `react-dom`, `react-dom/client`, `@tanstack/react-virtual`) and modules named in
+  `dsh.client.external` may be required.
+- A throwing component blanks its slot entry. Do not import internal `@deepseek-ai/*` Client
+  packages as runtime modules; copy the markup/behavior you need instead. The shared
+  `@deepseek-ai/dsh-client-ui-primitives` entry is the supported exception — declare it in
+  `dsh.client.external` and `dsh.client.inject`; see
+  [`references/plugin-development-notes.md`](references/plugin-development-notes.md).
 - dsh packages whose _instance_ must be shared (Cordis, service types) belong in both
   `peerDependencies` and `devDependencies`; stateless utilities (e.g. `@deepseek-ai/schemastery`
   for `Config`) belong in `dependencies`.

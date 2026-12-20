@@ -19,6 +19,6 @@ export function apply(ctx) {
   //   ctx.on('agent/created', ({ agent }) => { /* ... */ })
   //
   // Choose the extension point before writing code: see
-  // docs/plugin-development-notes.md and load the `dsh-doc` skill for the
+  // docs/references/plugin-development-notes.md and load the `dsh-doc` skill for the
   // current package READMEs and sources.
 }

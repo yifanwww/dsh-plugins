@@ -1,8 +1,9 @@
 # Conventions
 
-The naming, layout, and formatting rules every plugin follows. These are what `pnpm check`
-validates; keep them true rather than working around the checker. The file anatomy and the
-host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
+The naming, layout, and formatting rules every plugin follows. `pnpm check` catches many
+violations of these rules, not all of them; keep them true rather than working around the
+checker. The file anatomy and the host/browser split live in
+[`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 | Thing             | Rule                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------ |
@@ -17,20 +18,23 @@ host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 | Icon              | `icon.svg` on a 36×36 canvas, exported as `./icon`                                   |
 | Formatting        | Prettier via `.prettierrc.json`; run `pnpm format`, never hand-align the diff        |
 
-Runtime JavaScript — the files dsh loads or serves — lives in `lib/`; `src/` holds only sources
-that need compiling (`.ts`/`.tsx`) and builds into `lib/`. A Host-only plugin may stay plain
-JavaScript in `lib/index.js`, with no `src/` and no build step; `files` ships `lib/` while leaving
-`src/` checkout-only.
+Runtime JavaScript — the files dsh loads or serves — lives in `lib/`; `src/` holds browser
+sources (`.ts`/`.tsx` and imported CSS), which compile into `lib/client.js`. Host code stays plain
+JavaScript in `lib/index.js`; there is no Host TypeScript build step. A Host-only plugin has no
+`src/` and no browser build script. `files` ships `lib/` while leaving `src/` checkout-only.
 
-Every browser half is authored in `src/client.tsx` and built to `lib/client.js` by the shared
+Every browser half is entered at `src/client.tsx` and built to `lib/client.js` by the shared
 browser bundler at `scripts/build-client.mjs`; `lib/client.js` is exported as `./client` and is
 never edited by hand. Commit the refreshed output so a Git-URL install needs no build step. A
 plugin with a browser half keeps its `build`, `check:build`, and `typecheck` scripts, its
 `tsconfig.json`, and lists any non-baseline module-table import in `dsh.client.external`, which the
-bundler keeps external. The shared build dependencies (`esbuild`, `typescript`, `@types/react`) are
-declared once in the root `package.json`, not repeated in each plugin. Root `pnpm check` runs
-`check:build` (which rebuilds in memory and fails when `lib/` differs) and root `pnpm typecheck`
-runs `typecheck`, so a `src/` edit is not complete until its rebuilt `lib/` output is committed.
+bundler keeps external. Its implicit baseline is `react`, `react/jsx-runtime`, `react-dom`,
+`react-dom/client`, and `@tanstack/react-virtual`. Other npm imports are bundled into
+`lib/client.js` instead of being looked up in the module table. The shared build dependencies
+(`esbuild`, `typescript`, `@types/react`) are declared once in the root `package.json`, not
+repeated in each plugin. Root `pnpm check` runs `check:build` (which rebuilds in memory and fails
+when `lib/` differs) and root `pnpm typecheck` runs `typecheck`, so a `src/` edit is not complete
+until its rebuilt `lib/` output is committed.
 
 Browser sources may also import CSS: a plain `.css` import is global, and a `.module.css` import
 returns a class map whose names carry a per-plugin, per-file hash prefix. The bundler compiles those

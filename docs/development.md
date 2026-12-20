@@ -26,7 +26,7 @@ It fills in the package name, row id, module id, and locale stubs. Then implemen
 4. After editing a browser source in `src/`, rebuild with `pnpm --filter <package-name> build`;
    `pnpm check` fails while `lib/client.js` is stale. `pnpm check` must pass; the only acceptable
    warnings are `locale/zh.json` TODOs you are about to translate. Run `pnpm typecheck` when the
-   plugin defines a `typecheck` script, then run `pnpm format`.
+   plugin defines a `typecheck` script, run `pnpm test`, then run `pnpm format`.
 5. Install and verify, then report exactly what you observed and what you could not observe.
 
 ## Install
@@ -66,8 +66,8 @@ has to be checked separately.
 
 - **Browser half** hot-reloads: the app stat-polls each active plugin's client artifact and swaps
   a rewritten bundle in, so saving `lib/client.js` reaches the page without a restart. Rebuild it
-  with the plugin's `build` script after editing `src/client.tsx`; the source edit alone is not
-  watched, and `pnpm check` fails while the committed output is stale.
+  with the plugin's `build` script after editing a browser source in `src/`; the source edit alone
+  is not watched, and `pnpm check` fails while the committed output is stale.
 - **Host half** does not: a linked package is replaced at the next profile recomposition.
   Automatic watching requires the profile's `hmr` row to include this repo (`root: [...]`,
   default `root: []`); otherwise restart the app.
@@ -85,8 +85,12 @@ cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-<slug>"
 
 ## Definition of done
 
+CI runs the build, typecheck, check, and test jobs on Node.js 26
+(`.github/workflows/regular.yml`).
+
 - `pnpm check` passes with no errors (warnings understood and reported).
 - `pnpm typecheck` passes for every plugin that defines the script.
+- `pnpm test` passes.
 - `pnpm format` leaves no further diff, so the change is Prettier-clean.
 - `CHANGELOG.md` records the user-visible change under `## Unreleased`; no empty section is left.
 - The bundle installs with `application: "applied"` and its row is active in `list_bundles`.

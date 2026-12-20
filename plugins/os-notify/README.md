@@ -34,9 +34,9 @@ log, and the plugin sends no network request other than the settings route.
 
 Leave the window, or switch to another application, and let a turn finish. Open **Settings →
 Plugins** and expand **OS Notifications** (设置 → 插件 → 系统通知) to tune it: five toggles, the
-permission state, and a test notification. Edits save immediately and apply to the running
-engine — there is no save button. The card exists while both this plugin and `settings-plugins`
-are enabled.
+permission row when the window does not already have permission, and a **Test notification** row
+with a **Send** button. Edits save immediately and apply to the running engine — there is no save
+button. The card exists while both this plugin and `settings-plugins` are enabled.
 
 | Setting                              | Default | Effect                                                          |
 | ------------------------------------ | ------- | --------------------------------------------------------------- |
@@ -53,9 +53,11 @@ copying it to another machine with the same `DSH_HOME` layout reproduces the set
 before the focused-window toggle was inverted — one that still holds `onlyWhenUnfocused` — keeps
 the choice it recorded.
 
-While that file is absent, `storages/dsh-plugin-notify/config.json` — left by this plugin's earlier
-name, or by the third-party package of that name — is read for its `turnEnd` / `approval` values;
-its other keys are ignored, and the first save writes only the new file.
+While that file cannot be read or parsed, `storages/dsh-plugin-notify/config.json` — left by this
+plugin's earlier name, or by the third-party package of that name — is read as a fallback.
+Recognized top-level settings carry over, including the third-party package's nested
+`triggers.turnEnd` and `triggers.approval`; unknown keys are ignored, and the first save writes
+only the new file.
 
 ## Limitations
 
@@ -72,7 +74,8 @@ its other keys are ignored, and the first save writes only the new file.
 
 ## Development
 
-The package is linked into a dsh profile, so the profile reads this working tree directly:
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
 
 ```sh
 pnpm check                                      # validate plugins and verify lib/client.js

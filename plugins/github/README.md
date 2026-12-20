@@ -16,11 +16,11 @@ Remove it with `dsh plugin remove dsh-plugin-github`, or from the app's **Plugin
 ## What it does
 
 The **GitHub** sidebar entry opens a welcome page on each fresh app start. It has a GitHub welcome
-header, the stored repositories as cards, an **Add repository** button, and a **Remove** button
-beside each repository. Choosing a repository opens its item list and detail view. The chosen
-repository and the welcome page are remembered for the rest of the app session, so returning to
-the GitHub page restores whichever you viewed last; the switch icon beside the repository name
-opens the welcome page again.
+header, the stored repositories as cards, an **Add repository** button, and an icon-only
+**Remove** button beside each repository. Choosing a repository opens its item list and detail
+view. The chosen repository and the welcome page are remembered for the rest of the app session,
+so returning to the GitHub page restores whichever you viewed last; the switch icon beside the
+repository name opens the welcome page again.
 
 The item list shows the first 100 issues and pull requests of the selected repository in the
 chosen state, rendered Markdown descriptions, the first 100 comments, labels, assignees, and pull
@@ -51,8 +51,8 @@ environment is not forwarded to the child.
 Open **GitHub** from the left sidebar. On a fresh app start the welcome page lists the stored
 repositories. **Add repository** opens a one-field form that accepts an `owner/name` entry, a
 GitHub repository URL, or an SSH form; only `github.com` is supported, and up to 20 repositories
-can be stored. Each stored repository has a **Remove** button. Choosing a repository opens its
-issues and pull requests.
+can be stored. Each stored repository has an icon-only **Remove** button. Choosing a repository
+opens its issues and pull requests.
 
 When `gh` needs attention — not signed in, missing, or unable to start — the welcome page shows
 the reason. When `gh` is not signed in, it also shows the sign-in command to run on the host.
@@ -64,18 +64,19 @@ and restarting the app returns to the welcome page. The icon-only switch button 
 repository name returns to the welcome page to choose another repository or manage the stored
 list.
 
-Every request runs `gh api` on the host, so a fine-grained token signed in to `gh` needs only
-Issues and Pull requests read access (for example, one repository can be selected). The Host
-fetches the list when a repository opens, when the state filter changes or after the stored
-repository list changes, and when you click **Refresh**; it does not poll in the background.
+GitHub data requests run `gh api` on the host; the sign-in check uses `gh auth status`. A
+fine-grained token signed in to `gh` needs read-only Issues and Pull requests access, plus GitHub's
+mandatory Metadata read (for example, one repository can be selected). The Host fetches the list
+when a repository opens, when the state filter changes, and when you click **Refresh**; it does
+not poll in the background.
 
 ## Limitations
 
 - Requires the GitHub CLI (`gh`) installed and signed in on the host, and DSH's subprocess service.
 - Only `github.com`; GitHub Enterprise hosts are not recognized.
 - Read-only: no comment, label, assignee, review, merge, or other write action.
-- The chosen repository and the last welcome-page choice are not restored after an app restart; the
-  welcome page is shown again.
+- The chosen repository and last view (a repository or the welcome page) are not restored after an
+  app restart; the welcome page is shown again.
 - One `gh` sign-in covers every configured repository. Fine-grained tokens restricted to certain
   repositories work as long as every listed repository is granted (at most 20 repositories).
 - The list is the 100 most recently updated issues and pull requests per repository and state;
@@ -86,7 +87,8 @@ repository list changes, and when you click **Refresh**; it does not poll in the
 
 ## Development
 
-The package is linked into a dsh profile, so the profile reads this working tree directly:
+Once installed, the package is linked into a dsh profile, so the profile reads this working tree
+directly. Run these commands from the repo root:
 
 ```sh
 pnpm check                                  # validate plugins and verify lib/client.js
