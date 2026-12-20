@@ -1,5 +1,6 @@
 /**
- * First-render test for the Git History panel's in-memory welcome and history.
+ * First-render tests for the Git History panel's in-memory welcome and history,
+ * and for the welcome page's loading and error states.
  *
  * The browser half is TSX, so this bundles the panel with esbuild and paints
  * it with React's server renderer: effects never run, which proves the
@@ -82,7 +83,16 @@ test('the panel paints remembered welcome data and history on its first render',
 
   memory.rememberWelcomePage();
   const cold = render();
-  assert.match(cold, /Loading Git History…/, 'a cold start still shows the loading page');
+  assert.match(cold, /class="dsh-plugin-git-history-home-mark"/, 'a cold start shows the welcome icon');
+  assert.match(cold, /width="48"/, 'the welcome icon uses its 48px size');
+  assert.match(cold, /Welcome to Git History/, 'a cold start shows the welcome title');
+  assert.match(
+    cold,
+    /Choose a Git workspace to browse its branches, tags, and commits\./,
+    'a cold start shows the welcome intro',
+  );
+  assert.match(cold, /role="status">Loading workspaces…/, 'only the workspace list shows the loading status');
+  assert.doesNotMatch(cold, /Loading Git History…/, 'the whole welcome page no longer waits behind a loading page');
   assert.doesNotMatch(cold, /Cached commit subject/);
 
   memory.rememberPluginState(state);
@@ -91,7 +101,7 @@ test('the panel paints remembered welcome data and history on its first render',
   assert.match(cachedWelcome, /Cached Repository/, 'the remembered workspace list is painted without a request');
   assert.doesNotMatch(
     cachedWelcome,
-    /Loading Git History…/,
+    /Loading workspaces…/,
     'the loading page is skipped when welcome data is remembered',
   );
   assert.doesNotMatch(cachedWelcome, /Loading commits…/);
@@ -116,4 +126,71 @@ test('the panel paints remembered welcome data and history on its first render',
   assert.doesNotMatch(welcome, /Cached commit subject/);
   assert.equal(memory.viewMemory.state, state);
   assert.equal(memory.viewMemory.history, null, 'returning to the welcome page clears the history data');
+});
+
+test('the welcome page keeps its icon, title, and help text while the workspace list loads or fails', async (t) => {
+  const tempRoot = path.join(repoRoot, '.tmp');
+  await mkdir(tempRoot, { recursive: true });
+  const dir = await mkdtemp(path.join(tempRoot, 'git-history-welcome-'));
+  t.after(async () => {
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+
+  const result = await build({
+    stdin: {
+      contents: "export { GitHistoryWelcome } from './src/welcome.tsx';",
+      resolveDir: pluginRoot,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'node',
+    jsx: 'automatic',
+    external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/server'],
+    logLevel: 'silent',
+  });
+  const output = result.outputFiles?.[0];
+  assert.ok(output, 'esbuild produced the welcome test bundle');
+  const modulePath = path.join(dir, 'welcome.mjs');
+  await writeFile(modulePath, output.text);
+  const { GitHistoryWelcome } = await import(pathToFileURL(modulePath).href);
+
+  const translate = (key) => en[key] ?? key;
+  const render = (state) =>
+    renderToStaticMarkup(createElement(GitHistoryWelcome, { t: translate, state, onOpen: () => {} }));
+  const hero = (markup) => {
+    assert.match(markup, /class="dsh-plugin-git-history-home-mark"/, 'the welcome icon is visible');
+    assert.match(markup, /width="48"/, 'the welcome icon uses its 48px size');
+    assert.match(markup, /Welcome to Git History/, 'the welcome title is visible');
+    assert.match(
+      markup,
+      /Choose a Git workspace to browse its branches, tags, and commits\./,
+      'the welcome intro is visible',
+    );
+    assert.match(markup, /Git workspaces/, 'the workspace section heading is visible');
+  };
+
+  const loading = render({ phase: 'loading' });
+  hero(loading);
+  assert.match(loading, /role="status">Loading workspaces…/, 'loading is announced in the workspace section');
+  assert.match(loading, /class="dsh-plugin-git-history-home-loading"/, 'the loading status has its own area');
+  assert.doesNotMatch(
+    loading,
+    /dsh-plugin-git-history-home-state/,
+    'the loading area does not use the bordered state card',
+  );
+
+  const failed = render({ phase: 'error', error: new Error('State unavailable'), onRetry: () => {} });
+  hero(failed);
+  assert.match(failed, /class="dsh-plugin-git-history-home-state"/, 'the error keeps the bordered state card');
+  assert.match(failed, /role="alert">State unavailable/, 'the error replaces the loading status in the section');
+  assert.match(failed, /<button[^>]*>Retry<\/button>/, 'a failed load offers Retry');
+  assert.doesNotMatch(failed, /Loading workspaces…/);
+
+  const empty = render({ phase: 'ready', workspaces: [] });
+  hero(empty);
+  assert.match(empty, /No workspaces yet/, 'the empty workspace help is shown once the list is ready');
+  assert.match(empty, /Create a workspace in DSH, then come back to read its Git history\./);
+  assert.doesNotMatch(empty, /Loading workspaces…|role="alert"/);
 });

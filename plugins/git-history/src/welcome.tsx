@@ -1,17 +1,24 @@
 import { C } from './constants';
+import { describeError } from './errors';
 import { GitHistoryIcon, RepositoryIcon } from './icons';
 import type { Translate, WorkspaceEntry } from './types';
 import { PageHeader } from './ui';
 
+export type GitHistoryWelcomeState =
+  | { phase: 'loading' }
+  | { phase: 'error'; error: unknown; onRetry: () => void }
+  | { phase: 'ready'; workspaces: WorkspaceEntry[] };
+
 export function GitHistoryWelcome({
   t,
-  workspaces,
+  state,
   onOpen,
 }: {
   t: Translate;
-  workspaces: WorkspaceEntry[];
+  state: GitHistoryWelcomeState;
   onOpen: (workspaceId: string) => void;
 }) {
+  const workspaces = state.phase === 'ready' ? state.workspaces : [];
   const gitWorkspaces = workspaces.filter((workspace) => workspace.isGitRepo);
   const skipped = workspaces.length - gitWorkspaces.length;
 
@@ -31,7 +38,22 @@ export function GitHistoryWelcome({
           </div>
           <div className={C('home-section')}>
             <h3 className={C('home-section-title')}>{t('gitWorkspaces')}</h3>
-            {gitWorkspaces.length === 0 ? (
+            {state.phase === 'loading' ? (
+              <div className={C('home-loading')}>
+                <p className={C('empty-text')} role="status">
+                  {t('loadingWorkspaces')}
+                </p>
+              </div>
+            ) : state.phase === 'error' ? (
+              <div className={C('home-state')}>
+                <p className={C('empty-text')} role="alert">
+                  {describeError(state.error, t)}
+                </p>
+                <button type="button" className={C('button')} onClick={state.onRetry}>
+                  {t('retry')}
+                </button>
+              </div>
+            ) : gitWorkspaces.length === 0 ? (
               <div className={C('home-empty')}>
                 <span className={C('home-empty-icon')} aria-hidden="true">
                   <RepositoryIcon size={22} />
@@ -61,7 +83,7 @@ export function GitHistoryWelcome({
                 ))}
               </ul>
             )}
-            {skipped > 0 ? (
+            {state.phase === 'ready' && skipped > 0 ? (
               <p className={C('home-note')}>
                 {skipped === 1 ? t('skippedNonGitOne') : t('skippedNonGit').replace('{count}', String(skipped))}
               </p>

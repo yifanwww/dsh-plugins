@@ -20,8 +20,10 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
   // A returning panel already has the plugin state (and, for a selected
   // workspace, its history) in module memory, so it paints the welcome page
-  // or history on the first render and refreshes in the background. A cold
-  // start shows the loading pages until /state answers.
+  // or history on the first render and refreshes in the background. On a cold
+  // start the welcome page is there from the first render too: only its
+  // workspace list waits for /state, while a remembered workspace keeps the
+  // loading page until its state arrives.
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>(() =>
     viewMemory.state === null ? 'loading' : 'ready',
   );
@@ -89,6 +91,36 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
     void loadState();
   }, [loadState]);
 
+  if (state !== null) {
+    const active = state.workspaces.find((workspace) => workspace.id === workspaceId && workspace.isGitRepo);
+    if (active !== undefined) {
+      return (
+        <GitHistoryView
+          key={active.id}
+          t={tr}
+          workspace={active}
+          settings={state.settings}
+          onSwitchWorkspace={openWelcome}
+        />
+      );
+    }
+    return <GitHistoryWelcome t={tr} state={{ phase: 'ready', workspaces: state.workspaces }} onOpen={openWorkspace} />;
+  }
+
+  if (workspaceId === null) {
+    return (
+      <GitHistoryWelcome
+        t={tr}
+        state={
+          phase === 'error'
+            ? { phase: 'error', error: stateError, onRetry: () => void loadState() }
+            : { phase: 'loading' }
+        }
+        onOpen={openWorkspace}
+      />
+    );
+  }
+
   if (phase === 'loading') {
     return (
       <div className={C('page')}>
@@ -100,32 +132,15 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
     );
   }
 
-  if (phase === 'error' || state === null) {
-    return (
-      <div className={C('page')}>
-        <PageHeader t={tr} />
-        <PageState>
-          <p role="alert">{describeError(stateError, tr)}</p>
-          <button type="button" className={C('button')} onClick={() => void loadState()}>
-            {tr('retry')}
-          </button>
-        </PageState>
-      </div>
-    );
-  }
-
-  const active = state.workspaces.find((workspace) => workspace.id === workspaceId && workspace.isGitRepo);
-  if (active === undefined) {
-    return <GitHistoryWelcome t={tr} workspaces={state.workspaces} onOpen={openWorkspace} />;
-  }
-
   return (
-    <GitHistoryView
-      key={active.id}
-      t={tr}
-      workspace={active}
-      settings={state.settings}
-      onSwitchWorkspace={openWelcome}
-    />
+    <div className={C('page')}>
+      <PageHeader t={tr} />
+      <PageState>
+        <p role="alert">{describeError(stateError, tr)}</p>
+        <button type="button" className={C('button')} onClick={() => void loadState()}>
+          {tr('retry')}
+        </button>
+      </PageState>
+    </div>
   );
 }

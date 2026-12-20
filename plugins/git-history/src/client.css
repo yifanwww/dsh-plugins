@@ -234,7 +234,8 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   line-height: 20px;
   font-weight: 600;
 }
-.dsh-plugin-git-history-home-empty {
+.dsh-plugin-git-history-home-empty,
+.dsh-plugin-git-history-home-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -243,6 +244,17 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   text-align: center;
   border: 1px dashed var(--dsw-alias-border-l2);
   border-radius: 12px;
+}
+.dsh-plugin-git-history-home-state {
+  gap: 12px;
+}
+.dsh-plugin-git-history-home-loading {
+  padding: 28px 20px;
+  text-align: center;
+}
+.dsh-plugin-git-history-home-state .dsh-plugin-git-history-empty-text {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .dsh-plugin-git-history-home-empty-icon {
   display: inline-flex;

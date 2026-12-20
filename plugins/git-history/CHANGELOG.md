@@ -76,6 +76,9 @@
 
 ### Fixed
 
+- The welcome page now shows its icon, title, and intro help text from the first render on a fresh
+  app start. Only the workspace list waits for the Host, with a loading status or an error and
+  **Retry** in its section, instead of leaving the whole welcome page empty behind a loading text.
 - Buttons, workspace choices, and commit rows now show the same visible hover fill in the light
   theme as in the dark theme. Current branch chips are highlighted in both themes.
 - The workspace label in the panel header is now as tall as its switch button.

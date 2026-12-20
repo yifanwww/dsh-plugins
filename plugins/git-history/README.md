@@ -28,13 +28,15 @@ workspace opens its history; the chosen workspace — or the welcome page when n
 remembered for the rest of the app session, so returning to the page restores what you viewed
 last. The workspace list and settings are remembered in page memory too, so the welcome page
 appears immediately both when you switch back to it and when you return from another sidebar
-entry; its workspace list then refreshes in the background. While a workspace stays selected,
-all the commits loaded for it — including pages loaded by scrolling — and the history list's
-scroll position are also remembered: returning to Git History shows those commits at the same
-scroll position immediately and refreshes the loaded range in the background. Switching back to
-the welcome page clears the remembered history and scroll position. The switch icon beside the
-workspace name returns to the welcome page. An icon-only refresh button sits beside the switch
-and reloads the current refs and commits.
+entry; its workspace list then refreshes in the background. On a fresh app start, the welcome
+page's icon, title, and intro help text also appear immediately; only the workspace list shows a
+loading status until the Host answers, or an error with **Retry** if it cannot be reached. While a
+workspace stays selected, all the commits loaded for it — including pages loaded by scrolling — and
+the history list's scroll position are also remembered: returning to Git History shows those
+commits at the same scroll position immediately and refreshes the loaded range in the background.
+Switching back to the welcome page clears the remembered history and scroll position. The switch
+icon beside the workspace name returns to the welcome page. An icon-only refresh button sits
+beside the switch and reloads the current refs and commits.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
 first, with every parent after its children), with a badge for each ref that points at a commit.
@@ -124,7 +126,8 @@ changes.
   skip relative to a fresh log; the refresh button or reopening the workspace re-reads the loaded
   commits.
 - The workspace list, selected workspace, loaded history, and scroll position are remembered in
-  memory only, so reloading the app starts again with an empty welcome page.
+  memory only, so reloading the app starts again on the welcome page, with an empty workspace list
+  until the Host answers.
 
 ## Development
 

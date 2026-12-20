@@ -214,6 +214,16 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.match(css, /\.dsh-plugin-git-history-icon-button:disabled\s*\{[^}]*opacity:\s*0\.55;/);
   assert.doesNotMatch(css, /\.dsh-plugin-git-history-button-primary\b/, 'the manual load-more button style is gone');
   assert.match(css, /\.dsh-plugin-git-history-more-status\s*\{/, 'auto loading shows a status line');
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-home-loading\s*\{[^}]*padding:\s*28px 20px;[^}]*text-align:\s*center;/,
+    'the loading workspace status keeps its centered area',
+  );
+  assert.doesNotMatch(
+    css,
+    /\.dsh-plugin-git-history-home-loading\s*\{[^}]*\bborder(?:-color|-radius|-style|-width)?\s*:/,
+    'the loading workspace status has no border',
+  );
   assert.match(source, /IntersectionObserver/, 'scrolling to the end is observed');
   assert.match(
     css,
