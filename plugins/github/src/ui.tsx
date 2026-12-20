@@ -1,5 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { useMemo } from 'react';
+import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
 import { C } from './constants';
 import { describeError } from './errors';
 import { sanitizeGitHubHtml } from './format';
@@ -7,14 +7,16 @@ import type { GhState, ItemState, Notice, Translate } from './types';
 
 export function PageHeader({
   t,
-  actions,
   repository,
   onSwitchRepository,
+  onRefresh = null,
+  refreshing = false,
 }: {
   t: Translate;
-  actions: ReactNode | null;
   repository?: string | null;
   onSwitchRepository?: (() => void) | null;
+  onRefresh?: (() => void) | null;
+  refreshing?: boolean;
 }) {
   return (
     <header className={C('header')}>
@@ -34,8 +36,24 @@ export function PageHeader({
             <ArrowLeftRight size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
           </button>
         ) : null}
+        {typeof onRefresh === 'function' ? (
+          <button
+            type="button"
+            className={`${C('icon-button')} ${C('refresh')}`}
+            aria-label={refreshing ? t('refreshing') : t('refresh')}
+            title={refreshing ? t('refreshing') : t('refresh')}
+            aria-busy={refreshing ? 'true' : undefined}
+            disabled={refreshing}
+            onClick={onRefresh}
+          >
+            {refreshing ? (
+              <LoaderCircle size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
+            ) : (
+              <RefreshCw size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
+            )}
+          </button>
+        ) : null}
       </div>
-      {Array.isArray(actions) && actions.length > 0 ? <div className={C('header-actions')}>{actions}</div> : null}
     </header>
   );
 }

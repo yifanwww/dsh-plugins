@@ -2,10 +2,11 @@
 
 ## Lucide
 
-The settings card's saved confirmation and the workspace switch button use the
-[check](https://lucide.dev/icons/check) and
-[arrow-left-right](https://lucide.dev/icons/arrow-left-right) icons from
-[Lucide](https://lucide.dev).
+The settings card's saved confirmation, the workspace switch button, and the refresh button use
+the [check](https://lucide.dev/icons/check),
+[arrow-left-right](https://lucide.dev/icons/arrow-left-right),
+[refresh-cw](https://lucide.dev/icons/refresh-cw), and
+[loader-circle](https://lucide.dev/icons/loader-circle) icons from [Lucide](https://lucide.dev).
 
 ISC License
 

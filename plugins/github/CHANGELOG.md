@@ -27,6 +27,8 @@
 - The plugin and sidebar icons now use the GitHub mark from GitHub Octicons, recolored to match
   the plugin palette.
 - The welcome page shows the GitHub mark at 48px without a bordered tile behind it.
+- The refresh button is now an icon-only button beside the repository switch button; it uses
+  Lucide's refresh icon and swaps to Lucide's spinning loading icon while refreshing.
 
 ### Fixed
 

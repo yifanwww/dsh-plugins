@@ -27,6 +27,7 @@ whole repository). Workspaces that are not Git repositories are skipped with a c
 workspace opens its history; the chosen workspace — or the welcome page when none is chosen — is
 remembered for the rest of the app session, so returning to the page restores what you viewed
 last. The switch icon beside the workspace name returns to the welcome page.
+An icon-only refresh button sits beside the switch and reloads the current refs and commits.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
 first, with every parent after its children), with a badge for each ref that points at a commit.
@@ -53,18 +54,20 @@ past its 176px limit; every commit stays listed at full width to the right of th
 
 The initial load shows 300 commits by default, and each **Load more commits** click adds the next 300.
 Both counts can be set independently. Git History never fetches remotes itself. When you or an
-agent fetch them with a Git client, press **Refresh** in the panel header to re-read the
-repository's current refs and commits. Refresh only reloads; it does not run Git fetch.
+agent fetch them with a Git client, press the refresh button beside the switch button in the
+panel header to re-read the repository's current refs and commits. Refresh only reloads; it does
+not run Git fetch.
 
 ## Usage
 
 Open **Git History** from the left sidebar. On a fresh app start the welcome page lists the
 workspaces that are Git repositories. Choosing one opens its commit history. The header's
 workspace label shows the loaded commits against the repository's total, for example `26 / 38`,
-and its icon-only switch button returns to the welcome page to choose another workspace.
+and its icon-only switch button returns to the welcome page to choose another workspace. An
+icon-only refresh button beside the switch reloads the current refs and commits.
 
-Fetch remotes with your own Git client or agent when needed, then press **Refresh** in the Git
-History header to reload the current refs and commits.
+Fetch remotes with your own Git client or agent when needed, then press the refresh button
+beside the switch button in the Git History header to reload the current refs and commits.
 
 Change the settings in **Settings → Plugins → Git History**:
 
@@ -73,9 +76,9 @@ Change the settings in **Settings → Plugins → Git History**:
   click adds.
 
 The counts save automatically when you leave a field or press Enter; there is no Save button.
-After a count saves, a check icon appears beside that field for three seconds. The check and
-arrow-left-right icons are from Lucide; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for
-attribution and license details.
+After a count saves, a check icon appears beside that field for three seconds. The check,
+arrow-left-right, refresh-cw, and loader-circle icons are from Lucide; see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
 
 The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
 `~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first
@@ -93,8 +96,8 @@ changes.
 - Requires Git installed on the host and DSH's subprocess service.
 - Read-only: there are no branch, commit, push, fetch, reset, merge, tag, or configuration actions,
   and no issue or pull-request features.
-- Git History does not fetch remotes. After fetching outside the plugin, press **Refresh** (or
-  reopen the workspace) to see the new refs and commits.
+- Git History does not fetch remotes. After fetching outside the plugin, press the refresh button
+  (or reopen the workspace) to see the new refs and commits.
 - Commit details show the message and metadata, not diffs or changed files.
 - The graph is drawn from the loaded commits. A parent that is not loaded yet ends in an open lane
   at the bottom of the list until **Load more commits** brings it in.
@@ -103,7 +106,7 @@ changes.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
   that are not in a Git work tree are skipped.
 - If another process adds commits between pages, one **Load more** request can overlap or skip
-  relative to a fresh log; **Refresh** or reopening the workspace reloads the first page.
+  relative to a fresh log; the refresh button or reopening the workspace reloads the first page.
 - The selected workspace is remembered in memory only, so reloading the app returns to the
   welcome page.
 

@@ -13,8 +13,8 @@
   commit has an outlined vertex, and lanes continue through expanded details and across
   **Load more commits** pages. The rail sizes itself to the loaded graph, uses colors for both
   DSH themes, and fades very wide graphs at 176px.
-- Loading commits initially and on each **Load more**, with **Refresh** re-reading the repository's
-  current refs and commits after you fetch remotes with your own Git client.
+- Loading commits initially and on each **Load more**, with the refresh button re-reading the
+  repository's current refs and commits after you fetch remotes with your own Git client.
 - A **Git History** settings card under **Settings → Plugins** with separate initial-load and
   load-more commit counts.
 
@@ -46,6 +46,8 @@
 - The commit log is now read in date order, keeping every parent after its children so the graph
   lanes stay continuous. This can reorder same-day commits compared with the previous date-only
   order.
+- The refresh button is now an icon-only button beside the workspace switch button; it uses
+  Lucide's refresh icon and swaps to Lucide's spinning loading icon while refreshing.
 
 ### Removed
 

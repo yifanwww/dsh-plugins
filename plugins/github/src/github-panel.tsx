@@ -280,14 +280,7 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     });
   }, [list, activeRepository, scope, kind, search]);
 
-  const headerActions: ReactNode[] | null =
-    phase === 'ready' && !home && activeRepository !== null
-      ? [
-          <button key="refresh" type="button" className={C('button')} disabled={listLoading} onClick={refresh}>
-            {listLoading ? tr('refreshing') : tr('refresh')}
-          </button>,
-        ]
-      : null;
+  const canRefresh = phase === 'ready' && !home && activeRepository !== null;
 
   let content: ReactNode;
   if (phase === 'loading') {
@@ -481,9 +474,10 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     <div className={C('page')}>
       <PageHeader
         t={tr}
-        actions={headerActions}
         repository={home ? null : activeRepository}
         onSwitchRepository={home ? null : openHome}
+        onRefresh={canRefresh ? refresh : null}
+        refreshing={listLoading}
       />
       {content}
     </div>

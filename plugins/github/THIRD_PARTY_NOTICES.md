@@ -33,10 +33,11 @@ independent and is not affiliated with or endorsed by GitHub.
 
 ## Lucide
 
-The repository remove and switch buttons use the
-[trash](https://lucide.dev/icons/trash) and
-[arrow-left-right](https://lucide.dev/icons/arrow-left-right) icons from
-[Lucide](https://lucide.dev).
+The repository remove, switch, and refresh buttons use the
+[trash](https://lucide.dev/icons/trash),
+[arrow-left-right](https://lucide.dev/icons/arrow-left-right),
+[refresh-cw](https://lucide.dev/icons/refresh-cw), and
+[loader-circle](https://lucide.dev/icons/loader-circle) icons from [Lucide](https://lucide.dev).
 
 ISC License
 

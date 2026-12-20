@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
 import { C } from './constants';
 import type { Translate, WorkspaceEntry } from './types';
 
@@ -9,14 +9,16 @@ export function PageHeader({
   count = null,
   total = null,
   onSwitch = null,
-  actions = null,
+  onRefresh = null,
+  refreshing = false,
 }: {
   t: Translate;
   workspace?: WorkspaceEntry | null;
   count?: number | null;
   total?: number | null;
   onSwitch?: (() => void) | null;
-  actions?: ReactNode | null;
+  onRefresh?: (() => void) | null;
+  refreshing?: boolean;
 }) {
   const countText = count === null ? null : total === null ? String(count) : `${count} / ${total}`;
   const countLabel =
@@ -55,10 +57,26 @@ export function PageHeader({
                 <ArrowLeftRight size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
               </button>
             ) : null}
+            {onRefresh !== null ? (
+              <button
+                type="button"
+                className={`${C('icon-button')} ${C('refresh')}`}
+                aria-label={refreshing ? t('refreshing') : t('refresh')}
+                title={refreshing ? t('refreshing') : t('refresh')}
+                aria-busy={refreshing ? 'true' : undefined}
+                disabled={refreshing}
+                onClick={onRefresh}
+              >
+                {refreshing ? (
+                  <LoaderCircle size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
+                ) : (
+                  <RefreshCw size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
+                )}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
-      {actions !== null ? <div className={C('header-actions')}>{actions}</div> : null}
     </header>
   );
 }

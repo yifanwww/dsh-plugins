@@ -46,12 +46,6 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   border-radius: 999px;
   overflow-wrap: anywhere;
 }
-.dsh-plugin-github-header-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
 .dsh-plugin-github-button {
   flex: none;
   height: 32px;
@@ -106,8 +100,20 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   border-radius: 6px;
   cursor: pointer;
 }
-.dsh-plugin-github-icon-button:hover {
+.dsh-plugin-github-icon-button:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover);
+}
+.dsh-plugin-github-icon-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dsh-plugin-github-refresh[aria-busy='true'] svg {
+  animation: dsh-plugin-github-refresh-spin 0.8s linear infinite;
+}
+@keyframes dsh-plugin-github-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .dsh-plugin-github-back {
   display: none;

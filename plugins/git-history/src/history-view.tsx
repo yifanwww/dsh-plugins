@@ -167,17 +167,6 @@ export function GitHistoryView({
     }
   }, [workspace.id, hasMore, nextOffset, total, loadFirstPage, refresh]);
 
-  const headerActions = (
-    <button
-      type="button"
-      className={C('button')}
-      disabled={refreshing || listState === 'loading'}
-      onClick={() => void refresh()}
-    >
-      {refreshing ? t('refreshing') : t('refresh')}
-    </button>
-  );
-
   return (
     <div className={C('page')}>
       <PageHeader
@@ -186,7 +175,8 @@ export function GitHistoryView({
         count={listState === 'ready' ? commits.length : null}
         total={listState === 'ready' ? total : null}
         onSwitch={onSwitchWorkspace}
-        actions={headerActions}
+        onRefresh={() => void refresh()}
+        refreshing={refreshing || listState === 'loading'}
       />
       <div className={C('content')}>
         <div className={C('history')}>

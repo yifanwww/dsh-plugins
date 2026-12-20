@@ -207,6 +207,15 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
     'the workspace label matches the 28px height of the switch button',
   );
   assert.match(css, /\.dsh-plugin-git-history-icon-button\s*\{[^}]*height:\s*28px;/);
+  assert.doesNotMatch(css, /\.dsh-plugin-git-history-header-actions\b/, 'the refresh button moves next to the switch');
+  assert.match(css, /\.dsh-plugin-git-history-icon-button:disabled\s*\{[^}]*opacity:\s*0\.55;/);
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-refresh\[aria-busy[^\]]*\] svg\s*\{[^}]*animation:\s*dsh-plugin-git-history-refresh-spin\s+0\.8s\s+linear\s+infinite;/,
+    'the loading icon keeps spinning for as long as the button is busy',
+  );
+  assert.match(source, /name:\s*["']refresh-cw["']/, 'the refresh button uses the Lucide refresh icon');
+  assert.match(source, /name:\s*["']loader-circle["']/, 'the loading state uses the Lucide loading icon');
   assert.doesNotMatch(
     css,
     /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*--dsw-alias-label-tertiary/,

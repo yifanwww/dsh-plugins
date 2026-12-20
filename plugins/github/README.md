@@ -20,7 +20,8 @@ header, the stored repositories as cards, an **Add repository** button, and an i
 **Remove** button beside each repository. Choosing a repository opens its item list and detail
 view. The chosen repository and the welcome page are remembered for the rest of the app session,
 so returning to the GitHub page restores whichever you viewed last; the switch icon beside the
-repository name opens the welcome page again.
+repository name opens the welcome page again, and the refresh icon beside the switch reloads the
+repository's issues and pull requests.
 
 The item list shows the first 100 issues and pull requests of the selected repository in the
 chosen state, rendered Markdown descriptions, the first 100 comments, labels, assignees, and pull
@@ -32,8 +33,8 @@ This first version is **read-only**: commenting, closing, labeling, assigning, r
 merging are not included. Every item has an **Open on GitHub** link for those actions.
 
 The plugin and sidebar icons use the GitHub mark from GitHub Octicons, recolored for the plugin
-palette, and the repository remove and switch buttons use Lucide's trash and arrow-left-right
-icons; see
+palette, and the repository remove, switch, and refresh buttons use Lucide's trash,
+arrow-left-right, refresh-cw, and loader-circle icons; see
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
 
 ## Usage
@@ -62,13 +63,13 @@ The repository list is saved in `$DSH_HOME/storages/dsh-plugin-github/config.jso
 to the GitHub page restores the chosen repository or the welcome page, whichever you viewed last,
 and restarting the app returns to the welcome page. The icon-only switch button beside the
 repository name returns to the welcome page to choose another repository or manage the stored
-list.
+list. The icon-only refresh button beside the switch reloads the current repository's items.
 
 GitHub data requests run `gh api` on the host; the sign-in check uses `gh auth status`. A
 fine-grained token signed in to `gh` needs read-only Issues and Pull requests access, plus GitHub's
 mandatory Metadata read (for example, one repository can be selected). The Host fetches the list
-when a repository opens, when the state filter changes, and when you click **Refresh**; it does
-not poll in the background.
+when a repository opens, when the state filter changes, and when you click the refresh button
+beside the switch button; it does not poll in the background.
 
 ## Limitations
 

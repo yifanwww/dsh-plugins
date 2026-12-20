@@ -156,6 +156,15 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
     'the repository label matches the 28px height of the switch button',
   );
   assert.match(css, /\.dsh-plugin-github-icon-button\s*\{[^}]*height:\s*28px;/);
+  assert.doesNotMatch(css, /\.dsh-plugin-github-header-actions\b/, 'the refresh button moves next to the switch');
+  assert.match(css, /\.dsh-plugin-github-icon-button:disabled\s*\{[^}]*opacity:\s*0\.55;/);
+  assert.match(
+    css,
+    /\.dsh-plugin-github-refresh\[aria-busy[^\]]*\] svg\s*\{[^}]*animation:\s*dsh-plugin-github-refresh-spin\s+0\.8s\s+linear\s+infinite;/,
+    'the loading icon keeps spinning for as long as the button is busy',
+  );
+  assert.match(source, /name:\s*["']refresh-cw["']/, 'the refresh button uses the Lucide refresh icon');
+  assert.match(source, /name:\s*["']loader-circle["']/, 'the loading state uses the Lucide loading icon');
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsw-alias-bg-base',
