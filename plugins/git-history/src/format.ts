@@ -19,10 +19,16 @@ export function formatDateTime(value: unknown): string {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   }).format(date);
 }
 
 /** Git timestamps are seconds since the epoch. */
 export function formatCommitDate(seconds: unknown): string {
   return formatDateTime(seconds);
+}
+
+/** The shortened commit hash shown in the history, always eight hex digits. */
+export function shortCommitHash(hash: string): string {
+  return hash.slice(0, 8);
 }

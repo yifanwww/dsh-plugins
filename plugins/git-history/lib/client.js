@@ -321,9 +321,8 @@ window.__ModuleLoader__.load({
       if (hash === "") return null;
       const parents = Array.isArray(record.parents) ? record.parents.filter((parent) => typeof parent === "string") : [];
       const refs = Array.isArray(record.refs) ? record.refs.map(normalizeCommitRef).filter((ref) => ref !== null) : [];
-      return {
+      const commit = {
         hash,
-        shortHash: typeof record.shortHash === "string" && record.shortHash !== "" ? record.shortHash : hash.slice(0, 7),
         parents,
         authorName: typeof record.authorName === "string" ? record.authorName : "",
         authorEmail: typeof record.authorEmail === "string" ? record.authorEmail : "",
@@ -335,6 +334,8 @@ window.__ModuleLoader__.load({
         body: typeof record.body === "string" ? record.body : "",
         refs
       };
+      if (record.current === true) commit.current = true;
+      return commit;
     }
     function normalizeCommitPage(body) {
       const record = asObject(body);
@@ -382,138 +383,87 @@ window.__ModuleLoader__.load({
         month: "short",
         day: "numeric",
         hour: "2-digit",
-        minute: "2-digit"
+        minute: "2-digit",
+        hourCycle: "h23"
       }).format(date);
     }
     function formatCommitDate(seconds) {
       return formatDateTime(seconds);
     }
-
-    // src/icons.tsx
-    var import_jsx_runtime = require("react/jsx-runtime");
-    function GitHistoryIcon({ size = 16 }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "svg",
-        {
-          width: size,
-          height: size,
-          viewBox: "0 0 24 24",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 2,
-          strokeLinecap: "round",
-          strokeLinejoin: "round",
-          "aria-hidden": "true",
-          focusable: "false",
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "6", cy: "5", r: "2.2" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "6", cy: "19", r: "2.2" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "18", cy: "7", r: "2.2" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M6 7.2v9.6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M18 9.2c0 4.2-3.2 5.8-7.2 5.8H6" })
-          ]
-        }
-      );
-    }
-    function RepositoryIcon({ size = 16 }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-        "svg",
-        {
-          width: size,
-          height: size,
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 1.5,
-          strokeLinecap: "round",
-          strokeLinejoin: "round",
-          "aria-hidden": "true",
-          focusable: "false",
-          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M2.5 4.5A1.5 1.5 0 0 1 4 3h2.2l1.3 1.5H12A1.5 1.5 0 0 1 13.5 6v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z" })
-        }
-      );
-    }
-    function ChevronIcon({ open, size = 16 }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-        "svg",
-        {
-          width: size,
-          height: size,
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 1.7,
-          strokeLinecap: "round",
-          strokeLinejoin: "round",
-          "aria-hidden": "true",
-          focusable: "false",
-          children: open ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "m4 6 4 4 4-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "m6 4 4 4-4 4" })
-        }
-      );
+    function shortCommitHash(hash) {
+      return hash.slice(0, 8);
     }
 
     // src/commit-row.tsx
-    var import_jsx_runtime2 = require("react/jsx-runtime");
+    var import_jsx_runtime = require("react/jsx-runtime");
     function CommitRow({
       t,
       commit,
       index,
+      current,
       expanded,
       onToggle
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { className: C("commit"), "data-expanded": expanded ? "true" : void 0, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: C("commit-summary"), "aria-expanded": expanded, onClick: onToggle, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-anchor"), "data-graph-anchor": index, "aria-hidden": "true" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: C("commit-main"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-subject"), title: commit.subject || t("untitled"), children: commit.subject || t("untitled") }),
-            commit.refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-refs"), children: commit.refs.map((ref, index2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-              "span",
-              {
-                className: C("commit-ref"),
-                "data-kind": ref.kind,
-                "data-current": ref.current ? "true" : void 0,
-                children: ref.name
-              },
-              `${ref.kind}:${ref.name}:${index2}`
-            )) }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: C("commit-meta"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-hash"), children: commit.shortHash }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-author"), children: commit.authorName || t("unknownAuthor") }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-date"), children: formatCommitDate(commit.authorDate) }),
-            commit.parents.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-merge"), children: t("mergeCommit") }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ChevronIcon, { open: expanded, size: 14 }) })
-        ] }),
-        expanded ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-detail"), children: [
-          commit.body !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("pre", { className: C("commit-body"), children: commit.body }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("dl", { className: C("commit-facts"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-fact"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: t("hash") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { className: C("mono"), children: commit.hash })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-fact"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: t("author") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("dd", { children: [
-                commit.authorName,
-                commit.authorEmail !== "" ? ` <${commit.authorEmail}>` : ""
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "li",
+        {
+          className: C("commit"),
+          "data-current": current ? "true" : void 0,
+          "data-expanded": expanded ? "true" : void 0,
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { type: "button", className: C("commit-summary"), "aria-expanded": expanded, onClick: onToggle, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-anchor"), "data-graph-anchor": index, "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: C("commit-main"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-subject"), title: commit.subject || t("untitled"), children: commit.subject || t("untitled") }),
+                commit.refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-refs"), children: commit.refs.map((ref, index2) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  "span",
+                  {
+                    className: C("commit-ref"),
+                    "data-kind": ref.kind,
+                    "data-current": ref.current ? "true" : void 0,
+                    children: ref.name
+                  },
+                  `${ref.kind}:${ref.name}:${index2}`
+                )) }) : null
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: C("commit-meta"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-hash"), children: shortCommitHash(commit.hash) }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-author"), children: commit.authorName || t("unknownAuthor") }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-date"), children: formatCommitDate(commit.authorDate) }),
+                commit.parents.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("commit-merge"), children: t("mergeCommit") }) : null
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-fact"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: t("authored") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { children: formatCommitDate(commit.authorDate) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-fact"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: t("committed") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { children: `${commit.committerName || t("unknownAuthor")} · ${formatCommitDate(commit.commitDate)}` })
-            ] }),
-            commit.parents.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("commit-fact"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: t("parents") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { className: C("mono"), children: commit.parents.map((parent) => parent.slice(0, 7)).join(" ") })
+            expanded ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-detail"), children: [
+              commit.body !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { className: C("commit-body"), children: commit.body }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", { className: C("commit-facts"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("hash") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: C("mono"), children: commit.hash })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("author") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dd", { children: [
+                    commit.authorName,
+                    commit.authorEmail !== "" ? ` <${commit.authorEmail}>` : ""
+                  ] })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("authored") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatCommitDate(commit.authorDate) })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("committed") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: `${commit.committerName || t("unknownAuthor")} · ${formatCommitDate(commit.commitDate)}` })
+                ] }),
+                commit.parents.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("parents") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: C("mono"), children: commit.parents.map((parent) => shortCommitHash(parent)).join(" ") })
+                ] }) : null
+              ] })
             ] }) : null
-          ] })
-        ] }) : null
-      ] });
+          ]
+        }
+      );
     }
 
     // src/commit-graph.tsx
@@ -654,7 +604,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/commit-graph.tsx
-    var import_jsx_runtime3 = require("react/jsx-runtime");
+    var import_jsx_runtime2 = require("react/jsx-runtime");
     var GRAPH_GUTTER_VARIABLE = "--dsh-plugin-git-history-gutter";
     function useCommitGraphGeometry(listRef, layout, expandedHash, railWidth) {
       const [geometry, setGeometry] = (0, import_react.useState)(null);
@@ -703,7 +653,7 @@ window.__ModuleLoader__.load({
         [layout, rail, geometry]
       );
       if (geometry === null || geometry.ys.length !== layout.vertices.length) return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
         "svg",
         {
           className: C("graph"),
@@ -714,11 +664,11 @@ window.__ModuleLoader__.load({
           "aria-hidden": "true",
           focusable: "false",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("g", { className: C("graph-lines"), children: paths.map((path, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: path.d, stroke: graphColour(path.colour) }, index)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("g", { className: C("graph-vertices"), children: layout.vertices.map((vertex, index) => {
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("g", { className: C("graph-lines"), children: paths.map((path, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: path.d, stroke: graphColour(path.colour) }, index)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("g", { className: C("graph-vertices"), children: layout.vertices.map((vertex, index) => {
               const current = headIndex === index;
               const expanded = expandedIndex === index;
-              return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                 "circle",
                 {
                   cx: rail.offsetX + vertex.x * rail.laneGap,
@@ -734,6 +684,69 @@ window.__ModuleLoader__.load({
               );
             }) })
           ]
+        }
+      );
+    }
+
+    // src/icons.tsx
+    var import_jsx_runtime3 = require("react/jsx-runtime");
+    function GitHistoryIcon({ size = 16 }) {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 2,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          focusable: "false",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "6", cy: "5", r: "2.2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "6", cy: "19", r: "2.2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "18", cy: "7", r: "2.2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M6 7.2v9.6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M18 9.2c0 4.2-3.2 5.8-7.2 5.8H6" })
+          ]
+        }
+      );
+    }
+    function RepositoryIcon({ size = 16 }) {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.5,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          focusable: "false",
+          children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M2.5 4.5A1.5 1.5 0 0 1 4 3h2.2l1.3 1.5H12A1.5 1.5 0 0 1 13.5 6v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5v-7Z" })
+        }
+      );
+    }
+    function ChevronIcon({ open, size = 16 }) {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.7,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          focusable: "false",
+          children: open ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "m4 6 4 4 4-4" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "m6 4 4 4-4 4" })
         }
       );
     }
@@ -1029,9 +1042,6 @@ window.__ModuleLoader__.load({
 
     // src/history-view.tsx
     var import_jsx_runtime5 = require("react/jsx-runtime");
-    function shortHash(hash) {
-      return hash.slice(0, 7);
-    }
     function RefGroup({
       t,
       label,
@@ -1053,7 +1063,7 @@ window.__ModuleLoader__.load({
               className: C("ref-chip"),
               "data-kind": kind,
               "data-current": current ? "true" : void 0,
-              title: `${entry.name} ${shortHash(entry.hash)}`,
+              title: `${entry.name} ${shortCommitHash(entry.hash)}`,
               "aria-label": current ? `${entry.name}, ${t("currentBranch")}` : void 0,
               children: [
                 entry.name,
@@ -1109,7 +1119,9 @@ window.__ModuleLoader__.load({
       const graphPathRail = (0, import_react5.useMemo)(() => graphRail(graphLayout.laneCount), [graphLayout.laneCount]);
       const graphGeometry = useCommitGraphGeometry(listRef, graphLayout, expandedHash, graphPathRail.width);
       const headIndex = (0, import_react5.useMemo)(
-        () => commits.findIndex((commit) => commit.refs.some((ref) => ref.kind === "branch" && ref.current === true)),
+        () => commits.findIndex(
+          (commit) => commit.current === true || commit.refs.some((ref) => ref.kind === "branch" && ref.current === true)
+        ),
         [commits]
       );
       const expandedIndex = (0, import_react5.useMemo)(
@@ -1263,6 +1275,7 @@ window.__ModuleLoader__.load({
                     t,
                     commit,
                     index,
+                    current: index === headIndex,
                     expanded: expandedHash === commit.hash,
                     onToggle: () => setExpandedHash((previous) => previous === commit.hash ? null : commit.hash)
                   },
@@ -1773,7 +1786,7 @@ window.__ModuleLoader__.load({
   meta: () => ({
     stylesheets: {
       "client.css": {
-        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  --dsh-plugin-git-history-graph-0: #0969da;\n  --dsh-plugin-git-history-graph-1: #1a7f37;\n  --dsh-plugin-git-history-graph-2: #bc4c00;\n  --dsh-plugin-git-history-graph-3: #8250df;\n  --dsh-plugin-git-history-graph-4: #bf3989;\n  --dsh-plugin-git-history-graph-5: #1b7c83;\n  --dsh-plugin-git-history-graph-6: #9a6700;\n  --dsh-plugin-git-history-graph-7: #57606a;\n}\nbody[data-ds-dark-theme] .dsh-plugin-git-history-page {\n  --dsh-plugin-git-history-graph-0: #4493f8;\n  --dsh-plugin-git-history-graph-1: #3fb950;\n  --dsh-plugin-git-history-graph-2: #f0883e;\n  --dsh-plugin-git-history-graph-3: #ab7df8;\n  --dsh-plugin-git-history-graph-4: #f778ba;\n  --dsh-plugin-git-history-graph-5: #39c5cf;\n  --dsh-plugin-git-history-graph-6: #d29922;\n  --dsh-plugin-git-history-graph-7: #8b949e;\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-icon-button:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-icon-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n  container-name: git-history;\n  container-type: inline-size;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  position: relative;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit-summary {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  min-height: 32px;\n  padding: 6px 12px 6px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-commit-anchor {\n  position: absolute;\n  top: 16px;\n  left: 0;\n  width: 0;\n  height: 0;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  display: block;\n  overflow: hidden;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph[data-clipped=true] {\n  -webkit-mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n  mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n}\n.dsh-plugin-git-history-graph path {\n  fill: none;\n  stroke-width: 1.75;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.dsh-plugin-git-history-graph circle {\n  shape-rendering: geometricPrecision;\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  flex: 0 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-subject {\n  white-space: normal;\n  overflow: visible;\n  text-overflow: clip;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  max-width: 55%;\n  overflow: hidden;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  flex: none;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 0 5px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex: none;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commit-chevron {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  color: var(--dsw-alias-label-secondary);\n}\n@container git-history (max-width: 900px) {\n  .dsh-plugin-git-history-commit-author {\n    display: none;\n  }\n}\n@container git-history (max-width: 720px) {\n  .dsh-plugin-git-history-commit-date {\n    display: none;\n  }\n}\n@container git-history (max-width: 580px) {\n  .dsh-plugin-git-history-commit-merge {\n    display: none;\n  }\n}\n@container git-history (max-width: 460px) {\n  .dsh-plugin-git-history-commit-meta {\n    display: none;\n  }\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {\n  border-top: 0;\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-control {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-git-history-settings-confirm {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
+        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  --dsh-plugin-git-history-graph-0: #0969da;\n  --dsh-plugin-git-history-graph-1: #1a7f37;\n  --dsh-plugin-git-history-graph-2: #bc4c00;\n  --dsh-plugin-git-history-graph-3: #8250df;\n  --dsh-plugin-git-history-graph-4: #bf3989;\n  --dsh-plugin-git-history-graph-5: #1b7c83;\n  --dsh-plugin-git-history-graph-6: #9a6700;\n  --dsh-plugin-git-history-graph-7: #57606a;\n}\nbody[data-ds-dark-theme] .dsh-plugin-git-history-page {\n  --dsh-plugin-git-history-graph-0: #4493f8;\n  --dsh-plugin-git-history-graph-1: #3fb950;\n  --dsh-plugin-git-history-graph-2: #f0883e;\n  --dsh-plugin-git-history-graph-3: #ab7df8;\n  --dsh-plugin-git-history-graph-4: #f778ba;\n  --dsh-plugin-git-history-graph-5: #39c5cf;\n  --dsh-plugin-git-history-graph-6: #d29922;\n  --dsh-plugin-git-history-graph-7: #8b949e;\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-icon-button:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-icon-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n  container-name: git-history;\n  container-type: inline-size;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  position: relative;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit[data-expanded=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n}\n.dsh-plugin-git-history-commit-summary {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  min-height: 32px;\n  padding: 6px 12px 6px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-commit-anchor {\n  position: absolute;\n  top: 16px;\n  left: 0;\n  width: 0;\n  height: 0;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  display: block;\n  overflow: hidden;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph[data-clipped=true] {\n  -webkit-mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n  mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n}\n.dsh-plugin-git-history-graph path {\n  fill: none;\n  stroke-width: 1.75;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.dsh-plugin-git-history-graph circle {\n  shape-rendering: geometricPrecision;\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  flex: 0 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 400;\n  color: var(--dsw-alias-label-primary);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.dsh-plugin-git-history-commit[data-current=true] .dsh-plugin-git-history-commit-subject {\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-subject {\n  white-space: normal;\n  overflow: visible;\n  text-overflow: clip;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  max-width: 55%;\n  overflow: hidden;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  flex: none;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 0 5px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex: none;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n@container git-history (max-width: 900px) {\n  .dsh-plugin-git-history-commit-author {\n    display: none;\n  }\n}\n@container git-history (max-width: 720px) {\n  .dsh-plugin-git-history-commit-date {\n    display: none;\n  }\n}\n@container git-history (max-width: 580px) {\n  .dsh-plugin-git-history-commit-merge {\n    display: none;\n  }\n}\n@container git-history (max-width: 460px) {\n  .dsh-plugin-git-history-commit-meta {\n    display: none;\n  }\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {\n  border-top: 0;\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-control {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-git-history-settings-confirm {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
       },
     },
   }),

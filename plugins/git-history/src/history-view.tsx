@@ -5,14 +5,11 @@ import { CommitRow } from './commit-row';
 import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
 import { C, ROUTES } from './constants';
 import { describeError } from './errors';
+import { shortCommitHash } from './format';
 import { graphRail, layoutCommitGraph } from './graph-layout';
 import { ChevronIcon } from './icons';
 import type { Commit, RefsData, RefEntry, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
-
-function shortHash(hash: string): string {
-  return hash.slice(0, 7);
-}
 
 function RefGroup({
   t,
@@ -40,7 +37,7 @@ function RefGroup({
                 className={C('ref-chip')}
                 data-kind={kind}
                 data-current={current ? 'true' : undefined}
-                title={`${entry.name} ${shortHash(entry.hash)}`}
+                title={`${entry.name} ${shortCommitHash(entry.hash)}`}
                 aria-label={current ? `${entry.name}, ${t('currentBranch')}` : undefined}
               >
                 {entry.name}
@@ -117,7 +114,10 @@ export function GitHistoryView({
   const graphPathRail = useMemo(() => graphRail(graphLayout.laneCount), [graphLayout.laneCount]);
   const graphGeometry = useCommitGraphGeometry(listRef, graphLayout, expandedHash, graphPathRail.width);
   const headIndex = useMemo(
-    () => commits.findIndex((commit) => commit.refs.some((ref) => ref.kind === 'branch' && ref.current === true)),
+    () =>
+      commits.findIndex(
+        (commit) => commit.current === true || commit.refs.some((ref) => ref.kind === 'branch' && ref.current === true),
+      ),
     [commits],
   );
   const expandedIndex = useMemo(
@@ -290,6 +290,7 @@ export function GitHistoryView({
                       t={t}
                       commit={commit}
                       index={index}
+                      current={index === headIndex}
                       expanded={expandedHash === commit.hash}
                       onToggle={() => setExpandedHash((previous) => (previous === commit.hash ? null : commit.hash))}
                     />

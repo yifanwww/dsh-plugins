@@ -35,6 +35,10 @@
   short hash, author, date, and merge badge align on the right. Long subjects truncate while
   collapsed and show in full when expanded, and less important metadata hides progressively in
   narrow panels so the subject and refs keep their space.
+- Commit rows show the first eight hex digits of a hash and a 24-hour date, and only the
+  checked-out commit's subject is bold. Expanded rows are marked by an active background fill
+  instead of a trailing chevron; parent hashes in the details and ref tooltips also use eight
+  digits.
 - The commit log is now read in date order, keeping every parent after its children so the graph
   lanes stay continuous. This can reorder same-day commits compared with the previous date-only
   order.

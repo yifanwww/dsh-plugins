@@ -184,8 +184,26 @@ try {
         if (delta > maxDelta) maxDelta = delta;
       }
       const content = document.querySelector('.dsh-plugin-git-history-content');
+      const rows = [...document.querySelectorAll('.dsh-plugin-git-history-commit')];
+      const subjectWeight = (row) =>
+        row ? getComputedStyle(row.querySelector('.dsh-plugin-git-history-commit-subject')).fontWeight : null;
+      const currentRow = rows.find((row) => row.dataset.current === 'true');
+      const otherRow = rows.find((row) => row.dataset.current !== 'true' && row.dataset.expanded !== 'true');
+      const expandedRow = rows.find((row) => row.dataset.expanded === 'true');
       return {
-        rows: document.querySelectorAll('.dsh-plugin-git-history-commit').length,
+        rows: rows.length,
+        currentRows: rows.filter((row) => row.dataset.current === 'true').length,
+        currentWeight: subjectWeight(currentRow),
+        otherWeight: subjectWeight(otherRow),
+        hashLengths: [
+          ...new Set(
+            [...document.querySelectorAll('.dsh-plugin-git-history-commit-hash')].map((el) => el.textContent.length),
+          ),
+        ],
+        firstDate: document.querySelector('.dsh-plugin-git-history-commit-date')?.textContent ?? null,
+        chevrons: document.querySelectorAll('.dsh-plugin-git-history-commit-chevron').length,
+        expandedBackground: expandedRow ? getComputedStyle(expandedRow).backgroundColor : null,
+        collapsedBackground: otherRow ? getComputedStyle(otherRow).backgroundColor : null,
         paths: svg?.querySelectorAll('path').length ?? 0,
         vertices: circles.length,
         laneCount: new Set(circles.map((circle) => circle.getAttribute('cx'))).size,

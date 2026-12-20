@@ -1,23 +1,28 @@
 import { C } from './constants';
-import { formatCommitDate } from './format';
-import { ChevronIcon } from './icons';
+import { formatCommitDate, shortCommitHash } from './format';
 import type { Commit, Translate } from './types';
 
 export function CommitRow({
   t,
   commit,
   index,
+  current,
   expanded,
   onToggle,
 }: {
   t: Translate;
   commit: Commit;
   index: number;
+  current: boolean;
   expanded: boolean;
   onToggle: () => void;
 }) {
   return (
-    <li className={C('commit')} data-expanded={expanded ? 'true' : undefined}>
+    <li
+      className={C('commit')}
+      data-current={current ? 'true' : undefined}
+      data-expanded={expanded ? 'true' : undefined}
+    >
       <button type="button" className={C('commit-summary')} aria-expanded={expanded} onClick={onToggle}>
         <span className={C('commit-anchor')} data-graph-anchor={index} aria-hidden="true" />
         <span className={C('commit-main')}>
@@ -40,13 +45,10 @@ export function CommitRow({
           ) : null}
         </span>
         <span className={C('commit-meta')}>
-          <span className={C('commit-hash')}>{commit.shortHash}</span>
+          <span className={C('commit-hash')}>{shortCommitHash(commit.hash)}</span>
           <span className={C('commit-author')}>{commit.authorName || t('unknownAuthor')}</span>
           <span className={C('commit-date')}>{formatCommitDate(commit.authorDate)}</span>
           {commit.parents.length > 1 ? <span className={C('commit-merge')}>{t('mergeCommit')}</span> : null}
-        </span>
-        <span className={C('commit-chevron')} aria-hidden="true">
-          <ChevronIcon open={expanded} size={14} />
         </span>
       </button>
       {expanded ? (
@@ -75,7 +77,7 @@ export function CommitRow({
             {commit.parents.length > 0 ? (
               <div className={C('commit-fact')}>
                 <dt>{t('parents')}</dt>
-                <dd className={C('mono')}>{commit.parents.map((parent) => parent.slice(0, 7)).join(' ')}</dd>
+                <dd className={C('mono')}>{commit.parents.map((parent) => shortCommitHash(parent)).join(' ')}</dd>
               </div>
             ) : null}
           </dl>

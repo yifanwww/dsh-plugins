@@ -126,9 +126,8 @@ function normalizeCommit(value: unknown): Commit | null {
   const refs = Array.isArray(record.refs)
     ? record.refs.map(normalizeCommitRef).filter((ref): ref is CommitRef => ref !== null)
     : [];
-  return {
+  const commit: Commit = {
     hash,
-    shortHash: typeof record.shortHash === 'string' && record.shortHash !== '' ? record.shortHash : hash.slice(0, 7),
     parents,
     authorName: typeof record.authorName === 'string' ? record.authorName : '',
     authorEmail: typeof record.authorEmail === 'string' ? record.authorEmail : '',
@@ -140,6 +139,8 @@ function normalizeCommit(value: unknown): Commit | null {
     body: typeof record.body === 'string' ? record.body : '',
     refs,
   };
+  if (record.current === true) commit.current = true;
+  return commit;
 }
 
 export function normalizeCommitPage(body: unknown): CommitPage {

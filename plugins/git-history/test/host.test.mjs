@@ -78,19 +78,9 @@ function commitRecord({
   subject = 'Subject',
   body = '',
 }) {
-  return [
-    hash,
-    hash.slice(0, 7),
-    parents,
-    author,
-    email,
-    String(at),
-    committer,
-    commitEmail,
-    String(committedAt),
-    subject,
-    body,
-  ].join('\0');
+  return [hash, parents, author, email, String(at), committer, commitEmail, String(committedAt), subject, body].join(
+    '\0',
+  );
 }
 
 function logOutput(records) {
@@ -282,7 +272,7 @@ test('parseRefs separates branches, remote branches, and tags and skips symbolic
   assert.equal(parseRefs(`${refLine({ name: 'refs/heads/crlf', hash: HASH_F })}\r\n`).branches[0].name, 'crlf');
 });
 
-test('parseLog reads eleven NUL-separated fields per commit', () => {
+test('parseLog reads ten NUL-separated fields per commit', () => {
   const first = commitRecord({
     hash: HASH_A,
     parents: `${HASH_B} ${HASH_C}`,
@@ -295,7 +285,6 @@ test('parseLog reads eleven NUL-separated fields per commit', () => {
   assert.equal(commits.length, 2);
   assert.deepEqual(commits[0].parents, [HASH_B, HASH_C]);
   assert.equal(commits[0].hash, HASH_A);
-  assert.equal(commits[0].shortHash, HASH_A.slice(0, 7));
   assert.equal(commits[0].authorName, 'Alice A');
   assert.equal(commits[0].authorEmail, 'alice@example.com');
   assert.equal(commits[0].authorDate, 1700000001);
@@ -306,7 +295,7 @@ test('parseLog reads eleven NUL-separated fields per commit', () => {
   assert.deepEqual(parseLog(''), []);
 });
 
-test('decorateCommits attaches branch, remote, and tag refs to their commits', () => {
+test('decorateCommits attaches refs and marks the HEAD commit as current', () => {
   const refs = parseRefs(REFS_OUTPUT);
   const [commit, feature, tagged] = decorateCommits([{ hash: HASH_A }, { hash: HASH_B }, { hash: HASH_E }], refs);
   assert.deepEqual(commit.refs, [
@@ -315,8 +304,15 @@ test('decorateCommits attaches branch, remote, and tag refs to their commits', (
   ]);
   assert.deepEqual(feature.refs, [{ kind: 'branch', name: 'feature' }]);
   assert.deepEqual(tagged.refs, [{ kind: 'tag', name: 'v2.0' }]);
+  assert.equal(commit.current, true);
+  assert.equal(feature.current, undefined);
+  assert.equal(tagged.current, undefined);
+  const [other, head] = decorateCommits([{ hash: HASH_A }, { hash: HASH_B }], refs, HASH_B);
+  assert.equal(head.current, true, 'an explicit HEAD hash wins over the checked-out branch tip');
+  assert.equal(other.current, undefined);
   const empty = decorateCommits([{ hash: HASH_F }], refs);
   assert.deepEqual(empty[0].refs, []);
+  assert.equal(empty[0].current, undefined);
 });
 
 test('createGitRunner runs Git through the subprocess service with prompts disabled', async () => {
@@ -414,11 +410,13 @@ test('readRepository requests one extra commit, honours skip, and detects more p
   assert.equal(page.hasMore, true);
   assert.equal(page.commits.length, 2);
   assert.equal(page.commits[0].hash, HASH_A);
+  assert.equal(page.commits[0].current, true);
   assert.deepEqual(page.commits[0].refs, [
     { kind: 'branch', name: 'main', current: true },
     { kind: 'remote', name: 'origin/main' },
   ]);
   assert.equal(page.commits[1].hash, HASH_B);
+  assert.equal(page.commits[1].current, undefined);
   assert.deepEqual(page.commits[1].refs, [{ kind: 'branch', name: 'feature' }]);
   assert.deepEqual(
     page.refs.branches.map((branch) => branch.name),
@@ -707,6 +705,8 @@ test(
     const mainRefs = byHash.get(c4).refs;
     assert.ok(mainRefs.some((ref) => ref.kind === 'branch' && ref.name === 'main' && ref.current === true));
     assert.ok(mainRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/main'));
+    assert.equal(byHash.get(c4).current, true);
+    for (const hash of [c1, c2, c3]) assert.equal(byHash.get(hash).current, undefined);
 
     const page1 = await readRepository(runner, repo, { offset: 0, limit: 2 });
     const page2 = await readRepository(runner, repo, { offset: 2, limit: 2 });
@@ -731,5 +731,15 @@ test(
         );
       }
     }
+
+    git(repo, ['checkout', '--detach', c2]);
+    const detached = await readRepository(runner, repo, { offset: 0, limit: 50 });
+    const detachedByHash = new Map(detached.commits.map((commit) => [commit.hash, commit]));
+    assert.equal(
+      detached.refs.branches.some((branch) => branch.current),
+      false,
+    );
+    assert.equal(detachedByHash.get(c2).current, true, 'a detached HEAD still names the current commit');
+    for (const hash of [c1, c3, c4]) assert.equal(detachedByHash.get(hash).current, undefined);
   },
 );

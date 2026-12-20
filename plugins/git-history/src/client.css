@@ -465,6 +465,9 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-commit:last-child {
   border-bottom: 0;
 }
+.dsh-plugin-git-history-commit[data-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-active);
+}
 .dsh-plugin-git-history-commit-summary {
   position: relative;
   display: flex;
@@ -526,11 +529,14 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   min-width: 0;
   font-size: 13px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--dsw-alias-label-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.dsh-plugin-git-history-commit[data-current='true'] .dsh-plugin-git-history-commit-subject {
+  font-weight: 600;
 }
 .dsh-plugin-git-history-commit[data-expanded='true'] .dsh-plugin-git-history-commit-subject {
   white-space: normal;
@@ -597,12 +603,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   padding: 0 5px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 999px;
-}
-.dsh-plugin-git-history-commit-chevron {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  color: var(--dsw-alias-label-secondary);
 }
 
 /* Keep the summary itself on one line. As the DSH panel narrows, drop the

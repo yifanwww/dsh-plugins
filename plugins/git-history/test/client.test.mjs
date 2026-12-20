@@ -198,6 +198,22 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   }
   assert.match(css, /body\[data-ds-dark-theme\] \.dsh-plugin-git-history-page\s*\{/);
   assert.match(css, /@container git-history/);
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit-subject\s*\{[^}]*font-weight:\s*400;/,
+    'commit subjects use normal weight by default',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit\[data-current[^\]]*\] \.dsh-plugin-git-history-commit-subject\s*\{[^}]*font-weight:\s*600;/,
+    'the current commit subject is the only bold one',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit\[data-expanded[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
+    'expanded rows use an active background instead of a chevron',
+  );
+  assert.doesNotMatch(css, /\.dsh-plugin-git-history-commit-chevron\b/);
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsh-frame-top-clearance',

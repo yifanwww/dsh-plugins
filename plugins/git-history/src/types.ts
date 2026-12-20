@@ -44,7 +44,6 @@ export interface CommitRef {
 
 export interface Commit {
   hash: string;
-  shortHash: string;
   parents: string[];
   authorName: string;
   authorEmail: string;
@@ -55,6 +54,8 @@ export interface Commit {
   subject: string;
   body: string;
   refs: CommitRef[];
+  /** True for the commit `HEAD` resolves to, including a detached `HEAD`. */
+  current?: boolean;
 }
 
 export interface CommitPage {

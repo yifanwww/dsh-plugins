@@ -36,7 +36,6 @@ function buildCommits(definitions) {
     const date = BASE_TIME - index * 2400;
     return {
       hash,
-      shortHash: hash.slice(0, 7),
       parents: definition.parents.map(hashFor),
       authorName: AUTHORS[authorIndex],
       authorEmail: EMAILS[authorIndex],

@@ -29,8 +29,8 @@ const GIT_ENV = Object.freeze({
 });
 
 const REFS_FORMAT = '%(refname)%00%(objectname)%00%(*objectname)%00%(objecttype)%00%(symref)%00%(HEAD)';
-const LOG_FORMAT = '%H%x00%h%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%s%x00%b';
-const LOG_FIELDS = 11;
+const LOG_FORMAT = '%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%s%x00%b';
+const LOG_FIELDS = 10;
 const URL_CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi;
 
 /** An error with a code the browser half maps to localized copy. */
@@ -262,7 +262,7 @@ export function parseRefs(stdout) {
 }
 
 /**
- * Parse `git log -z` output (eleven NUL-separated fields per commit).
+ * Parse `git log -z` output (ten NUL-separated fields per commit).
  * @param stdout - output of the format built by LOG_FORMAT.
  * @returns commit records without decorations.
  */
@@ -275,7 +275,6 @@ export function parseLog(stdout) {
   for (let index = 0; index + LOG_FIELDS <= fields.length; index += LOG_FIELDS) {
     const [
       hash,
-      shortHash,
       parentsText,
       authorName,
       authorEmail,
@@ -288,7 +287,6 @@ export function parseLog(stdout) {
     ] = fields.slice(index, index + LOG_FIELDS);
     commits.push({
       hash,
-      shortHash,
       parents: parentsText.trim() === '' ? [] : parentsText.trim().split(' '),
       authorName,
       authorEmail,
@@ -307,9 +305,10 @@ export function parseLog(stdout) {
  * Attach the refs that point at each commit, in branch, remote, tag order.
  * @param commits - parsed commits.
  * @param refs - parsed refs.
- * @returns new commit records carrying a `refs` list.
+ * @param headHash - the commit `HEAD` resolves to; defaults to the current branch's tip.
+ * @returns new commit records carrying a `refs` list and the `current` flag for `HEAD`.
  */
-export function decorateCommits(commits, refs) {
+export function decorateCommits(commits, refs, headHash = refs.branches.find((branch) => branch.current)?.hash) {
   const byHash = new Map();
   const add = (hash, ref) => {
     const list = byHash.get(hash);
@@ -324,7 +323,11 @@ export function decorateCommits(commits, refs) {
   }
   for (const remote of refs.remotes) add(remote.hash, { kind: 'remote', name: remote.name });
   for (const tag of refs.tags) add(tag.hash, { kind: 'tag', name: tag.name });
-  return commits.map((commit) => ({ ...commit, refs: byHash.get(commit.hash) ?? [] }));
+  return commits.map((commit) => ({
+    ...commit,
+    refs: byHash.get(commit.hash) ?? [],
+    ...(commit.hash === headHash ? { current: true } : {}),
+  }));
 }
 
 /**
@@ -350,7 +353,8 @@ export async function readRepository(runner, repositoryPath, { offset = 0, limit
   if (refsOutput.exitCode !== 0) throw gitFailure('Could not read the repository references', refsOutput);
 
   const refs = parseRefs(refsOutput.stdout);
-  const hasHead = headOutput.exitCode === 0 && headOutput.stdout.trim() !== '';
+  const headHash = headOutput.exitCode === 0 ? headOutput.stdout.trim() : '';
+  const hasHead = headHash !== '';
   const logOutput = await runner(
     [
       '-c',
@@ -374,5 +378,5 @@ export async function readRepository(runner, repositoryPath, { offset = 0, limit
   const parsed = parseLog(logOutput.stdout);
   const hasMore = parsed.length > limit;
   const page = hasMore ? parsed.slice(0, limit) : parsed;
-  return { refs, commits: decorateCommits(page, refs), hasMore };
+  return { refs, commits: decorateCommits(page, refs, headHash), hasMore };
 }
