@@ -26,61 +26,78 @@ that are Git repositories (a workspace inside a repository counts, and its histo
 whole repository). Workspaces that are not Git repositories are skipped with a count. Choosing a
 workspace opens its history; the chosen workspace — or the welcome page when none is chosen — is
 remembered for the rest of the app session, so returning to the page restores what you viewed
-last. The workspace list and settings are remembered in page memory too, so the welcome page
-appears immediately both when you switch back to it and when you return from another sidebar
-entry; its workspace list then refreshes in the background. On a fresh app start, the welcome
+last. When the workspace list is refreshed and the selected workspace is gone or no longer a Git
+repository, the page returns to the welcome page and forgets the remembered history.
+
+Within the app session, views paint from page memory and refresh in the background. The workspace
+list and last-loaded settings are cached there too, so going back to the welcome page — with the
+switch button or by returning from another sidebar entry while the welcome page was showing —
+shows the workspaces immediately while the list refreshes. On a fresh app start, the welcome
 page's icon, title, and intro help text also appear immediately; only the workspace list shows a
 loading status until the Host answers, or an error with **Retry** if it cannot be reached. While a
-workspace stays selected, all the commits loaded for it — including pages loaded by scrolling — and
-the history list's scroll position are also remembered: returning to Git History shows those
+workspace stays selected, all the commits loaded for it — including pages loaded by scrolling —
+and the history list's scroll position are remembered: returning to Git History shows those
 commits at the same scroll position immediately and refreshes the loaded range in the background.
 Switching back to the welcome page clears the remembered history and scroll position. The switch
-icon beside the workspace name returns to the welcome page. An icon-only refresh button sits
-beside the switch and reloads the current refs and commits.
+icon beside the workspace name returns to the welcome page. An icon-only refresh button sits beside
+the switch and reloads the current refs and commits.
 
-The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
-first, with every parent after its children), with a badge for each ref that points at a commit.
-Selecting a commit expands its full message, hash, author, committer, dates, and parents. This is a
-read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or change repository
+The history view lists commits from every local branch, remote branch, tag, and `HEAD` (including a
+detached `HEAD`), ordered by commit date with every parent after its children. Each commit has a
+badge for every local branch, remote branch, and tag that points at it; annotated tags attach to
+the commit they peel to, and symbolic refs such as `origin/HEAD` are skipped. Selecting a commit
+expands its full message, full hash, author name and email, author date, committer name, commit
+date, and any parents. A repository with no commits shows a **No commits yet** empty state. This is
+a read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or change repository
 configuration.
 
 Each commit occupies one compact line: the subject and its ref chips sit together on the left, and
-the eight-character short hash, author, and 24-hour date sit on the right. Only the checked-out
-commit's subject is bold; every other subject uses normal weight. A long subject is truncated with
-an ellipsis while collapsed (hover it for the full text); expanding the commit shows the whole
-subject and marks the row with an active background color. As the panel narrows, the author and
-date hide first, and finally the remaining metadata, so the subject and refs keep their space.
+the eight-character short hash, author, and localized 24-hour author date sit on the right. Only the
+checked-out commit's subject is bold; every other subject uses normal weight. A long subject is
+truncated with an ellipsis while collapsed (hover it for the full text); expanding the commit shows
+the whole subject and marks the row with an active background color. As the panel narrows, the
+author hides first, then the date, and finally the remaining hash, so the subject and refs keep
+their space.
 
 Beside the commits, a graph rail connects each commit to its parents. Colored lanes separate
-concurrent branches; a lane that curves into another is a merge, and a new lane beside the
-left-hand line is a branch head. The checked-out commit has an outlined vertex, and expanding a
-commit leaves its lane running beside the details. The rail uses colors chosen for both DSH
-themes, takes only the width its lanes need, and follows the list when rows wrap or the window
-resizes. When more commits are loaded, the graph is redrawn for the larger set so lanes that were
-open at the bottom continue into the next page. A graph with very many concurrent lanes fades
-past its 176px limit; every commit stays listed at full width to the right of the rail.
+concurrent lines of history; lanes converge at a shared commit, each additional parent of a merge
+opens a lane, and a commit with no loaded child starts a new lane. The checked-out commit has an
+outlined vertex, and expanding a commit leaves its lane running beside the details. The rail uses
+colors chosen for both DSH themes, takes only the width its lanes need, and follows the list when
+rows wrap or the window resizes. When more commits are loaded, the graph is redrawn for the larger
+set so lanes that were open at the bottom continue into the next page. A graph with very many
+concurrent lanes fades past its 176px limit; every commit stays listed at full width to the right
+of the rail.
 
-The initial load shows 300 commits by default. When you scroll down to the last loaded commit, the
-next 300 load automatically; if those still do not fill the view, loading continues until it does
-or no commits remain. Both counts can be set independently. If loading the next page fails, the
-end of the list shows the error with a **Retry** button. Git History never fetches remotes itself.
-When you or an agent fetch them with a Git client, press the refresh button beside the switch
-button in the panel header to re-read the repository's current refs and commits. Refresh
-re-reads the pages loaded so far, keeping the list and scroll position; it does not run Git
-fetch.
+The initial load shows 300 commits by default. When the end marker beneath the loaded commits
+enters view — by scrolling to the last loaded commit, or because the current page does not fill the
+view — the next page loads automatically using the **Load more** count (300 by default). If those
+commits still do not fill the view, loading continues until they do or no commits remain. Both
+counts can be set independently. If loading the next page fails, the end of the list shows the
+error with a **Retry** button, and automatic loading pauses until you retry or refresh the history.
+If refs move between pages and the loaded list no longer agrees with the known total, Git History
+refreshes the loaded range automatically instead of keeping an inconsistent list.
+
+Git History never fetches remotes itself. When you or an agent fetch them with a Git client, press
+the refresh button beside the switch button in the panel header to re-read the repository's current
+refs and commits. Refresh, including the background refresh when you return to a workspace, re-reads
+fresh history until it again covers the number of commits already loaded, or the history ends; the
+list and scroll position stay in place while it runs. If a refresh fails, the existing list stays
+visible with a notice above it, and you can press refresh again. Refresh does not run Git fetch.
 
 ## Usage
 
 Open **Git History** from the left sidebar. On a fresh app start the welcome page lists the
 workspaces that are Git repositories. Choosing one opens its commit history. The header's
 workspace label shows the loaded commits against the repository's total, for example `26 / 38`,
-and its icon-only switch button returns to the welcome page to choose another workspace. When
-you go back to the welcome page — with the switch button or by opening Git History again — the
-workspaces you last saw appear immediately while the list refreshes in the background. An
-icon-only refresh button beside the switch reloads the current refs and commits. When you return
-to Git History with a workspace selected, the commits you had loaded appear immediately at the
-same scroll position while that refresh runs in the background; the refresh button spins until
-the fresh history arrives.
+and its icon-only switch button returns to the welcome page to choose another workspace. The
+icon-only refresh button beside the switch reloads the current refs and commits.
+
+Returning to Git History — for example after visiting another sidebar entry — restores the view you
+last had. If that is the welcome page, the workspaces you last saw appear immediately while the
+list refreshes in the background. If a workspace is selected, the commits you had loaded appear
+immediately at the same scroll position while that refresh runs in the background; the refresh
+button spins until the fresh history arrives.
 
 Fetch remotes with your own Git client or agent when needed, then press the refresh button
 beside the switch button in the Git History header to reload the current refs and commits.
@@ -91,26 +108,30 @@ Change the settings in **Settings → Plugins → Git History**:
 - **Load more** (1–5000, default 300) is how many additional commits load each time you scroll to
   the last loaded commit.
 
-The counts save automatically when you leave a field or press Enter; there is no Save button.
-After a count saves, a check icon appears beside that field for three seconds. The check,
-arrow-left-right, refresh-cw, and loader-circle icons are from Lucide; see
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
+The counts save automatically when you leave a field or press Enter; there is no Save button. Both
+fields need a whole number from 1 to 5000 before either count saves, and an invalid field shows an
+inline error until corrected. After a changed count saves, a check icon appears beside that field
+for three seconds. The check, arrow-left-right, refresh-cw, and loader-circle icons are from
+Lucide; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license details.
 
 The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
-`~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first
-page; changing the Load more count applies to the next automatically loaded page. A `pageSize`
-saved before the counts were split carries over to both until the next save. The chosen workspace
-or welcome page, the workspace list and settings, and the selected workspace's loaded history and
-scroll position, are kept only in page memory for the app session and are not restored after an
-app restart. The history and scroll position are cleared whenever no workspace is selected.
+`~/.dsh/storages/...`) and persist across app restarts. Changing the initial load count replaces an
+open Git History view's loaded history with a fresh first page; changing the Load more count applies
+to the next automatically loaded page. A `pageSize` saved before the counts were split carries over
+to both until the next save. The chosen workspace or welcome page, the workspace list, and the
+selected workspace's loaded history and scroll position are kept only in page memory for the app
+session and are not restored after an app restart. The history and scroll position are cleared
+whenever no workspace is selected.
 
-Reading the history runs `git for-each-ref`, `git rev-parse`, and `git log` on the host. The plugin
-runs no Git command that changes the repository: no fetch, no branch, tag, or configuration
-changes.
+Reading the history runs `git for-each-ref`, `git rev-parse`, `git log`, and — on the first page —
+`git rev-list --count` on the host. The plugin runs no Git command that changes the repository: no
+fetch, no branch, tag, or configuration changes.
 
 ## Limitations
 
-- Requires Git installed on the host and DSH's subprocess service.
+- Requires Git installed and on the host's `PATH`, and DSH's subprocess service.
+- Each host Git command has a 30-second deadline and a 32 MiB stdout limit. A very large or slow
+  repository can hit one of these limits and show a Git error.
 - Read-only: there are no branch, commit, push, fetch, reset, merge, tag, or configuration actions,
   and no issue or pull-request features.
 - Git History does not fetch remotes. After fetching outside the plugin, press the refresh button
@@ -119,12 +140,12 @@ changes.
 - The graph is drawn from the loaded commits. A parent that is not loaded yet ends in an open lane
   at the bottom of the list until scrolling to the end loads the next page.
 - The log has no text search or per-ref filter. Refs appear only as badges on the commits they point
-  at.
+  at, and a commit row clips badges that do not fit on its one-line chip strip.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
   that are not in a Git work tree are skipped.
-- If another process adds commits between pages, one automatic load-more request can overlap or
-  skip relative to a fresh log; the refresh button or reopening the workspace re-reads the loaded
-  commits.
+- If another process changes refs between pages, one automatic load-more request can overlap or skip
+  relative to a fresh log. When the loaded count and known total disagree, Git History refreshes
+  the loaded range automatically; you can also press refresh or reopen the workspace.
 - The workspace list, selected workspace, loaded history, and scroll position are remembered in
   memory only, so reloading the app starts again on the welcome page, with an empty workspace list
   until the Host answers.
@@ -154,7 +175,7 @@ directory, or let an agent call `plugin_manager` `install_bundle` with that path
 
 Browser changes are picked up by the running page once the build rewrites `lib/client.js`. Host
 changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see the
-repo's `docs/references/plugin-development-notes.md`).
+repo's [plugin development notes](../../docs/references/plugin-development-notes.md)).
 
 ### Demo preview
 
