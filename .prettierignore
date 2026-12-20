@@ -1,3 +1,2 @@
 /pnpm-lock.yaml
-/plugins/github/lib/client.js
-/plugins/os-notify/lib/client.js
+/plugins/*/lib/client.js

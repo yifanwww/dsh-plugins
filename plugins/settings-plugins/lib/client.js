@@ -1,133 +1,110 @@
-/**
- * Browser half of dsh-plugin-settings-plugins.
- *
- * Contributes the **Plugins** page to the Settings panel and owns no settings
- * of its own: every card on the page is registered by the plugin it configures.
- * The page declares one child slot for them:
- *
- *   settings.plugins.card — a list; each entry is one expandable card, keyed by
- *   its own id and ordered by `order`. The page renders the entries in order.
- *
- * A plugin claims the page through the `pluginSettings` client service: its
- * `contribute()` returns a disposer, and the Settings entry exists only while
- * at least one claim is held — no contributor, no entry, no empty page.
- *
- * A plugin that contributes a card keeps working when this bundle is absent —
- * its `ctx.inject` for the service never runs, and the slot is never declared,
- * so no settings surface appears.
- *
- * Only module-table entries may be required here: React and the shared UI
- * primitives, for the same navigation glyph the shipped settings pages use.
- */
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-settings-plugins',
+  id: "dsh-plugin-settings-plugins",
   factory(require) {
-    const React = require('react');
-    const h = React.createElement;
-    const { IconCordisPluginOutlineMedium } = require('@deepseek-ai/dsh-client-ui-primitives');
-
-    const NS = 'settings-plugins';
-    /** The Settings section id; the navigation icon registers under the same id. */
-    const SECTION = 'plugin-settings';
-    /** The list of expandable cards other plugins contribute to. */
-    const CARD_SLOT = 'settings.plugins.card';
-
-    const DICT = {
-      en: { nav: 'Plugins' },
-      zh: { nav: '插件' },
+    var module = { exports: {} };
+    var exports = module.exports;
+    "use strict";
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __export = (target, all) => {
+      for (var name in all)
+        __defProp(target, name, { get: all[name], enumerable: true });
     };
+    var __copyProps = (to, from, except, desc) => {
+      if (from && typeof from === "object" || typeof from === "function") {
+        for (let key of __getOwnPropNames(from))
+          if (!__hasOwnProp.call(to, key) && key !== except)
+            __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+      }
+      return to;
+    };
+    var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-    const STYLES = [
-      '.dsh-plugin-settings-plugins-section{display:flex;flex-direction:column;gap:28px;width:100%;max-width:720px;min-width:0;padding:8px 0;color:var(--dsw-alias-label-primary,#111417);}',
-      '.dsh-plugin-settings-plugins-pageTitle{margin:0 0 -4px;font-size:18px;line-height:28px;font-weight:500;}',
-      '.dsh-plugin-settings-plugins-cards{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;}',
-    ].join('');
-
-    /** The Plugins page: its title and every card other plugins registered. */
+    // src/client.tsx
+    var client_exports = {};
+    __export(client_exports, {
+      apply: () => apply,
+      inject: () => inject
+    });
+    module.exports = __toCommonJS(client_exports);
+    var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+    var import_jsx_runtime = require("react/jsx-runtime");
+    var NS = "settings-plugins";
+    var SECTION = "plugin-settings";
+    var CARD_SLOT = "settings.plugins.card";
+    var DICT = {
+      en: { nav: "Plugins" },
+      zh: { nav: "插件" }
+    };
     function PluginsSection(props) {
-      const t = typeof props.t === 'function' ? props.t : (key) => key;
-      return h(
-        'div',
-        { className: 'dsh-plugin-settings-plugins-section' },
-        h('h2', { className: 'dsh-plugin-settings-plugins-pageTitle' }, t('nav')),
-        h('div', { className: 'dsh-plugin-settings-plugins-cards' }, props.renderSlot(CARD_SLOT, {})),
+      const t = typeof props.t === "function" ? props.t : (key) => key;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-settings-plugins-section", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "dsh-plugin-settings-plugins-pageTitle", children: t("nav") }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dsh-plugin-settings-plugins-cards", children: props.renderSlot(CARD_SLOT, {}) })
+      ] });
+    }
+    function PluginsIcon(props) {
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCordisPluginOutlineMedium, { size: typeof props.size === "number" ? props.size : 16 });
+    }
+    var inject = ["slots", "locale"];
+    function apply(ctx) {
+      ctx.effect(() => ctx.locale.register(NS, DICT), "settings-plugins: dictionaries");
+      const t = ctx.locale.bind(NS);
+      let contributors = 0;
+      let sectionInjection;
+      const show = () => {
+        if (contributors === 0 || sectionInjection !== void 0) return;
+        sectionInjection = ctx.slots.inject(
+          "settings.section",
+          () => ctx.slots.register(
+            {
+              name: "settings.section",
+              id: SECTION,
+              order: 30,
+              locale: NS,
+              label: () => t("nav"),
+              children: { [CARD_SLOT]: { kind: "list", scope: "root" } }
+            },
+            PluginsSection
+          )
+        );
+      };
+      const hide = () => {
+        if (contributors > 0 || sectionInjection === void 0) return;
+        sectionInjection();
+        sectionInjection = void 0;
+      };
+      ctx.provide("pluginSettings", {
+        /**
+         * Claim the Plugins page for one contributing plugin.
+         * @returns the disposer that withdraws this claim.
+         */
+        contribute() {
+          contributors += 1;
+          show();
+          let withdrawn = false;
+          return () => {
+            if (withdrawn) return;
+            withdrawn = true;
+            contributors -= 1;
+            hide();
+          };
+        }
+      });
+      ctx.slots.inject(
+        "settings.section.icon",
+        () => ctx.slots.register({ name: "settings.section.icon", id: SECTION }, PluginsIcon)
       );
     }
-
-    /** The Plugins navigation glyph beside the Settings rail entry. */
-    function PluginsIcon(props) {
-      return h(IconCordisPluginOutlineMedium, { size: typeof props.size === 'number' ? props.size : 16 });
-    }
-
-    /** Install the page stylesheet for the lifetime of this module. */
-    function installStyles() {
-      const style = window.document.createElement('style');
-      style.setAttribute('data-plugin', 'dsh-plugin-settings-plugins');
-      style.textContent = STYLES;
-      window.document.head.append(style);
-      return () => style.remove();
-    }
-
-    return {
-      /** Services this module needs before it is applied. */
-      inject: ['slots', 'locale'],
-      apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, DICT), 'settings-plugins: dictionaries');
-        ctx.effect(installStyles, 'settings-plugins: styles');
-        const t = ctx.locale.bind(NS);
-
-        // The page exists only while at least one plugin claims it. A consumer
-        // keeps its claim under its own effect, so disabling the last consumer
-        // withdraws the claim and the Settings entry disappears instead of
-        // leaving an empty page. The page itself declares the card slot, so the
-        // slot and every registered card go away with the claim too.
-        let contributors = 0;
-        let sectionInjection;
-        const show = () => {
-          if (contributors === 0 || sectionInjection !== undefined) return;
-          sectionInjection = ctx.slots.inject('settings.section', () =>
-            ctx.slots.register(
-              {
-                name: 'settings.section',
-                id: SECTION,
-                order: 30,
-                locale: NS,
-                label: () => t('nav'),
-                children: { [CARD_SLOT]: { kind: 'list', scope: 'root' } },
-              },
-              PluginsSection,
-            ),
-          );
-        };
-        const hide = () => {
-          if (contributors > 0 || sectionInjection === undefined) return;
-          sectionInjection();
-          sectionInjection = undefined;
-        };
-        ctx.provide('pluginSettings', {
-          /**
-           * Claim the Plugins page for one contributing plugin.
-           * @returns the disposer that withdraws this claim.
-           */
-          contribute() {
-            contributors += 1;
-            show();
-            let withdrawn = false;
-            return () => {
-              if (withdrawn) return;
-              withdrawn = true;
-              contributors -= 1;
-              hide();
-            };
-          },
-        });
-
-        // The navigation icon may stay registered: an icon whose section id has
-        // no section never renders.
-        ctx.slots.inject('settings.section.icon', () =>
-          ctx.slots.register({ name: 'settings.section.icon', id: SECTION }, PluginsIcon),
-        );
-      },
-    };
+    return module.exports;
   },
+  meta: () => ({
+    stylesheets: {
+      "client.css": {
+        text: () => "/* src/client.css */\n.dsh-plugin-settings-plugins-section {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 720px;\n  min-width: 0;\n  padding: 8px 0;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-settings-plugins-pageTitle {\n  margin: 0 0 -4px;\n  font-size: 18px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-settings-plugins-cards {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  width: 100%;\n  min-width: 0;\n}\n",
+      },
+    },
+  }),
 });

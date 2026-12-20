@@ -52,20 +52,29 @@ Just start typing. The caret returns to the composer with the position the edito
 
 ## Development
 
-The package is installed from this working tree, so the profile reads the files directly:
+The package is linked into a dsh profile, so the profile reads this working tree directly:
 
 ```sh
-pnpm check    # from the repo root
-pnpm format   # prettier; the pre-commit hook also formats staged files
-pnpm test     # browser-half unit tests
+pnpm check                                         # validate plugins and verify lib/client.js
+pnpm typecheck                                     # typecheck plugins that define it
+pnpm format                                        # write Prettier formatting
+pnpm --filter dsh-plugin-composer-focus typecheck  # TypeScript check for src/client.tsx
+pnpm --filter dsh-plugin-composer-focus check:build # fail when lib/client.js is stale
+pnpm --filter dsh-plugin-composer-focus build      # rebuild lib/client.js from src/client.tsx
+pnpm test                                          # browser-half unit tests
 ```
+
+`lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
+the served file by hand. The generated file is tracked so installing from the Git URL needs no
+build step. The root `pnpm check` runs this plugin's `check:build`, and `pnpm typecheck` runs its
+TypeScript check, so a source edit without a matching rebuild fails the check.
 
 Then install it once per profile: **Plugins > Add plugin** and give the absolute path of this directory,
 or let an agent call `plugin_manager` `install_bundle` with that path.
 
-Edits to `lib/client.js` reach the running page through the client HMR transport, so no restart is
-needed. The Host row exists only to publish that browser half and holds no runtime logic of its own —
-see `docs/references/plugin-development-notes.md` in the repo for the development loop.
+Browser changes are picked up by the running page once the build rewrites `lib/client.js`. The
+Host row exists only to publish that browser half and holds no runtime logic of its own — see
+`docs/references/plugin-development-notes.md` in the repo for the development loop.
 
 ## Changelog
 

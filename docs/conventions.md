@@ -18,19 +18,19 @@ host/browser split live in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 | Formatting        | Prettier via `.prettierrc.json`; run `pnpm format`, never hand-align the diff        |
 
 Runtime JavaScript — the files dsh loads or serves — lives in `lib/`; `src/` holds only sources
-that need compiling (`.ts`/`.tsx`) and builds into `lib/`. A pure-JS plugin has no `src/`, and
-`files` ships `lib/` while leaving `src/` checkout-only.
+that need compiling (`.ts`/`.tsx`) and builds into `lib/`. A Host-only plugin may stay plain
+JavaScript in `lib/index.js`, with no `src/` and no build step; `files` ships `lib/` while leaving
+`src/` checkout-only.
 
-Most plugins have no build step. A half that needs TypeScript, JSX, or npm code is authored under
-`src/` and built into `lib/`; for the browser half that means `src/client.tsx` → `lib/client.js`,
-exported as `./client`. Commit the refreshed output so a Git-URL install needs no build step.
-`plugins/github` is the example. The browser bundler is shared at `scripts/build-client.mjs`; each
-plugin keeps its `build` and `check:build` scripts, and lists any non-baseline module-table import in
-`dsh.client.external`, which the bundler keeps external. The shared build dependencies (`esbuild`,
-`typescript`, `@types/react`) are declared once in the root `package.json`, not repeated in each
-plugin. A plugin with compiled sources also carries a `typecheck` script; root `pnpm check` runs
-`check:build` (which rebuilds in memory and fails when `lib/` differs) and root `pnpm typecheck` runs
-`typecheck`, so a `src/` edit is not complete until its rebuilt `lib/` output is committed.
+Every browser half is authored in `src/client.tsx` and built to `lib/client.js` by the shared
+browser bundler at `scripts/build-client.mjs`; `lib/client.js` is exported as `./client` and is
+never edited by hand. Commit the refreshed output so a Git-URL install needs no build step. A
+plugin with a browser half keeps its `build`, `check:build`, and `typecheck` scripts, its
+`tsconfig.json`, and lists any non-baseline module-table import in `dsh.client.external`, which the
+bundler keeps external. The shared build dependencies (`esbuild`, `typescript`, `@types/react`) are
+declared once in the root `package.json`, not repeated in each plugin. Root `pnpm check` runs
+`check:build` (which rebuilds in memory and fails when `lib/` differs) and root `pnpm typecheck`
+runs `typecheck`, so a `src/` edit is not complete until its rebuilt `lib/` output is committed.
 
 Browser sources may also import CSS: a plain `.css` import is global, and a `.module.css` import
 returns a class map whose names carry a per-plugin, per-file hash prefix. The bundler compiles those
@@ -42,9 +42,9 @@ package-asset route is not used.
 
 `lib/` is not a disposable build directory: it also holds hand-written runtime files, so do not
 ignore, delete, or format-skip it as a whole. Build scripts must overwrite only their specific
-outputs, and generated files are listed individually in `.prettierignore`.
+outputs, and generated files are matched by `.prettierignore` (`/plugins/*/lib/client.js`).
 
-Every new plugin starts at version `0.0.0` — the templates carry that value and `pnpm new` copies
+Every new plugin starts at version `0.0.0` — the template carries that value and `pnpm new` copies
 it. `package.json` `version` marks a release, not a change: bump it in its own commit and tag the
 release `<slug>_v<version>` (for example `composer-focus_v0.1.1`) only when that release is cut.
 The first release bumps `0.0.0` to `0.1.0`, and later releases follow the same sequence. Feature and

@@ -2,9 +2,9 @@
  * Host half of __PACKAGE_NAME__.
  *
  * The bundle's `cordis.patch.yml` inserts the Loader row that points here, so
- * this plugin runs in the Host at profile start. The browser half lives in
- * `lib/client.js` and is loaded separately through `dsh.client` in
- * `package.json`.
+ * this plugin runs in the Host at profile start. The browser half is authored
+ * in `src/client.tsx` and built to `lib/client.js`; it is loaded separately
+ * through `dsh.client` in `package.json`.
  *
  * Everything registered on `ctx` is an effect owned by this plugin: it is
  * disposed when the plugin unloads, so `ctx.effect`, `ctx.on`, and service

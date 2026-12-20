@@ -6,7 +6,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "build": "node ../../scripts/build-client.mjs",
+    "check:build": "node ../../scripts/build-client.mjs --check",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
   },
   "exports": {
     ".": "./lib/index.js",

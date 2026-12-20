@@ -5,6 +5,11 @@
   "description": "__DESCRIPTION__",
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build-client.mjs",
+    "check:build": "node ../../scripts/build-client.mjs --check",
+    "typecheck": "tsc --noEmit"
+  },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",

@@ -26,16 +26,31 @@ The package is linked into a dsh profile, so the profile reads this working
 tree directly:
 
 ```sh
-pnpm check    # validate manifests, patches, locales, icons, syntax
-pnpm format   # rewrite with prettier; the pre-commit hook also formats staged files
+pnpm check                                      # validate plugins and verify lib/client.js
+pnpm typecheck                                  # typecheck plugins that define it
+pnpm format                                     # write Prettier formatting
+
+pnpm --filter {{PACKAGE_NAME}} build            # rebuild lib/client.js from src/client.tsx
+pnpm --filter {{PACKAGE_NAME}} check:build      # fail when lib/client.js is stale
 ```
+
+`lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
+the served file by hand. It is tracked so installing from the Git URL needs no build step, and
+`.prettierignore` skips it. The root `pnpm check` runs this plugin's `check:build`, and
+`pnpm typecheck` runs its TypeScript check, so a source edit without a matching rebuild fails the
+check.
+
+The browser half can import CSS from `src/client.tsx`: a plain `.css` import is global, while a
+`.module.css` import returns a class map whose names are scoped per plugin and file. The build
+embeds the compiled stylesheet in `lib/client.js`, so there is no separate CSS file to commit.
+Images and fonts imported from CSS or TSX are inlined as data URLs.
 
 Then install it once per profile: **Plugins > Add plugin** and give the
 absolute path of this directory, or let an agent call
 `plugin_manager` `install_bundle` with that path.
 
-Browser changes are picked up by the running page. Host changes need the
-plugin to restart: restart the app, or configure the profile's `hmr` row (see
+Browser changes are picked up by the running page once the build rewrites `lib/client.js`. Host
+changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see
 the repo's `docs/references/plugin-development-notes.md`).
 
 ## Changelog

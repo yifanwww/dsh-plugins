@@ -93,16 +93,16 @@ its own manifest, patch, locale files, and icon.
 ```sh
 pnpm install
 pnpm new my-plugin --title "My plugin"   # creates plugins/my-plugin (dsh-plugin-my-plugin)
-# ... implement plugins/my-plugin/lib/index.js and lib/client.js (or src/client.tsx built to lib/client.js) ...
+# ... implement plugins/my-plugin/lib/index.js and src/client.tsx (built to lib/client.js) ...
 pnpm check                                # validate plugins and verify built clients
 pnpm typecheck                            # typecheck plugins that define a typecheck script
 pnpm format                               # rewrite with prettier (the pre-commit hook does this too)
 ```
 
-Pass `--tsx` to `pnpm new` to start from `templates/plugin-tsx`, whose browser half is
-`src/client.tsx` built to `lib/client.js` and listed in `.prettierignore`. The TSX browser half can
-import CSS (`./styles.css` for global styles, `./card.module.css` for a class map); the build
-embeds the compiled stylesheet in `lib/client.js`.
+`pnpm new` starts from the TSX starter: its browser half is authored in `src/client.tsx`, built to
+`lib/client.js`, with generated clients ignored by `.prettierignore`. Browser sources can import
+CSS (`./styles.css` for global styles, `./card.module.css` for a class map); the build embeds the
+compiled stylesheet in `lib/client.js`.
 
 Then install it into a profile by absolute directory path: **Plugins > Add plugin** in the dsh
 app, or `plugin_manager` `install_bundle`. The profile links the checkout, so later edits reach
@@ -115,9 +115,9 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   package.json           dsh.bundle.patch, optional dsh.client, exports, engines.dsh
   cordis.patch.yml       the bundle layer: inserts the plugin's Loader row
   lib/index.js           Host half (plain ESM, run by Node inside dsh)
-  lib/client.js          browser half (classic script registering window.__ModuleLoader__)
+  lib/client.js          browser half output (classic script registering window.__ModuleLoader__)
   src/index.ts           optional Host source, built into lib/index.js
-  src/client.tsx         optional browser source, built into lib/client.js
+  src/client.tsx         browser source, built into lib/client.js; omit for a Host-only plugin
   src/client.css         optional styles imported by src/client.tsx, embedded in lib/client.js
   locale/en.json         title and description shown by Plugin Manager
   locale/zh.json         the same, in Chinese (the app falls back to English)
@@ -125,8 +125,7 @@ plugins/<slug>/          one package per plugin: dsh-plugin-<slug>
   icon.svg               row icon
   README.md              package documentation; the detail fallback without docs/DETAIL.md
   CHANGELOG.md           release history, newest first
-templates/plugin/        the plain-JS starter copied by `pnpm new`
-templates/plugin-tsx/    the TSX starter copied by `pnpm new --tsx`
+templates/plugin/        the TSX starter copied by `pnpm new`
 scripts/                 new-plugin.mjs, check-plugins.mjs, icon-preview.mjs, build-client.mjs
 dsh-plugins.config.json  recorded dsh release + package prefix
 .prettierrc.json         formatting rules; .prettierignore lists skipped files
@@ -139,7 +138,7 @@ See [`docs/conventions.md`](docs/conventions.md) for the file-placement and buil
 
 | Command             | What it does                                                                                                                                                                                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from `templates/plugin` (or `templates/plugin-tsx` with `--tsx`), filling in the package name, row id, module id, and locale stubs.                                                                                         |
+| `pnpm new <slug>`   | Scaffold `plugins/<slug>` from the TSX `templates/plugin`, filling in the package name, row id, module id, and locale stubs.                                                                                                                          |
 | `pnpm check`        | Validate every plugin against the rules dsh applies on install/activation: runtime layout, manifest, patch rows, client export and module id, locale text, icon limits, `files` coverage, and JS syntax; then run each plugin's `check:build` script. |
 | `pnpm typecheck`    | Run the `typecheck` script of plugins that define one (for compiled TypeScript sources).                                                                                                                                                              |
 | `pnpm icon-preview` | Render plugin icons at the sizes Plugin Manager shows them — 36px card, 30px row, 72px enlargement, in light and dark — to `out/icon-preview/icon-preview.png`; pass plugin slugs or icon files to compare candidates.                                |
@@ -148,11 +147,11 @@ See [`docs/conventions.md`](docs/conventions.md) for the file-placement and buil
 
 ## Reloading
 
-Browser changes reach the running page when the served `lib/client.js` changes; a compiled browser
-half needs its build script run first. Host changes need a profile recomposition, or the profile's
-`hmr` row watching this checkout. See [`docs/development.md`](docs/development.md) for the working
-loop and [`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md)
-for the verified mechanics.
+Browser changes reach the running page when the served `lib/client.js` changes; rebuild it from
+`src/client.tsx` first. Host changes need a profile recomposition, or the profile's `hmr` row
+watching this checkout. See [`docs/development.md`](docs/development.md) for the working loop and
+[`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md) for
+the verified mechanics.
 
 ## Removing a plugin
 

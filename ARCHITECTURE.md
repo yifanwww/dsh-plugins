@@ -30,10 +30,10 @@ profile's own layers. A plugin enters dsh by inserting its Loader row through th
 A plugin runs in two places, and the direction is one-way: the Host publishes capabilities, the
 Browser renders them.
 
-| Half    | File            | Runtime          | Shape                                          | Purpose                          |
-| ------- | --------------- | ---------------- | ---------------------------------------------- | -------------------------------- |
-| Host    | `lib/index.js`  | Node, in dsh     | plain ESM, `apply(ctx, config)`                | services, effects, tool policies |
-| Browser | `lib/client.js` | Web/Desktop page | classic script, `window.__ModuleLoader__.load` | slots, UI, client commands       |
+| Half    | File            | Runtime          | Shape                                                                      | Purpose                          |
+| ------- | --------------- | ---------------- | -------------------------------------------------------------------------- | -------------------------------- |
+| Host    | `lib/index.js`  | Node, in dsh     | plain ESM, `apply(ctx, config)`                                            | services, effects, tool policies |
+| Browser | `lib/client.js` | Web/Desktop page | classic script built from `src/client.tsx`, `window.__ModuleLoader__.load` | slots, UI, client commands       |
 
 The halves never import each other. They communicate only through dsh: the Host exposes services
 and tools, the Browser registers against the Client slots the app provides. A plugin may carry
@@ -46,9 +46,9 @@ plugins/<slug>/
   package.json           manifest: name, exports, engines.dsh, optional dsh.client
   cordis.patch.yml       the patch layer: inserts this package's Loader row
   lib/index.js           Host half
-  lib/client.js          Browser half
+  lib/client.js          Browser half output, built from src/client.tsx
   src/index.ts           optional compiled Host source
-  src/client.tsx         optional compiled Browser source
+  src/client.tsx         Browser source when the plugin has a browser half
   src/client.css         optional styles imported by that source, embedded in lib/client.js
   locale/en.json         title + description shown by Plugin Manager
   locale/zh.json         the same, in Chinese
@@ -58,15 +58,17 @@ plugins/<slug>/
   CHANGELOG.md           release history, newest first
 ```
 
-`lib/` is the runtime tree; `src/` holds only sources that compile into it. File-placement and
-build rules live in [`docs/conventions.md`](docs/conventions.md).
+`lib/` is the runtime tree; `src/` holds only sources that compile into it. A browser half is
+always authored in `src/client.tsx` and built to `lib/client.js` by `scripts/build-client.mjs`;
+the committed `lib/client.js` is never edited by hand. File-placement and build rules live in
+[`docs/conventions.md`](docs/conventions.md).
 
 ## How a plugin reaches the running app
 
 1. The bundle is installed into a profile by absolute path; pnpm links the checkout
-   (`link:<abs path>`), so this working tree is what runs. A compiled half (for example
-   `src/client.tsx` built to `lib/client.js`) needs its own build script to refresh its `lib/`
-   output; see [`docs/development.md`](docs/development.md).
+   (`link:<abs path>`), so this working tree is what runs. The browser half
+   (`src/client.tsx` built to `lib/client.js`) needs its build script to refresh its `lib/` output;
+   see [`docs/development.md`](docs/development.md).
 2. dsh reads `cordis.patch.yml` and inserts the row; the profile recomposes.
 3. The Host half loads from `lib/index.js` at recomposition. The Browser half is served from
    `lib/client.js` and hot-swapped while the page runs.

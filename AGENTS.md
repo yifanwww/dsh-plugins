@@ -33,16 +33,16 @@ duplicate.
 
 ## Commands
 
-| Command                                                 | Purpose                                                                  | Agent access |
-| ------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
-| `pnpm new <slug> [--tsx] --title "…" --description "…"` | Scaffold a plugin from `templates/plugin` or `templates/plugin-tsx`.     | Safe         |
-| `pnpm check`                                            | Run `check:build` then `check:plugin`.                                   | Safe         |
-| `pnpm check:build`                                      | Verify compiled plugin output matches its source.                        | Safe         |
-| `pnpm check:plugin`                                     | Validate plugin layouts, manifests, patches, locales, icons, and syntax. | Safe         |
-| `pnpm icon-preview [<plugin\|file>...]`                 | Render icons at Plugin Manager sizes.                                    | Safe         |
-| `pnpm format`                                           | Rewrite supported files with Prettier.                                   | Safe         |
-| `pnpm test`                                             | Run each plugin's `test` script.                                         | Safe         |
-| `pnpm typecheck`                                        | Run each plugin's `typecheck` script.                                    | Safe         |
+| Command                                         | Purpose                                                                  | Agent access |
+| ----------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin from `templates/plugin`, with its browser half in TSX. | Safe         |
+| `pnpm check`                                    | Run `check:build` then `check:plugin`.                                   | Safe         |
+| `pnpm check:build`                              | Verify compiled plugin output matches its source.                        | Safe         |
+| `pnpm check:plugin`                             | Validate plugin layouts, manifests, patches, locales, icons, and syntax. | Safe         |
+| `pnpm icon-preview [<plugin\|file>...]`         | Render icons at Plugin Manager sizes.                                    | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier.                                   | Safe         |
+| `pnpm test`                                     | Run each plugin's `test` script.                                         | Safe         |
+| `pnpm typecheck`                                | Run each plugin's `typecheck` script.                                    | Safe         |
 
 ## Definition of done
 

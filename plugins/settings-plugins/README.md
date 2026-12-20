@@ -73,17 +73,30 @@ ctx.slots.inject('settings.plugins.card', () =>
 The package is linked into a dsh profile, so the profile reads this working tree directly:
 
 ```sh
-pnpm check    # validate manifests, patches, locales, icons, syntax
-pnpm format   # rewrite with prettier; the pre-commit hook also formats staged files
-pnpm test     # client registration tests
+pnpm check                                           # validate plugins and verify lib/client.js
+pnpm typecheck                                       # typecheck plugins that define it
+pnpm format                                          # write Prettier formatting
+pnpm --filter dsh-plugin-settings-plugins typecheck  # TypeScript check for src/client.tsx
+pnpm --filter dsh-plugin-settings-plugins check:build # fail when lib/client.js is stale
+pnpm --filter dsh-plugin-settings-plugins build      # rebuild lib/client.js from src/client.tsx
+pnpm test                                            # client registration tests
 ```
+
+`lib/client.js` is generated from `src/client.tsx`; edit the TSX and rebuild rather than editing
+the served file by hand. The generated file is tracked so installing from the Git URL needs no
+build step. The root `pnpm check` runs this plugin's `check:build`, and `pnpm typecheck` runs its
+TypeScript check, so a source edit without a matching rebuild fails the check. The browser
+stylesheet lives in `src/client.css`; the build embeds it in `lib/client.js`.
 
 Then install it once per profile: **Plugins > Add plugin** with the absolute path of this
 directory, or let an agent call `plugin_manager` `install_bundle` with that path.
 
-Browser changes are picked up by the running page. Host changes need the plugin to restart:
-restart the app, or configure the profile's `hmr` row (see the repo's
-`docs/references/plugin-development-notes.md`).
+`@deepseek-ai/dsh-client-ui-primitives` imports are declared in `src/ui-primitives.d.ts` as a
+minimal typing surface for the module-table entry dsh supplies at runtime.
+
+Browser changes are picked up by the running page once the build rewrites `lib/client.js`. Host
+changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see
+the repo's `docs/references/plugin-development-notes.md`).
 
 ## Changelog
 

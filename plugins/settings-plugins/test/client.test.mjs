@@ -3,10 +3,12 @@
  * child slot other plugins contribute cards to.
  *
  * The page loads `lib/client.js` as a classic script; these tests install the
- * same `window.__ModuleLoader__` facade and a minimal React stand-in, then
- * check the claim contract, the section registration and the card outlet it
- * renders. They cannot prove how the Settings panel paints the page — only a
- * running app can — but they pin the contract downstream plugins rely on.
+ * same `window.__ModuleLoader__` facade, minimal React and JSX-runtime
+ * stand-ins, and the shared UI primitives it requires, then check the claim
+ * contract, the section registration, the bundled stylesheet metadata, and the
+ * card outlet the page renders. They cannot prove how the Settings panel
+ * paints the page — only a running app can — but they pin the contract
+ * downstream plugins rely on.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -14,15 +16,24 @@ import { test } from 'node:test';
 /** Distinguishes module instances; ESM caches a specifier after its first import. */
 let loads = 0;
 
-/** React stand-in: elements are plain trees. */
-const React = {
-  createElement(type, props, ...children) {
-    // React drops null, undefined, and boolean children; so does this stand-in.
-    const visible = children
-      .flat(Infinity)
-      .filter((child) => child !== null && child !== undefined && typeof child !== 'boolean');
-    return { type, props: props ?? {}, children: visible };
-  },
+/** React stand-in: the page module table's baseline entry. */
+const React = {};
+
+/** The automatic JSX runtime's element shape: React drops hidden children. */
+function jsxElement(type, props) {
+  const { children, ...rest } = props ?? {};
+  const values = children === undefined ? [] : Array.isArray(children) ? children : [children];
+  const visible = values
+    .flat(Infinity)
+    .filter((child) => child !== null && child !== undefined && typeof child !== 'boolean');
+  return { type, props: rest, children: visible };
+}
+
+/** The automatic JSX runtime the compiled browser bundle requires. */
+const jsxRuntime = {
+  Fragment: 'fragment',
+  jsx: jsxElement,
+  jsxs: jsxElement,
 };
 
 /** The shared UI primitives the browser half requires. */
@@ -35,22 +46,14 @@ const primitives = {
 /** The page module table: React and the shared UI primitives, nothing else. */
 function requireModule(name) {
   if (name === 'react') return React;
+  if (name === 'react/jsx-runtime') return jsxRuntime;
   if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives;
   throw new Error(`unexpected module-table request: ${name}`);
 }
 
 /** Install the page globals the browser half reads. */
 function installWindow() {
-  const window = {
-    document: {
-      createElement: () => ({
-        setAttribute() {},
-        remove() {},
-        textContent: '',
-      }),
-      head: { append() {} },
-    },
-  };
+  const window = {};
   globalThis.window = window;
   return window;
 }
@@ -68,6 +71,14 @@ async function loadPlugin() {
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, 'dsh-plugin-settings-plugins');
+  assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = registration.meta().stylesheets;
+  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  const css = stylesheets['client.css'].text();
+  assert.match(css, /\.dsh-plugin-settings-plugins-section\s*\{/);
+  assert.match(css, /\.dsh-plugin-settings-plugins-pageTitle\s*\{/);
+  assert.match(css, /\.dsh-plugin-settings-plugins-cards\s*\{/);
+  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   return registration.factory(requireModule);
 }
 
@@ -122,7 +133,12 @@ async function start() {
 }
 
 test('provides the claim service and keeps the page hidden until claimed', async () => {
-  const { injections, registrations, services } = await start();
+  const { effects, injections, registrations, services } = await start();
+  assert.deepEqual(
+    effects.map((effect) => effect.label),
+    ['settings-plugins: dictionaries'],
+    'styles travel in the bundle metadata instead of an effect that injects a style element',
+  );
   assert.deepEqual(injections, ['settings.section.icon'], 'no claim, no section');
   assert.equal(registrations.length, 1, 'only the navigation icon is registered');
   assert.equal(typeof services.pluginSettings?.contribute, 'function');

@@ -1,0 +1,23 @@
+.dsh-plugin-settings-plugins-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  padding: 8px 0;
+  color: var(--dsw-alias-label-primary, #111417);
+}
+.dsh-plugin-settings-plugins-pageTitle {
+  margin: 0 0 -4px;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.dsh-plugin-settings-plugins-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}

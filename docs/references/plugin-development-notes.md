@@ -134,7 +134,7 @@ It is loaded with `document.createElement('script')` and no `type="module"`
 registration throws. React/ReactDOM are the implicit baseline; a built bundle lists any other
 module request in `dsh.client.external`.
 
-**[verified]** A hand-written classic script may also `require('@deepseek-ai/dsh-client-ui-primitives')`
+**[verified]** A browser bundle may also `require('@deepseek-ai/dsh-client-ui-primitives')`
 at runtime: the shared module table is answered by the `immediately` rows of `ui-slots`,
 `ui-primitives`, and `ui-dockkit` (`dsh-client-modules/README.md`), so the plugin can render the
 same `Switch`, `Button`, and icons as the shipped settings pages. Naming the package in
@@ -143,7 +143,7 @@ not a graph row (`src/client/system.ts:433-436`).
 
 Host-only plugins legitimately omit `dsh.client` entirely.
 
-**[verified]** The slot used by this repo's templates, `conversation.composer.dock`, is declared as
+**[verified]** The slot used by this repo's template, `conversation.composer.dock`, is declared as
 `{ kind: 'list', scope: 'session' }` (`dsh-client-ui-conversation/src/client/contract/slots.ts:315`)
 and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
 
