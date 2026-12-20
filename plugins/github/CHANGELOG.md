@@ -34,3 +34,4 @@
   light theme. The selected row and pressed filter are also highlighted in both themes.
 - Returning to the GitHub page after switching back to the welcome page now keeps the welcome page
   instead of reopening the previously selected repository.
+- The repository label in the panel header is now as tall as the switch button beside it.

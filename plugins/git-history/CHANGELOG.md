@@ -56,3 +56,4 @@
 
 - Buttons, workspace choices, and commit rows now show the same visible hover fill in the light
   theme as in the dark theme. Current branch chips are highlighted in both themes.
+- The workspace label in the panel header is now as tall as its switch button.

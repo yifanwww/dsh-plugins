@@ -201,6 +201,12 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.match(css, /body\[data-ds-dark-theme\] \.dsh-plugin-git-history-page\s*\{/);
   assert.match(css, /@container git-history/);
   assert.match(css, /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-current-workspace\s*\{[^}]*padding:\s*3px 10px;\s*font-size:\s*13px;\s*line-height:\s*20px;/,
+    'the workspace label matches the 28px height of the switch button',
+  );
+  assert.match(css, /\.dsh-plugin-git-history-icon-button\s*\{[^}]*height:\s*28px;/);
   assert.doesNotMatch(
     css,
     /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*--dsw-alias-label-tertiary/,

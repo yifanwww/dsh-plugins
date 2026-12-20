@@ -150,6 +150,12 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   assert.deepEqual(Object.keys(stylesheets), ['client.css']);
   const css = stylesheets['client.css'].text();
   assert.match(css, /\.dsh-plugin-github-page\s*\{/);
+  assert.match(
+    css,
+    /\.dsh-plugin-github-current-repository\s*\{[^}]*padding:\s*3px 10px;\s*font-size:\s*13px;\s*line-height:\s*20px;/,
+    'the repository label matches the 28px height of the switch button',
+  );
+  assert.match(css, /\.dsh-plugin-github-icon-button\s*\{[^}]*height:\s*28px;/);
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsw-alias-bg-base',
