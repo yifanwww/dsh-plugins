@@ -43,13 +43,19 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
 export function normalizeSettings(value: unknown): Settings {
   const record = asObject(value);
-  const candidate = record.pageSize;
-  const limit = SETTINGS_LIMITS.pageSize;
+  const normalizeCount = (key: 'initialLoadSize' | 'loadMoreSize'): number => {
+    const candidate = record[key];
+    const limit = SETTINGS_LIMITS[key];
+    return typeof candidate === 'number' &&
+      Number.isInteger(candidate) &&
+      candidate >= limit.min &&
+      candidate <= limit.max
+      ? candidate
+      : DEFAULT_SETTINGS[key];
+  };
   return {
-    pageSize:
-      typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= limit.min && candidate <= limit.max
-        ? candidate
-        : DEFAULT_SETTINGS.pageSize,
+    initialLoadSize: normalizeCount('initialLoadSize'),
+    loadMoreSize: normalizeCount('loadMoreSize'),
   };
 }
 
@@ -140,12 +146,14 @@ export function normalizeCommitPage(body: unknown): CommitPage {
   const record = asObject(body);
   const workspace = asObject(record.workspace);
   const settings = normalizeSettings(record.settings);
+  const offset =
+    typeof record.offset === 'number' && Number.isInteger(record.offset) && record.offset >= 0 ? record.offset : 0;
   const limit =
     typeof record.limit === 'number' && Number.isInteger(record.limit) && record.limit > 0
       ? record.limit
-      : settings.pageSize;
-  const offset =
-    typeof record.offset === 'number' && Number.isInteger(record.offset) && record.offset >= 0 ? record.offset : 0;
+      : offset === 0
+        ? settings.initialLoadSize
+        : settings.loadMoreSize;
   const commits = Array.isArray(record.commits)
     ? record.commits.map(normalizeCommit).filter((commit): commit is Commit => commit !== null)
     : [];

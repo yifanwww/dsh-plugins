@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -188,15 +188,50 @@ async function readJson(response) {
 }
 
 test('settings normalize, validate, and persist atomically', async () => {
-  assert.deepEqual(DEFAULT_SETTINGS, { pageSize: 300 });
+  assert.deepEqual(DEFAULT_SETTINGS, { initialLoadSize: 300, loadMoreSize: 300 });
   assert.deepEqual(normalizeStoredSettings(undefined), DEFAULT_SETTINGS);
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 0 }), DEFAULT_SETTINGS);
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, fetchIntervalMinutes: 0 }), { pageSize: 120 });
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 120 }), { pageSize: 120 });
+  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 0, loadMoreSize: 0 }), DEFAULT_SETTINGS);
+  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 120, fetchIntervalMinutes: 0 }), {
+    initialLoadSize: 120,
+    loadMoreSize: 300,
+  });
+  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 120, loadMoreSize: 40 }), {
+    initialLoadSize: 120,
+    loadMoreSize: 40,
+  });
+  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, fetchIntervalMinutes: 0 }), {
+    initialLoadSize: 120,
+    loadMoreSize: 120,
+  });
+  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, initialLoadSize: 50 }), {
+    initialLoadSize: 50,
+    loadMoreSize: 120,
+  });
+  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, loadMoreSize: 0 }), {
+    initialLoadSize: 120,
+    loadMoreSize: 300,
+  });
+  assert.deepEqual(normalizeStoredSettings({ pageSize: 6000 }), DEFAULT_SETTINGS);
 
-  assert.deepEqual(validateSettingsPatch({ pageSize: 50 }, DEFAULT_SETTINGS), { pageSize: 50 });
-  assert.deepEqual(validateSettingsPatch({ fetchIntervalMinutes: 0 }, DEFAULT_SETTINGS), { pageSize: 300 });
-  for (const bad of [{ pageSize: 0 }, { pageSize: 1.5 }, { pageSize: '300' }, { pageSize: 6000 }]) {
+  assert.deepEqual(validateSettingsPatch({ initialLoadSize: 50 }, DEFAULT_SETTINGS), {
+    initialLoadSize: 50,
+    loadMoreSize: 300,
+  });
+  assert.deepEqual(validateSettingsPatch({ loadMoreSize: 25, pageSize: 50 }, DEFAULT_SETTINGS), {
+    initialLoadSize: 300,
+    loadMoreSize: 25,
+  });
+  assert.deepEqual(validateSettingsPatch({ fetchIntervalMinutes: 0 }, DEFAULT_SETTINGS), DEFAULT_SETTINGS);
+  for (const bad of [
+    { initialLoadSize: 0 },
+    { initialLoadSize: 1.5 },
+    { initialLoadSize: '300' },
+    { initialLoadSize: 5001 },
+    { loadMoreSize: 0 },
+    { loadMoreSize: 1.5 },
+    { loadMoreSize: '100' },
+    { loadMoreSize: 5001 },
+  ]) {
     assert.throws(
       () => validateSettingsPatch(bad, DEFAULT_SETTINGS),
       (error) => error instanceof GitError && error.code === 'invalid-settings',
@@ -209,14 +244,19 @@ test('settings normalize, validate, and persist atomically', async () => {
 
   await withTemporaryDirectory(async (directory) => {
     assert.deepEqual(await readSettings(directory), DEFAULT_SETTINGS);
-    const saved = await updateSettings(directory, { pageSize: 25 });
-    assert.deepEqual(saved, { pageSize: 25 });
+    await writeFile(join(directory, 'config.json'), JSON.stringify({ pageSize: 120 }));
+    assert.deepEqual(await readSettings(directory), { initialLoadSize: 120, loadMoreSize: 120 });
+    const saved = await updateSettings(directory, { initialLoadSize: 25 });
+    assert.deepEqual(saved, { initialLoadSize: 25, loadMoreSize: 120 });
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'config.json'), 'utf8')), saved);
     assert.deepEqual(await readSettings(directory), saved);
+    const updated = await updateSettings(directory, { loadMoreSize: 40 });
+    assert.deepEqual(updated, { initialLoadSize: 25, loadMoreSize: 40 });
     await assert.rejects(
-      () => updateSettings(directory, { pageSize: 6000 }),
+      () => updateSettings(directory, { loadMoreSize: 6000 }),
       (error) => error instanceof GitError && error.code === 'invalid-settings',
     );
-    assert.deepEqual(await readSettings(directory), saved, 'an invalid patch does not overwrite stored settings');
+    assert.deepEqual(await readSettings(directory), updated, 'an invalid patch does not overwrite stored settings');
   });
 
   assert.match(settingsDirectory({ DSH_HOME: '/custom/dsh' }, '/home/user'), /dsh-plugin-git-history$/);
@@ -443,13 +483,13 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
         request(ROUTES.settings, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ settings: { pageSize: 2 } }),
+          body: JSON.stringify({ settings: { initialLoadSize: 2, loadMoreSize: 1 } }),
         }),
       ),
     );
     assert.equal(saved.status, 200);
-    assert.deepEqual(saved.body.settings, { pageSize: 2 });
-    assert.deepEqual(await readSettings(directory), { pageSize: 2 });
+    assert.deepEqual(saved.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
+    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
     assert.equal(warnings.length, 0);
 
     const invalid = await readJson(
@@ -457,13 +497,26 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
         request(ROUTES.settings, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ settings: { pageSize: 0 } }),
+          body: JSON.stringify({ settings: { initialLoadSize: 0, loadMoreSize: 1 } }),
         }),
       ),
     );
     assert.equal(invalid.status, 400);
     assert.equal(invalid.body.error.code, 'invalid-settings');
-    assert.deepEqual(await readSettings(directory), { pageSize: 2 });
+    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
+
+    const invalidMore = await readJson(
+      await routes.get(ROUTES.settings).fetch(
+        request(ROUTES.settings, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ settings: { initialLoadSize: 2, loadMoreSize: 5001 } }),
+        }),
+      ),
+    );
+    assert.equal(invalidMore.status, 400);
+    assert.equal(invalidMore.body.error.code, 'invalid-settings');
+    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
 
     const first = await readJson(
       await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=0`)),
@@ -476,13 +529,15 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(first.body.commits[0].subject, 'Newest commit');
     assert.equal(first.body.workspace.id, 'ws-git');
     assert.equal(first.body.root, workspacePath.replaceAll('\\', '/'));
-    assert.deepEqual(first.body.settings, { pageSize: 2 });
+    assert.deepEqual(first.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
 
     const second = await readJson(
       await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=2`)),
     );
     assert.equal(second.status, 200);
     assert.equal(second.body.offset, 2);
+    assert.equal(second.body.limit, 1);
+    assert.deepEqual(second.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
     assert.equal(second.body.hasMore, false);
     assert.equal(second.body.commits.length, 1);
     assert.equal(second.body.commits[0].subject, 'First commit');

@@ -174,8 +174,10 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.equal(dictionaries[0].namespace, 'dsh-plugin-git-history');
   assert.equal(dictionaries[0].dicts.en.title, 'Git History');
   assert.equal(dictionaries[0].dicts.zh.homeTitle, '欢迎使用 Git 历史');
-  assert.equal(dictionaries[0].dicts.en.pageSizeLabel, 'Commits per page');
-  assert.equal(dictionaries[0].dicts.zh.pageSizeLabel, '每次加载的提交数');
+  assert.equal(dictionaries[0].dicts.en.initialLoadSizeLabel, 'Initial load');
+  assert.equal(dictionaries[0].dicts.en.loadMoreSizeLabel, 'Load more');
+  assert.equal(dictionaries[0].dicts.zh.initialLoadSizeLabel, '首次加载');
+  assert.equal(dictionaries[0].dicts.zh.loadMoreSizeLabel, '加载更多');
   assert.equal(dictionaries[0].dicts.en.refresh, 'Refresh');
   assert.deepEqual(
     Object.keys(dictionaries[0].dicts.en).sort(),

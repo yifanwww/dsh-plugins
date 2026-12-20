@@ -225,16 +225,17 @@ async function handleCommits(ctx, directory, request) {
   const runner = getRunner(ctx);
   const root = await assertRepository(runner, workspace.path, request.signal);
   const settings = await readSettings(directory);
+  const limit = offset === 0 ? settings.initialLoadSize : settings.loadMoreSize;
   const page = await readRepository(runner, workspace.path, {
     offset,
-    limit: settings.pageSize,
+    limit,
     signal: request.signal,
   });
   return okResponse({
     workspace,
     root,
     offset,
-    limit: settings.pageSize,
+    limit,
     settings,
     ...page,
   });

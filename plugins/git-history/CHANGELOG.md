@@ -10,10 +10,17 @@
 - A read-only commit history across all local branches, remote branches, tags, and `HEAD`, with a
   collapsible refs panel listing every branch, remote branch, and tag and expandable commit
   details.
-- Loading 300 commits initially and 300 more per **Load more**, with **Refresh** re-reading the
-  repository's current refs and commits after you fetch remotes with your own Git client.
-- A **Git History** settings card under **Settings → Plugins** for the commits-per-page setting.
+- Loading commits initially and on each **Load more**, with **Refresh** re-reading the repository's
+  current refs and commits after you fetch remotes with your own Git client.
+- A **Git History** settings card under **Settings → Plugins** with separate initial-load and
+  load-more commit counts.
 
 ### Changed
 
+- The shared commits-per-page setting is now two independent settings, **Initial load** and
+  **Load more** (default 300 each), so for example 300 commits can load initially and 100 more at
+  a time. A stored `pageSize` value carries over to both counts.
+- The commit counts now save automatically when you leave a field or press Enter, so the settings
+  card no longer needs a Save button; a check icon appears beside the saved field for three
+  seconds.
 - The plugin icon now reuses the sidebar entry's branch glyph, colored with the plugin palette.

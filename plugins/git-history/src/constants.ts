@@ -12,9 +12,10 @@ export const ROUTES = Object.freeze({
   commits: 'api/dsh-plugin-git-history/commits',
 });
 
-export const DEFAULT_SETTINGS = Object.freeze({ pageSize: 300 });
+export const DEFAULT_SETTINGS = Object.freeze({ initialLoadSize: 300, loadMoreSize: 300 });
 
 /** Mirrors the Host's bounds; the Host validates again on save. */
 export const SETTINGS_LIMITS = Object.freeze({
-  pageSize: Object.freeze({ min: 1, max: 5000 }),
+  initialLoadSize: Object.freeze({ min: 1, max: 5000 }),
+  loadMoreSize: Object.freeze({ min: 1, max: 5000 }),
 });

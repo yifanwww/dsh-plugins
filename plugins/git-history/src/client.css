@@ -689,13 +689,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   line-height: 20px;
   color: var(--dsw-alias-label-primary, #111417);
 }
-.dsh-plugin-git-history-settings-intro {
-  margin: 0;
-  padding: 12px 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary, #4b5563);
-}
 .dsh-plugin-git-history-settings-row {
   display: flex;
   align-items: center;
@@ -703,6 +696,9 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   gap: 24px;
   padding: 16px 0;
   border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
+}
+.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {
+  border-top: 0;
 }
 .dsh-plugin-git-history-settings-row-text {
   display: flex;
@@ -739,6 +735,21 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-input:disabled {
   opacity: 0.55;
 }
+.dsh-plugin-git-history-settings-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.dsh-plugin-git-history-settings-confirm {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-state-success-primary);
+}
 .dsh-plugin-git-history-settings-actions {
   display: flex;
   flex-wrap: wrap;
@@ -751,11 +762,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary, #e5484d);
-}
-.dsh-plugin-git-history-settings-success {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-state-success-primary);
 }
 .dsh-plugin-git-history-settings-note {
   margin: 0;

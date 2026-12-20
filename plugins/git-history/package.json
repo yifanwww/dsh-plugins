@@ -24,7 +24,8 @@
     "locale",
     "icon.svg",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.1"
@@ -41,5 +42,8 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
+  },
+  "devDependencies": {
+    "lucide-react": "^1.94.0"
   }
 }

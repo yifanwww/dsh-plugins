@@ -40,9 +40,10 @@ window.__ModuleLoader__.load({
       settings: "api/dsh-plugin-git-history/settings",
       commits: "api/dsh-plugin-git-history/commits"
     });
-    var DEFAULT_SETTINGS = Object.freeze({ pageSize: 300 });
+    var DEFAULT_SETTINGS = Object.freeze({ initialLoadSize: 300, loadMoreSize: 300 });
     var SETTINGS_LIMITS = Object.freeze({
-      pageSize: Object.freeze({ min: 1, max: 5e3 })
+      initialLoadSize: Object.freeze({ min: 1, max: 5e3 }),
+      loadMoreSize: Object.freeze({ min: 1, max: 5e3 })
     });
 
     // src/git-history-panel.tsx
@@ -90,13 +91,12 @@ window.__ModuleLoader__.load({
       parents: "Parents",
       readOnlyNote: "Read-only history. Fetch remotes outside Git History, then Refresh to reload.",
       cardTitle: "Git History",
-      settingsIntro: "Choose how many commits the Git History panel loads at a time.",
-      pageSizeLabel: "Commits per page",
-      pageSizeHint: "Initially loads this many commits; Load more loads the same number again.",
-      save: "Save",
-      saving: "Saving…",
+      initialLoadSizeLabel: "Initial load",
+      initialLoadSizeHint: "How many commits to load when a history view opens.",
+      loadMoreSizeLabel: "Load more",
+      loadMoreSizeHint: "How many additional commits each Load more click adds.",
       saved: "Saved.",
-      invalidPageSize: "Enter a whole number from 1 to 5000.",
+      invalidLoadSize: "Enter a whole number from 1 to 5000.",
       "error.internal": "Unexpected plugin error.",
       "error.invalid-request": "The request was not valid.",
       "error.invalid-workspace": "The workspace parameter is not valid.",
@@ -156,13 +156,12 @@ window.__ModuleLoader__.load({
       parents: "父提交",
       readOnlyNote: "只读历史。请在 Git 历史之外获取远程更新，然后点击“刷新”重新加载。",
       cardTitle: "Git 历史",
-      settingsIntro: "设置 Git 历史面板每次加载的提交数量。",
-      pageSizeLabel: "每次加载的提交数",
-      pageSizeHint: "首次加载这么多个提交；每次“加载更多”也加载同样数量。",
-      save: "保存",
-      saving: "保存中…",
+      initialLoadSizeLabel: "首次加载",
+      initialLoadSizeHint: "打开 Git 历史时加载多少个提交。",
+      loadMoreSizeLabel: "加载更多",
+      loadMoreSizeHint: "每次点击“加载更多”时再加载多少个提交。",
       saved: "已保存。",
-      invalidPageSize: "请输入 1 到 5000 之间的整数。",
+      invalidLoadSize: "请输入 1 到 5000 之间的整数。",
       "error.internal": "插件发生了意外错误。",
       "error.invalid-request": "请求无效。",
       "error.invalid-workspace": "工作区参数无效。",
@@ -257,10 +256,14 @@ window.__ModuleLoader__.load({
     }
     function normalizeSettings(value) {
       const record = asObject(value);
-      const candidate = record.pageSize;
-      const limit = SETTINGS_LIMITS.pageSize;
+      const normalizeCount = (key) => {
+        const candidate = record[key];
+        const limit = SETTINGS_LIMITS[key];
+        return typeof candidate === "number" && Number.isInteger(candidate) && candidate >= limit.min && candidate <= limit.max ? candidate : DEFAULT_SETTINGS[key];
+      };
       return {
-        pageSize: typeof candidate === "number" && Number.isInteger(candidate) && candidate >= limit.min && candidate <= limit.max ? candidate : DEFAULT_SETTINGS.pageSize
+        initialLoadSize: normalizeCount("initialLoadSize"),
+        loadMoreSize: normalizeCount("loadMoreSize")
       };
     }
     function normalizeWorkspace(value) {
@@ -337,8 +340,8 @@ window.__ModuleLoader__.load({
       const record = asObject(body);
       const workspace = asObject(record.workspace);
       const settings = normalizeSettings(record.settings);
-      const limit = typeof record.limit === "number" && Number.isInteger(record.limit) && record.limit > 0 ? record.limit : settings.pageSize;
       const offset = typeof record.offset === "number" && Number.isInteger(record.offset) && record.offset >= 0 ? record.offset : 0;
+      const limit = typeof record.limit === "number" && Number.isInteger(record.limit) && record.limit > 0 ? record.limit : offset === 0 ? settings.initialLoadSize : settings.loadMoreSize;
       const commits = Array.isArray(record.commits) ? record.commits.map(normalizeCommit).filter((commit) => commit !== null) : [];
       return {
         workspace: {
@@ -598,7 +601,6 @@ window.__ModuleLoader__.load({
       const [refs, setRefs] = (0, import_react.useState)(null);
       const [hasMore, setHasMore] = (0, import_react.useState)(false);
       const [nextOffset, setNextOffset] = (0, import_react.useState)(0);
-      const [limit, setLimit] = (0, import_react.useState)(settings.pageSize);
       const [listState, setListState] = (0, import_react.useState)("loading");
       const [listError, setListError] = (0, import_react.useState)(null);
       const [reloadError, setReloadError] = (0, import_react.useState)(null);
@@ -612,7 +614,7 @@ window.__ModuleLoader__.load({
       const loadingMoreRef = (0, import_react.useRef)(false);
       const refreshingRef = (0, import_react.useRef)(false);
       const aliveRef = (0, import_react.useRef)(true);
-      const pageSizeRef = (0, import_react.useRef)(settings.pageSize);
+      const initialLoadSizeRef = (0, import_react.useRef)(settings.initialLoadSize);
       const loadFirstPage = (0, import_react.useCallback)(
         async (options = {}) => {
           if (!aliveRef.current) return;
@@ -637,7 +639,6 @@ window.__ModuleLoader__.load({
             setRefs(page.refs);
             setHasMore(page.hasMore);
             setNextOffset(page.commits.length);
-            setLimit(page.limit);
             setListState("ready");
             setListError(null);
             setExpandedHash(
@@ -665,11 +666,10 @@ window.__ModuleLoader__.load({
         };
       }, [loadFirstPage]);
       (0, import_react.useEffect)(() => {
-        if (pageSizeRef.current === settings.pageSize) return;
-        pageSizeRef.current = settings.pageSize;
-        setLimit(settings.pageSize);
+        if (initialLoadSizeRef.current === settings.initialLoadSize) return;
+        initialLoadSizeRef.current = settings.initialLoadSize;
         void loadFirstPage({ quiet: true });
-      }, [settings.pageSize, loadFirstPage]);
+      }, [settings.initialLoadSize, loadFirstPage]);
       const loadMore = (0, import_react.useCallback)(async () => {
         if (!aliveRef.current || !hasMore || loadingMoreRef.current) return;
         loadingMoreRef.current = true;
@@ -690,7 +690,6 @@ window.__ModuleLoader__.load({
           setRefs(page.refs);
           setHasMore(page.hasMore);
           setNextOffset(nextOffset + page.commits.length);
-          setLimit(page.limit);
         } catch (error) {
           if (id !== pageRequest.current) return;
           setMoreError(error);
@@ -764,7 +763,7 @@ window.__ModuleLoader__.load({
                     className: `${C("button")} ${C("button-primary")}`,
                     disabled: loadingMore || refreshing,
                     onClick: () => void loadMore(),
-                    children: loadingMore ? t("loadingMore") : t("loadMore").replace("{count}", String(limit))
+                    children: loadingMore ? t("loadingMore") : t("loadMore").replace("{count}", String(settings.loadMoreSize))
                   }
                 )
               ] }) : commits.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: C("list-note"), children: t("allLoaded") }) : null
@@ -926,24 +925,294 @@ window.__ModuleLoader__.load({
     }
 
     // src/settings-card.tsx
+    var import_react6 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    var import_react5 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+    var toKebabCase = (value) => (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+    function toLucideIconData(iconName, iconNode, aliases = []) {
+      if (iconNode == null) {
+        throw new Error("[lucide]: iconNode is required when icon name is used");
+      }
+      return {
+        name: toKebabCase(iconName),
+        size: 24,
+        node: iconNode,
+        ...aliases.length > 0 ? { aliases } : {}
+      };
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+    var toCamelCase = (string) => {
+      let out = "";
+      let upperNext = false;
+      for (const ch of string) {
+        if (ch === "-" || ch === "_" || ch <= " ") {
+          upperNext = out.length > 0;
+          continue;
+        }
+        if (out.length === 0) {
+          out += ch.toLowerCase();
+        } else {
+          out += upperNext ? ch.toUpperCase() : ch;
+        }
+        upperNext = false;
+      }
+      return out;
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+    var toPascalCase = (string) => {
+      const camelCase = toCamelCase(string);
+      return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    var import_react4 = require("react");
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+    var mergeClasses = (...classes) => {
+      const tokens = /* @__PURE__ */ new Set();
+      for (const cls of classes) {
+        if (typeof cls !== "string") continue;
+        for (const token of cls.split(/\s+/)) {
+          if (token) tokens.add(token);
+        }
+      }
+      return [...tokens].join(" ");
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+    var defaultAttributes = {
+      xmlns: "http://www.w3.org/2000/svg",
+      width: 24,
+      height: 24,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+    function isDefined(value) {
+      return value !== null && value !== void 0;
+    }
+    function buildLucideIconNode(icon, params = {}) {
+      const attributeNames = params.attributeNames ?? {};
+      const getAttributeName = (attributeName) => attributeNames[attributeName] ?? attributeName;
+      const viewBoxWidth = icon.size ?? icon.width ?? defaultAttributes["width"];
+      const viewBoxHeight = icon.size ?? icon.height ?? defaultAttributes["height"];
+      const aliasClassNames = icon.aliases?.filter((alias) => typeof alias === "string" && alias.trim() !== "").map((alias) => `lucide-${alias}`) ?? [];
+      const iconClassNames = [...icon.name ? [`lucide-${icon.name}`] : [], ...aliasClassNames];
+      const classNamesFromClassName = params.className?.split(" ").filter(Boolean) ?? [];
+      const className = params.includeDefaultClasses === false ? mergeClasses(...classNamesFromClassName) : mergeClasses("lucide", ...iconClassNames, ...classNamesFromClassName);
+      let calculatedStrokeWidth = params.strokeWidth ?? defaultAttributes["stroke-width"];
+      if (params.absoluteStrokeWidth) {
+        const scaled = Number(calculatedStrokeWidth) * Number(icon.size ?? icon.width ?? defaultAttributes["width"]) / Number(params.size ?? params.width ?? defaultAttributes["width"]);
+        if (Number.isFinite(scaled)) calculatedStrokeWidth = scaled;
+      }
+      const attributes = {
+        ...Object.entries(defaultAttributes).reduce((attrs, [attrName, value]) => {
+          attrs[getAttributeName(attrName)] = value;
+          return attrs;
+        }, {}),
+        ..."color" in params && params.color && {
+          [getAttributeName("stroke")]: params.color
+        },
+        ..."size" in params && isDefined(params.size) && {
+          [getAttributeName("width")]: params.size,
+          [getAttributeName("height")]: params.size
+        },
+        ..."width" in params && isDefined(params.width) && {
+          [getAttributeName("width")]: params.width
+        },
+        ..."height" in params && isDefined(params.height) && {
+          [getAttributeName("height")]: params.height
+        },
+        [getAttributeName("stroke-width")]: calculatedStrokeWidth,
+        ...className && {
+          [getAttributeName("class")]: className
+        },
+        [getAttributeName("viewBox")]: `0 0 ${viewBoxWidth} ${viewBoxHeight}`,
+        ...params.hasA11yProp === false ? {
+          [getAttributeName("aria-hidden")]: "true"
+        } : {},
+        ..."attributes" in params && params.attributes
+      };
+      return [
+        "svg",
+        attributes,
+        icon.node.map((child) => {
+          const [name, attrs, children] = child;
+          const nextAttrs = params.nonScalingStroke ? { [getAttributeName("vector-effect")]: "non-scaling-stroke", ...attrs } : attrs;
+          return children ? [name, nextAttrs, children] : [name, nextAttrs];
+        })
+      ];
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+    function buildLucideIconForReact(icon, params = {}) {
+      return buildLucideIconNode(icon, {
+        ...params,
+        attributeNames: {
+          ...params.attributeNames,
+          class: "className",
+          "stroke-width": "strokeWidth",
+          "stroke-linecap": "strokeLinecap",
+          "stroke-linejoin": "strokeLinejoin",
+          "vector-effect": "vectorEffect"
+        }
+      });
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+    var hasA11yProp = (props) => {
+      if (props == null || typeof props !== "object") {
+        return false;
+      }
+      for (const prop in props) {
+        if (Object.prototype.hasOwnProperty.call(props, prop) && (prop.startsWith("aria-") || prop === "role" || prop === "title") && props[prop] != null) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // ../../node_modules/lucide-react/dist/esm/context.mjs
     var import_react3 = require("react");
+    var LucideContext = (0, import_react3.createContext)({});
+    var useLucideContext = () => (0, import_react3.useContext)(LucideContext);
+
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    var Icon = (0, import_react4.forwardRef)(
+      ({
+        color,
+        size,
+        width,
+        height,
+        strokeWidth,
+        absoluteStrokeWidth,
+        nonScalingStroke,
+        className = "",
+        children,
+        iconNode = [],
+        icon = {
+          node: iconNode,
+          aliases: [],
+          size: 24
+        },
+        ...rest
+      }, ref) => {
+        const {
+          size: contextSize = 24,
+          strokeWidth: contextStrokeWidth = 2,
+          absoluteStrokeWidth: contextAbsoluteStrokeWidth = false,
+          nonScalingStroke: contextNonScalingStroke = false,
+          color: contextColor = "currentColor",
+          className: contextClass = ""
+        } = useLucideContext() ?? {};
+        const hasAccessibleProp = hasA11yProp(rest);
+        const [name, svgAttributes, builtIconNode = []] = buildLucideIconForReact(icon, {
+          color: color ?? contextColor,
+          width: width ?? size ?? contextSize,
+          height: height ?? size ?? contextSize,
+          strokeWidth: strokeWidth ?? contextStrokeWidth,
+          absoluteStrokeWidth: absoluteStrokeWidth ?? contextAbsoluteStrokeWidth,
+          nonScalingStroke: nonScalingStroke ?? contextNonScalingStroke,
+          className: mergeClasses(contextClass, className),
+          hasA11yProp: hasAccessibleProp,
+          attributes: rest
+        });
+        return (0, import_react4.createElement)(
+          name,
+          {
+            ref,
+            ...svgAttributes
+          },
+          [
+            ...builtIconNode.map(([tag, attrs]) => (0, import_react4.createElement)(tag, attrs)),
+            ...Array.isArray(children) ? children : [children]
+          ]
+        );
+      }
+    );
+
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
+      const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
+      const Component = (0, import_react5.forwardRef)(
+        ({ className, ...props }, ref) => (0, import_react5.createElement)(Icon, {
+          ref,
+          icon: iconData,
+          className,
+          ...props
+        })
+      );
+      if (iconData.name) {
+        Component.displayName = toPascalCase(iconData.name);
+      }
+      return Component;
+    }
+
+    // ../../node_modules/lucide-react/dist/esm/icons/check.mjs
+    var __iconData = {
+      name: "check",
+      size: 24,
+      node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
+    };
+    __iconData.node;
+    var Check = createLucideIcon(__iconData);
+
+    // src/settings-card.tsx
     var import_jsx_runtime7 = require("react/jsx-runtime");
+    var CONFIRMATION_DURATION_MS = 3e3;
+    function parseCount(text, key) {
+      const trimmed = text.trim();
+      const value = Number(trimmed);
+      const limit = SETTINGS_LIMITS[key];
+      if (!/^[0-9]+$/.test(trimmed) || !Number.isInteger(value) || value < limit.min || value > limit.max) {
+        return null;
+      }
+      return value;
+    }
+    function settingsKey(settings) {
+      return `${settings.initialLoadSize}:${settings.loadMoreSize}`;
+    }
     function GitHistorySettingsCard(props) {
       const t = typeof props.t === "function" ? props.t : (key) => en[key] ?? key;
-      const [open, setOpen] = (0, import_react3.useState)(false);
-      const [phase, setPhase] = (0, import_react3.useState)("loading");
-      const [loadError, setLoadError] = (0, import_react3.useState)(null);
-      const [pageSize, setPageSize] = (0, import_react3.useState)(String(DEFAULT_SETTINGS.pageSize));
-      const [saving, setSaving] = (0, import_react3.useState)(false);
-      const [formError, setFormError] = (0, import_react3.useState)(null);
-      const [saveError, setSaveError] = (0, import_react3.useState)(null);
-      const [saved, setSaved] = (0, import_react3.useState)(false);
-      const request = (0, import_react3.useRef)(0);
-      const bodyId = (0, import_react3.useId)();
-      const pageSizeId = (0, import_react3.useId)();
-      const pageSizeHintId = (0, import_react3.useId)();
-      const formErrorId = (0, import_react3.useId)();
-      const load = (0, import_react3.useCallback)(async () => {
+      const [open, setOpen] = (0, import_react6.useState)(false);
+      const [phase, setPhase] = (0, import_react6.useState)("loading");
+      const [loadError, setLoadError] = (0, import_react6.useState)(null);
+      const [initialLoadSize, setInitialLoadSize] = (0, import_react6.useState)(String(DEFAULT_SETTINGS.initialLoadSize));
+      const [loadMoreSize, setLoadMoreSize] = (0, import_react6.useState)(String(DEFAULT_SETTINGS.loadMoreSize));
+      const [confirmations, setConfirmations] = (0, import_react6.useState)({
+        initialLoadSize: false,
+        loadMoreSize: false
+      });
+      const [saveError, setSaveError] = (0, import_react6.useState)(null);
+      const request = (0, import_react6.useRef)(0);
+      const alive = (0, import_react6.useRef)(true);
+      const savingRef = (0, import_react6.useRef)(false);
+      const failedKey = (0, import_react6.useRef)(null);
+      const persistedRef = (0, import_react6.useRef)({ ...DEFAULT_SETTINGS });
+      const pendingSave = (0, import_react6.useRef)(null);
+      const confirmationTimers = (0, import_react6.useRef)({});
+      const latestValues = (0, import_react6.useRef)({ initialLoadSize, loadMoreSize });
+      latestValues.current = { initialLoadSize, loadMoreSize };
+      const bodyId = (0, import_react6.useId)();
+      const initialLoadId = (0, import_react6.useId)();
+      const initialLoadHintId = (0, import_react6.useId)();
+      const initialLoadErrorId = (0, import_react6.useId)();
+      const loadMoreId = (0, import_react6.useId)();
+      const loadMoreHintId = (0, import_react6.useId)();
+      const loadMoreErrorId = (0, import_react6.useId)();
+      const load = (0, import_react6.useCallback)(async () => {
         const id = ++request.current;
         setPhase("loading");
         setLoadError(null);
@@ -951,10 +1220,12 @@ window.__ModuleLoader__.load({
           const body = asObject(await apiRequest(ROUTES.settings));
           if (id !== request.current) return;
           const settings = normalizeSettings(body.settings);
-          setPageSize(String(settings.pageSize));
-          setFormError(null);
+          setInitialLoadSize(String(settings.initialLoadSize));
+          setLoadMoreSize(String(settings.loadMoreSize));
+          persistedRef.current = settings;
+          pendingSave.current = null;
           setSaveError(null);
-          setSaved(false);
+          failedKey.current = null;
           setPhase("ready");
         } catch (error) {
           if (id !== request.current) return;
@@ -962,43 +1233,113 @@ window.__ModuleLoader__.load({
           setPhase("error");
         }
       }, []);
-      (0, import_react3.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
+        alive.current = true;
         void load();
         return () => {
+          alive.current = false;
           request.current += 1;
+          for (const timer of Object.values(confirmationTimers.current)) {
+            if (timer !== void 0) window.clearTimeout(timer);
+          }
+          confirmationTimers.current = {};
         };
       }, [load]);
-      const submit = async (event) => {
-        event.preventDefault();
-        if (saving) return;
-        setFormError(null);
+      const persist = (0, import_react6.useCallback)(async (candidate, key) => {
+        if (!alive.current || savingRef.current) return;
+        savingRef.current = true;
         setSaveError(null);
-        setSaved(false);
-        const pageSizeText = pageSize.trim();
-        const pageSizeNumber = Number(pageSizeText);
-        const pageSizeLimits = SETTINGS_LIMITS.pageSize;
-        if (!/^[0-9]+$/.test(pageSizeText) || !Number.isInteger(pageSizeNumber) || pageSizeNumber < pageSizeLimits.min || pageSizeNumber > pageSizeLimits.max) {
-          setFormError(t("invalidPageSize"));
-          return;
-        }
-        setSaving(true);
         try {
           const body = asObject(
             await apiRequest(ROUTES.settings, {
               method: "POST",
-              body: JSON.stringify({ settings: { pageSize: pageSizeNumber } })
+              body: JSON.stringify({ settings: candidate })
             })
           );
           const settings = normalizeSettings(body.settings);
-          setPageSize(String(settings.pageSize));
+          if (!alive.current) return;
+          const latest = latestValues.current;
+          if (parseCount(latest.initialLoadSize, "initialLoadSize") === candidate.initialLoadSize && parseCount(latest.loadMoreSize, "loadMoreSize") === candidate.loadMoreSize) {
+            setInitialLoadSize(String(settings.initialLoadSize));
+            setLoadMoreSize(String(settings.loadMoreSize));
+          }
+          const previous = persistedRef.current;
+          failedKey.current = null;
+          persistedRef.current = settings;
           announceSettings(settings);
-          setSaved(true);
+          const savedFields = [];
+          if (settings.initialLoadSize !== previous.initialLoadSize) savedFields.push("initialLoadSize");
+          if (settings.loadMoreSize !== previous.loadMoreSize) savedFields.push("loadMoreSize");
+          if (savedFields.length > 0) {
+            setConfirmations((current) => {
+              const next = { ...current };
+              for (const field of savedFields) next[field] = true;
+              return next;
+            });
+            for (const field of savedFields) {
+              const timer = confirmationTimers.current[field];
+              if (timer !== void 0) window.clearTimeout(timer);
+              confirmationTimers.current[field] = window.setTimeout(() => {
+                delete confirmationTimers.current[field];
+                if (!alive.current) return;
+                setConfirmations((current) => current[field] ? { ...current, [field]: false } : current);
+              }, CONFIRMATION_DURATION_MS);
+            }
+          }
         } catch (error) {
+          if (!alive.current) return;
+          failedKey.current = key;
           setSaveError(error);
         } finally {
-          setSaving(false);
+          savingRef.current = false;
+          if (alive.current) {
+            const next = pendingSave.current;
+            pendingSave.current = null;
+            const latest = latestValues.current;
+            if (next !== null && settingsKey(next) !== settingsKey(persistedRef.current) && parseCount(latest.initialLoadSize, "initialLoadSize") === next.initialLoadSize && parseCount(latest.loadMoreSize, "loadMoreSize") === next.loadMoreSize) {
+              void persist(next, settingsKey(next));
+            }
+          }
         }
+      }, []);
+      const saveNow = () => {
+        const initialLoadNumber2 = parseCount(initialLoadSize, "initialLoadSize");
+        const loadMoreNumber2 = parseCount(loadMoreSize, "loadMoreSize");
+        if (initialLoadNumber2 === null || loadMoreNumber2 === null) return;
+        const candidate = { initialLoadSize: initialLoadNumber2, loadMoreSize: loadMoreNumber2 };
+        if (savingRef.current) {
+          pendingSave.current = candidate;
+          return;
+        }
+        if (settingsKey(candidate) === settingsKey(persistedRef.current)) {
+          return;
+        }
+        failedKey.current = null;
+        void persist(candidate, settingsKey(candidate));
       };
+      const submit = (event) => {
+        event.preventDefault();
+        saveNow();
+      };
+      const changeValue = (key, value) => {
+        failedKey.current = null;
+        setSaveError(null);
+        const timer = confirmationTimers.current[key];
+        if (timer !== void 0) {
+          window.clearTimeout(timer);
+          delete confirmationTimers.current[key];
+        }
+        setConfirmations((current) => current[key] ? { ...current, [key]: false } : current);
+        if (key === "initialLoadSize") setInitialLoadSize(value);
+        else setLoadMoreSize(value);
+      };
+      const retry = () => {
+        failedKey.current = null;
+        setSaveError(null);
+        saveNow();
+      };
+      const initialLoadNumber = parseCount(initialLoadSize, "initialLoadSize");
+      const loadMoreNumber = parseCount(loadMoreSize, "loadMoreSize");
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: C("card"), "aria-label": t("cardTitle"), children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
           "button",
@@ -1020,41 +1361,81 @@ window.__ModuleLoader__.load({
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "alert", children: describeError(loadError, t) }),
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: C("button"), onClick: () => void load(), children: t("retry") })
           ] }) : null,
-          phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { className: C("settings"), onSubmit: (event) => void submit(event), noValidate: true, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: C("settings-intro"), children: t("settingsIntro") }),
+          phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { className: C("settings"), onSubmit: submit, noValidate: true, children: [
             /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row"), children: [
               /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row-text"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { className: C("settings-label"), htmlFor: pageSizeId, children: t("pageSizeLabel") }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: pageSizeHintId, className: C("settings-hint"), children: t("pageSizeHint") }),
-                formError !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: formErrorId, className: C("settings-error"), role: "alert", children: formError }) : null
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { className: C("settings-label"), htmlFor: initialLoadId, children: t("initialLoadSizeLabel") }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: initialLoadHintId, className: C("settings-hint"), children: t("initialLoadSizeHint") }),
+                initialLoadNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: initialLoadErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-                "input",
-                {
-                  id: pageSizeId,
-                  className: C("input"),
-                  type: "number",
-                  inputMode: "numeric",
-                  min: SETTINGS_LIMITS.pageSize.min,
-                  max: SETTINGS_LIMITS.pageSize.max,
-                  step: 1,
-                  value: pageSize,
-                  disabled: saving,
-                  "aria-invalid": formError !== null ? true : void 0,
-                  "aria-describedby": formError !== null ? `${pageSizeHintId} ${formErrorId}` : pageSizeHintId,
-                  onChange: (event) => {
-                    setPageSize(event.target.value);
-                    setSaved(false);
-                    if (formError !== null) setFormError(null);
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-control"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                  "span",
+                  {
+                    className: C("settings-confirm"),
+                    role: confirmations.initialLoadSize ? "status" : void 0,
+                    "aria-label": confirmations.initialLoadSize ? t("saved") : void 0,
+                    children: confirmations.initialLoadSize ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
                   }
-                }
-              )
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                  "input",
+                  {
+                    id: initialLoadId,
+                    className: C("input"),
+                    type: "number",
+                    inputMode: "numeric",
+                    min: SETTINGS_LIMITS.initialLoadSize.min,
+                    max: SETTINGS_LIMITS.initialLoadSize.max,
+                    step: 1,
+                    value: initialLoadSize,
+                    "aria-invalid": initialLoadNumber === null ? true : void 0,
+                    "aria-describedby": initialLoadNumber === null ? `${initialLoadHintId} ${initialLoadErrorId}` : initialLoadHintId,
+                    onChange: (event) => changeValue("initialLoadSize", event.target.value),
+                    onBlur: saveNow
+                  }
+                )
+              ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-actions"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: saving, children: saving ? t("saving") : t("save") }),
-              saveError !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("settings-error"), role: "alert", children: describeError(saveError, t) }) : null,
-              saved && formError === null && saveError === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("settings-success"), role: "status", children: t("saved") }) : null
-            ] })
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row-text"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { className: C("settings-label"), htmlFor: loadMoreId, children: t("loadMoreSizeLabel") }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: loadMoreHintId, className: C("settings-hint"), children: t("loadMoreSizeHint") }),
+                loadMoreNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: loadMoreErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-control"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                  "span",
+                  {
+                    className: C("settings-confirm"),
+                    role: confirmations.loadMoreSize ? "status" : void 0,
+                    "aria-label": confirmations.loadMoreSize ? t("saved") : void 0,
+                    children: confirmations.loadMoreSize ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                  "input",
+                  {
+                    id: loadMoreId,
+                    className: C("input"),
+                    type: "number",
+                    inputMode: "numeric",
+                    min: SETTINGS_LIMITS.loadMoreSize.min,
+                    max: SETTINGS_LIMITS.loadMoreSize.max,
+                    step: 1,
+                    value: loadMoreSize,
+                    "aria-invalid": loadMoreNumber === null ? true : void 0,
+                    "aria-describedby": loadMoreNumber === null ? `${loadMoreHintId} ${loadMoreErrorId}` : loadMoreHintId,
+                    onChange: (event) => changeValue("loadMoreSize", event.target.value),
+                    onBlur: saveNow
+                  }
+                )
+              ] })
+            ] }),
+            saveError !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-actions"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("settings-error"), role: "alert", children: describeError(saveError, t) }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: C("button"), onClick: retry, children: t("retry") })
+            ] }) : null
           ] }) : null
         ] })
       ] });
@@ -1106,12 +1487,22 @@ window.__ModuleLoader__.load({
         )
       );
     }
+    /*! Bundled license information:
+
+    lucide-react/dist/esm/Icon.mjs:
+      (**
+       * @license lucide-react v1.94.0 - ISC
+       *
+       * This source code is licensed under the ISC license.
+       * See the LICENSE file in the root directory of this source tree.
+       *)
+    */
     return module.exports;
   },
   meta: () => ({
     stylesheets: {
       "client.css": {
-        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-switch-workspace {\n  height: 26px;\n  padding: 0 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 64px;\n  height: 64px;\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 16px;\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit-summary {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-commit-dot {\n  flex: none;\n  width: 9px;\n  height: 9px;\n  margin-top: 5px;\n  border: 2px solid var(--dsw-alias-brand-primary);\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-dot {\n  background: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 1px 6px;\n  font-size: 11px;\n  line-height: 17px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commit-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-top: 4px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px 31px;\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-intro {\n  margin: 0;\n  padding: 12px 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-success {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
+        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-switch-workspace {\n  height: 26px;\n  padding: 0 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 64px;\n  height: 64px;\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 16px;\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-bg-layer-2);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit-summary {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-bg-layer-2);\n}\n.dsh-plugin-git-history-commit-dot {\n  flex: none;\n  width: 9px;\n  height: 9px;\n  margin-top: 5px;\n  border: 2px solid var(--dsw-alias-brand-primary);\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-dot {\n  background: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 1px 6px;\n  font-size: 11px;\n  line-height: 17px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-bg-layer-2);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commit-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-top: 4px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px 31px;\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {\n  border-top: 0;\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-control {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-git-history-settings-confirm {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
       },
     },
   }),

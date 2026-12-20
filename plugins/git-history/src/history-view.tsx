@@ -93,7 +93,6 @@ export function GitHistoryView({
   const [refs, setRefs] = useState<RefsData | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
-  const [limit, setLimit] = useState(settings.pageSize);
   const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [listError, setListError] = useState<unknown>(null);
   const [reloadError, setReloadError] = useState<unknown>(null);
@@ -108,7 +107,7 @@ export function GitHistoryView({
   const loadingMoreRef = useRef(false);
   const refreshingRef = useRef(false);
   const aliveRef = useRef(true);
-  const pageSizeRef = useRef(settings.pageSize);
+  const initialLoadSizeRef = useRef(settings.initialLoadSize);
 
   const loadFirstPage = useCallback(
     async (options: { quiet?: boolean } = {}) => {
@@ -134,7 +133,6 @@ export function GitHistoryView({
         setRefs(page.refs);
         setHasMore(page.hasMore);
         setNextOffset(page.commits.length);
-        setLimit(page.limit);
         setListState('ready');
         setListError(null);
         setExpandedHash((previous) =>
@@ -164,11 +162,10 @@ export function GitHistoryView({
   }, [loadFirstPage]);
 
   useEffect(() => {
-    if (pageSizeRef.current === settings.pageSize) return;
-    pageSizeRef.current = settings.pageSize;
-    setLimit(settings.pageSize);
+    if (initialLoadSizeRef.current === settings.initialLoadSize) return;
+    initialLoadSizeRef.current = settings.initialLoadSize;
     void loadFirstPage({ quiet: true });
-  }, [settings.pageSize, loadFirstPage]);
+  }, [settings.initialLoadSize, loadFirstPage]);
 
   const loadMore = useCallback(async () => {
     if (!aliveRef.current || !hasMore || loadingMoreRef.current) return;
@@ -190,7 +187,6 @@ export function GitHistoryView({
       setRefs(page.refs);
       setHasMore(page.hasMore);
       setNextOffset(nextOffset + page.commits.length);
-      setLimit(page.limit);
     } catch (error) {
       if (id !== pageRequest.current) return;
       setMoreError(error);
@@ -288,7 +284,7 @@ export function GitHistoryView({
                     disabled={loadingMore || refreshing}
                     onClick={() => void loadMore()}
                   >
-                    {loadingMore ? t('loadingMore') : t('loadMore').replace('{count}', String(limit))}
+                    {loadingMore ? t('loadingMore') : t('loadMore').replace('{count}', String(settings.loadMoreSize))}
                   </button>
                 </div>
               ) : commits.length > 0 ? (

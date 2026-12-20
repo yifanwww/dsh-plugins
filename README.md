@@ -87,7 +87,7 @@ branches, tags, and commits in a read-only view.
 - **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"`
 - **Optional dependency:** [`settings-plugins`](plugins/settings-plugins) for the settings card —
   Git History still works without it.
-- **Configure it:** set commits per page in **Settings → Plugins → Git History**.
+- **Configure it:** set the initial-load and load-more commit counts in **Settings → Plugins → Git History**.
 - **Get started:** open **Git History** in the sidebar and choose a Git workspace.
 - **Details:** [`README.md`](plugins/git-history/README.md)
 - **Changelog:** [`plugins/git-history/CHANGELOG.md`](plugins/git-history/CHANGELOG.md)

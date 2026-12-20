@@ -12,10 +12,10 @@ test('saved settings are announced to subscribers and stop after disposal', () =
     globalThis.window = new EventTarget();
     const heard = [];
     const stop = onSettingsChanged((settings) => heard.push(settings));
-    announceSettings({ pageSize: 25 });
-    assert.deepEqual(heard, [{ pageSize: 25 }]);
+    announceSettings({ initialLoadSize: 300, loadMoreSize: 100 });
+    assert.deepEqual(heard, [{ initialLoadSize: 300, loadMoreSize: 100 }]);
     stop();
-    announceSettings({ pageSize: 300 });
+    announceSettings({ initialLoadSize: 300, loadMoreSize: 300 });
     assert.equal(heard.length, 1);
   } finally {
     if (originalWindow === undefined) delete globalThis.window;

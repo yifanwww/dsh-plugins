@@ -205,6 +205,12 @@ importers:
 
   plugins/composer-focus: {}
 
+  plugins/git-history:
+    devDependencies:
+      lucide-react:
+        specifier: ^1.94.0
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+
   plugins/github:
     devDependencies:
       lucide-react:

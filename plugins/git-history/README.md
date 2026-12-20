@@ -15,8 +15,8 @@ Remove it with `dsh plugin remove dsh-plugin-git-history`, or from the app's **P
 
 The settings card lives on the **Plugins** page of Settings, which the
 [`settings-plugins`](../settings-plugins/README.md) bundle provides. Install that once as well, or
-Git History still works but shows no settings anywhere and keeps its default of 300 commits per
-page.
+Git History still works but shows no settings anywhere and keeps its defaults of 300 commits for
+the initial load and 300 for each **Load more**.
 
 ## What it does
 
@@ -35,10 +35,10 @@ loaded pages. Selecting a commit expands its full message, hash, author, committ
 parents. This is a read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or
 change repository configuration.
 
-The first page loads 300 commits by default, and **Load more commits** loads the next 300. Git
-History never fetches remotes itself. When you or an agent fetch them with a Git client, press
-**Refresh** in the panel header to re-read the repository's current refs and commits. Refresh only
-reloads; it does not run Git fetch.
+The initial load shows 300 commits by default, and each **Load more commits** click adds the next 300.
+Both counts can be set independently. Git History never fetches remotes itself. When you or an
+agent fetch them with a Git client, press **Refresh** in the panel header to re-read the
+repository's current refs and commits. Refresh only reloads; it does not run Git fetch.
 
 ## Usage
 
@@ -49,15 +49,23 @@ workspaces that are Git repositories. Choosing one opens its commit history. The
 Fetch remotes with your own Git client or agent when needed, then press **Refresh** in the Git
 History header to reload the current refs and commits.
 
-Change the setting in **Settings → Plugins → Git History**:
+Change the settings in **Settings → Plugins → Git History**:
 
-- **Commits per page** (1–5000, default 300) is both the initial page size and how many more
-  commits **Load more commits** adds.
+- **Initial load** (1–5000, default 300) is how many commits a history view loads when it opens.
+- **Load more** (1–5000, default 300) is how many additional commits each **Load more commits**
+  click adds.
 
-The setting is stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
-`~/.dsh/storages/...`). A page-size change reloads an open Git History view's first page. The
-chosen workspace or welcome page is kept only in page memory for the app session and is not
-restored after an app restart.
+The counts save automatically when you leave a field or press Enter; there is no Save button.
+After a count saves, a check icon appears beside that field for three seconds. The check icon is
+from Lucide; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license
+details.
+
+The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
+`~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first
+page; changing the Load more count applies to the next **Load more commits** click. A `pageSize`
+saved before the counts were split carries over to both until the next save. The chosen workspace
+or welcome page is kept only in page memory for the app session and is not restored after an app
+restart.
 
 Reading the history runs `git for-each-ref`, `git rev-parse`, and `git log` on the host. The plugin
 runs no Git command that changes the repository: no fetch, no branch, tag, or configuration

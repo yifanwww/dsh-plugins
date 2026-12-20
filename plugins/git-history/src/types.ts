@@ -3,7 +3,8 @@ import type { ComponentType } from 'react';
 export type Translate = (key: string) => string;
 
 export interface Settings {
-  pageSize: number;
+  initialLoadSize: number;
+  loadMoreSize: number;
 }
 
 export interface WorkspaceEntry {

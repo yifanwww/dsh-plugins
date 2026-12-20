@@ -1,5 +1,5 @@
 /**
- * Git History settings: page size.
+ * Git History settings: how many commits to load initially and on Load more.
  *
  * They live in a plugin-owned file under `$DSH_HOME/storages`, so the Web page
  * and the Desktop window read the same values. The browser half reads and
@@ -14,14 +14,16 @@ import { join } from 'node:path';
 
 import { GitError } from './git.js';
 
-export const DEFAULT_SETTINGS = Object.freeze({ pageSize: 300 });
+export const DEFAULT_SETTINGS = Object.freeze({ initialLoadSize: 300, loadMoreSize: 300 });
 
-/** Inclusive bounds for the page size setting. */
+/** Inclusive bounds for the commit-count settings. */
 export const SETTINGS_LIMITS = Object.freeze({
-  pageSize: Object.freeze({ min: 1, max: 5000 }),
+  initialLoadSize: Object.freeze({ min: 1, max: 5000 }),
+  loadMoreSize: Object.freeze({ min: 1, max: 5000 }),
 });
 
-const SETTING_KEYS = Object.freeze(['pageSize']);
+const SETTING_KEYS = Object.freeze(['initialLoadSize', 'loadMoreSize']);
+const LEGACY_PAGE_SIZE_KEY = 'pageSize';
 const SETTINGS_FILE = 'config.json';
 const STORAGE_NAMESPACE = 'dsh-plugin-git-history';
 
@@ -36,24 +38,38 @@ export function settingsDirectory(env = process.env, home = homedir()) {
   return join(dshHome, 'storages', STORAGE_NAMESPACE);
 }
 
-function inRange(key, value) {
+function fits(limit, value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value)) return false;
-  const limit = SETTINGS_LIMITS[key];
   return value >= limit.min && value <= limit.max;
+}
+
+function inRange(key, value) {
+  return fits(SETTINGS_LIMITS[key], value);
 }
 
 /**
  * Coerce a stored or posted value into complete settings. A missing or invalid
- * value falls back to its default. Retired keys in an existing file are
- * ignored; the next save writes only the current schema.
+ * value falls back to its default. A `pageSize` saved before the initial and
+ * Load more counts were split fills either missing count, so an existing
+ * choice carries over; the next save writes only the current schema. Other
+ * unknown keys are ignored.
  * @param value - parsed JSON from the settings file.
  * @returns the complete settings object.
  */
 export function normalizeStoredSettings(value) {
   const source = value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const legacyPageSize = fits(SETTINGS_LIMITS.initialLoadSize, source[LEGACY_PAGE_SIZE_KEY])
+    ? source[LEGACY_PAGE_SIZE_KEY]
+    : undefined;
   const settings = {};
   for (const key of SETTING_KEYS) {
-    settings[key] = inRange(key, source[key]) ? source[key] : DEFAULT_SETTINGS[key];
+    if (inRange(key, source[key])) {
+      settings[key] = source[key];
+    } else if (!Object.hasOwn(source, key) && legacyPageSize !== undefined) {
+      settings[key] = legacyPageSize;
+    } else {
+      settings[key] = DEFAULT_SETTINGS[key];
+    }
   }
   return settings;
 }
