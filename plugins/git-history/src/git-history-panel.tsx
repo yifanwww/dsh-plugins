@@ -18,9 +18,10 @@ import { onSettingsChanged } from './settings-events';
 
 export function GitHistoryPanel({ t }: { t?: Translate }) {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
-  // A returning panel already has the selected workspace's state and history
-  // in module memory, so it paints them on the first render and refreshes in
-  // the background. A cold start shows the loading pages until /state answers.
+  // A returning panel already has the plugin state (and, for a selected
+  // workspace, its history) in module memory, so it paints the welcome page
+  // or history on the first render and refreshes in the background. A cold
+  // start shows the loading pages until /state answers.
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>(() =>
     viewMemory.state === null ? 'loading' : 'ready',
   );
@@ -62,9 +63,9 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
   }, [loadState]);
 
   useEffect(() => {
-    if (state === null || workspaceId === null) return;
+    if (state === null) return;
     rememberPluginState(state);
-  }, [state, workspaceId]);
+  }, [state]);
 
   useEffect(
     () =>
@@ -83,7 +84,10 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
   const openWelcome = useCallback(() => {
     rememberWelcomePage();
     setWorkspaceId(null);
-  }, []);
+    // The welcome page is already on screen from memory; refresh its
+    // workspace list in the background.
+    void loadState();
+  }, [loadState]);
 
   if (phase === 'loading') {
     return (

@@ -1,10 +1,10 @@
 /**
- * First-render test for the Git History panel's in-memory history.
+ * First-render test for the Git History panel's in-memory welcome and history.
  *
  * The browser half is TSX, so this bundles the panel with esbuild and paints
  * it with React's server renderer: effects never run, which proves the
- * remembered history is part of the initial render itself rather than
- * something that appears after a fetch.
+ * remembered workspace list and history are part of the initial render
+ * itself rather than something that appears after a fetch.
  */
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -47,7 +47,7 @@ const loadedHistory = {
   nextOffset: 2,
 };
 
-test('the panel paints remembered history on its first render and forgets it on the welcome page', async (t) => {
+test('the panel paints remembered welcome data and history on its first render', async (t) => {
   const tempRoot = path.join(repoRoot, '.tmp');
   await mkdir(tempRoot, { recursive: true });
   const dir = await mkdtemp(path.join(tempRoot, 'git-history-memory-'));
@@ -85,8 +85,18 @@ test('the panel paints remembered history on its first render and forgets it on 
   assert.match(cold, /Loading Git History…/, 'a cold start still shows the loading page');
   assert.doesNotMatch(cold, /Cached commit subject/);
 
-  memory.rememberWorkspace('workspace-1');
   memory.rememberPluginState(state);
+  const cachedWelcome = render();
+  assert.match(cachedWelcome, /Welcome to Git History/, 'the first render includes the remembered welcome page');
+  assert.match(cachedWelcome, /Cached Repository/, 'the remembered workspace list is painted without a request');
+  assert.doesNotMatch(
+    cachedWelcome,
+    /Loading Git History…/,
+    'the loading page is skipped when welcome data is remembered',
+  );
+  assert.doesNotMatch(cachedWelcome, /Loading commits…/);
+
+  memory.rememberWorkspace('workspace-1');
   assert.match(render(), /Loading commits…/, 'a selected workspace without history waits for its first request');
 
   memory.rememberHistory(loadedHistory);
@@ -100,7 +110,10 @@ test('the panel paints remembered history on its first render and forgets it on 
 
   memory.rememberWelcomePage();
   const welcome = render();
-  assert.match(welcome, /Loading Git History…/, 'returning to the welcome page drops the remembered data');
-  assert.doesNotMatch(welcome, /Cached Repository/);
+  assert.match(welcome, /Welcome to Git History/, 'returning to the welcome page keeps the remembered welcome page');
+  assert.match(welcome, /Cached Repository/, 'returning to the welcome page keeps the remembered workspaces');
+  assert.doesNotMatch(welcome, /Loading Git History…/, 'the welcome page does not fall back to loading');
   assert.doesNotMatch(welcome, /Cached commit subject/);
+  assert.equal(memory.viewMemory.state, state);
+  assert.equal(memory.viewMemory.history, null, 'returning to the welcome page clears the history data');
 });

@@ -18,16 +18,16 @@ export interface GitHistoryMemory {
  * survives the panel unmounting when the user opens another sidebar entry,
  * but not an app restart, so a fresh start opens on the welcome page.
  *
- * While a workspace is selected the memory also holds the last plugin state
- * and that workspace's loaded history and scroll position, so a returning
- * panel paints what the user last saw immediately while it refreshes from
- * the Host. With no workspace selected (the welcome page) no data is
- * remembered.
+ * The last plugin state — the workspace list and settings — is remembered
+ * even while the welcome page is showing, so that page paints immediately
+ * too while it refreshes the list from the Host. While a workspace is
+ * selected the memory also holds that workspace's loaded history and scroll
+ * position. With no workspace selected those are cleared.
  */
 export interface GitHistoryViewMemory {
   /** Workspace the user last opened, or null for the welcome page. */
   workspaceId: string | null;
-  /** Last plugin state loaded while a workspace was selected. */
+  /** Last plugin state (workspace list and settings) loaded for the panel. */
   state: PluginState | null;
   /** All commits loaded for the selected workspace, with their pagination state. */
   history: GitHistoryMemory | null;
@@ -37,29 +37,28 @@ export interface GitHistoryViewMemory {
 
 export const viewMemory: GitHistoryViewMemory = { workspaceId: null, state: null, history: null, scrollTop: 0 };
 
-function clearData(): void {
-  viewMemory.state = null;
+function clearSelectionData(): void {
   viewMemory.history = null;
   viewMemory.scrollTop = 0;
 }
 
 /** Remember the opened workspace; the panel leaves the welcome page. */
 export function rememberWorkspace(workspaceId: string): void {
-  if (viewMemory.workspaceId !== workspaceId) clearData();
+  if (viewMemory.workspaceId !== workspaceId) clearSelectionData();
   viewMemory.workspaceId = workspaceId;
 }
 
-/** Remember the welcome page ("no workspace selected") and forget its data. */
+/** Remember the welcome page ("no workspace selected") and forget its history data. */
 export function rememberWelcomePage(): void {
   viewMemory.workspaceId = null;
-  clearData();
+  clearSelectionData();
 }
 
 /** Forget a workspace that is gone or no longer a Git repository. */
 export function forgetWorkspace(workspaceId: string): void {
   if (viewMemory.workspaceId !== workspaceId) return;
   viewMemory.workspaceId = null;
-  clearData();
+  clearSelectionData();
 }
 
 /** @returns whether a mount should show the welcome page. */
@@ -67,16 +66,8 @@ export function opensOnWelcomePage(): boolean {
   return viewMemory.workspaceId === null;
 }
 
-/**
- * Remember the plugin state while a workspace is selected. State that does
- * not list the selected workspace as a Git repository is ignored, as is
- * everything remembered when there is no selection.
- */
+/** Remember the plugin state, including the workspace list the welcome page shows. */
 export function rememberPluginState(state: PluginState): void {
-  const workspaceId = viewMemory.workspaceId;
-  if (workspaceId === null) return;
-  const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
-  if (workspace === undefined || !workspace.isGitRepo) return;
   viewMemory.state = state;
 }
 

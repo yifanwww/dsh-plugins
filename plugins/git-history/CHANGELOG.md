@@ -24,9 +24,13 @@
 - Returning to **Git History** now paints the selected workspace's loaded history — every page
   loaded by scrolling — from page memory immediately, restores the history list's scroll
   position, and refreshes that loaded range in the background, so the commits no longer wait
-  behind a loading page. Nothing is remembered while the welcome page is showing: switching back
-  to it, or a workspace that is gone or no longer a Git repository, clears the remembered history
-  and scroll position.
+  behind a loading page. The welcome page remembers no history data: switching back to it, or a
+  workspace that is gone or no longer a Git repository, clears the remembered history and scroll
+  position.
+- The welcome page now remembers its workspace list and settings in page memory too, so going
+  back to it — with the switch button or from another sidebar entry — shows the remembered
+  workspaces immediately while the list refreshes in the background. Switching to the welcome
+  page clears only the remembered history and scroll position.
 - The separate **Commits** heading above the list is gone. The workspace label in the header now
   shows the loaded commits against the repository's total, as in `26 / 38`, between the workspace
   name and the switch button. The total counts every commit reachable from local branches, remote

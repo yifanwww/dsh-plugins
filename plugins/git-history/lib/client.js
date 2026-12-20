@@ -1046,29 +1046,24 @@ window.__ModuleLoader__.load({
 
     // src/view-memory.ts
     var viewMemory = { workspaceId: null, state: null, history: null, scrollTop: 0 };
-    function clearData() {
-      viewMemory.state = null;
+    function clearSelectionData() {
       viewMemory.history = null;
       viewMemory.scrollTop = 0;
     }
     function rememberWorkspace(workspaceId) {
-      if (viewMemory.workspaceId !== workspaceId) clearData();
+      if (viewMemory.workspaceId !== workspaceId) clearSelectionData();
       viewMemory.workspaceId = workspaceId;
     }
     function rememberWelcomePage() {
       viewMemory.workspaceId = null;
-      clearData();
+      clearSelectionData();
     }
     function forgetWorkspace(workspaceId) {
       if (viewMemory.workspaceId !== workspaceId) return;
       viewMemory.workspaceId = null;
-      clearData();
+      clearSelectionData();
     }
     function rememberPluginState(state) {
-      const workspaceId = viewMemory.workspaceId;
-      if (workspaceId === null) return;
-      const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
-      if (workspace === void 0 || !workspace.isGitRepo) return;
       viewMemory.state = state;
     }
     function rememberHistory(history) {
@@ -1552,9 +1547,9 @@ window.__ModuleLoader__.load({
         };
       }, [loadState]);
       (0, import_react7.useEffect)(() => {
-        if (state === null || workspaceId === null) return;
+        if (state === null) return;
         rememberPluginState(state);
-      }, [state, workspaceId]);
+      }, [state]);
       (0, import_react7.useEffect)(
         () => onSettingsChanged((settings) => {
           const normalized = normalizeSettings(settings);
@@ -1569,7 +1564,8 @@ window.__ModuleLoader__.load({
       const openWelcome = (0, import_react7.useCallback)(() => {
         rememberWelcomePage();
         setWorkspaceId(null);
-      }, []);
+        void loadState();
+      }, [loadState]);
       if (phase === "loading") {
         return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("page"), children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PageHeader, { t: tr }),
