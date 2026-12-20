@@ -10,6 +10,13 @@ import {
   type RefObject,
 } from 'react';
 import { ArrowLeftRight, Trash as TrashIcon } from 'lucide-react';
+import {
+  forgetRepository,
+  opensOnWelcomePage,
+  rememberRepository,
+  rememberWelcomePage,
+  viewMemory,
+} from './view-memory';
 import './client.css';
 
 type Translate = (key: string) => string;
@@ -176,10 +183,6 @@ const ROUTES = Object.freeze({
   detail: 'api/dsh-plugin-github/detail',
 });
 const C = (name: string) => `dsh-plugin-github-${name}`;
-// Remember the repository the user last opened for this page session. A module
-// value survives the panel unmounting when the user switches pages, but not an
-// app restart, so a fresh start opens on the welcome page.
-let rememberedRepository: string | null = null;
 const BLOCKED_TAGS = new Set([
   'script',
   'style',
@@ -1259,8 +1262,8 @@ function GitHubPanel({ t }: { t?: Translate }) {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [state, setState] = useState<PluginState | null>(null);
   const [stateError, setStateError] = useState<unknown>(null);
-  const [activeRepository, setActiveRepository] = useState<string | null>(rememberedRepository);
-  const [home, setHome] = useState(() => rememberedRepository === null);
+  const [activeRepository, setActiveRepository] = useState<string | null>(viewMemory.repository);
+  const [home, setHome] = useState(opensOnWelcomePage);
   const [list, setList] = useState<ListData | null>(null);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<unknown>(null);
@@ -1282,12 +1285,12 @@ function GitHubPanel({ t }: { t?: Translate }) {
 
   const applyState = useCallback((body: unknown) => {
     const next = normalizeState(body);
-    const remembered = rememberedRepository;
+    const remembered = viewMemory.repository;
     if (
       remembered !== null &&
       !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())
     ) {
-      rememberedRepository = null;
+      forgetRepository();
       setActiveRepository(null);
       setHome(true);
     }
@@ -1445,7 +1448,7 @@ function GitHubPanel({ t }: { t?: Translate }) {
 
   const openRepository = useCallback((repository: string) => {
     listRequest.current += 1;
-    rememberedRepository = repository;
+    rememberRepository(repository);
     setActiveRepository(repository);
     setHome(false);
     setList(null);
@@ -1455,6 +1458,7 @@ function GitHubPanel({ t }: { t?: Translate }) {
 
   const openHome = useCallback(() => {
     listRequest.current += 1;
+    rememberWelcomePage();
     setListLoading(false);
     setHome(true);
     setSelected(null);

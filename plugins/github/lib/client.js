@@ -294,6 +294,23 @@ window.__ModuleLoader__.load({
     __iconData2.node;
     var Trash = createLucideIcon(__iconData2);
 
+    // src/view-memory.ts
+    var viewMemory = { repository: null, home: true };
+    function rememberRepository(repository) {
+      viewMemory.repository = repository;
+      viewMemory.home = false;
+    }
+    function rememberWelcomePage() {
+      viewMemory.home = true;
+    }
+    function forgetRepository() {
+      viewMemory.repository = null;
+      viewMemory.home = true;
+    }
+    function opensOnWelcomePage() {
+      return viewMemory.home || viewMemory.repository === null;
+    }
+
     // src/client.tsx
     var import_jsx_runtime = require("react/jsx-runtime");
     var NS = "dsh-plugin-github";
@@ -305,7 +322,6 @@ window.__ModuleLoader__.load({
       detail: "api/dsh-plugin-github/detail"
     });
     var C = (name) => `dsh-plugin-github-${name}`;
-    var rememberedRepository = null;
     var BLOCKED_TAGS = /* @__PURE__ */ new Set([
       "script",
       "style",
@@ -1181,8 +1197,8 @@ window.__ModuleLoader__.load({
       const [phase, setPhase] = (0, import_react4.useState)("loading");
       const [state, setState] = (0, import_react4.useState)(null);
       const [stateError, setStateError] = (0, import_react4.useState)(null);
-      const [activeRepository, setActiveRepository] = (0, import_react4.useState)(rememberedRepository);
-      const [home, setHome] = (0, import_react4.useState)(() => rememberedRepository === null);
+      const [activeRepository, setActiveRepository] = (0, import_react4.useState)(viewMemory.repository);
+      const [home, setHome] = (0, import_react4.useState)(opensOnWelcomePage);
       const [list, setList] = (0, import_react4.useState)(null);
       const [listLoading, setListLoading] = (0, import_react4.useState)(false);
       const [listError, setListError] = (0, import_react4.useState)(null);
@@ -1203,9 +1219,9 @@ window.__ModuleLoader__.load({
       const narrow = useNarrowLayout();
       const applyState = (0, import_react4.useCallback)((body) => {
         const next = normalizeState(body);
-        const remembered = rememberedRepository;
+        const remembered = viewMemory.repository;
         if (remembered !== null && !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())) {
-          rememberedRepository = null;
+          forgetRepository();
           setActiveRepository(null);
           setHome(true);
         }
@@ -1345,7 +1361,7 @@ window.__ModuleLoader__.load({
       );
       const openRepository = (0, import_react4.useCallback)((repository) => {
         listRequest.current += 1;
-        rememberedRepository = repository;
+        rememberRepository(repository);
         setActiveRepository(repository);
         setHome(false);
         setList(null);
@@ -1354,6 +1370,7 @@ window.__ModuleLoader__.load({
       }, []);
       const openHome = (0, import_react4.useCallback)(() => {
         listRequest.current += 1;
+        rememberWelcomePage();
         setListLoading(false);
         setHome(true);
         setSelected(null);

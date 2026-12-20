@@ -26,3 +26,8 @@
   `GITHUB_TOKEN` is not forwarded to `gh`.
 - The plugin and sidebar icons now use the GitHub mark from GitHub Octicons, recolored to match
   the plugin palette.
+
+### Fixed
+
+- Returning to the GitHub page after switching back to the welcome page now keeps the welcome page
+  instead of reopening the previously selected repository.

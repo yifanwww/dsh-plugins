@@ -18,8 +18,9 @@ Remove it with `dsh plugin remove dsh-plugin-github`, or from the app's **Plugin
 The **GitHub** sidebar entry opens a welcome page on each fresh app start. It has a GitHub welcome
 header, the stored repositories as cards, an **Add repository** button, and a **Remove** button
 beside each repository. Choosing a repository opens its item list and detail view. The chosen
-repository is remembered for the rest of the app session, so returning to the GitHub page skips
-the welcome page; the switch icon beside the repository name opens it again.
+repository and the welcome page are remembered for the rest of the app session, so returning to
+the GitHub page restores whichever you viewed last; the switch icon beside the repository name
+opens the welcome page again.
 
 The item list shows the first 100 issues and pull requests of the selected repository in the
 chosen state, rendered Markdown descriptions, the first 100 comments, labels, assignees, and pull
@@ -57,10 +58,11 @@ When `gh` needs attention — not signed in, missing, or unable to start — the
 the reason. When `gh` is not signed in, it also shows the sign-in command to run on the host.
 
 The repository list is saved in `$DSH_HOME/storages/dsh-plugin-github/config.json` (normally
-`~/.dsh/storages/...`). The chosen repository is kept only in page memory for the current app
-session: returning to the GitHub page keeps it, and restarting the app returns to the welcome page.
-The icon-only switch button beside the repository name returns to the welcome page to choose
-another repository or manage the stored list.
+`~/.dsh/storages/...`). The current view is kept only in page memory for the app session: returning
+to the GitHub page restores the chosen repository or the welcome page, whichever you viewed last,
+and restarting the app returns to the welcome page. The icon-only switch button beside the
+repository name returns to the welcome page to choose another repository or manage the stored
+list.
 
 Every request runs `gh api` on the host, so a fine-grained token signed in to `gh` needs only
 Issues and Pull requests read access (for example, one repository can be selected). The Host
@@ -72,7 +74,8 @@ repository list changes, and when you click **Refresh**; it does not poll in the
 - Requires the GitHub CLI (`gh`) installed and signed in on the host, and DSH's subprocess service.
 - Only `github.com`; GitHub Enterprise hosts are not recognized.
 - Read-only: no comment, label, assignee, review, merge, or other write action.
-- The chosen repository is not restored after an app restart; the welcome page is shown again.
+- The chosen repository and the last welcome-page choice are not restored after an app restart; the
+  welcome page is shown again.
 - One `gh` sign-in covers every configured repository. Fine-grained tokens restricted to certain
   repositories work as long as every listed repository is granted (at most 20 repositories).
 - The list is the 100 most recently updated issues and pull requests per repository and state;
