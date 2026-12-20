@@ -29,9 +29,8 @@ window.__ModuleLoader__.load({
       inject: () => inject
     });
     module.exports = __toCommonJS(client_exports);
-    var import_react = require("react");
-    var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-    var import_jsx_runtime = require("react/jsx-runtime");
+
+    // src/constants.ts
     var NS = "os-notify";
     var ROUTE = "/api/dsh-plugin-os-notify/config";
     var CARD_SLOT = "settings.plugins.card";
@@ -42,6 +41,15 @@ window.__ModuleLoader__.load({
       includeSubagents: false,
       sound: true
     });
+    var TOGGLES = [
+      { key: "turnEnd", label: "turnEndLabel", hint: "turnEndHint" },
+      { key: "approval", label: "approvalLabel", hint: "approvalHint" },
+      { key: "whenFocused", label: "focusedLabel", hint: "focusedHint" },
+      { key: "includeSubagents", label: "subagentsLabel", hint: "subagentsHint" },
+      { key: "sound", label: "soundLabel", hint: "soundHint" }
+    ];
+
+    // src/locales.ts
     var en = {
       cardTitle: "OS Notifications",
       turnEndLabel: "Enable Turn completion notifications",
@@ -106,103 +114,13 @@ window.__ModuleLoader__.load({
       saveFailed: "无法保存设置",
       retry: "重试"
     };
-    var DICT = { en, zh };
-    var TOGGLES = [
-      { key: "turnEnd", label: "turnEndLabel", hint: "turnEndHint" },
-      { key: "approval", label: "approvalLabel", hint: "approvalHint" },
-      { key: "whenFocused", label: "focusedLabel", hint: "focusedHint" },
-      { key: "includeSubagents", label: "subagentsLabel", hint: "subagentsHint" },
-      { key: "sound", label: "soundLabel", hint: "soundHint" }
-    ];
+
+    // src/notifications.ts
     function shortId(sessionId) {
       const text = String(sessionId);
       const parts = text.split("-");
       const tail = parts[parts.length - 1];
       return tail === void 0 || tail === "" ? text.slice(0, 8) : tail.slice(0, 8);
-    }
-    function errorMessage(error) {
-      const record = error !== null && typeof error === "object" ? error : void 0;
-      return String(record?.message ?? error);
-    }
-    function normalizeConfig(value) {
-      const source = value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-      const flag = (key, fallback) => typeof source[key] === "boolean" ? source[key] : fallback;
-      const settings = {
-        turnEnd: flag("turnEnd", DEFAULT_CONFIG.turnEnd),
-        approval: flag("approval", DEFAULT_CONFIG.approval),
-        whenFocused: flag("whenFocused", DEFAULT_CONFIG.whenFocused),
-        includeSubagents: flag("includeSubagents", DEFAULT_CONFIG.includeSubagents),
-        sound: flag("sound", DEFAULT_CONFIG.sound)
-      };
-      if (typeof source.whenFocused !== "boolean" && typeof source.onlyWhenUnfocused === "boolean") {
-        settings.whenFocused = !source.onlyWhenUnfocused;
-      }
-      return settings;
-    }
-    function createStore() {
-      let state = { status: "loading", saving: false, config: { ...DEFAULT_CONFIG }, error: "" };
-      const listeners = /* @__PURE__ */ new Set();
-      const set = (patch) => {
-        state = { ...state, ...patch };
-        for (const listener of listeners) listener();
-      };
-      const request = async (init) => {
-        const response = await fetch(ROUTE, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(8e3),
-          ...init,
-          headers: { accept: "application/json", ...init?.headers }
-        });
-        const body = await response.json().catch(() => null);
-        const record = body !== null && typeof body === "object" ? body : void 0;
-        if (!response.ok || record === void 0 || record.ok !== true) {
-          const message = record?.error;
-          throw new Error(typeof message === "string" && message !== "" ? message : `HTTP ${response.status}`);
-        }
-        return record;
-      };
-      async function load() {
-        if (state.saving) return;
-        try {
-          const body = await request();
-          set({
-            status: "ready",
-            config: normalizeConfig(body.config),
-            error: ""
-          });
-        } catch (error) {
-          set({ status: "error", error: errorMessage(error) });
-        }
-      }
-      async function save(patch) {
-        const previous = state.config;
-        const next = normalizeConfig({ ...previous, ...patch });
-        set({ config: next, saving: true, error: "" });
-        try {
-          const body = await request({
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ config: next })
-          });
-          set({
-            status: "ready",
-            saving: false,
-            config: normalizeConfig(body.config),
-            error: ""
-          });
-        } catch (error) {
-          set({ config: previous, saving: false, error: errorMessage(error) });
-        }
-      }
-      return {
-        getSnapshot: () => state,
-        subscribe(listener) {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-        load,
-        save
-      };
     }
     function isAway() {
       const document = window.document;
@@ -280,6 +198,19 @@ window.__ModuleLoader__.load({
       tick();
       return unsubscribe;
     }
+
+    // src/settings-card.tsx
+    var import_react = require("react");
+    var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+
+    // src/errors.ts
+    function errorMessage(error) {
+      const record = error !== null && typeof error === "object" ? error : void 0;
+      return String(record?.message ?? error);
+    }
+
+    // src/settings-card.tsx
+    var import_jsx_runtime = require("react/jsx-runtime");
     function ToggleRow(props) {
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dsh-plugin-os-notify-rowText", children: [
@@ -404,9 +335,93 @@ window.__ModuleLoader__.load({
         ] });
       };
     }
+
+    // src/settings.ts
+    function normalizeConfig(value) {
+      const source = value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+      const flag = (key, fallback) => typeof source[key] === "boolean" ? source[key] : fallback;
+      const settings = {
+        turnEnd: flag("turnEnd", DEFAULT_CONFIG.turnEnd),
+        approval: flag("approval", DEFAULT_CONFIG.approval),
+        whenFocused: flag("whenFocused", DEFAULT_CONFIG.whenFocused),
+        includeSubagents: flag("includeSubagents", DEFAULT_CONFIG.includeSubagents),
+        sound: flag("sound", DEFAULT_CONFIG.sound)
+      };
+      if (typeof source.whenFocused !== "boolean" && typeof source.onlyWhenUnfocused === "boolean") {
+        settings.whenFocused = !source.onlyWhenUnfocused;
+      }
+      return settings;
+    }
+    function createStore() {
+      let state = { status: "loading", saving: false, config: { ...DEFAULT_CONFIG }, error: "" };
+      const listeners = /* @__PURE__ */ new Set();
+      const set = (patch) => {
+        state = { ...state, ...patch };
+        for (const listener of listeners) listener();
+      };
+      const request = async (init) => {
+        const response = await fetch(ROUTE, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(8e3),
+          ...init,
+          headers: { accept: "application/json", ...init?.headers }
+        });
+        const body = await response.json().catch(() => null);
+        const record = body !== null && typeof body === "object" ? body : void 0;
+        if (!response.ok || record === void 0 || record.ok !== true) {
+          const message = record?.error;
+          throw new Error(typeof message === "string" && message !== "" ? message : `HTTP ${response.status}`);
+        }
+        return record;
+      };
+      async function load() {
+        if (state.saving) return;
+        try {
+          const body = await request();
+          set({
+            status: "ready",
+            config: normalizeConfig(body.config),
+            error: ""
+          });
+        } catch (error) {
+          set({ status: "error", error: errorMessage(error) });
+        }
+      }
+      async function save(patch) {
+        const previous = state.config;
+        const next = normalizeConfig({ ...previous, ...patch });
+        set({ config: next, saving: true, error: "" });
+        try {
+          const body = await request({
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ config: next })
+          });
+          set({
+            status: "ready",
+            saving: false,
+            config: normalizeConfig(body.config),
+            error: ""
+          });
+        } catch (error) {
+          set({ config: previous, saving: false, error: errorMessage(error) });
+        }
+      }
+      return {
+        getSnapshot: () => state,
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        load,
+        save
+      };
+    }
+
+    // src/client.tsx
     var inject = ["slots", "locale", "uiSession", "uiSession.sessionStatus", "sessions", "uiWorkspace"];
     function apply(ctx) {
-      ctx.effect(() => ctx.locale.register(NS, DICT), "os-notify: dictionaries");
+      ctx.effect(() => ctx.locale.register(NS, { en, zh }), "os-notify: dictionaries");
       const store = createStore();
       const t = ctx.locale.bind(NS);
       void store.load();
