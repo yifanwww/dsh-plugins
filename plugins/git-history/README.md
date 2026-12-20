@@ -7,7 +7,13 @@ Follow branches, tags and merges in a read-only commit graph for your dsh worksp
 Git must be on the dsh host's `PATH` and the dsh subprocess service must be available.
 Install [Plugin settings](../settings-plugins/README.md) if you want to change page sizes.
 
-Use the default branch until the first tagged release.
+**Tagged release 0.1.0**
+
+```sh
+dsh plugin add "github:yifanwww/dsh-plugins#git-history_v0.1.0&path:plugins/git-history"
+```
+
+**Development version**
 
 ```sh
 dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"
