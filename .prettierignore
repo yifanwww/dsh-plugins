@@ -1,2 +1,5 @@
 /pnpm-lock.yaml
 /plugins/*/lib/client.js
+/plugins/git-history/demo/data
+/plugins/git-history/demo/dist
+/plugins/git-history/demo/shots

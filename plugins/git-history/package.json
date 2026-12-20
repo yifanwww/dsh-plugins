@@ -8,6 +8,8 @@
   "scripts": {
     "build": "node ../../scripts/build-client.mjs",
     "check:build": "node ../../scripts/build-client.mjs --check",
+    "demo:build": "node demo/build.mjs",
+    "demo:capture": "node demo/capture.mjs",
     "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
@@ -44,6 +46,7 @@
     }
   },
   "devDependencies": {
-    "lucide-react": "^1.94.0"
+    "lucide-react": "^1.94.0",
+    "react-dom": "19.3.1"
   }
 }

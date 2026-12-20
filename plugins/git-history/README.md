@@ -133,6 +133,42 @@ Browser changes are picked up by the running page once the build rewrites `lib/c
 changes need the plugin to restart: restart the app, or configure the profile's `hmr` row (see the
 repo's `docs/references/plugin-development-notes.md`).
 
+### Demo preview
+
+The `demo/` folder renders the plugin's real `GitHistoryView` component and stylesheet against
+deterministic fixture histories in headless Chrome. It is a development surface for checking the
+graph rail, theme colours, compact commit rows, expanding details, and **Load more commits**
+without opening DSH. Nothing in `demo/` is part of the installed plugin package.
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm --filter dsh-plugin-git-history demo:build
+pnpm --filter dsh-plugin-git-history demo:capture
+```
+
+The build script writes fixtures to `demo/data/fixtures.json` and compiles the entry to
+`demo/dist/bundle.js` and `demo/dist/bundle.css`. The capture script then launches headless Chrome
+through the DevTools protocol, exercises the history view, saves screenshots to `demo/shots/`, and
+writes the measured checks to `demo/data/metrics.json`. It needs a Chromium-based browser. Set
+`CHROME_PATH` when it is not in a standard location:
+
+```powershell
+$env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+```
+
+`demo:build` alone is enough to inspect the page yourself. Open `demo/index.html` with
+`?fixture=branchy` and optionally `&theme=dark`. The available fixtures are:
+
+- `branchy` — merges, parallel lanes, refs and tags, and two pages of commits.
+- `linear` — a long single-lane history across three pages.
+- `wide` — twenty concurrent lanes, beyond the 176px rail cap.
+
+The fixture generator, screenshot script, and harness stylesheet are tracked in `demo/`; its
+generated `data/`, `dist/`, and `shots/` folders are ignored. Screenshot scenarios cover light and
+dark themes, 1280px, 760px, and 420px widths, an expanded commit, and loading the next page.
+
 ## Changelog
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
