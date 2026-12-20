@@ -28,10 +28,7 @@ Focus the chat composer by just starting to type anywhere in the window, even wh
 so you can jump back to typing without clicking first.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"`
-- **Use it:** start typing.
-- **Details:** [`plugins/composer-focus/README.md`](plugins/composer-focus/README.md) — typing
-  declines in other inputs, dialogs, the terminal, and typeahead widgets; the plugin registers no
-  command or shortcut.
+- **Details:** [`README.md`](plugins/composer-focus/README.md)
 - **Changelog:** [`plugins/composer-focus/CHANGELOG.md`](plugins/composer-focus/CHANGELOG.md)
 
 ### [`skill-creator`](plugins/skill-creator)
@@ -41,9 +38,8 @@ they live, which frontmatter DSH reads, and how to keep the trigger description 
 cap. Instructions only — no scripts, no validation, no eval loop.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"`
-- **Use it:** ask for a skill ("make a skill for X"), or type `/skill-creator`.
-- **Details:** [`plugins/skill-creator/README.md`](plugins/skill-creator/README.md) — a same-name
-  project or user skill outranks the bundled copy.
+- **Try it:** ask for a skill ("make a skill for X"), or type `/skill-creator`.
+- **Details:** [`README.md`](plugins/skill-creator/README.md)
 - **Changelog:** [`plugins/skill-creator/CHANGELOG.md`](plugins/skill-creator/CHANGELOG.md)
 
 ### [`os-notify`](plugins/os-notify)
@@ -53,10 +49,10 @@ or a plan review — with click-to-open, plus an **OS Notifications** card on th
 page. No webhooks, no channel integrations: only the operating system's own notification.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"`
-- **Use it:** leave the window and let a turn finish; configure it in **Settings → Plugins**
-  (install [`settings-plugins`](plugins/settings-plugins) for that page).
-- **Details:** [`plugins/os-notify/README.md`](plugins/os-notify/README.md) — settings persist in
-  `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`, so the file can be copied between machines.
+- **Optional dependency:** [`settings-plugins`](plugins/settings-plugins) for the settings card —
+  notifications still work without it.
+- **Configure it:** open **Settings → Plugins** → **OS Notifications**.
+- **Details:** [`README.md`](plugins/os-notify/README.md)
 - **Changelog:** [`plugins/os-notify/CHANGELOG.md`](plugins/os-notify/CHANGELOG.md)
 
 ### [`settings-plugins`](plugins/settings-plugins)
@@ -65,9 +61,7 @@ The **Plugins** page in Settings: one hub where each plugin expands its own sett
 of every plugin adding a separate Settings entry. The page holds no settings itself.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"`
-- **Use it:** open **Settings → Plugins** and expand a plugin's card.
-- **Details:** [`plugins/settings-plugins/README.md`](plugins/settings-plugins/README.md) — plugins
-  contribute cards through the `settings.plugins.card` slot.
+- **Details:** [`README.md`](plugins/settings-plugins/README.md)
 - **Changelog:** [`plugins/settings-plugins/CHANGELOG.md`](plugins/settings-plugins/CHANGELOG.md)
 
 ### [`github`](plugins/github)
@@ -77,10 +71,9 @@ left sidebar, with a **Needs me** filter, rendered descriptions and comments, an
 items on GitHub. Read-only.
 
 - **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"`
-- **Use it:** sign in with `gh auth login --hostname github.com` on the host, then open **GitHub** in
-  the sidebar and add the repositories to read.
-- **Details:** [`plugins/github/README.md`](plugins/github/README.md) — `gh` sign-in, the stored
-  repository file, and the item and comment limits.
+- **Get started:** sign in with `gh auth login --hostname github.com` on the host, then open
+  **GitHub** in the sidebar and add the repositories to read.
+- **Details:** [`README.md`](plugins/github/README.md)
 - **Changelog:** [`plugins/github/CHANGELOG.md`](plugins/github/CHANGELOG.md)
 
 ## Developing
