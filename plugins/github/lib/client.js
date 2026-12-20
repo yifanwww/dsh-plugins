@@ -29,6 +29,421 @@ window.__ModuleLoader__.load({
       inject: () => inject
     });
     module.exports = __toCommonJS(client_exports);
+
+    // src/github-panel.tsx
+    var import_react6 = require("react");
+
+    // src/format.ts
+    var BLOCKED_TAGS = /* @__PURE__ */ new Set([
+      "script",
+      "style",
+      "iframe",
+      "frame",
+      "frameset",
+      "object",
+      "embed",
+      "form",
+      "input",
+      "button",
+      "textarea",
+      "select",
+      "option",
+      "link",
+      "meta",
+      "base",
+      "svg",
+      "math",
+      "video",
+      "audio",
+      "source",
+      "track",
+      "canvas",
+      "template",
+      "noscript"
+    ]);
+    var ALLOWED_ATTRIBUTES = /* @__PURE__ */ new Set([
+      "href",
+      "src",
+      "alt",
+      "title",
+      "colspan",
+      "rowspan",
+      "start",
+      "align",
+      "lang",
+      "dir",
+      "width",
+      "height"
+    ]);
+    function parseDate(value) {
+      if (typeof value !== "string" || value === "") return null;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+    function formatShortDate(value) {
+      const date = parseDate(value);
+      if (date === null) return "";
+      const sameYear = date.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear();
+      return new Intl.DateTimeFormat(
+        void 0,
+        sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" }
+      ).format(date);
+    }
+    function formatDateTime(value) {
+      const date = parseDate(value);
+      if (date === null) return "";
+      return new Intl.DateTimeFormat(void 0, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(date);
+    }
+    function sanitizeGitHubHtml(html, baseUrl = "https://github.com") {
+      if (typeof html !== "string" || html.trim() === "") return "";
+      if (typeof window.DOMParser !== "function") return "";
+      const parsed = new window.DOMParser().parseFromString(html, "text/html");
+      const clean = (parent) => {
+        for (const child of Array.from(parent.children)) {
+          const tag = child.tagName.toLowerCase();
+          if (BLOCKED_TAGS.has(tag)) {
+            child.remove();
+            continue;
+          }
+          for (const attribute of Array.from(child.attributes)) {
+            const name = attribute.name.toLowerCase();
+            if (!ALLOWED_ATTRIBUTES.has(name)) {
+              child.removeAttribute(attribute.name);
+              continue;
+            }
+            if (name === "href" || name === "src") {
+              let url;
+              try {
+                url = new URL(attribute.value.trim(), baseUrl);
+              } catch {
+                child.removeAttribute(attribute.name);
+                continue;
+              }
+              if (url.protocol !== "https:" && url.protocol !== "http:") {
+                child.removeAttribute(attribute.name);
+                continue;
+              }
+              child.setAttribute(attribute.name, url.href);
+            }
+          }
+          if (tag === "a" && child.hasAttribute("href")) {
+            child.setAttribute("target", "_blank");
+            child.setAttribute("rel", "noopener noreferrer");
+          }
+          clean(child);
+        }
+      };
+      clean(parsed.body);
+      return parsed.body.innerHTML;
+    }
+
+    // src/locales.ts
+    var en = {
+      panel: "GitHub",
+      title: "GitHub",
+      refresh: "Refresh",
+      refreshing: "Refreshing…",
+      retry: "Retry",
+      loadingSettings: "Loading GitHub…",
+      homeTitle: "Welcome to GitHub",
+      homeIntro: "Choose a repository to browse its issues and pull requests.",
+      ghUnauthenticated: "The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:",
+      ghMissing: "The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.",
+      ghUnavailable: "The GitHub CLI (gh) could not be started.",
+      storedRepositories: "Your repositories",
+      addRepository: "Add repository",
+      adding: "Adding…",
+      add: "Add",
+      repositoryField: "Repository",
+      repositoryPlaceholder: "octocat/hello-world",
+      repositoryHelp: "Enter owner/name or a GitHub URL.",
+      repositoryExists: "That repository is already stored.",
+      needRepository: "Enter a repository.",
+      switchRepository: "Switch repository",
+      removeRepository: "Remove",
+      removing: "Removing…",
+      noRepositoriesTitle: "No repositories yet",
+      noRepositories: "Add your first repository to start browsing issues and pull requests.",
+      cancel: "Cancel",
+      scopeGroupLabel: "Scope",
+      scopeAll: "All",
+      scopeNeeds: "Needs me",
+      scopeNeedsHint: "Assigned to you or awaiting your review",
+      filterType: "Item type",
+      kindAll: "All types",
+      kindIssue: "Issues",
+      kindPull: "Pull requests",
+      filterState: "State",
+      stateOpen: "Open",
+      stateClosed: "Closed",
+      stateMerged: "Merged",
+      stateAll: "Open and closed",
+      filterSearch: "Filter items",
+      searchPlaceholder: "Filter by title, number, or author",
+      listLabel: "Issues and pull requests",
+      loadingItems: "Loading issues and pull requests…",
+      loadingDetail: "Loading the item…",
+      refreshed: "Refreshed",
+      staleResults: "Showing the previous results.",
+      emptyAllTitle: "No items to show",
+      emptyAll: "No issues or pull requests match these filters.",
+      emptyNeedsTitle: "Nothing needs you",
+      emptyNeeds: "No assigned items or review requests match these filters.",
+      emptyViewer: 'GitHub did not report the signed-in user, so "Needs me" cannot be checked.',
+      selectItem: "Select an issue or pull request to read it.",
+      openOnGitHub: "Open on GitHub",
+      back: "Back to the list",
+      noDescription: "No description.",
+      comments: "Comments",
+      noComments: "No comments.",
+      commentsUnavailable: "Comments could not be loaded.",
+      commentsTruncated: "Showing the first 100 comments. Open the item on GitHub for the full thread.",
+      truncated: "Showing at most the 100 most recently updated issues and pull requests from each repository.",
+      updated: "Updated",
+      labels: "Labels",
+      assignees: "Assignees",
+      files: "files",
+      draft: "Draft",
+      reviewRequested: "Review requested",
+      assigned: "Assigned",
+      untitled: "Untitled",
+      "error.repositories-missing": "No repositories are stored. Add one from the GitHub page.",
+      "error.gh-missing": "The GitHub CLI (gh) is not installed on the host, or it is not on PATH.",
+      "error.gh-unavailable": "The GitHub CLI (gh) could not be started.",
+      "error.gh-unauthenticated": "The GitHub CLI (gh) is not signed in. Run gh auth login on the host.",
+      "error.gh-timeout": "The GitHub CLI did not finish in time. Try again.",
+      "error.gh-output-too-large": "The GitHub CLI returned more data than the plugin can read.",
+      "error.forbidden": "The signed-in GitHub CLI account cannot access this repository. It needs access to Issues and Pull requests.",
+      "error.not-found": "GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account’s repository access.",
+      "error.rate-limited": "GitHub’s API rate limit was reached. Try again later.",
+      rateLimitedUntil: "The limit resets at",
+      "error.network": "Could not reach GitHub. Check the network connection.",
+      "error.timeout": "GitHub took too long to answer. Try again.",
+      "error.github-error": "GitHub returned an error.",
+      "error.cancelled": "The request was cancelled.",
+      "error.invalid-request": "The request was not valid.",
+      "error.invalid-settings": "The settings request was not valid.",
+      "error.invalid-repositories": "These repositories are not valid:",
+      "error.invalid-repo": "That repository is not configured.",
+      "error.invalid-number": "That item number is not valid.",
+      "error.invalid-state": "That state filter is not valid.",
+      "error.too-many-repositories": "At most 20 repositories are supported here.",
+      "error.storage-error": "Could not read or write the plugin’s settings file.",
+      "error.internal": "Unexpected plugin error."
+    };
+    var zh = {
+      panel: "GitHub",
+      title: "GitHub",
+      refresh: "刷新",
+      refreshing: "刷新中…",
+      retry: "重试",
+      loadingSettings: "正在加载 GitHub…",
+      homeTitle: "欢迎使用 GitHub",
+      homeIntro: "选择一个仓库，查看其中的 Issue 和 Pull request。",
+      ghUnauthenticated: "GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：",
+      ghMissing: "主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。",
+      ghUnavailable: "无法启动 GitHub CLI（gh）。",
+      storedRepositories: "你的仓库",
+      addRepository: "添加仓库",
+      adding: "添加中…",
+      add: "添加",
+      repositoryField: "仓库",
+      repositoryPlaceholder: "octocat/hello-world",
+      repositoryHelp: "输入 owner/name 或 GitHub 地址。",
+      repositoryExists: "该仓库已在列表中。",
+      needRepository: "请输入仓库。",
+      switchRepository: "切换仓库",
+      removeRepository: "移除",
+      removing: "移除中…",
+      noRepositoriesTitle: "还没有仓库",
+      noRepositories: "添加你的第一个仓库，开始查看 Issue 和 Pull request。",
+      cancel: "取消",
+      scopeGroupLabel: "范围",
+      scopeAll: "全部",
+      scopeNeeds: "需要我处理",
+      scopeNeedsHint: "分配给你或正在等待你评审",
+      filterType: "条目类型",
+      kindAll: "全部类型",
+      kindIssue: "Issue",
+      kindPull: "Pull request",
+      filterState: "状态",
+      stateOpen: "开启",
+      stateClosed: "已关闭",
+      stateMerged: "已合并",
+      stateAll: "开启和已关闭",
+      filterSearch: "筛选条目",
+      searchPlaceholder: "按标题、编号或作者筛选",
+      listLabel: "Issue 和 Pull request",
+      loadingItems: "正在加载 Issue 和 Pull request…",
+      loadingDetail: "正在加载条目…",
+      refreshed: "已刷新",
+      staleResults: "正在显示上一次的结果。",
+      emptyAllTitle: "没有可显示的条目",
+      emptyAll: "没有符合筛选条件的 Issue 或 Pull request。",
+      emptyNeedsTitle: "没有需要你处理的条目",
+      emptyNeeds: "没有符合筛选条件的指派条目或评审请求。",
+      emptyViewer: "GitHub 没有返回当前登录用户，无法判断“需要我处理”。",
+      selectItem: "选择一条 Issue 或 Pull request 来阅读。",
+      openOnGitHub: "在 GitHub 上打开",
+      back: "返回列表",
+      noDescription: "没有描述。",
+      comments: "评论",
+      noComments: "暂无评论。",
+      commentsUnavailable: "无法加载评论。",
+      commentsTruncated: "仅显示前 100 条评论。请到 GitHub 查看完整讨论。",
+      truncated: "每个仓库最多显示最近更新的 100 条 Issue 和 Pull request。",
+      updated: "更新于",
+      labels: "标签",
+      assignees: "负责人",
+      files: "个文件",
+      draft: "草稿",
+      reviewRequested: "等待评审",
+      assigned: "已分配",
+      untitled: "无标题",
+      "error.repositories-missing": "还没有保存仓库，请在 GitHub 页面添加。",
+      "error.gh-missing": "主机上未安装 GitHub CLI（gh），或它不在 PATH 中。",
+      "error.gh-unavailable": "无法启动 GitHub CLI（gh）。",
+      "error.gh-unauthenticated": "GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。",
+      "error.gh-timeout": "GitHub CLI 响应超时，请重试。",
+      "error.gh-output-too-large": "GitHub CLI 返回的数据超过了插件可读取的大小。",
+      "error.forbidden": "已登录的 GitHub CLI 账号无法访问这个仓库。该账号需要 Issue 和 Pull request 的访问权限。",
+      "error.not-found": "已登录的 GitHub CLI 账号找不到这个仓库或条目。请检查名称和该账号的仓库访问权限。",
+      "error.rate-limited": "已达到 GitHub API 速率限制，请稍后再试。",
+      rateLimitedUntil: "限制重置时间：",
+      "error.network": "无法连接 GitHub，请检查网络。",
+      "error.timeout": "GitHub 响应超时，请重试。",
+      "error.github-error": "GitHub 返回了错误。",
+      "error.cancelled": "请求已取消。",
+      "error.invalid-request": "请求无效。",
+      "error.invalid-settings": "设置请求无效。",
+      "error.invalid-repositories": "以下仓库无效：",
+      "error.invalid-repo": "该仓库未配置。",
+      "error.invalid-number": "条目编号无效。",
+      "error.invalid-state": "状态筛选值无效。",
+      "error.too-many-repositories": "这里最多支持 20 个仓库。",
+      "error.storage-error": "无法读取或写入插件的设置文件。",
+      "error.internal": "插件发生了意外错误。"
+    };
+
+    // src/errors.ts
+    function asObject(value) {
+      return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+    }
+    function hasOwn(object, key) {
+      return Object.prototype.hasOwnProperty.call(object, key);
+    }
+    function errorPayload(error) {
+      const record = asObject(error);
+      return {
+        code: typeof record.code === "string" ? record.code : void 0,
+        message: typeof record.message === "string" ? record.message : void 0,
+        invalid: Array.isArray(record.invalid) ? record.invalid.filter((value) => typeof value === "string") : void 0,
+        status: typeof record.status === "number" ? record.status : void 0,
+        resetAt: typeof record.resetAt === "string" ? record.resetAt : void 0
+      };
+    }
+    function describeError(error, t) {
+      const info = errorPayload(error);
+      const code = info.code ?? "";
+      const key = `error.${code}`;
+      if (code !== "" && hasOwn(en, key)) {
+        if (code === "invalid-repositories" && Array.isArray(info.invalid) && info.invalid.length > 0) {
+          return `${t(key)} ${info.invalid.join(", ")}`;
+        }
+        if (code === "rate-limited" && formatDateTime(info.resetAt) !== "") {
+          return `${t(key)} ${t("rateLimitedUntil")} ${formatDateTime(info.resetAt)}`;
+        }
+        return t(key);
+      }
+      if (typeof info.message === "string" && info.message.trim() !== "") return info.message;
+      return t("error.internal");
+    }
+    function errorNotice(error, tone = "error") {
+      return { tone, ...errorPayload(error) };
+    }
+
+    // src/api.ts
+    function normalizeState(body) {
+      const record = asObject(body);
+      const gh = asObject(record.gh);
+      const status = gh.status;
+      return {
+        configured: record.configured === true,
+        repositories: Array.isArray(record.repositories) ? record.repositories.filter((repository) => typeof repository === "string") : [],
+        gh: {
+          status: status === "ready" || status === "unauthenticated" || status === "missing" || status === "unavailable" ? status : "unavailable",
+          message: typeof gh.message === "string" ? gh.message : null,
+          signIn: typeof gh.signIn === "string" ? gh.signIn : null
+        }
+      };
+    }
+    var TIMEOUT_AVAILABLE = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function";
+    var RequestError = class extends Error {
+      code;
+      invalid;
+      status;
+      resetAt;
+    };
+    async function apiRequest(path, init) {
+      let response;
+      try {
+        response = await fetch(path, {
+          cache: "no-store",
+          ...TIMEOUT_AVAILABLE ? { signal: AbortSignal.timeout(3e5) } : {},
+          ...init,
+          headers: {
+            accept: "application/json",
+            ...init?.body === void 0 ? {} : { "content-type": "application/json" },
+            ...init?.headers
+          }
+        });
+      } catch (error) {
+        const details = asObject(error);
+        const wrapped = new RequestError(String(details.message ?? error));
+        wrapped.code = details.name === "TimeoutError" || details.name === "AbortError" ? "timeout" : "network";
+        throw wrapped;
+      }
+      let body;
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+      const record = asObject(body);
+      if (body === null || record.ok !== true) {
+        const info = asObject(record.error);
+        const error = new RequestError(
+          typeof info.message === "string" && info.message !== "" ? info.message : `HTTP ${response.status}`
+        );
+        if (typeof info.code === "string") error.code = info.code;
+        if (Array.isArray(info.invalid)) {
+          error.invalid = info.invalid.filter((value) => typeof value === "string");
+        }
+        if (typeof info.status === "number") error.status = info.status;
+        if (typeof info.resetAt === "string") error.resetAt = info.resetAt;
+        throw error;
+      }
+      return body;
+    }
+
+    // src/constants.ts
+    var NS = "dsh-plugin-github";
+    var PANEL_ID = "github";
+    var ROUTES = Object.freeze({
+      state: "api/dsh-plugin-github/state",
+      settings: "api/dsh-plugin-github/settings",
+      items: "api/dsh-plugin-github/items",
+      detail: "api/dsh-plugin-github/detail"
+    });
+    var C = (name) => `dsh-plugin-github-${name}`;
+
+    // src/ui.tsx
     var import_react4 = require("react");
 
     // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
@@ -294,511 +709,8 @@ window.__ModuleLoader__.load({
     __iconData2.node;
     var Trash = createLucideIcon(__iconData2);
 
-    // src/view-memory.ts
-    var viewMemory = { repository: null, home: true };
-    function rememberRepository(repository) {
-      viewMemory.repository = repository;
-      viewMemory.home = false;
-    }
-    function rememberWelcomePage() {
-      viewMemory.home = true;
-    }
-    function forgetRepository() {
-      viewMemory.repository = null;
-      viewMemory.home = true;
-    }
-    function opensOnWelcomePage() {
-      return viewMemory.home || viewMemory.repository === null;
-    }
-
-    // src/client.tsx
+    // src/ui.tsx
     var import_jsx_runtime = require("react/jsx-runtime");
-    var NS = "dsh-plugin-github";
-    var PANEL_ID = "github";
-    var ROUTES = Object.freeze({
-      state: "api/dsh-plugin-github/state",
-      settings: "api/dsh-plugin-github/settings",
-      items: "api/dsh-plugin-github/items",
-      detail: "api/dsh-plugin-github/detail"
-    });
-    var C = (name) => `dsh-plugin-github-${name}`;
-    var BLOCKED_TAGS = /* @__PURE__ */ new Set([
-      "script",
-      "style",
-      "iframe",
-      "frame",
-      "frameset",
-      "object",
-      "embed",
-      "form",
-      "input",
-      "button",
-      "textarea",
-      "select",
-      "option",
-      "link",
-      "meta",
-      "base",
-      "svg",
-      "math",
-      "video",
-      "audio",
-      "source",
-      "track",
-      "canvas",
-      "template",
-      "noscript"
-    ]);
-    var ALLOWED_ATTRIBUTES = /* @__PURE__ */ new Set([
-      "href",
-      "src",
-      "alt",
-      "title",
-      "colspan",
-      "rowspan",
-      "start",
-      "align",
-      "lang",
-      "dir",
-      "width",
-      "height"
-    ]);
-    var GITHUB_MARK_PATH = "M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656";
-    var en = {
-      panel: "GitHub",
-      title: "GitHub",
-      refresh: "Refresh",
-      refreshing: "Refreshing…",
-      retry: "Retry",
-      loadingSettings: "Loading GitHub…",
-      homeTitle: "Welcome to GitHub",
-      homeIntro: "Choose a repository to browse its issues and pull requests.",
-      ghUnauthenticated: "The GitHub CLI (gh) is not signed in. Run this command on the host, then reopen the panel:",
-      ghMissing: "The GitHub CLI (gh) is not installed on the host. Install it, then run gh auth login.",
-      ghUnavailable: "The GitHub CLI (gh) could not be started.",
-      storedRepositories: "Your repositories",
-      addRepository: "Add repository",
-      adding: "Adding…",
-      add: "Add",
-      repositoryField: "Repository",
-      repositoryPlaceholder: "octocat/hello-world",
-      repositoryHelp: "Enter owner/name or a GitHub URL.",
-      repositoryExists: "That repository is already stored.",
-      needRepository: "Enter a repository.",
-      switchRepository: "Switch repository",
-      removeRepository: "Remove",
-      removing: "Removing…",
-      noRepositoriesTitle: "No repositories yet",
-      noRepositories: "Add your first repository to start browsing issues and pull requests.",
-      cancel: "Cancel",
-      scopeGroupLabel: "Scope",
-      scopeAll: "All",
-      scopeNeeds: "Needs me",
-      scopeNeedsHint: "Assigned to you or awaiting your review",
-      filterType: "Item type",
-      kindAll: "All types",
-      kindIssue: "Issues",
-      kindPull: "Pull requests",
-      filterState: "State",
-      stateOpen: "Open",
-      stateClosed: "Closed",
-      stateMerged: "Merged",
-      stateAll: "Open and closed",
-      filterSearch: "Filter items",
-      searchPlaceholder: "Filter by title, number, or author",
-      listLabel: "Issues and pull requests",
-      loadingItems: "Loading issues and pull requests…",
-      loadingDetail: "Loading the item…",
-      refreshed: "Refreshed",
-      staleResults: "Showing the previous results.",
-      emptyAllTitle: "No items to show",
-      emptyAll: "No issues or pull requests match these filters.",
-      emptyNeedsTitle: "Nothing needs you",
-      emptyNeeds: "No assigned items or review requests match these filters.",
-      emptyViewer: 'GitHub did not report the signed-in user, so "Needs me" cannot be checked.',
-      selectItem: "Select an issue or pull request to read it.",
-      openOnGitHub: "Open on GitHub",
-      back: "Back to the list",
-      noDescription: "No description.",
-      comments: "Comments",
-      noComments: "No comments.",
-      commentsUnavailable: "Comments could not be loaded.",
-      commentsTruncated: "Showing the first 100 comments. Open the item on GitHub for the full thread.",
-      truncated: "Showing at most the 100 most recently updated issues and pull requests from each repository.",
-      updated: "Updated",
-      labels: "Labels",
-      assignees: "Assignees",
-      files: "files",
-      draft: "Draft",
-      reviewRequested: "Review requested",
-      assigned: "Assigned",
-      untitled: "Untitled",
-      "error.repositories-missing": "No repositories are stored. Add one from the GitHub page.",
-      "error.gh-missing": "The GitHub CLI (gh) is not installed on the host, or it is not on PATH.",
-      "error.gh-unavailable": "The GitHub CLI (gh) could not be started.",
-      "error.gh-unauthenticated": "The GitHub CLI (gh) is not signed in. Run gh auth login on the host.",
-      "error.gh-timeout": "The GitHub CLI did not finish in time. Try again.",
-      "error.gh-output-too-large": "The GitHub CLI returned more data than the plugin can read.",
-      "error.forbidden": "The signed-in GitHub CLI account cannot access this repository. It needs access to Issues and Pull requests.",
-      "error.not-found": "GitHub could not find that repository or item for the signed-in GitHub CLI account. Check the name and the account’s repository access.",
-      "error.rate-limited": "GitHub’s API rate limit was reached. Try again later.",
-      rateLimitedUntil: "The limit resets at",
-      "error.network": "Could not reach GitHub. Check the network connection.",
-      "error.timeout": "GitHub took too long to answer. Try again.",
-      "error.github-error": "GitHub returned an error.",
-      "error.cancelled": "The request was cancelled.",
-      "error.invalid-request": "The request was not valid.",
-      "error.invalid-settings": "The settings request was not valid.",
-      "error.invalid-repositories": "These repositories are not valid:",
-      "error.invalid-repo": "That repository is not configured.",
-      "error.invalid-number": "That item number is not valid.",
-      "error.invalid-state": "That state filter is not valid.",
-      "error.too-many-repositories": "At most 20 repositories are supported here.",
-      "error.storage-error": "Could not read or write the plugin’s settings file.",
-      "error.internal": "Unexpected plugin error."
-    };
-    var zh = {
-      panel: "GitHub",
-      title: "GitHub",
-      refresh: "刷新",
-      refreshing: "刷新中…",
-      retry: "重试",
-      loadingSettings: "正在加载 GitHub…",
-      homeTitle: "欢迎使用 GitHub",
-      homeIntro: "选择一个仓库，查看其中的 Issue 和 Pull request。",
-      ghUnauthenticated: "GitHub CLI（gh）尚未登录。请在主机上运行以下命令，然后重新打开面板：",
-      ghMissing: "主机上未安装 GitHub CLI（gh）。请先安装，再运行 gh auth login。",
-      ghUnavailable: "无法启动 GitHub CLI（gh）。",
-      storedRepositories: "你的仓库",
-      addRepository: "添加仓库",
-      adding: "添加中…",
-      add: "添加",
-      repositoryField: "仓库",
-      repositoryPlaceholder: "octocat/hello-world",
-      repositoryHelp: "输入 owner/name 或 GitHub 地址。",
-      repositoryExists: "该仓库已在列表中。",
-      needRepository: "请输入仓库。",
-      switchRepository: "切换仓库",
-      removeRepository: "移除",
-      removing: "移除中…",
-      noRepositoriesTitle: "还没有仓库",
-      noRepositories: "添加你的第一个仓库，开始查看 Issue 和 Pull request。",
-      cancel: "取消",
-      scopeGroupLabel: "范围",
-      scopeAll: "全部",
-      scopeNeeds: "需要我处理",
-      scopeNeedsHint: "分配给你或正在等待你评审",
-      filterType: "条目类型",
-      kindAll: "全部类型",
-      kindIssue: "Issue",
-      kindPull: "Pull request",
-      filterState: "状态",
-      stateOpen: "开启",
-      stateClosed: "已关闭",
-      stateMerged: "已合并",
-      stateAll: "开启和已关闭",
-      filterSearch: "筛选条目",
-      searchPlaceholder: "按标题、编号或作者筛选",
-      listLabel: "Issue 和 Pull request",
-      loadingItems: "正在加载 Issue 和 Pull request…",
-      loadingDetail: "正在加载条目…",
-      refreshed: "已刷新",
-      staleResults: "正在显示上一次的结果。",
-      emptyAllTitle: "没有可显示的条目",
-      emptyAll: "没有符合筛选条件的 Issue 或 Pull request。",
-      emptyNeedsTitle: "没有需要你处理的条目",
-      emptyNeeds: "没有符合筛选条件的指派条目或评审请求。",
-      emptyViewer: "GitHub 没有返回当前登录用户，无法判断“需要我处理”。",
-      selectItem: "选择一条 Issue 或 Pull request 来阅读。",
-      openOnGitHub: "在 GitHub 上打开",
-      back: "返回列表",
-      noDescription: "没有描述。",
-      comments: "评论",
-      noComments: "暂无评论。",
-      commentsUnavailable: "无法加载评论。",
-      commentsTruncated: "仅显示前 100 条评论。请到 GitHub 查看完整讨论。",
-      truncated: "每个仓库最多显示最近更新的 100 条 Issue 和 Pull request。",
-      updated: "更新于",
-      labels: "标签",
-      assignees: "负责人",
-      files: "个文件",
-      draft: "草稿",
-      reviewRequested: "等待评审",
-      assigned: "已分配",
-      untitled: "无标题",
-      "error.repositories-missing": "还没有保存仓库，请在 GitHub 页面添加。",
-      "error.gh-missing": "主机上未安装 GitHub CLI（gh），或它不在 PATH 中。",
-      "error.gh-unavailable": "无法启动 GitHub CLI（gh）。",
-      "error.gh-unauthenticated": "GitHub CLI（gh）尚未登录。请在主机上运行 gh auth login。",
-      "error.gh-timeout": "GitHub CLI 响应超时，请重试。",
-      "error.gh-output-too-large": "GitHub CLI 返回的数据超过了插件可读取的大小。",
-      "error.forbidden": "已登录的 GitHub CLI 账号无法访问这个仓库。该账号需要 Issue 和 Pull request 的访问权限。",
-      "error.not-found": "已登录的 GitHub CLI 账号找不到这个仓库或条目。请检查名称和该账号的仓库访问权限。",
-      "error.rate-limited": "已达到 GitHub API 速率限制，请稍后再试。",
-      rateLimitedUntil: "限制重置时间：",
-      "error.network": "无法连接 GitHub，请检查网络。",
-      "error.timeout": "GitHub 响应超时，请重试。",
-      "error.github-error": "GitHub 返回了错误。",
-      "error.cancelled": "请求已取消。",
-      "error.invalid-request": "请求无效。",
-      "error.invalid-settings": "设置请求无效。",
-      "error.invalid-repositories": "以下仓库无效：",
-      "error.invalid-repo": "该仓库未配置。",
-      "error.invalid-number": "条目编号无效。",
-      "error.invalid-state": "状态筛选值无效。",
-      "error.too-many-repositories": "这里最多支持 20 个仓库。",
-      "error.storage-error": "无法读取或写入插件的设置文件。",
-      "error.internal": "插件发生了意外错误。"
-    };
-    function asObject(value) {
-      return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-    }
-    function hasOwn(object, key) {
-      return Object.prototype.hasOwnProperty.call(object, key);
-    }
-    function errorPayload(error) {
-      const record = asObject(error);
-      return {
-        code: typeof record.code === "string" ? record.code : void 0,
-        message: typeof record.message === "string" ? record.message : void 0,
-        invalid: Array.isArray(record.invalid) ? record.invalid.filter((value) => typeof value === "string") : void 0,
-        status: typeof record.status === "number" ? record.status : void 0,
-        resetAt: typeof record.resetAt === "string" ? record.resetAt : void 0
-      };
-    }
-    function describeError(error, t) {
-      const info = errorPayload(error);
-      const code = info.code ?? "";
-      const key = `error.${code}`;
-      if (code !== "" && hasOwn(en, key)) {
-        if (code === "invalid-repositories" && Array.isArray(info.invalid) && info.invalid.length > 0) {
-          return `${t(key)} ${info.invalid.join(", ")}`;
-        }
-        if (code === "rate-limited" && formatDateTime(info.resetAt) !== "") {
-          return `${t(key)} ${t("rateLimitedUntil")} ${formatDateTime(info.resetAt)}`;
-        }
-        return t(key);
-      }
-      if (typeof info.message === "string" && info.message.trim() !== "") return info.message;
-      return t("error.internal");
-    }
-    function errorNotice(error, tone = "error") {
-      return { tone, ...errorPayload(error) };
-    }
-    function normalizeState(body) {
-      const record = asObject(body);
-      const gh = asObject(record.gh);
-      const status = gh.status;
-      return {
-        configured: record.configured === true,
-        repositories: Array.isArray(record.repositories) ? record.repositories.filter((repository) => typeof repository === "string") : [],
-        gh: {
-          status: status === "ready" || status === "unauthenticated" || status === "missing" || status === "unavailable" ? status : "unavailable",
-          message: typeof gh.message === "string" ? gh.message : null,
-          signIn: typeof gh.signIn === "string" ? gh.signIn : null
-        }
-      };
-    }
-    var TIMEOUT_AVAILABLE = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function";
-    var RequestError = class extends Error {
-      code;
-      invalid;
-      status;
-      resetAt;
-    };
-    async function apiRequest(path, init) {
-      let response;
-      try {
-        response = await fetch(path, {
-          cache: "no-store",
-          ...TIMEOUT_AVAILABLE ? { signal: AbortSignal.timeout(3e5) } : {},
-          ...init,
-          headers: {
-            accept: "application/json",
-            ...init?.body === void 0 ? {} : { "content-type": "application/json" },
-            ...init?.headers
-          }
-        });
-      } catch (error) {
-        const details = asObject(error);
-        const wrapped = new RequestError(String(details.message ?? error));
-        wrapped.code = details.name === "TimeoutError" || details.name === "AbortError" ? "timeout" : "network";
-        throw wrapped;
-      }
-      let body;
-      try {
-        body = await response.json();
-      } catch {
-        body = null;
-      }
-      const record = asObject(body);
-      if (body === null || record.ok !== true) {
-        const info = asObject(record.error);
-        const error = new RequestError(
-          typeof info.message === "string" && info.message !== "" ? info.message : `HTTP ${response.status}`
-        );
-        if (typeof info.code === "string") error.code = info.code;
-        if (Array.isArray(info.invalid)) {
-          error.invalid = info.invalid.filter((value) => typeof value === "string");
-        }
-        if (typeof info.status === "number") error.status = info.status;
-        if (typeof info.resetAt === "string") error.resetAt = info.resetAt;
-        throw error;
-      }
-      return body;
-    }
-    function parseDate(value) {
-      if (typeof value !== "string" || value === "") return null;
-      const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? null : date;
-    }
-    function formatShortDate(value) {
-      const date = parseDate(value);
-      if (date === null) return "";
-      const sameYear = date.getFullYear() === (/* @__PURE__ */ new Date()).getFullYear();
-      return new Intl.DateTimeFormat(
-        void 0,
-        sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" }
-      ).format(date);
-    }
-    function formatDateTime(value) {
-      const date = parseDate(value);
-      if (date === null) return "";
-      return new Intl.DateTimeFormat(void 0, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      }).format(date);
-    }
-    function sanitizeGitHubHtml(html, baseUrl = "https://github.com") {
-      if (typeof html !== "string" || html.trim() === "") return "";
-      if (typeof window.DOMParser !== "function") return "";
-      const parsed = new window.DOMParser().parseFromString(html, "text/html");
-      const clean = (parent) => {
-        for (const child of Array.from(parent.children)) {
-          const tag = child.tagName.toLowerCase();
-          if (BLOCKED_TAGS.has(tag)) {
-            child.remove();
-            continue;
-          }
-          for (const attribute of Array.from(child.attributes)) {
-            const name = attribute.name.toLowerCase();
-            if (!ALLOWED_ATTRIBUTES.has(name)) {
-              child.removeAttribute(attribute.name);
-              continue;
-            }
-            if (name === "href" || name === "src") {
-              let url;
-              try {
-                url = new URL(attribute.value.trim(), baseUrl);
-              } catch {
-                child.removeAttribute(attribute.name);
-                continue;
-              }
-              if (url.protocol !== "https:" && url.protocol !== "http:") {
-                child.removeAttribute(attribute.name);
-                continue;
-              }
-              child.setAttribute(attribute.name, url.href);
-            }
-          }
-          if (tag === "a" && child.hasAttribute("href")) {
-            child.setAttribute("target", "_blank");
-            child.setAttribute("rel", "noopener noreferrer");
-          }
-          clean(child);
-        }
-      };
-      clean(parsed.body);
-      return parsed.body.innerHTML;
-    }
-    function useNarrowLayout() {
-      const query = "(max-width: 900px)";
-      const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
-      const [narrow, setNarrow] = (0, import_react4.useState)(read);
-      (0, import_react4.useEffect)(() => {
-        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return void 0;
-        const media = window.matchMedia(query);
-        const update = () => setNarrow(media.matches);
-        if (typeof media.addEventListener === "function") media.addEventListener("change", update);
-        else if (typeof media.addListener === "function") media.addListener(update);
-        update();
-        return () => {
-          if (typeof media.removeEventListener === "function") media.removeEventListener("change", update);
-          else if (typeof media.removeListener === "function") media.removeListener(update);
-        };
-      }, []);
-      return narrow;
-    }
-    function KindIcon({ kind, size = 14 }) {
-      const edge = typeof size === "number" ? size : 14;
-      if (kind === "pull") {
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-          "svg",
-          {
-            width: edge,
-            height: edge,
-            viewBox: "0 0 16 16",
-            fill: "none",
-            stroke: "currentColor",
-            strokeWidth: 1.5,
-            strokeLinecap: "round",
-            strokeLinejoin: "round",
-            "aria-hidden": "true",
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: 4, cy: 3.2, r: 1.6, fill: "currentColor", stroke: "none" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: 4, cy: 12.8, r: 1.6, fill: "currentColor", stroke: "none" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: 12, cy: 3.2, r: 1.6, fill: "currentColor", stroke: "none" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 4.8v6.4" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M4 9.2h2a6 6 0 0 0 6-6" })
-            ]
-          }
-        );
-      }
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "svg",
-        {
-          width: edge,
-          height: edge,
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 1.5,
-          "aria-hidden": "true",
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: 8, cy: 8, r: 6 }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: 8, cy: 8, r: 1.5, fill: "currentColor", stroke: "none" })
-          ]
-        }
-      );
-    }
-    function GitHubPanelIcon({ size }) {
-      const edge = typeof size === "number" ? size : 16;
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: edge, height: edge, viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: GITHUB_MARK_PATH }) });
-    }
-    function RepositoryIcon({ size = 16 }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "svg",
-        {
-          width: size,
-          height: size,
-          viewBox: "0 0 16 16",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 1.5,
-          strokeLinecap: "round",
-          strokeLinejoin: "round",
-          "aria-hidden": "true",
-          focusable: "false",
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9H4.5A1.5 1.5 0 0 1 3 11.5v-9Z" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M3 11.5A1.5 1.5 0 0 1 4.5 10H12" })
-          ]
-        }
-      );
-    }
     function PageHeader({
       t,
       actions,
@@ -866,6 +778,262 @@ window.__ModuleLoader__.load({
         detail !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: detail }) : null
       ] });
     }
+
+    // src/detail-pane.tsx
+    var import_jsx_runtime2 = require("react/jsx-runtime");
+    function DetailPane({
+      t,
+      selected,
+      detail,
+      onBack,
+      onRetry,
+      headingRef
+    }) {
+      if (selected === null) {
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("empty"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("empty-text"), children: t("selectItem") }) });
+      }
+      const back = /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        "button",
+        {
+          type: "button",
+          className: `${C("icon-button")} ${C("back")}`,
+          "aria-label": t("back"),
+          title: t("back"),
+          onClick: onBack,
+          children: "←"
+        }
+      );
+      const fallbackTitle = selected.title || t("untitled");
+      const fallbackLink = typeof selected.url === "string" && selected.url !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { className: C("link"), href: selected.url, target: "_blank", rel: "noopener noreferrer", children: t("openOnGitHub") }) : null;
+      if (detail === null || detail.status === "loading") {
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail-top"), children: [
+          back,
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail-heading"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: fallbackTitle }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("muted"), role: "status", children: t("loadingDetail") })
+          ] }),
+          fallbackLink ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail-actions"), children: fallbackLink }) : null
+        ] }) });
+      }
+      if (detail.status === "error") {
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail-top"), children: [
+            back,
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail-heading"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: fallbackTitle }) }),
+            fallbackLink ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail-actions"), children: fallbackLink }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notices, { t, notices: [errorNotice(detail.error)] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("form-actions"), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: C("button"), onClick: onRetry, children: t("retry") }) })
+        ] });
+      }
+      const data = detail.data;
+      const issue = data.issue;
+      const pull = data.pull;
+      const comments = Array.isArray(data.comments) ? data.comments : [];
+      const commentsTotal = Number.isFinite(data.commentsTotal) ? data.commentsTotal : comments.length;
+      const warnings = Array.isArray(data.warnings) ? data.warnings.map((warning) => ({ ...warning, tone: "warn" })) : [];
+      const title = issue.title || fallbackTitle;
+      const url = issue.url || selected.url;
+      const link = typeof url === "string" && url !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("a", { className: C("link"), href: url, target: "_blank", rel: "noopener noreferrer", children: t("openOnGitHub") }) : null;
+      const labels = Array.isArray(issue.labels) ? issue.labels : [];
+      const assignees = Array.isArray(issue.assignees) ? issue.assignees : [];
+      const hasBody = typeof issue.bodyHtml === "string" && issue.bodyHtml.trim() !== "" || typeof issue.body === "string" && issue.body.trim() !== "";
+      const metaItems = [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(StateBadge, { state: issue.state ?? selected.state ?? "open", t }, "state"),
+        issue.draft ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("pill"), children: t("draft") }, "draft") : null,
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: `${issue.repo ?? selected.repo}#${issue.number ?? selected.number}` }, "number"),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: `@${issue.author ?? "ghost"}` }, "author"),
+        issue.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: `${t("updated")} ${formatDateTime(issue.updatedAt)}` }, "updated") : null
+      ].filter((item) => item !== null);
+      const facts = [];
+      if (labels.length > 0) {
+        facts.push(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("fact"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("fact-label"), children: t("labels") }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("pills"), children: labels.map((label, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("pill"), children: label.name ?? "" }, `${label.name ?? "label"}-${index}`)) })
+          ] }, "labels")
+        );
+      }
+      if (assignees.length > 0) {
+        facts.push(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("fact"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("fact-label"), children: t("assignees") }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("pills"), children: assignees.map((login, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("pill"), children: `@${login}` }, `${login}-${index}`)) })
+          ] }, "assignees")
+        );
+      }
+      const pullFacts = [];
+      if (pull !== null) {
+        if (pull.headRef && pull.baseRef) {
+          pullFacts.push(
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("code", { className: C("code"), children: `${pull.headRef} → ${pull.baseRef}` }, "branches")
+          );
+        }
+        if (pull.changedFiles !== null && pull.changedFiles !== void 0) {
+          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: `${pull.changedFiles} ${t("files")}` }, "files"));
+        }
+        if (pull.additions !== null || pull.deletions !== null) {
+          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: `+${pull.additions ?? 0} −${pull.deletions ?? 0}` }, "lines"));
+        }
+      }
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("article", { className: C("detail"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail-top"), children: [
+          back,
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("detail-heading"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: title }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail-meta"), children: metaItems })
+          ] }),
+          link ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("detail-actions"), children: link }) : null
+        ] }),
+        warnings.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Notices, { t, notices: warnings }) : null,
+        facts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("facts"), children: facts }) : null,
+        pullFacts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: C("pull-facts"), children: pullFacts }) : null,
+        hasBody ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RichText, { html: issue.bodyHtml, text: issue.body, baseUrl: url || "https://github.com" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("muted"), children: t("noDescription") }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: C("detail-section"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: C("detail-section-title"), children: `${t("comments")}${commentsTotal > 0 ? ` (${commentsTotal})` : ""}` }),
+          data.commentsLoaded === false ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("muted"), children: t("commentsUnavailable") }) : comments.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("muted"), children: t("noComments") }) : comments.map((comment, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("comment"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: C("comment-head"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("comment-author"), children: `@${comment.author ?? "ghost"}` }),
+              comment.createdAt ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: formatDateTime(comment.createdAt) }) : null
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+              RichText,
+              {
+                html: comment.bodyHtml,
+                text: comment.body,
+                baseUrl: comment.url || url || "https://github.com"
+              }
+            )
+          ] }, comment.id ?? index)),
+          data.commentsLoaded !== false && data.commentsTruncated === true ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: C("muted"), children: t("commentsTruncated") }) : null
+        ] })
+      ] });
+    }
+
+    // src/icons.tsx
+    var import_jsx_runtime3 = require("react/jsx-runtime");
+    var GITHUB_MARK_PATH = "M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656";
+    function KindIcon({ kind, size = 14 }) {
+      const edge = typeof size === "number" ? size : 14;
+      if (kind === "pull") {
+        return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          "svg",
+          {
+            width: edge,
+            height: edge,
+            viewBox: "0 0 16 16",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 1.5,
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": "true",
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: 4, cy: 3.2, r: 1.6, fill: "currentColor", stroke: "none" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: 4, cy: 12.8, r: 1.6, fill: "currentColor", stroke: "none" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: 12, cy: 3.2, r: 1.6, fill: "currentColor", stroke: "none" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M4 4.8v6.4" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M4 9.2h2a6 6 0 0 0 6-6" })
+            ]
+          }
+        );
+      }
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "svg",
+        {
+          width: edge,
+          height: edge,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.5,
+          "aria-hidden": "true",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: 8, cy: 8, r: 6 }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: 8, cy: 8, r: 1.5, fill: "currentColor", stroke: "none" })
+          ]
+        }
+      );
+    }
+    function GitHubPanelIcon({ size }) {
+      const edge = typeof size === "number" ? size : 16;
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("svg", { width: edge, height: edge, viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: GITHUB_MARK_PATH }) });
+    }
+    function RepositoryIcon({ size = 16 }) {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 1.5,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          focusable: "false",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9H4.5A1.5 1.5 0 0 1 3 11.5v-9Z" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M3 11.5A1.5 1.5 0 0 1 4.5 10H12" })
+          ]
+        }
+      );
+    }
+
+    // src/item-row.tsx
+    var import_jsx_runtime4 = require("react/jsx-runtime");
+    function ItemRow({
+      t,
+      item,
+      selected,
+      onSelect
+    }) {
+      const badges = [];
+      if (item.draft) {
+        badges.push(
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("pill"), children: t("draft") }, "draft")
+        );
+      }
+      if (item.state === "closed" || item.state === "merged") {
+        badges.push(
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(StateBadge, { state: item.state, t }) }, "state")
+        );
+      }
+      const reasons = Array.isArray(item.needsMe) ? item.needsMe : [];
+      if (reasons.includes("review")) {
+        badges.push(
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("pill"), children: t("reviewRequested") }, "review")
+        );
+      }
+      if (reasons.includes("assigned")) {
+        badges.push(
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("pill"), children: t("assigned") }, "assigned")
+        );
+      }
+      const meta = [`${item.repo}#${item.number}`, `@${item.author}`, formatShortDate(item.updatedAt)].filter((part) => part !== "").join(" · ");
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+        "button",
+        {
+          type: "button",
+          className: C("row"),
+          "aria-current": selected ? "true" : void 0,
+          onClick: (event) => onSelect(item, event.currentTarget),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("row-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(KindIcon, { kind: item.kind }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: C("row-main"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("row-title"), children: item.title || t("untitled") }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("row-meta"), title: formatDateTime(item.updatedAt), children: meta }),
+              badges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("row-badges"), children: badges }) : null
+            ] })
+          ]
+        }
+      ) });
+    }
+
+    // src/repositories-home.tsx
+    var import_react5 = require("react");
+    var import_jsx_runtime5 = require("react/jsx-runtime");
     function RepositoriesHome({
       t,
       state,
@@ -873,12 +1041,12 @@ window.__ModuleLoader__.load({
       onAdd,
       onRemove
     }) {
-      const [adding, setAdding] = (0, import_react4.useState)(false);
-      const [repositoryText, setRepositoryText] = (0, import_react4.useState)("");
-      const [addBusy, setAddBusy] = (0, import_react4.useState)(false);
-      const [addError, setAddError] = (0, import_react4.useState)(null);
-      const [removing, setRemoving] = (0, import_react4.useState)(null);
-      const [removeError, setRemoveError] = (0, import_react4.useState)(null);
+      const [adding, setAdding] = (0, import_react5.useState)(false);
+      const [repositoryText, setRepositoryText] = (0, import_react5.useState)("");
+      const [addBusy, setAddBusy] = (0, import_react5.useState)(false);
+      const [addError, setAddError] = (0, import_react5.useState)(null);
+      const [removing, setRemoving] = (0, import_react5.useState)(null);
+      const [removeError, setRemoveError] = (0, import_react5.useState)(null);
       const busy = addBusy || removing !== null;
       const openAdd = () => {
         setAdding(true);
@@ -925,22 +1093,22 @@ window.__ModuleLoader__.load({
           setRemoving(null);
         }
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `${C("content")} ${C("content-home")}`, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: `${C("content")} ${C("content-home")}`, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
         "section",
         {
           className: C("home"),
           "aria-labelledby": "dsh-plugin-github-home-title",
           "aria-busy": busy ? "true" : void 0,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-hero"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-mark"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GitHubPanelIcon, { size: 30 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { id: "dsh-plugin-github-home-title", className: C("home-title"), children: t("homeTitle") }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("home-intro"), children: t("homeIntro") }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GhStatus, { t, gh: state.gh }),
-              adding ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: C("add-form"), onSubmit: submitAdd, "aria-busy": addBusy ? "true" : void 0, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("field"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-add-repository", children: t("repositoryField") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-hero"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("home-mark"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GitHubPanelIcon, { size: 30 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { id: "dsh-plugin-github-home-title", className: C("home-title"), children: t("homeTitle") }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("home-intro"), children: t("homeIntro") }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GhStatus, { t, gh: state.gh }),
+              adding ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { className: C("add-form"), onSubmit: submitAdd, "aria-busy": addBusy ? "true" : void 0, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("field"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { className: C("field-label"), htmlFor: "dsh-plugin-github-add-repository", children: t("repositoryField") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "input",
                     {
                       id: "dsh-plugin-github-add-repository",
@@ -956,14 +1124,14 @@ window.__ModuleLoader__.load({
                       onChange: (event) => setRepositoryText(event.target.value)
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("hint"), children: t("repositoryHelp") })
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("hint"), children: t("repositoryHelp") })
                 ] }),
-                addError !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: addError }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("form-actions"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: busy, children: addBusy ? t("adding") : t("add") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: busy, onClick: closeAdd, children: t("cancel") })
+                addError !== null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("form-error"), role: "alert", children: addError }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("form-actions"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "submit", className: `${C("button")} ${C("button-primary")}`, disabled: busy, children: addBusy ? t("adding") : t("add") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: C("button"), disabled: busy, onClick: closeAdd, children: t("cancel") })
                 ] })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -971,21 +1139,21 @@ window.__ModuleLoader__.load({
                   disabled: busy,
                   onClick: openAdd,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-add-icon"), "aria-hidden": "true", children: "+" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("home-add-icon"), "aria-hidden": "true", children: "+" }),
                     t("addRepository")
                   ]
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-section"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: C("home-section-title"), children: t("storedRepositories") }),
-              removeError !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("form-error"), role: "alert", children: removeError }) : null,
-              state.repositories.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("home-empty"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("home-empty-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RepositoryIcon, { size: 22 }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("empty-title"), children: t("noRepositoriesTitle") }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("empty-text"), children: t("noRepositories") })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: C("repository-list"), children: state.repositories.map((repository) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { className: C("repository-row"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-section"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: C("home-section-title"), children: t("storedRepositories") }),
+              removeError !== null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("form-error"), role: "alert", children: removeError }) : null,
+              state.repositories.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-empty"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("home-empty-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RepositoryIcon, { size: 22 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("empty-title"), children: t("noRepositoriesTitle") }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("empty-text"), children: t("noRepositories") })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: C("repository-list"), children: state.repositories.map((repository) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: C("repository-row"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -993,13 +1161,13 @@ window.__ModuleLoader__.load({
                     disabled: busy,
                     onClick: () => onOpen(repository),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RepositoryIcon, {}) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-name"), children: repository }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("repository-open-hint"), "aria-hidden": "true", children: "→" })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("repository-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RepositoryIcon, {}) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("repository-name"), children: repository }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("repository-open-hint"), "aria-hidden": "true", children: "→" })
                     ]
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -1008,7 +1176,7 @@ window.__ModuleLoader__.load({
                     "aria-label": removing === repository ? t("removing") : `${t("removeRepository")} ${repository}`,
                     title: removing === repository ? t("removing") : `${t("removeRepository")} ${repository}`,
                     onClick: () => remove(repository),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash, { size: 16, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Trash, { size: 16, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
                   }
                 )
               ] }, repository)) })
@@ -1017,207 +1185,70 @@ window.__ModuleLoader__.load({
         }
       ) });
     }
-    function ItemRow({
-      t,
-      item,
-      selected,
-      onSelect
-    }) {
-      const badges = [];
-      if (item.draft) {
-        badges.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: t("draft") }, "draft")
-        );
-      }
-      if (item.state === "closed" || item.state === "merged") {
-        badges.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StateBadge, { state: item.state, t }) }, "state")
-        );
-      }
-      const reasons = Array.isArray(item.needsMe) ? item.needsMe : [];
-      if (reasons.includes("review")) {
-        badges.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: t("reviewRequested") }, "review")
-        );
-      }
-      if (reasons.includes("assigned")) {
-        badges.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: t("assigned") }, "assigned")
-        );
-      }
-      const meta = [`${item.repo}#${item.number}`, `@${item.author}`, formatShortDate(item.updatedAt)].filter((part) => part !== "").join(" · ");
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: C("row"),
-          "aria-current": selected ? "true" : void 0,
-          onClick: (event) => onSelect(item, event.currentTarget),
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("row-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KindIcon, { kind: item.kind }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: C("row-main"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("row-title"), children: item.title || t("untitled") }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("row-meta"), title: formatDateTime(item.updatedAt), children: meta }),
-              badges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("row-badges"), children: badges }) : null
-            ] })
-          ]
-        }
-      ) });
+
+    // src/view-memory.ts
+    var viewMemory = { repository: null, home: true };
+    function rememberRepository(repository) {
+      viewMemory.repository = repository;
+      viewMemory.home = false;
     }
-    function DetailPane({
-      t,
-      selected,
-      detail,
-      onBack,
-      onRetry,
-      headingRef
-    }) {
-      if (selected === null) {
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("empty"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("empty-text"), children: t("selectItem") }) });
-      }
-      const back = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-        "button",
-        {
-          type: "button",
-          className: `${C("icon-button")} ${C("back")}`,
-          "aria-label": t("back"),
-          title: t("back"),
-          onClick: onBack,
-          children: "←"
-        }
-      );
-      const fallbackTitle = selected.title || t("untitled");
-      const fallbackLink = typeof selected.url === "string" && selected.url !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { className: C("link"), href: selected.url, target: "_blank", rel: "noopener noreferrer", children: t("openOnGitHub") }) : null;
-      if (detail === null || detail.status === "loading") {
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail-top"), children: [
-          back,
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail-heading"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: fallbackTitle }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("muted"), role: "status", children: t("loadingDetail") })
-          ] }),
-          fallbackLink ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail-actions"), children: fallbackLink }) : null
-        ] }) });
-      }
-      if (detail.status === "error") {
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail-top"), children: [
-            back,
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail-heading"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: fallbackTitle }) }),
-            fallbackLink ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail-actions"), children: fallbackLink }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Notices, { t, notices: [errorNotice(detail.error)] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("form-actions"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), onClick: onRetry, children: t("retry") }) })
-        ] });
-      }
-      const data = detail.data;
-      const issue = data.issue;
-      const pull = data.pull;
-      const comments = Array.isArray(data.comments) ? data.comments : [];
-      const commentsTotal = Number.isFinite(data.commentsTotal) ? data.commentsTotal : comments.length;
-      const warnings = Array.isArray(data.warnings) ? data.warnings.map((warning) => ({ ...warning, tone: "warn" })) : [];
-      const title = issue.title || fallbackTitle;
-      const url = issue.url || selected.url;
-      const link = typeof url === "string" && url !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { className: C("link"), href: url, target: "_blank", rel: "noopener noreferrer", children: t("openOnGitHub") }) : null;
-      const labels = Array.isArray(issue.labels) ? issue.labels : [];
-      const assignees = Array.isArray(issue.assignees) ? issue.assignees : [];
-      const hasBody = typeof issue.bodyHtml === "string" && issue.bodyHtml.trim() !== "" || typeof issue.body === "string" && issue.body.trim() !== "";
-      const metaItems = [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StateBadge, { state: issue.state ?? selected.state ?? "open", t }, "state"),
-        issue.draft ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: t("draft") }, "draft") : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `${issue.repo ?? selected.repo}#${issue.number ?? selected.number}` }, "number"),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `@${issue.author ?? "ghost"}` }, "author"),
-        issue.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `${t("updated")} ${formatDateTime(issue.updatedAt)}` }, "updated") : null
-      ].filter((item) => item !== null);
-      const facts = [];
-      if (labels.length > 0) {
-        facts.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("fact"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("fact-label"), children: t("labels") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("pills"), children: labels.map((label, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: label.name ?? "" }, `${label.name ?? "label"}-${index}`)) })
-          ] }, "labels")
-        );
-      }
-      if (assignees.length > 0) {
-        facts.push(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("fact"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("fact-label"), children: t("assignees") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("pills"), children: assignees.map((login, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("pill"), children: `@${login}` }, `${login}-${index}`)) })
-          ] }, "assignees")
-        );
-      }
-      const pullFacts = [];
-      if (pull !== null) {
-        if (pull.headRef && pull.baseRef) {
-          pullFacts.push(
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { className: C("code"), children: `${pull.headRef} → ${pull.baseRef}` }, "branches")
-          );
-        }
-        if (pull.changedFiles !== null && pull.changedFiles !== void 0) {
-          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `${pull.changedFiles} ${t("files")}` }, "files"));
-        }
-        if (pull.additions !== null || pull.deletions !== null) {
-          pullFacts.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: `+${pull.additions ?? 0} −${pull.deletions ?? 0}` }, "lines"));
-        }
-      }
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", { className: C("detail"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail-top"), children: [
-          back,
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("detail-heading"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { ref: headingRef, tabIndex: -1, className: C("detail-title"), children: title }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail-meta"), children: metaItems })
-          ] }),
-          link ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("detail-actions"), children: link }) : null
-        ] }),
-        warnings.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Notices, { t, notices: warnings }) : null,
-        facts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("facts"), children: facts }) : null,
-        pullFacts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("pull-facts"), children: pullFacts }) : null,
-        hasBody ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RichText, { html: issue.bodyHtml, text: issue.body, baseUrl: url || "https://github.com" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("muted"), children: t("noDescription") }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: C("detail-section"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: C("detail-section-title"), children: `${t("comments")}${commentsTotal > 0 ? ` (${commentsTotal})` : ""}` }),
-          data.commentsLoaded === false ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("muted"), children: t("commentsUnavailable") }) : comments.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("muted"), children: t("noComments") }) : comments.map((comment, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("comment"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("comment-head"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("comment-author"), children: `@${comment.author ?? "ghost"}` }),
-              comment.createdAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatDateTime(comment.createdAt) }) : null
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              RichText,
-              {
-                html: comment.bodyHtml,
-                text: comment.body,
-                baseUrl: comment.url || url || "https://github.com"
-              }
-            )
-          ] }, comment.id ?? index)),
-          data.commentsLoaded !== false && data.commentsTruncated === true ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("muted"), children: t("commentsTruncated") }) : null
-        ] })
-      ] });
+    function rememberWelcomePage() {
+      viewMemory.home = true;
+    }
+    function forgetRepository() {
+      viewMemory.repository = null;
+      viewMemory.home = true;
+    }
+    function opensOnWelcomePage() {
+      return viewMemory.home || viewMemory.repository === null;
+    }
+
+    // src/github-panel.tsx
+    var import_jsx_runtime6 = require("react/jsx-runtime");
+    function useNarrowLayout() {
+      const query = "(max-width: 900px)";
+      const read = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+      const [narrow, setNarrow] = (0, import_react6.useState)(read);
+      (0, import_react6.useEffect)(() => {
+        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return void 0;
+        const media = window.matchMedia(query);
+        const update = () => setNarrow(media.matches);
+        if (typeof media.addEventListener === "function") media.addEventListener("change", update);
+        else if (typeof media.addListener === "function") media.addListener(update);
+        update();
+        return () => {
+          if (typeof media.removeEventListener === "function") media.removeEventListener("change", update);
+          else if (typeof media.removeListener === "function") media.removeListener(update);
+        };
+      }, []);
+      return narrow;
     }
     function GitHubPanel({ t }) {
       const tr = typeof t === "function" ? t : (key) => en[key] ?? key;
-      const [phase, setPhase] = (0, import_react4.useState)("loading");
-      const [state, setState] = (0, import_react4.useState)(null);
-      const [stateError, setStateError] = (0, import_react4.useState)(null);
-      const [activeRepository, setActiveRepository] = (0, import_react4.useState)(viewMemory.repository);
-      const [home, setHome] = (0, import_react4.useState)(opensOnWelcomePage);
-      const [list, setList] = (0, import_react4.useState)(null);
-      const [listLoading, setListLoading] = (0, import_react4.useState)(false);
-      const [listError, setListError] = (0, import_react4.useState)(null);
-      const [listState, setListState] = (0, import_react4.useState)("open");
-      const [scope, setScope] = (0, import_react4.useState)("all");
-      const [kind, setKind] = (0, import_react4.useState)("all");
-      const [search, setSearch] = (0, import_react4.useState)("");
-      const [selected, setSelected] = (0, import_react4.useState)(null);
-      const [detail, setDetail] = (0, import_react4.useState)(null);
-      const [refreshTick, setRefreshTick] = (0, import_react4.useState)(0);
-      const stateRequest = (0, import_react4.useRef)(0);
-      const listRequest = (0, import_react4.useRef)(0);
-      const detailRequest = (0, import_react4.useRef)(0);
-      const detailPane = (0, import_react4.useRef)(null);
-      const detailHeading = (0, import_react4.useRef)(null);
-      const returnFocusTo = (0, import_react4.useRef)(null);
-      const restoreFocus = (0, import_react4.useRef)(false);
+      const [phase, setPhase] = (0, import_react6.useState)("loading");
+      const [state, setState] = (0, import_react6.useState)(null);
+      const [stateError, setStateError] = (0, import_react6.useState)(null);
+      const [activeRepository, setActiveRepository] = (0, import_react6.useState)(viewMemory.repository);
+      const [home, setHome] = (0, import_react6.useState)(opensOnWelcomePage);
+      const [list, setList] = (0, import_react6.useState)(null);
+      const [listLoading, setListLoading] = (0, import_react6.useState)(false);
+      const [listError, setListError] = (0, import_react6.useState)(null);
+      const [listState, setListState] = (0, import_react6.useState)("open");
+      const [scope, setScope] = (0, import_react6.useState)("all");
+      const [kind, setKind] = (0, import_react6.useState)("all");
+      const [search, setSearch] = (0, import_react6.useState)("");
+      const [selected, setSelected] = (0, import_react6.useState)(null);
+      const [detail, setDetail] = (0, import_react6.useState)(null);
+      const [refreshTick, setRefreshTick] = (0, import_react6.useState)(0);
+      const stateRequest = (0, import_react6.useRef)(0);
+      const listRequest = (0, import_react6.useRef)(0);
+      const detailRequest = (0, import_react6.useRef)(0);
+      const detailPane = (0, import_react6.useRef)(null);
+      const detailHeading = (0, import_react6.useRef)(null);
+      const returnFocusTo = (0, import_react6.useRef)(null);
+      const restoreFocus = (0, import_react6.useRef)(false);
       const narrow = useNarrowLayout();
-      const applyState = (0, import_react4.useCallback)((body) => {
+      const applyState = (0, import_react6.useCallback)((body) => {
         const next = normalizeState(body);
         const remembered = viewMemory.repository;
         if (remembered !== null && !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())) {
@@ -1229,7 +1260,7 @@ window.__ModuleLoader__.load({
         setStateError(null);
         setPhase("ready");
       }, []);
-      const loadState = (0, import_react4.useCallback)(async () => {
+      const loadState = (0, import_react6.useCallback)(async () => {
         const id = ++stateRequest.current;
         setPhase("loading");
         setStateError(null);
@@ -1243,10 +1274,10 @@ window.__ModuleLoader__.load({
           setPhase("error");
         }
       }, [applyState]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         loadState();
       }, [loadState]);
-      const loadList = (0, import_react4.useCallback)(async () => {
+      const loadList = (0, import_react6.useCallback)(async () => {
         if (activeRepository === null) return;
         const id = ++listRequest.current;
         setListLoading(true);
@@ -1271,11 +1302,11 @@ window.__ModuleLoader__.load({
           if (id === listRequest.current) setListLoading(false);
         }
       }, [listState, activeRepository]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         if (phase !== "ready" || home || activeRepository === null) return;
         loadList();
       }, [phase, home, activeRepository, listState, refreshTick, loadList]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         if (selected === null) {
           detailRequest.current += 1;
           setDetail(null);
@@ -1297,30 +1328,30 @@ window.__ModuleLoader__.load({
           active = false;
         };
       }, [selected, refreshTick]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         if (selected !== null && detailPane.current !== null) detailPane.current.scrollTop = 0;
       }, [selected]);
-      const selectItem = (0, import_react4.useCallback)((item, trigger) => {
+      const selectItem = (0, import_react6.useCallback)((item, trigger) => {
         returnFocusTo.current = trigger ?? null;
         setSelected(item);
       }, []);
-      const goBack = (0, import_react4.useCallback)(() => {
+      const goBack = (0, import_react6.useCallback)(() => {
         if (narrow) restoreFocus.current = true;
         setSelected(null);
       }, [narrow]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         if (!narrow || selected === null) return;
         const heading = detailHeading.current;
         if (heading !== null && typeof heading.focus === "function") heading.focus();
       }, [narrow, selected]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         if (selected !== null || !restoreFocus.current) return;
         restoreFocus.current = false;
         if (!narrow) return;
         const row = returnFocusTo.current;
         if (row !== null && row.isConnected !== false && typeof row.focus === "function") row.focus();
       }, [narrow, selected]);
-      const changeListState = (0, import_react4.useCallback)(
+      const changeListState = (0, import_react6.useCallback)(
         (value) => {
           if (value === listState) return;
           listRequest.current += 1;
@@ -1331,10 +1362,10 @@ window.__ModuleLoader__.load({
         },
         [listState]
       );
-      const refresh = (0, import_react4.useCallback)(() => {
+      const refresh = (0, import_react6.useCallback)(() => {
         setRefreshTick((tick) => tick + 1);
       }, []);
-      const saveRepositories = (0, import_react4.useCallback)(
+      const saveRepositories = (0, import_react6.useCallback)(
         async (repositories) => {
           const payload = { repositories };
           const body = await apiRequest(ROUTES.settings, { method: "POST", body: JSON.stringify(payload) });
@@ -1344,7 +1375,7 @@ window.__ModuleLoader__.load({
         },
         [applyState]
       );
-      const addRepository = (0, import_react4.useCallback)(
+      const addRepository = (0, import_react6.useCallback)(
         async (repository) => {
           const before = state?.repositories ?? [];
           const next = await saveRepositories([...before, repository]);
@@ -1352,14 +1383,14 @@ window.__ModuleLoader__.load({
         },
         [saveRepositories, state]
       );
-      const removeRepository = (0, import_react4.useCallback)(
+      const removeRepository = (0, import_react6.useCallback)(
         async (repository) => {
           const before = state?.repositories ?? [];
           await saveRepositories(before.filter((entry) => entry.toLowerCase() !== repository.toLowerCase()));
         },
         [saveRepositories, state]
       );
-      const openRepository = (0, import_react4.useCallback)((repository) => {
+      const openRepository = (0, import_react6.useCallback)((repository) => {
         listRequest.current += 1;
         rememberRepository(repository);
         setActiveRepository(repository);
@@ -1368,14 +1399,14 @@ window.__ModuleLoader__.load({
         setListError(null);
         setSelected(null);
       }, []);
-      const openHome = (0, import_react4.useCallback)(() => {
+      const openHome = (0, import_react6.useCallback)(() => {
         listRequest.current += 1;
         rememberWelcomePage();
         setListLoading(false);
         setHome(true);
         setSelected(null);
       }, []);
-      const listNotices = (0, import_react4.useMemo)(() => {
+      const listNotices = (0, import_react6.useMemo)(() => {
         const notices = [];
         if (listError !== null) notices.push(errorNotice(listError));
         if (list !== null) {
@@ -1384,7 +1415,7 @@ window.__ModuleLoader__.load({
         }
         return notices;
       }, [list, listError]);
-      const visibleItems = (0, import_react4.useMemo)(() => {
+      const visibleItems = (0, import_react6.useMemo)(() => {
         const items = list?.items ?? [];
         const query = search.trim().toLowerCase();
         return items.filter((item) => {
@@ -1397,18 +1428,18 @@ window.__ModuleLoader__.load({
         });
       }, [list, activeRepository, scope, kind, search]);
       const headerActions = phase === "ready" && !home && activeRepository !== null ? [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), disabled: listLoading, onClick: refresh, children: listLoading ? tr("refreshing") : tr("refresh") }, "refresh")
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: C("button"), disabled: listLoading, onClick: refresh, children: listLoading ? tr("refreshing") : tr("refresh") }, "refresh")
       ] : null;
       let content;
       if (phase === "loading") {
-        content = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("state"), role: "status", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("state-card"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: tr("loadingSettings") }) }) });
+        content = /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("state"), role: "status", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("state-card"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: tr("loadingSettings") }) }) });
       } else if (phase === "error") {
-        content = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("state"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("state-card"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: describeError(stateError, tr) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: C("button"), onClick: loadState, children: tr("retry") })
+        content = /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("state"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("state-card"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "alert", children: describeError(stateError, tr) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: C("button"), onClick: loadState, children: tr("retry") })
         ] }) });
       } else if (home || activeRepository === null) {
-        content = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        content = /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           RepositoriesHome,
           {
             t: tr,
@@ -1423,35 +1454,35 @@ window.__ModuleLoader__.load({
         if (list === null) {
           if (listError !== null) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("inline-block"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Notices, { t: tr, notices: listNotices }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("form-actions"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `${C("button")} ${C("button-primary")}`, onClick: refresh, children: tr("retry") }) })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("inline-block"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Notices, { t: tr, notices: listNotices }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("form-actions"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: `${C("button")} ${C("button-primary")}`, onClick: refresh, children: tr("retry") }) })
               ] }, "load-error")
             );
           } else {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("state"), role: "status", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("state-card"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: tr("loadingItems") }) }) }, "loading")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("state"), role: "status", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("state-card"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: tr("loadingItems") }) }) }, "loading")
             );
           }
         } else {
           if (listLoading) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("list-status"), role: "status", "aria-live": "polite", children: tr("refreshing") }, "refreshing")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("list-status"), role: "status", "aria-live": "polite", children: tr("refreshing") }, "refreshing")
             );
           }
           if (listNotices.length > 0) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("list-notices"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Notices, { t: tr, notices: listNotices }) }, "notices")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("list-notices"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Notices, { t: tr, notices: listNotices }) }, "notices")
             );
           }
           if (listError !== null) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("list-status"), children: tr("staleResults") }, "stale")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("list-status"), children: tr("staleResults") }, "stale")
             );
           }
           if (visibleItems.length > 0) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: C("list"), children: visibleItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: C("list"), children: visibleItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 ItemRow,
                 {
                   t: tr,
@@ -1467,27 +1498,27 @@ window.__ModuleLoader__.load({
             let text = needs ? tr("emptyNeeds") : tr("emptyAll");
             if (needs && list.viewer === null) text = tr("emptyViewer");
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("empty"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: C("empty-title"), children: needs ? tr("emptyNeedsTitle") : tr("emptyAllTitle") }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("empty-text"), children: text })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("empty"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("empty-title"), children: needs ? tr("emptyNeedsTitle") : tr("emptyAllTitle") }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("empty-text"), children: text })
               ] }, "empty")
             );
           }
           if (list.truncated) {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("footer-note"), children: tr("truncated") }, "truncated")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("footer-note"), children: tr("truncated") }, "truncated")
             );
           }
           if (typeof list.fetchedAt === "string" && formatDateTime(list.fetchedAt) !== "") {
             listChildren.push(
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: C("footer-note"), children: `${tr("refreshed")} ${formatDateTime(list.fetchedAt)}` }, "refreshed")
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("footer-note"), children: `${tr("refreshed")} ${formatDateTime(list.fetchedAt)}` }, "refreshed")
             );
           }
         }
-        const toolbar = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("toolbar"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: C("toolbar-group"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("segmented"), role: "group", "aria-label": tr("scopeGroupLabel"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", "aria-pressed": scope === "all" ? "true" : "false", onClick: () => setScope("all"), children: tr("scopeAll") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        const toolbar = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("toolbar"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: C("toolbar-group"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("segmented"), role: "group", "aria-label": tr("scopeGroupLabel"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", "aria-pressed": scope === "all" ? "true" : "false", onClick: () => setScope("all"), children: tr("scopeAll") }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "button",
               {
                 type: "button",
@@ -1499,8 +1530,8 @@ window.__ModuleLoader__.load({
               }
             )
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `${C("toolbar-group")} ${C("toolbar-filters")}`, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `${C("toolbar-group")} ${C("toolbar-filters")}`, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
               "select",
               {
                 className: C("select"),
@@ -1508,13 +1539,13 @@ window.__ModuleLoader__.load({
                 value: kind,
                 onChange: (event) => setKind(event.target.value),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "all", children: tr("kindAll") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "issue", children: tr("kindIssue") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "pull", children: tr("kindPull") })
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "all", children: tr("kindAll") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "issue", children: tr("kindIssue") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "pull", children: tr("kindPull") })
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
               "select",
               {
                 className: C("select"),
@@ -1522,13 +1553,13 @@ window.__ModuleLoader__.load({
                 value: listState,
                 onChange: (event) => changeListState(event.target.value),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "open", children: tr("stateOpen") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "closed", children: tr("stateClosed") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "all", children: tr("stateAll") })
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "open", children: tr("stateOpen") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "closed", children: tr("stateClosed") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "all", children: tr("stateAll") })
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "input",
               {
                 className: C("search"),
@@ -1541,9 +1572,9 @@ window.__ModuleLoader__.load({
             )
           ] })
         ] }, "toolbar");
-        const layout = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("layout"), "data-detail-open": selected !== null ? "true" : "false", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", { className: C("list-pane"), "aria-label": tr("listLabel"), "aria-busy": listLoading ? "true" : void 0, children: listChildren }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", { className: C("detail-pane"), ref: detailPane, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        const layout = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("layout"), "data-detail-open": selected !== null ? "true" : "false", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("section", { className: C("list-pane"), "aria-label": tr("listLabel"), "aria-busy": listLoading ? "true" : void 0, children: listChildren }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("section", { className: C("detail-pane"), ref: detailPane, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             DetailPane,
             {
               t: tr,
@@ -1557,8 +1588,8 @@ window.__ModuleLoader__.load({
         ] }, "layout");
         content = [toolbar, layout];
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("page"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("page"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           PageHeader,
           {
             t: tr,
@@ -1570,6 +1601,8 @@ window.__ModuleLoader__.load({
         content
       ] });
     }
+
+    // src/client.tsx
     var inject = ["slots", "locale"];
     function apply(ctx) {
       ctx.effect(() => ctx.locale.register(NS, { en, zh }), "github: dictionaries");
