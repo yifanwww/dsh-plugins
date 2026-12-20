@@ -134,6 +134,7 @@ function makeFakeRepo(workspacePath, { commits, refs = REFS_OUTPUT }) {
     }
     if (args[0] === 'for-each-ref') return { stdout: refs };
     if (args[0] === 'rev-parse' && args.includes('--verify')) return { stdout: `${commits[0]?.hash ?? HASH_A}\n` };
+    if (args[0] === 'rev-list' && args.includes('--count')) return { stdout: `${commits.length}\n` };
     if (args.includes('log')) {
       const max = Number(args.find((arg) => arg.startsWith('--max-count='))?.split('=')[1] ?? '300');
       const skip = Number(args.find((arg) => arg.startsWith('--skip='))?.split('=')[1] ?? '0');
@@ -377,13 +378,14 @@ test('probeWorkspace uses rev-parse and recognizes work trees', async () => {
   assert.deepEqual(await probeWorkspace(bare, 'C:\\work\\bare.git'), { isGitRepo: false });
 });
 
-test('readRepository requests one extra commit, honours skip, and detects more pages', async () => {
+test('readRepository counts the total on the first page and skips counting on later pages', async () => {
   const commits = [
     commitRecord({ hash: HASH_A, parents: HASH_B, subject: 'Newest commit' }),
     commitRecord({ hash: HASH_B, parents: HASH_C, subject: 'Middle commit' }),
     commitRecord({ hash: HASH_C, subject: 'Oldest commit' }),
   ];
   let logArgs;
+  const countCalls = [];
   let headArgs;
   const runner = async (args) => {
     if (args[0] === 'for-each-ref') return { exitCode: 0, stdout: REFS_OUTPUT, stderr: '' };
@@ -391,23 +393,35 @@ test('readRepository requests one extra commit, honours skip, and detects more p
       headArgs = args;
       return { exitCode: 0, stdout: `${HASH_A}\n`, stderr: '' };
     }
+    if (args[0] === 'rev-list' && args.includes('--count')) {
+      countCalls.push(args);
+      return { exitCode: 0, stdout: '7\n', stderr: '' };
+    }
     if (args.includes('log')) {
       logArgs = args;
       return { exitCode: 0, stdout: logOutput(commits), stderr: '' };
     }
     throw new Error(`unexpected ${args.join(' ')}`);
   };
-  const page = await readRepository(runner, 'C:/repo', { offset: 2, limit: 2 });
+  const page = await readRepository(runner, 'C:/repo', { offset: 0, limit: 2 });
   assert.deepEqual(headArgs, ['rev-parse', '--verify', '--quiet', 'HEAD']);
   assert.ok(logArgs.includes('--max-count=3'));
-  assert.ok(logArgs.includes('--skip=2'));
+  assert.ok(logArgs.includes('--skip=0'));
   assert.ok(logArgs.includes('--date-order'), 'parents must follow all of their children');
   assert.ok(logArgs.includes('--branches'));
   assert.ok(logArgs.includes('--tags'));
   assert.ok(logArgs.includes('--remotes'));
   assert.ok(logArgs.includes('HEAD'));
   assert.equal(logArgs.includes('--all'), false);
+  assert.equal(countCalls.length, 1);
+  assert.ok(countCalls[0].includes('--count'));
+  assert.ok(countCalls[0].includes('--branches'));
+  assert.ok(countCalls[0].includes('--tags'));
+  assert.ok(countCalls[0].includes('--remotes'));
+  assert.ok(countCalls[0].includes('HEAD'));
+  assert.equal(countCalls[0].includes('--all'), false);
   assert.equal(page.hasMore, true);
+  assert.equal(page.total, 7);
   assert.equal(page.commits.length, 2);
   assert.equal(page.commits[0].hash, HASH_A);
   assert.equal(page.commits[0].current, true);
@@ -422,13 +436,25 @@ test('readRepository requests one extra commit, honours skip, and detects more p
     page.refs.branches.map((branch) => branch.name),
     ['main', 'feature'],
   );
+
+  const later = await readRepository(runner, 'C:/repo', { offset: 2, limit: 2 });
+  assert.ok(logArgs.includes('--skip=2'));
+  assert.equal(countCalls.length, 1, 'later pages do not repeat the full-history count');
+  assert.equal(later.total, null);
+  assert.equal(later.hasMore, true);
+  assert.equal(later.commits.length, 2);
 });
 
 test('readRepository handles a repository without HEAD or refs', async () => {
   let logArgs;
+  let countArgs;
   const runner = async (args) => {
     if (args[0] === 'for-each-ref') return { exitCode: 0, stdout: '', stderr: '' };
     if (args[0] === 'rev-parse') return { exitCode: 1, stdout: '', stderr: '' };
+    if (args[0] === 'rev-list' && args.includes('--count')) {
+      countArgs = args;
+      return { exitCode: 0, stdout: '0\n', stderr: '' };
+    }
     if (args.includes('log')) {
       logArgs = args;
       return { exitCode: 0, stdout: '', stderr: '' };
@@ -437,8 +463,10 @@ test('readRepository handles a repository without HEAD or refs', async () => {
   };
   const page = await readRepository(runner, 'C:/empty', { offset: 0, limit: 300 });
   assert.equal(logArgs.includes('HEAD'), false, 'an unborn branch must not be passed to git log');
+  assert.equal(countArgs.includes('HEAD'), false, 'an unborn branch must not be passed to git rev-list');
   assert.deepEqual(page.commits, []);
   assert.equal(page.hasMore, false);
+  assert.equal(page.total, 0);
   assert.deepEqual(page.refs, { head: null, branches: [], remotes: [], tags: [] });
 });
 
@@ -524,6 +552,7 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(first.body.offset, 0);
     assert.equal(first.body.limit, 2);
     assert.equal(first.body.hasMore, true);
+    assert.equal(first.body.total, 3);
     assert.equal(first.body.commits.length, 2);
     assert.equal(first.body.commits[0].subject, 'Newest commit');
     assert.equal(first.body.workspace.id, 'ws-git');
@@ -538,6 +567,7 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(second.body.limit, 1);
     assert.deepEqual(second.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
     assert.equal(second.body.hasMore, false);
+    assert.equal(second.body.total, null);
     assert.equal(second.body.commits.length, 1);
     assert.equal(second.body.commits[0].subject, 'First commit');
 
@@ -673,10 +703,12 @@ test(
     const emptyPage = await readRepository(runner, empty, { offset: 0, limit: 300 });
     assert.deepEqual(emptyPage.commits, []);
     assert.equal(emptyPage.hasMore, false);
+    assert.equal(emptyPage.total, 0);
     assert.deepEqual(emptyPage.refs.branches, []);
 
     const all = await readRepository(runner, repo, { offset: 0, limit: 50 });
     assert.equal(all.hasMore, false);
+    assert.equal(all.total, 4);
     assert.equal(all.refs.head, 'main');
     assert.deepEqual(all.refs.branches.map((branch) => branch.name).sort(), ['feature', 'main']);
     assert.deepEqual(all.refs.remotes.map((entry) => entry.name).sort(), ['origin/feature', 'origin/main']);
@@ -712,10 +744,13 @@ test(
     const page2 = await readRepository(runner, repo, { offset: 2, limit: 2 });
     const page3 = await readRepository(runner, repo, { offset: 4, limit: 2 });
     assert.equal(page1.hasMore, true);
+    assert.equal(page1.total, 4);
     assert.equal(page1.commits.length, 2);
     assert.equal(page2.hasMore, false);
+    assert.equal(page2.total, null);
     assert.equal(page2.commits.length, 2);
     assert.equal(page3.hasMore, false);
+    assert.equal(page3.total, null);
     assert.equal(page3.commits.length, 0);
     assert.deepEqual(
       [...page1.commits, ...page2.commits].map((commit) => commit.hash),
@@ -741,5 +776,15 @@ test(
     );
     assert.equal(detachedByHash.get(c2).current, true, 'a detached HEAD still names the current commit');
     for (const hash of [c1, c3, c4]) assert.equal(detachedByHash.get(hash).current, undefined);
+    assert.equal(detached.total, 4);
+
+    await writeFile(join(repo, 'e.txt'), 'five\n');
+    git(repo, ['add', 'e.txt']);
+    git(repo, ['commit', '-m', 'detached commit']);
+    const c5 = git(repo, ['rev-parse', 'HEAD']);
+    const detachedWithCommit = await readRepository(runner, repo, { offset: 0, limit: 50 });
+    assert.equal(detachedWithCommit.total, 5, 'commits reachable only from a detached HEAD count too');
+    assert.equal(detachedWithCommit.hasMore, false);
+    assert.deepEqual(detachedWithCommit.commits.map((commit) => commit.hash).sort(), [c1, c2, c3, c4, c5].sort());
   },
 );

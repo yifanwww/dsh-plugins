@@ -20,6 +20,11 @@
 
 ### Changed
 
+- The separate **Commits** heading above the list is gone. The workspace label in the header now
+  shows the loaded commits against the repository's total, as in `26 / 38`, between the workspace
+  name and the switch button. The total counts every commit reachable from local branches, remote
+  branches, tags, and `HEAD`. The workspace name, count, and switch stay grouped in the header when
+  the panel is narrow.
 - The shared commits-per-page setting is now two independent settings, **Initial load** and
   **Load more** (default 300 each), so for example 300 commits can load initially and 100 more at
   a time. A stored `pageSize` value carries over to both counts.

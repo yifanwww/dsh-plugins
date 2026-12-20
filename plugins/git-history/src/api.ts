@@ -158,6 +158,8 @@ export function normalizeCommitPage(body: unknown): CommitPage {
   const commits = Array.isArray(record.commits)
     ? record.commits.map(normalizeCommit).filter((commit): commit is Commit => commit !== null)
     : [];
+  const total =
+    typeof record.total === 'number' && Number.isInteger(record.total) && record.total >= 0 ? record.total : null;
   return {
     workspace: {
       id: typeof workspace.id === 'string' ? workspace.id : '',
@@ -169,6 +171,7 @@ export function normalizeCommitPage(body: unknown): CommitPage {
     limit,
     offset,
     hasMore: record.hasMore === true,
+    total,
     refs: normalizeRefs(record.refs),
     commits,
   };

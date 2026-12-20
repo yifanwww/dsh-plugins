@@ -60,8 +60,8 @@ repository's current refs and commits. Refresh only reloads; it does not run Git
 
 Open **Git History** from the left sidebar. On a fresh app start the welcome page lists the
 workspaces that are Git repositories. Choosing one opens its commit history. The header's
-icon-only switch button beside the workspace name returns to the welcome page to choose another
-workspace.
+workspace label shows the loaded commits against the repository's total, for example `26 / 38`,
+and its icon-only switch button returns to the welcome page to choose another workspace.
 
 Fetch remotes with your own Git client or agent when needed, then press **Refresh** in the Git
 History header to reload the current refs and commits.

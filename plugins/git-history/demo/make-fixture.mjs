@@ -66,6 +66,7 @@ function fixture(id, title, commits, refs, { initialLoadSize, loadMoreSize }) {
   return {
     workspace: { id: `demo-${id}`, title, path: root, isGitRepo: true, root },
     root,
+    total: commits.length,
     settings: { initialLoadSize, loadMoreSize },
     refs,
     pages,

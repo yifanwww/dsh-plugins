@@ -27,6 +27,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
         limit: offset === '0' ? fixture.settings.initialLoadSize : fixture.settings.loadMoreSize,
         offset: Number(offset),
         hasMore: page.hasMore,
+        total: offset === '0' ? fixture.total : null,
         refs: fixture.refs,
         commits: page.commits,
       }),

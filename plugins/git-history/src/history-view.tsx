@@ -22,6 +22,7 @@ export function GitHistoryView({
 }) {
   const [commits, setCommits] = useState<Commit[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState<number | null>(null);
   const [nextOffset, setNextOffset] = useState(0);
   const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [listError, setListError] = useState<unknown>(null);
@@ -77,6 +78,7 @@ export function GitHistoryView({
         commitsRef.current = page.commits;
         setCommits(page.commits);
         setHasMore(page.hasMore);
+        setTotal(page.total);
         setNextOffset(page.commits.length);
         setListState('ready');
         setListError(null);
@@ -112,6 +114,18 @@ export function GitHistoryView({
     void loadFirstPage({ quiet: true });
   }, [settings.initialLoadSize, loadFirstPage]);
 
+  const refresh = useCallback(async () => {
+    if (!aliveRef.current || refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      await loadFirstPage({ quiet: true });
+    } finally {
+      refreshingRef.current = false;
+      if (aliveRef.current) setRefreshing(false);
+    }
+  }, [loadFirstPage]);
+
   const loadMore = useCallback(async () => {
     if (!aliveRef.current || !hasMore || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
@@ -127,9 +141,20 @@ export function GitHistoryView({
       if (id !== pageRequest.current) return;
       const seen = new Set(commitsRef.current.map((commit) => commit.hash));
       const merged = [...commitsRef.current, ...page.commits.filter((commit) => !seen.has(commit.hash))];
+      const diverged =
+        total !== null &&
+        (merged.length > total || (!page.hasMore && merged.length < total) || (page.hasMore && merged.length >= total));
+      if (diverged) {
+        // Refs moved between pages: restart from a fresh first page instead of
+        // committing a loaded count that can no longer add up to the stored
+        // total. The previous consistent page stays visible until it succeeds.
+        await refresh();
+        return;
+      }
       commitsRef.current = merged;
       setCommits(merged);
       setHasMore(page.hasMore);
+      setTotal(page.total ?? total);
       setNextOffset(nextOffset + page.commits.length);
     } catch (error) {
       if (id !== pageRequest.current) return;
@@ -140,19 +165,7 @@ export function GitHistoryView({
         setLoadingMore(false);
       }
     }
-  }, [workspace.id, hasMore, nextOffset]);
-
-  const refresh = useCallback(async () => {
-    if (!aliveRef.current || refreshingRef.current) return;
-    refreshingRef.current = true;
-    setRefreshing(true);
-    try {
-      await loadFirstPage({ quiet: true });
-    } finally {
-      refreshingRef.current = false;
-      if (aliveRef.current) setRefreshing(false);
-    }
-  }, [loadFirstPage]);
+  }, [workspace.id, hasMore, nextOffset, total, loadFirstPage, refresh]);
 
   const headerActions = (
     <button
@@ -167,7 +180,14 @@ export function GitHistoryView({
 
   return (
     <div className={C('page')}>
-      <PageHeader t={t} workspace={workspace} onSwitch={onSwitchWorkspace} actions={headerActions} />
+      <PageHeader
+        t={t}
+        workspace={workspace}
+        count={listState === 'ready' ? commits.length : null}
+        total={listState === 'ready' ? total : null}
+        onSwitch={onSwitchWorkspace}
+        actions={headerActions}
+      />
       <div className={C('content')}>
         <div className={C('history')}>
           {listState === 'loading' ? (
@@ -190,10 +210,6 @@ export function GitHistoryView({
                   {t('reloadFailed')} {describeError(reloadError, t)}
                 </div>
               ) : null}
-              <div className={C('list-header')}>
-                <h2 className={C('section-title')}>{t('commits')}</h2>
-                <span className={C('list-count')}>{commits.length}</span>
-              </div>
               {commits.length === 0 ? (
                 <div className={C('empty')}>
                   <span className={C('empty-title')}>{t('emptyCommitsTitle')}</span>
@@ -237,7 +253,7 @@ export function GitHistoryView({
                     {loadingMore ? t('loadingMore') : t('loadMore').replace('{count}', String(settings.loadMoreSize))}
                   </button>
                 </div>
-              ) : commits.length > 0 ? (
+              ) : commits.length > 0 && (total === null || commits.length === total) ? (
                 <p className={C('list-note')}>{t('allLoaded')}</p>
               ) : null}
             </>

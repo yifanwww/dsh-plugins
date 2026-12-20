@@ -179,6 +179,8 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.equal(dictionaries[0].dicts.zh.initialLoadSizeLabel, '首次加载');
   assert.equal(dictionaries[0].dicts.zh.loadMoreSizeLabel, '加载更多');
   assert.equal(dictionaries[0].dicts.en.refresh, 'Refresh');
+  assert.equal(dictionaries[0].dicts.en.commitProgress, 'Loaded commits: {count} of {total}');
+  assert.equal(dictionaries[0].dicts.zh.commitProgress, '已加载 {count} / {total} 个提交');
   assert.deepEqual(
     Object.keys(dictionaries[0].dicts.en).sort(),
     Object.keys(dictionaries[0].dicts.zh).sort(),
@@ -198,6 +200,14 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   }
   assert.match(css, /body\[data-ds-dark-theme\] \.dsh-plugin-git-history-page\s*\{/);
   assert.match(css, /@container git-history/);
+  assert.match(css, /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
+  assert.doesNotMatch(
+    css,
+    /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*--dsw-alias-label-tertiary/,
+    'the count keeps the label secondary text color for contrast',
+  );
+  assert.match(css, /\.dsh-plugin-git-history-visually-hidden\s*\{/);
+  assert.doesNotMatch(css, /\.dsh-plugin-git-history-(?:section-title|list-header|list-count)\b/);
   assert.match(
     css,
     /\.dsh-plugin-git-history-commit-subject\s*\{[^}]*font-weight:\s*400;/,

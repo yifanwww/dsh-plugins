@@ -65,6 +65,8 @@ export interface CommitPage {
   limit: number;
   offset: number;
   hasMore: boolean;
+  /** Commits reachable from the listed refs and HEAD; null when a host did not report it. */
+  total: number | null;
   refs: RefsData;
   commits: Commit[];
 }

@@ -18,7 +18,8 @@ export const en: Record<string, string> = {
   skippedNonGitOne: 'Skipped 1 workspace that is not a Git repository.',
   skippedNonGit: 'Skipped {count} workspaces that are not Git repositories.',
 
-  commits: 'Commits',
+  commitCount: 'Loaded commits: {count}',
+  commitProgress: 'Loaded commits: {count} of {total}',
   loadingCommits: 'Loading commits…',
   reloadFailed: 'Could not refresh the commits.',
   loadMore: 'Load {count} more commits',
@@ -83,7 +84,8 @@ export const zh: Record<string, string> = {
   skippedNonGitOne: '已跳过 1 个不是 Git 仓库的工作区。',
   skippedNonGit: '已跳过 {count} 个不是 Git 仓库的工作区。',
 
-  commits: '提交',
+  commitCount: '已加载提交：{count} 个',
+  commitProgress: '已加载 {count} / {total} 个提交',
   loadingCommits: '正在加载提交…',
   reloadFailed: '无法刷新提交记录。',
   loadMore: '再加载 {count} 个提交',

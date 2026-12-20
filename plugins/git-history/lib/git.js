@@ -332,17 +332,21 @@ export function decorateCommits(commits, refs, headHash = refs.branches.find((br
 
 /**
  * Read one page of commit history across local branches, remote branches,
- * tags, and HEAD.
+ * tags, and HEAD, with the total number of commits in that same scope.
  *
- * Fetching `limit + 1` commits answers `hasMore` without a separate count
- * pass over the whole repository. `offset` is in commits of the same ordering.
- * `--date-order` guarantees that no parent is shown before all of its children,
- * which is what lets the browser half lay out the graph from the loaded page.
+ * Fetching `limit + 1` commits answers `hasMore` directly. On the first page
+ * (offset 0), a `rev-list --count` pass over the same revisions supplies
+ * `total` so the browser can show how much of the whole history is loaded.
+ * Later pages return `total: null` and leave the first page's count in place,
+ * so Load more does not repeat the full-history traversal. `offset` is in
+ * commits of the same ordering. `--date-order` guarantees that no parent is
+ * shown before all of its children, which is what lets the browser half lay
+ * out the graph from the loaded page.
  *
  * @param runner - runner from createGitRunner.
  * @param repositoryPath - workspace directory inside the repository.
  * @param options - page offset, page size, and cancellation.
- * @returns `{ refs, commits, hasMore }`.
+ * @returns `{ refs, commits, hasMore, total }`; `total` is counted only when `offset` is 0.
  */
 export async function readRepository(runner, repositoryPath, { offset = 0, limit = 300, signal } = {}) {
   const options = { cwd: repositoryPath, signal };
@@ -355,28 +359,37 @@ export async function readRepository(runner, repositoryPath, { offset = 0, limit
   const refs = parseRefs(refsOutput.stdout);
   const headHash = headOutput.exitCode === 0 ? headOutput.stdout.trim() : '';
   const hasHead = headHash !== '';
-  const logOutput = await runner(
-    [
-      '-c',
-      'log.showSignature=false',
-      'log',
-      '-z',
-      '--date-order',
-      `--max-count=${limit + 1}`,
-      `--skip=${offset}`,
-      `--format=${LOG_FORMAT}`,
-      '--branches',
-      '--tags',
-      '--remotes',
-      ...(hasHead ? ['HEAD'] : []),
-      '--',
-    ],
-    options,
-  );
+  const historySelection = ['--branches', '--tags', '--remotes', ...(hasHead ? ['HEAD'] : []), '--'];
+  const [logOutput, countOutput] = await Promise.all([
+    runner(
+      [
+        '-c',
+        'log.showSignature=false',
+        'log',
+        '-z',
+        '--date-order',
+        `--max-count=${limit + 1}`,
+        `--skip=${offset}`,
+        `--format=${LOG_FORMAT}`,
+        ...historySelection,
+      ],
+      options,
+    ),
+    offset === 0 ? runner(['rev-list', '--count', ...historySelection], options) : null,
+  ]);
   if (logOutput.exitCode !== 0) throw gitFailure('Could not read the commit history', logOutput);
+  let total = null;
+  if (countOutput !== null) {
+    if (countOutput.exitCode !== 0) throw gitFailure('Could not count the commit history', countOutput);
+    const totalText = countOutput.stdout.trim();
+    if (!/^(0|[1-9][0-9]*)$/.test(totalText) || !Number.isSafeInteger(Number(totalText))) {
+      throw new GitError('Git returned an invalid commit count.', { code: 'git-failed' });
+    }
+    total = Number(totalText);
+  }
 
   const parsed = parseLog(logOutput.stdout);
   const hasMore = parsed.length > limit;
   const page = hasMore ? parsed.slice(0, limit) : parsed;
-  return { refs, commits: decorateCommits(page, refs, headHash), hasMore };
+  return { refs, commits: decorateCommits(page, refs, headHash), hasMore, total };
 }
