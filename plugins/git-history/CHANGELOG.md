@@ -27,3 +27,8 @@
 - The welcome page shows the Git History icon at 48px without a bordered tile behind it.
 - The workspace switch is now an icon-only switch button beside the workspace name, matching the
   GitHub repository switch button.
+
+### Fixed
+
+- Buttons, workspace choices, the refs header, and commit rows now show the same visible hover fill
+  in the light theme as in the dark theme. Current branch chips are highlighted in both themes.

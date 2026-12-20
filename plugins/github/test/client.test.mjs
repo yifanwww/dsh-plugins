@@ -158,6 +158,9 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
     '--dsw-alias-border-l1',
     '--dsw-alias-border-l2',
     '--dsw-alias-brand-primary',
+    '--dsw-alias-interactive-bg-active',
+    '--dsw-alias-interactive-bg-hover',
+    '--dsw-alias-interactive-bg-hover-solid',
     '--dsw-alias-label-primary',
     '--dsw-alias-label-secondary',
     '--dsw-alias-state-error-primary',
@@ -169,6 +172,23 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   for (const match of css.matchAll(/var\((--[a-z0-9-]+)/g)) {
     assert.ok(allowedVariables.has(match[1]), `unexpected CSS variable ${match[1]}`);
   }
+  for (const [, selector, body] of css.matchAll(/([^{}]+:hover[^{}]*)\{([^{}]*)\}/g)) {
+    assert.doesNotMatch(
+      body,
+      /var\(--dsw-alias-bg-layer-\d+\)/,
+      `${selector.trim()} must use an interaction color instead of a background layer`,
+    );
+  }
+  assert.match(
+    css,
+    /\.dsh-plugin-github-row\[aria-current[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
+    'the selected row needs a visible active fill in both themes',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-github-segmented button\[aria-pressed[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
+    'the pressed filter needs a visible active fill in both themes',
+  );
 
   const mark = sidebar.component({ size: 16 });
   assert.equal(mark.type, 'svg');

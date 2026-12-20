@@ -68,7 +68,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   cursor: pointer;
 }
 .dsh-plugin-git-history-button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
 }
 .dsh-plugin-git-history-button:disabled {
   opacity: 0.55;
@@ -95,7 +95,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   cursor: pointer;
 }
 .dsh-plugin-git-history-icon-button:hover {
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-git-history-button:focus-visible,
 .dsh-plugin-git-history-icon-button:focus-visible,
@@ -241,7 +241,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   cursor: pointer;
 }
 .dsh-plugin-git-history-workspace-open:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
   border-color: var(--dsw-alias-border-l2);
 }
 .dsh-plugin-git-history-workspace-icon {
@@ -319,7 +319,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   cursor: pointer;
 }
 .dsh-plugin-git-history-refs-toggle:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-git-history-section-title {
   margin: 0;
@@ -399,7 +399,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border-color: var(--dsw-alias-state-warn-primary);
 }
 .dsh-plugin-git-history-ref-chip[data-current='true'] {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-active);
   font-weight: 600;
 }
 .dsh-plugin-git-history-ref-current {
@@ -456,7 +456,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   cursor: pointer;
 }
 .dsh-plugin-git-history-commit-summary:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-git-history-commit-dot {
   flex: none;
@@ -512,7 +512,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border-color: var(--dsw-alias-state-warn-primary);
 }
 .dsh-plugin-git-history-commit-ref[data-current='true'] {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-active);
   font-weight: 600;
 }
 .dsh-plugin-git-history-commit-meta {

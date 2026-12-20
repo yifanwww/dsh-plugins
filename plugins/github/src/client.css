@@ -66,7 +66,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   cursor: pointer;
 }
 .dsh-plugin-github-button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
 }
 .dsh-plugin-github-button:disabled {
   opacity: 0.55;
@@ -107,7 +107,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   cursor: pointer;
 }
 .dsh-plugin-github-icon-button:hover {
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-github-back {
   display: none;
@@ -303,7 +303,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   cursor: pointer;
 }
 .dsh-plugin-github-repository-open:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-github-repository-open:disabled {
   opacity: 0.55;
@@ -336,7 +336,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   border-color: transparent;
 }
 .dsh-plugin-github-repository-row .dsh-plugin-github-button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
   border-color: var(--dsw-alias-border-l1);
 }
 .dsh-plugin-github-repository-row .dsh-plugin-github-repository-remove {
@@ -506,7 +506,7 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
 }
 .dsh-plugin-github-segmented button[aria-pressed='true'] {
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-active);
   border-color: var(--dsw-alias-border-l2);
 }
 .dsh-plugin-github-select {
@@ -643,10 +643,10 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   cursor: pointer;
 }
 .dsh-plugin-github-row:hover {
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .dsh-plugin-github-row[aria-current='true'] {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-active);
   border-color: var(--dsw-alias-border-l1);
 }
 .dsh-plugin-github-row-icon {

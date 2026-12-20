@@ -148,6 +148,13 @@ async function loadPlugin(windowOptions) {
   const css = stylesheets['client.css'].text();
   assert.match(css, /\.dsh-plugin-os-notify-card\s*\{/);
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
+  for (const [, selector, body] of css.matchAll(/([^{}]+:hover[^{}]*)\{([^{}]*)\}/g)) {
+    assert.doesNotMatch(
+      body,
+      /var\(--dsw-alias-bg-layer-\d+\)/,
+      `${selector.trim()} must use an interaction color instead of a background layer`,
+    );
+  }
   return registration.factory(requireModule);
 }
 
