@@ -250,18 +250,12 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
       `${selector.trim()} must use an interaction color instead of a background layer`,
     );
   }
-  for (const [selector, name] of [
-    [
-      /\.dsh-plugin-git-history-ref-chip\[data-current[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
-      'current ref chip',
-    ],
-    [
-      /\.dsh-plugin-git-history-commit-ref\[data-current[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
-      'current commit ref',
-    ],
-  ]) {
-    assert.match(css, selector, `the ${name} needs a visible active fill in both themes`);
-  }
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit-ref\[data-current[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
+    'the current commit ref needs a visible active fill in both themes',
+  );
+  assert.doesNotMatch(css, /\.dsh-plugin-git-history-refs\b/);
 
   const mark = sidebar.component({ size: 16 });
   assert.equal(mark.type, 'svg');

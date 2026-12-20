@@ -5,78 +5,9 @@ import { CommitRow } from './commit-row';
 import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
 import { C, ROUTES } from './constants';
 import { describeError } from './errors';
-import { shortCommitHash } from './format';
 import { graphRail, layoutCommitGraph } from './graph-layout';
-import { ChevronIcon } from './icons';
-import type { Commit, RefsData, RefEntry, Settings, Translate, WorkspaceEntry } from './types';
+import type { Commit, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
-
-function RefGroup({
-  t,
-  label,
-  kind,
-  entries,
-}: {
-  t: Translate;
-  label: string;
-  kind: 'branch' | 'remote' | 'tag';
-  entries: RefEntry[];
-}) {
-  if (entries.length === 0) return null;
-  return (
-    <div className={C('ref-group')}>
-      <h3 className={C('ref-group-title')}>
-        {label} <span className={C('ref-count')}>{entries.length}</span>
-      </h3>
-      <ul className={C('ref-list')}>
-        {entries.map((entry) => {
-          const current = entry.current === true;
-          return (
-            <li key={`${kind}:${entry.name}`}>
-              <span
-                className={C('ref-chip')}
-                data-kind={kind}
-                data-current={current ? 'true' : undefined}
-                title={`${entry.name} ${shortCommitHash(entry.hash)}`}
-                aria-label={current ? `${entry.name}, ${t('currentBranch')}` : undefined}
-              >
-                {entry.name}
-                {current ? (
-                  <span className={C('ref-current')} title={t('currentBranch')} aria-hidden="true">
-                    ●
-                  </span>
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function RefsPanel({ t, refs, open, onToggle }: { t: Translate; refs: RefsData; open: boolean; onToggle: () => void }) {
-  const total = refs.branches.length + refs.remotes.length + refs.tags.length;
-  if (total === 0) return null;
-  return (
-    <section className={C('refs')} aria-label={t('refsTitle')}>
-      <button type="button" className={C('refs-toggle')} aria-expanded={open} onClick={onToggle}>
-        <span className={C('section-title')}>{t('refsTitle')}</span>
-        <span className={C('refs-count')}>{total}</span>
-        <span className={C('refs-chevron')} aria-hidden="true">
-          <ChevronIcon open={open} />
-        </span>
-      </button>
-      {open ? (
-        <div className={C('ref-groups')}>
-          <RefGroup t={t} label={t('branches')} kind="branch" entries={refs.branches} />
-          <RefGroup t={t} label={t('remoteBranches')} kind="remote" entries={refs.remotes} />
-          <RefGroup t={t} label={t('tags')} kind="tag" entries={refs.tags} />
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 export function GitHistoryView({
   t,
@@ -90,7 +21,6 @@ export function GitHistoryView({
   onSwitchWorkspace: () => void;
 }) {
   const [commits, setCommits] = useState<Commit[]>([]);
-  const [refs, setRefs] = useState<RefsData | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
   const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -99,7 +29,6 @@ export function GitHistoryView({
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [refsOpen, setRefsOpen] = useState(true);
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
 
   const commitsRef = useRef<Commit[]>([]);
@@ -147,7 +76,6 @@ export function GitHistoryView({
         if (id !== pageRequest.current) return;
         commitsRef.current = page.commits;
         setCommits(page.commits);
-        setRefs(page.refs);
         setHasMore(page.hasMore);
         setNextOffset(page.commits.length);
         setListState('ready');
@@ -201,7 +129,6 @@ export function GitHistoryView({
       const merged = [...commitsRef.current, ...page.commits.filter((commit) => !seen.has(commit.hash))];
       commitsRef.current = merged;
       setCommits(merged);
-      setRefs(page.refs);
       setHasMore(page.hasMore);
       setNextOffset(nextOffset + page.commits.length);
     } catch (error) {
@@ -262,9 +189,6 @@ export function GitHistoryView({
                 <div className={C('notice')} role="alert">
                   {t('reloadFailed')} {describeError(reloadError, t)}
                 </div>
-              ) : null}
-              {refs !== null ? (
-                <RefsPanel t={t} refs={refs} open={refsOpen} onToggle={() => setRefsOpen((value) => !value)} />
               ) : null}
               <div className={C('list-header')}>
                 <h2 className={C('section-title')}>{t('commits')}</h2>

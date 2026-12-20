@@ -255,9 +255,6 @@ try {
     if (!ready) throw new Error(`${fixture}/${theme}/${width}: graph did not render: ${pageErrors.join(' | ')}`);
     await settle();
 
-    // Collapse the refs panel so the graph gets most of the viewport.
-    await evaluate(`document.querySelector('.dsh-plugin-git-history-refs-toggle')?.click()`);
-    await settle();
     const name = `${fixture}-${theme}-${width}`;
     const initial = await metrics();
     await shot(name);

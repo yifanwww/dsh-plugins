@@ -29,11 +29,10 @@ remembered for the rest of the app session, so returning to the page restores wh
 last. The switch icon beside the workspace name returns to the welcome page.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
-first, with every parent after its children), with a badge for each ref that points at a commit. A
-collapsible refs panel above the list shows every local branch, remote branch, and tag, including
-refs whose commits are beyond the loaded pages. Selecting a commit expands its full message, hash,
-author, committer, dates, and parents. This is a read-only view: it cannot check out, commit, push,
-fetch, reset, merge, tag, or change repository configuration.
+first, with every parent after its children), with a badge for each ref that points at a commit.
+Selecting a commit expands its full message, hash, author, committer, dates, and parents. This is a
+read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or change repository
+configuration.
 
 Each commit occupies one compact line: the subject and its ref chips sit together on the left, and
 the eight-character short hash, author, 24-hour date, and merge badge sit on the right. Only the
@@ -99,8 +98,8 @@ changes.
 - Commit details show the message and metadata, not diffs or changed files.
 - The graph is drawn from the loaded commits. A parent that is not loaded yet ends in an open lane
   at the bottom of the list until **Load more commits** brings it in.
-- The log has no text search or per-ref filter; the refs panel lists all branches, remote branches,
-  and tags.
+- The log has no text search or per-ref filter. Refs appear only as badges on the commits they point
+  at.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
   that are not in a Git work tree are skipped.
 - If another process adds commits between pages, one **Load more** request can overlap or skip

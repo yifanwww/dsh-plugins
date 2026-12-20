@@ -8,8 +8,7 @@
   recognized as Git repositories; the chosen workspace or welcome page is remembered in page
   memory for the app session.
 - A read-only commit history across all local branches, remote branches, tags, and `HEAD`, with a
-  collapsible refs panel listing every branch, remote branch, and tag and expandable commit
-  details.
+  badge for each ref on its commit and expandable commit details.
 - A commit graph beside the history: colored lanes follow branches and merges, the checked-out
   commit has an outlined vertex, and lanes continue through expanded details and across
   **Load more commits** pages. The rail sizes itself to the loaded graph, uses colors for both
@@ -43,7 +42,12 @@
   lanes stay continuous. This can reorder same-day commits compared with the previous date-only
   order.
 
+### Removed
+
+- The **Branches, tags & remotes** card above the commit list is gone. Refs still appear as badges
+  on the commits they point at.
+
 ### Fixed
 
-- Buttons, workspace choices, the refs header, and commit rows now show the same visible hover fill
-  in the light theme as in the dark theme. Current branch chips are highlighted in both themes.
+- Buttons, workspace choices, and commit rows now show the same visible hover fill in the light
+  theme as in the dark theme. Current branch chips are highlighted in both themes.
