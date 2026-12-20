@@ -191,9 +191,17 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   const css = stylesheets['client.css'].text();
   assert.match(css, /\.dsh-plugin-git-history-page\s*\{/);
   assert.match(css, /\.dsh-plugin-git-history-card\s*\{/);
+  assert.match(css, /\.dsh-plugin-git-history-graph\s*\{/);
+  assert.match(css, /\.dsh-plugin-git-history-graph\[data-clipped[^\]]*\]\s*\{/);
+  for (let colour = 0; colour < 8; colour += 1) {
+    assert.match(css, new RegExp(`--dsh-plugin-git-history-graph-${colour}:`));
+  }
+  assert.match(css, /body\[data-ds-dark-theme\] \.dsh-plugin-git-history-page\s*\{/);
+  assert.match(css, /@container git-history/);
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsh-frame-top-clearance',
+    '--dsh-plugin-git-history-gutter',
     '--dsw-alias-bg-base',
     '--dsw-alias-bg-layer-1',
     '--dsw-alias-bg-layer-2',

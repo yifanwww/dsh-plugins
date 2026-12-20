@@ -405,6 +405,7 @@ test('readRepository requests one extra commit, honours skip, and detects more p
   assert.deepEqual(headArgs, ['rev-parse', '--verify', '--quiet', 'HEAD']);
   assert.ok(logArgs.includes('--max-count=3'));
   assert.ok(logArgs.includes('--skip=2'));
+  assert.ok(logArgs.includes('--date-order'), 'parents must follow all of their children');
   assert.ok(logArgs.includes('--branches'));
   assert.ok(logArgs.includes('--tags'));
   assert.ok(logArgs.includes('--remotes'));
@@ -720,5 +721,15 @@ test(
       [...page1.commits, ...page2.commits].map((commit) => commit.hash),
       all.commits.map((commit) => commit.hash),
     );
+
+    const indexByHash = new Map(all.commits.map((commit, index) => [commit.hash, index]));
+    for (const commit of all.commits) {
+      for (const parent of commit.parents) {
+        assert.ok(
+          (indexByHash.get(parent) ?? -1) > indexByHash.get(commit.hash),
+          'date order keeps every parent after its children',
+        );
+      }
+    }
   },
 );

@@ -10,6 +10,10 @@
 - A read-only commit history across all local branches, remote branches, tags, and `HEAD`, with a
   collapsible refs panel listing every branch, remote branch, and tag and expandable commit
   details.
+- A commit graph beside the history: colored lanes follow branches and merges, the checked-out
+  commit has an outlined vertex, and lanes continue through expanded details and across
+  **Load more commits** pages. The rail sizes itself to the loaded graph, uses colors for both
+  DSH themes, and fades very wide graphs at 176px.
 - Loading commits initially and on each **Load more**, with **Refresh** re-reading the repository's
   current refs and commits after you fetch remotes with your own Git client.
 - A **Git History** settings card under **Settings → Plugins** with separate initial-load and
@@ -27,6 +31,13 @@
 - The welcome page shows the Git History icon at 48px without a bordered tile behind it.
 - The workspace switch is now an icon-only switch button beside the workspace name, matching the
   GitHub repository switch button.
+- Commit rows are now one compact line: the subject and ref chips share the left side while the
+  short hash, author, date, and merge badge align on the right. Long subjects truncate while
+  collapsed and show in full when expanded, and less important metadata hides progressively in
+  narrow panels so the subject and refs keep their space.
+- The commit log is now read in date order, keeping every parent after its children so the graph
+  lanes stay continuous. This can reorder same-day commits compared with the previous date-only
+  order.
 
 ### Fixed
 

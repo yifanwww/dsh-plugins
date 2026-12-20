@@ -333,6 +333,8 @@ export function decorateCommits(commits, refs) {
  *
  * Fetching `limit + 1` commits answers `hasMore` without a separate count
  * pass over the whole repository. `offset` is in commits of the same ordering.
+ * `--date-order` guarantees that no parent is shown before all of its children,
+ * which is what lets the browser half lay out the graph from the loaded page.
  *
  * @param runner - runner from createGitRunner.
  * @param repositoryPath - workspace directory inside the repository.
@@ -355,6 +357,7 @@ export async function readRepository(runner, repositoryPath, { offset = 0, limit
       'log.showSignature=false',
       'log',
       '-z',
+      '--date-order',
       `--max-count=${limit + 1}`,
       `--skip=${offset}`,
       `--format=${LOG_FORMAT}`,

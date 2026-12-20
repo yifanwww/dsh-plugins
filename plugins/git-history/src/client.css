@@ -9,6 +9,27 @@
   box-sizing: border-box;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-base);
+  /* Eight lane colours that stay legible on DSH's light and dark surfaces.
+     The graph uses them only for lanes and vertices; text keeps the DSH
+     aliases above. */
+  --dsh-plugin-git-history-graph-0: #0969da;
+  --dsh-plugin-git-history-graph-1: #1a7f37;
+  --dsh-plugin-git-history-graph-2: #bc4c00;
+  --dsh-plugin-git-history-graph-3: #8250df;
+  --dsh-plugin-git-history-graph-4: #bf3989;
+  --dsh-plugin-git-history-graph-5: #1b7c83;
+  --dsh-plugin-git-history-graph-6: #9a6700;
+  --dsh-plugin-git-history-graph-7: #57606a;
+}
+body[data-ds-dark-theme] .dsh-plugin-git-history-page {
+  --dsh-plugin-git-history-graph-0: #4493f8;
+  --dsh-plugin-git-history-graph-1: #3fb950;
+  --dsh-plugin-git-history-graph-2: #f0883e;
+  --dsh-plugin-git-history-graph-3: #ab7df8;
+  --dsh-plugin-git-history-graph-4: #f778ba;
+  --dsh-plugin-git-history-graph-5: #39c5cf;
+  --dsh-plugin-git-history-graph-6: #d29922;
+  --dsh-plugin-git-history-graph-7: #8b949e;
 }
 .dsh-plugin-git-history-header {
   flex: none;
@@ -286,6 +307,8 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   max-width: 1120px;
   min-width: 0;
   margin: 0 auto;
+  container-name: git-history;
+  container-type: inline-size;
 }
 .dsh-plugin-git-history-notice {
   padding: 10px 12px;
@@ -424,6 +447,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border-radius: 999px;
 }
 .dsh-plugin-git-history-commits {
+  position: relative;
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -442,12 +466,14 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border-bottom: 0;
 }
 .dsh-plugin-git-history-commit-summary {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 32px;
+  padding: 6px 12px 6px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);
   font: inherit;
   color: inherit;
   text-align: left;
@@ -458,49 +484,83 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-commit-summary:hover {
   background: var(--dsw-alias-interactive-bg-hover);
 }
-.dsh-plugin-git-history-commit-dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  margin-top: 5px;
-  border: 2px solid var(--dsw-alias-brand-primary);
-  border-radius: 50%;
-  background: var(--dsw-alias-bg-layer-1);
+.dsh-plugin-git-history-commit-anchor {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
-.dsh-plugin-git-history-commit[data-expanded='true'] .dsh-plugin-git-history-commit-dot {
-  background: var(--dsw-alias-brand-primary);
+.dsh-plugin-git-history-graph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dsh-plugin-git-history-graph[data-clipped='true'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+}
+.dsh-plugin-git-history-graph path {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dsh-plugin-git-history-graph circle {
+  shape-rendering: geometricPrecision;
 }
 .dsh-plugin-git-history-commit-main {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
 .dsh-plugin-git-history-commit-subject {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
   color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dsh-plugin-git-history-commit[data-expanded='true'] .dsh-plugin-git-history-commit-subject {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
   overflow-wrap: anywhere;
 }
 .dsh-plugin-git-history-commit-refs {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 4px;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
 }
 .dsh-plugin-git-history-commit-ref {
   display: inline-flex;
+  flex: none;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 1px 6px;
+  padding: 0 5px;
   font-size: 11px;
-  line-height: 17px;
+  line-height: 16px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-base);
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 4px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .dsh-plugin-git-history-commit-ref[data-kind='branch'] {
   border-color: var(--dsw-alias-brand-primary);
@@ -517,12 +577,14 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 }
 .dsh-plugin-git-history-commit-meta {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 10px;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
 }
 .dsh-plugin-git-history-commit-hash {
   padding: 0 4px;
@@ -539,14 +601,37 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-commit-chevron {
   display: inline-flex;
   flex: none;
-  margin-top: 4px;
+  align-items: center;
   color: var(--dsw-alias-label-secondary);
+}
+
+/* Keep the summary itself on one line. As the DSH panel narrows, drop the
+   least important metadata first so subject and refs keep their space. */
+@container git-history (max-width: 900px) {
+  .dsh-plugin-git-history-commit-author {
+    display: none;
+  }
+}
+@container git-history (max-width: 720px) {
+  .dsh-plugin-git-history-commit-date {
+    display: none;
+  }
+}
+@container git-history (max-width: 580px) {
+  .dsh-plugin-git-history-commit-merge {
+    display: none;
+  }
+}
+@container git-history (max-width: 460px) {
+  .dsh-plugin-git-history-commit-meta {
+    display: none;
+  }
 }
 .dsh-plugin-git-history-commit-detail {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 0 12px 14px 31px;
+  padding: 0 12px 14px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);
 }
 .dsh-plugin-git-history-commit-body {
   margin: 0;

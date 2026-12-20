@@ -29,11 +29,26 @@ remembered for the rest of the app session, so returning to the page restores wh
 last. The switch icon beside the workspace name returns to the welcome page.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
-first), with a badge for each ref that points at a commit. A collapsible refs panel above the list
-shows every local branch, remote branch, and tag, including refs whose commits are beyond the
-loaded pages. Selecting a commit expands its full message, hash, author, committer, dates, and
-parents. This is a read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or
-change repository configuration.
+first, with every parent after its children), with a badge for each ref that points at a commit. A
+collapsible refs panel above the list shows every local branch, remote branch, and tag, including
+refs whose commits are beyond the loaded pages. Selecting a commit expands its full message, hash,
+author, committer, dates, and parents. This is a read-only view: it cannot check out, commit, push,
+fetch, reset, merge, tag, or change repository configuration.
+
+Each commit occupies one compact line: the subject and its ref chips sit together on the left, and
+the short hash, author, date, and merge badge sit on the right. A long subject is truncated with an
+ellipsis while collapsed (hover it for the full text); expanding the commit shows the whole
+subject. As the panel narrows, the author and date hide first, then the merge badge, and finally
+the remaining metadata, so the subject and refs keep their space.
+
+Beside the commits, a graph rail connects each commit to its parents. Colored lanes separate
+concurrent branches; a lane that curves into another is a merge, and a new lane beside the
+left-hand line is a branch head. The checked-out commit has an outlined vertex, and expanding a
+commit leaves its lane running beside the details. The rail uses colors chosen for both DSH
+themes, takes only the width its lanes need, and follows the list when rows wrap or the window
+resizes. When more commits are loaded, the graph is redrawn for the larger set so lanes that were
+open at the bottom continue into the next page. A graph with very many concurrent lanes fades
+past its 176px limit; every commit stays listed at full width to the right of the rail.
 
 The initial load shows 300 commits by default, and each **Load more commits** click adds the next 300.
 Both counts can be set independently. Git History never fetches remotes itself. When you or an
@@ -80,6 +95,8 @@ changes.
 - Git History does not fetch remotes. After fetching outside the plugin, press **Refresh** (or
   reopen the workspace) to see the new refs and commits.
 - Commit details show the message and metadata, not diffs or changed files.
+- The graph is drawn from the loaded commits. A parent that is not loaded yet ends in an open lane
+  at the bottom of the list until **Load more commits** brings it in.
 - The log has no text search or per-ref filter; the refs panel lists all branches, remote branches,
   and tags.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories

@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { apiRequest, normalizeCommitPage } from './api';
 import { CommitRow } from './commit-row';
+import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
 import { C, ROUTES } from './constants';
 import { describeError } from './errors';
+import { graphRail, layoutCommitGraph } from './graph-layout';
 import { ChevronIcon } from './icons';
 import type { Commit, RefsData, RefEntry, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
@@ -103,11 +106,25 @@ export function GitHistoryView({
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
 
   const commitsRef = useRef<Commit[]>([]);
+  const listRef = useRef<HTMLUListElement>(null);
   const pageRequest = useRef(0);
   const loadingMoreRef = useRef(false);
   const refreshingRef = useRef(false);
   const aliveRef = useRef(true);
   const initialLoadSizeRef = useRef(settings.initialLoadSize);
+
+  const graphLayout = useMemo(() => layoutCommitGraph(commits), [commits]);
+  const graphPathRail = useMemo(() => graphRail(graphLayout.laneCount), [graphLayout.laneCount]);
+  const graphGeometry = useCommitGraphGeometry(listRef, graphLayout, expandedHash, graphPathRail.width);
+  const headIndex = useMemo(
+    () => commits.findIndex((commit) => commit.refs.some((ref) => ref.kind === 'branch' && ref.current === true)),
+    [commits],
+  );
+  const expandedIndex = useMemo(
+    () => (expandedHash === null ? -1 : commits.findIndex((commit) => commit.hash === expandedHash)),
+    [commits, expandedHash],
+  );
+  const listStyle = { [GRAPH_GUTTER_VARIABLE]: `${graphPathRail.width}px` } as CSSProperties;
 
   const loadFirstPage = useCallback(
     async (options: { quiet?: boolean } = {}) => {
@@ -259,12 +276,20 @@ export function GitHistoryView({
                   <p className={C('empty-text')}>{t('emptyCommits')}</p>
                 </div>
               ) : (
-                <ul className={C('commits')}>
-                  {commits.map((commit) => (
+                <ul ref={listRef} className={C('commits')} style={listStyle}>
+                  <CommitGraphOverlay
+                    layout={graphLayout}
+                    rail={graphPathRail}
+                    geometry={graphGeometry}
+                    headIndex={headIndex >= 0 ? headIndex : null}
+                    expandedIndex={expandedIndex >= 0 ? expandedIndex : null}
+                  />
+                  {commits.map((commit, index) => (
                     <CommitRow
                       key={commit.hash}
                       t={t}
                       commit={commit}
+                      index={index}
                       expanded={expandedHash === commit.hash}
                       onToggle={() => setExpandedHash((previous) => (previous === commit.hash ? null : commit.hash))}
                     />

@@ -81,7 +81,8 @@ items on GitHub. Read-only.
 
 Read the Git history of your workspaces in a **Git History** panel in the left sidebar. A welcome
 page lists the workspaces that are Git repositories; choosing one shows all local branches, remote
-branches, tags, and commits in a read-only view.
+branches, tags, and commits in a read-only view, with a commit graph beside the list that follows
+branches and merges.
 
 - **Install latest release:** no tagged release yet.
 - **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"`

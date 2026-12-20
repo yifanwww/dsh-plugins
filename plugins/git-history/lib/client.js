@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({
     });
 
     // src/git-history-panel.tsx
-    var import_react5 = require("react");
+    var import_react6 = require("react");
 
     // src/locales.ts
     var en = {
@@ -360,7 +360,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/history-view.tsx
-    var import_react4 = require("react");
+    var import_react5 = require("react");
 
     // src/format.ts
     function toDate(value) {
@@ -457,15 +457,16 @@ window.__ModuleLoader__.load({
     function CommitRow({
       t,
       commit,
+      index,
       expanded,
       onToggle
     }) {
       return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { className: C("commit"), "data-expanded": expanded ? "true" : void 0, children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: C("commit-summary"), "aria-expanded": expanded, onClick: onToggle, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-dot"), "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-anchor"), "data-graph-anchor": index, "aria-hidden": "true" }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: C("commit-main"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-subject"), children: commit.subject || t("untitled") }),
-            commit.refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-refs"), children: commit.refs.map((ref, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-subject"), title: commit.subject || t("untitled"), children: commit.subject || t("untitled") }),
+            commit.refs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-refs"), children: commit.refs.map((ref, index2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
               "span",
               {
                 className: C("commit-ref"),
@@ -473,14 +474,14 @@ window.__ModuleLoader__.load({
                 "data-current": ref.current ? "true" : void 0,
                 children: ref.name
               },
-              `${ref.kind}:${ref.name}:${index}`
-            )) }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: C("commit-meta"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-hash"), children: commit.shortHash }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-author"), children: commit.authorName || t("unknownAuthor") }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-date"), children: formatCommitDate(commit.authorDate) }),
-              commit.parents.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-merge"), children: t("mergeCommit") }) : null
-            ] })
+              `${ref.kind}:${ref.name}:${index2}`
+            )) }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: C("commit-meta"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-hash"), children: commit.shortHash }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-author"), children: commit.authorName || t("unknownAuthor") }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-date"), children: formatCommitDate(commit.authorDate) }),
+            commit.parents.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-merge"), children: t("mergeCommit") }) : null
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: C("commit-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ChevronIcon, { open: expanded, size: 14 }) })
         ] }),
@@ -515,8 +516,230 @@ window.__ModuleLoader__.load({
       ] });
     }
 
+    // src/commit-graph.tsx
+    var import_react = require("react");
+
+    // src/graph-layout.ts
+    var GRAPH_PALETTE_SIZE = 8;
+    var GRAPH_MAX_WIDTH = 176;
+    function firstFreeColumn(columns) {
+      for (let x = 0; x < columns.length; x += 1) {
+        if (columns[x] === void 0) return x;
+      }
+      return columns.length;
+    }
+    function pickColour(columns) {
+      const used = new Array(GRAPH_PALETTE_SIZE).fill(0);
+      for (const column of columns) {
+        if (column !== void 0) used[column.colour % GRAPH_PALETTE_SIZE] += 1;
+      }
+      let best = 0;
+      for (let colour = 1; colour < GRAPH_PALETTE_SIZE; colour += 1) {
+        if (used[colour] < used[best]) best = colour;
+      }
+      return best;
+    }
+    function layoutCommitGraph(commits) {
+      const vertices = [];
+      const edges = [];
+      const columns = [];
+      for (let row = 0; row < commits.length; row += 1) {
+        const commit = commits[row];
+        const matches = [];
+        for (let x2 = 0; x2 < columns.length; x2 += 1) {
+          if (columns[x2]?.target === commit.hash) matches.push(x2);
+        }
+        const continuing = matches.length > 0;
+        const x = continuing ? matches[0] : firstFreeColumn(columns);
+        const colour = continuing ? columns[x].colour : pickColour(columns);
+        if (row > 0) {
+          for (let columnX = 0; columnX < columns.length; columnX += 1) {
+            const column = columns[columnX];
+            if (column === void 0) continue;
+            const endX = column.target === commit.hash ? x : columnX;
+            edges.push({
+              colour: column.colour,
+              from: { x: column.fromX, row: row - 1 },
+              to: { x: endX, row }
+            });
+            column.fromX = endX;
+          }
+        }
+        for (const matched of matches) columns[matched] = void 0;
+        vertices.push({ x, colour });
+        const [firstParent, ...otherParents] = commit.parents;
+        if (firstParent !== void 0) {
+          while (columns.length <= x) columns.push(void 0);
+          columns[x] = { target: firstParent, colour, fromX: x };
+        }
+        for (const parent of otherParents) {
+          const extraX = firstFreeColumn(columns);
+          const extraColour = pickColour(columns);
+          columns[extraX] = { target: parent, colour: extraColour, fromX: x };
+        }
+      }
+      const bottomRow = commits.length;
+      for (let columnX = 0; columnX < columns.length; columnX += 1) {
+        const column = columns[columnX];
+        if (column === void 0) continue;
+        edges.push({
+          colour: column.colour,
+          from: { x: column.fromX, row: bottomRow - 1 },
+          to: { x: columnX, row: bottomRow }
+        });
+      }
+      return { laneCount: columns.length, vertices, edges };
+    }
+    function graphRail(laneCount) {
+      const lanes = Math.max(1, Math.floor(laneCount));
+      const laneGap = lanes <= 8 ? 16 : lanes <= 14 ? 12 : 9;
+      const offsetX = 14;
+      const wanted = offsetX * 2 + (lanes - 1) * laneGap;
+      return {
+        laneGap,
+        offsetX,
+        width: Math.min(wanted, GRAPH_MAX_WIDTH),
+        clipped: wanted > GRAPH_MAX_WIDTH
+      };
+    }
+    function numberText(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+    function buildGraphPaths(layout, rowY, bottomY, rail) {
+      const paths = [];
+      const verticalRuns = /* @__PURE__ */ new Map();
+      const yAt = (row) => row >= rowY.length ? bottomY : rowY[row];
+      const xAt = (lane) => rail.offsetX + lane * rail.laneGap;
+      const flush = (run) => {
+        paths.push({
+          colour: run.colour,
+          d: `M${numberText(run.x)} ${numberText(run.startY)}L${numberText(run.x)} ${numberText(run.endY)}`
+        });
+      };
+      for (const edge of layout.edges) {
+        const x1 = xAt(edge.from.x);
+        const x2 = xAt(edge.to.x);
+        const y1 = yAt(edge.from.row);
+        const y2 = yAt(edge.to.row);
+        if (x1 === x2) {
+          const key = `${edge.colour}:${edge.from.x}`;
+          const run = verticalRuns.get(key);
+          if (run !== void 0 && run.endRow === edge.from.row) {
+            run.endRow = edge.to.row;
+            run.endY = y2;
+          } else {
+            if (run !== void 0) flush(run);
+            verticalRuns.set(key, {
+              colour: edge.colour,
+              x: x1,
+              startRow: edge.from.row,
+              endRow: edge.to.row,
+              startY: y1,
+              endY: y2
+            });
+          }
+          continue;
+        }
+        const bend = Math.min(18, Math.max(0, (y2 - y1) * 0.75));
+        const control1 = numberText(y1 + bend);
+        const control2 = numberText(y2 - bend);
+        paths.push({
+          colour: edge.colour,
+          d: `M${numberText(x1)} ${numberText(y1)}C${numberText(x1)} ${control1} ${numberText(x2)} ${control2} ${numberText(x2)} ${numberText(y2)}`
+        });
+      }
+      for (const run of verticalRuns.values()) flush(run);
+      return paths;
+    }
+
+    // src/commit-graph.tsx
+    var import_jsx_runtime3 = require("react/jsx-runtime");
+    var GRAPH_GUTTER_VARIABLE = "--dsh-plugin-git-history-gutter";
+    function useCommitGraphGeometry(listRef, layout, expandedHash, railWidth) {
+      const [geometry, setGeometry] = (0, import_react.useState)(null);
+      (0, import_react.useLayoutEffect)(() => {
+        const list = listRef.current;
+        if (list === null) return;
+        const measure = () => {
+          const anchors = list.querySelectorAll("[data-graph-anchor]");
+          if (anchors.length !== layout.vertices.length) return;
+          const listTop = list.getBoundingClientRect().top + list.clientTop;
+          const ys = new Array(layout.vertices.length);
+          for (const anchor of anchors) {
+            const index = Number(anchor.dataset.graphAnchor);
+            if (!Number.isInteger(index) || index < 0 || index >= ys.length) return;
+            ys[index] = anchor.getBoundingClientRect().top - listTop;
+          }
+          const height = list.clientHeight;
+          setGeometry((previous) => {
+            if (previous !== null && previous.height === height && previous.ys.length === ys.length && previous.ys.every((value, index) => Math.abs(value - ys[index]) < 0.25)) {
+              return previous;
+            }
+            return { ys, height };
+          });
+        };
+        measure();
+        if (typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(list);
+        for (const anchor of list.querySelectorAll("[data-graph-anchor]")) observer.observe(anchor);
+        return () => observer.disconnect();
+      }, [listRef, layout, expandedHash, railWidth]);
+      return geometry;
+    }
+    function graphColour(colour) {
+      return `var(--dsh-plugin-git-history-graph-${colour % GRAPH_PALETTE_SIZE})`;
+    }
+    function CommitGraphOverlay({
+      layout,
+      rail,
+      geometry,
+      headIndex,
+      expandedIndex
+    }) {
+      const paths = (0, import_react.useMemo)(
+        () => geometry === null || geometry.ys.length !== layout.vertices.length ? [] : buildGraphPaths(layout, geometry.ys, geometry.height, rail),
+        [layout, rail, geometry]
+      );
+      if (geometry === null || geometry.ys.length !== layout.vertices.length) return null;
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "svg",
+        {
+          className: C("graph"),
+          width: rail.width,
+          height: geometry.height,
+          viewBox: `0 0 ${rail.width} ${geometry.height}`,
+          "data-clipped": rail.clipped ? "true" : void 0,
+          "aria-hidden": "true",
+          focusable: "false",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("g", { className: C("graph-lines"), children: paths.map((path, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: path.d, stroke: graphColour(path.colour) }, index)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("g", { className: C("graph-vertices"), children: layout.vertices.map((vertex, index) => {
+              const current = headIndex === index;
+              const expanded = expandedIndex === index;
+              return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                "circle",
+                {
+                  cx: rail.offsetX + vertex.x * rail.laneGap,
+                  cy: geometry.ys[index],
+                  r: current || expanded ? 4.5 : 4,
+                  fill: current ? "var(--dsw-alias-bg-layer-1)" : graphColour(vertex.colour),
+                  stroke: current ? graphColour(vertex.colour) : "none",
+                  strokeWidth: current ? 2 : void 0,
+                  "data-head": current ? "true" : void 0,
+                  "data-expanded": expanded ? "true" : void 0
+                },
+                index
+              );
+            }) })
+          ]
+        }
+      );
+    }
+
     // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
-    var import_react3 = require("react");
+    var import_react4 = require("react");
 
     // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
     var toKebabCase = (value) => (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
@@ -560,7 +783,7 @@ window.__ModuleLoader__.load({
     };
 
     // ../../node_modules/lucide-react/dist/esm/Icon.mjs
-    var import_react2 = require("react");
+    var import_react3 = require("react");
 
     // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
     var mergeClasses = (...classes) => {
@@ -673,12 +896,12 @@ window.__ModuleLoader__.load({
     };
 
     // ../../node_modules/lucide-react/dist/esm/context.mjs
-    var import_react = require("react");
-    var LucideContext = (0, import_react.createContext)({});
-    var useLucideContext = () => (0, import_react.useContext)(LucideContext);
+    var import_react2 = require("react");
+    var LucideContext = (0, import_react2.createContext)({});
+    var useLucideContext = () => (0, import_react2.useContext)(LucideContext);
 
     // ../../node_modules/lucide-react/dist/esm/Icon.mjs
-    var Icon = (0, import_react2.forwardRef)(
+    var Icon = (0, import_react3.forwardRef)(
       ({
         color,
         size,
@@ -717,14 +940,14 @@ window.__ModuleLoader__.load({
           hasA11yProp: hasAccessibleProp,
           attributes: rest
         });
-        return (0, import_react2.createElement)(
+        return (0, import_react3.createElement)(
           name,
           {
             ref,
             ...svgAttributes
           },
           [
-            ...builtIconNode.map(([tag, attrs]) => (0, import_react2.createElement)(tag, attrs)),
+            ...builtIconNode.map(([tag, attrs]) => (0, import_react3.createElement)(tag, attrs)),
             ...Array.isArray(children) ? children : [children]
           ]
         );
@@ -734,8 +957,8 @@ window.__ModuleLoader__.load({
     // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
       const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
-      const Component = (0, import_react3.forwardRef)(
-        ({ className, ...props }, ref) => (0, import_react3.createElement)(Icon, {
+      const Component = (0, import_react4.forwardRef)(
+        ({ className, ...props }, ref) => (0, import_react4.createElement)(Icon, {
           ref,
           icon: iconData,
           className,
@@ -772,19 +995,19 @@ window.__ModuleLoader__.load({
     var Check = createLucideIcon(__iconData2);
 
     // src/ui.tsx
-    var import_jsx_runtime3 = require("react/jsx-runtime");
+    var import_jsx_runtime4 = require("react/jsx-runtime");
     function PageHeader({
       t,
       workspace = null,
       onSwitch = null,
       actions = null
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: C("header"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: C("title-row"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: C("title"), children: t("title") }),
-          workspace !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: C("current-workspace"), title: workspace.root ?? workspace.path, children: workspace.title || workspace.path }),
-            onSwitch !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: C("header"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("title-row"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { className: C("title"), children: t("title") }),
+          workspace !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("current-workspace"), title: workspace.root ?? workspace.path, children: workspace.title || workspace.path }),
+            onSwitch !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
               "button",
               {
                 type: "button",
@@ -792,20 +1015,20 @@ window.__ModuleLoader__.load({
                 "aria-label": t("switchWorkspace"),
                 title: t("switchWorkspace"),
                 onClick: onSwitch,
-                children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ArrowLeftRight, { size: 14, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ArrowLeftRight, { size: 14, strokeWidth: 2, "aria-hidden": "true", focusable: "false" })
               }
             ) : null
           ] }) : null
         ] }),
-        actions !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: C("header-actions"), children: actions }) : null
+        actions !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: C("header-actions"), children: actions }) : null
       ] });
     }
     function PageState({ children }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: C("state"), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: C("state-card"), children }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: C("state"), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: C("state-card"), children }) });
     }
 
     // src/history-view.tsx
-    var import_jsx_runtime4 = require("react/jsx-runtime");
+    var import_jsx_runtime5 = require("react/jsx-runtime");
     function shortHash(hash) {
       return hash.slice(0, 7);
     }
@@ -816,15 +1039,15 @@ window.__ModuleLoader__.load({
       entries
     }) {
       if (entries.length === 0) return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("ref-group"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h3", { className: C("ref-group-title"), children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("ref-group"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("h3", { className: C("ref-group-title"), children: [
           label,
           " ",
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("ref-count"), children: entries.length })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("ref-count"), children: entries.length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: C("ref-list"), children: entries.map((entry) => {
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: C("ref-list"), children: entries.map((entry) => {
           const current = entry.current === true;
-          return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
             "span",
             {
               className: C("ref-chip"),
@@ -834,7 +1057,7 @@ window.__ModuleLoader__.load({
               "aria-label": current ? `${entry.name}, ${t("currentBranch")}` : void 0,
               children: [
                 entry.name,
-                current ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("ref-current"), title: t("currentBranch"), "aria-hidden": "true", children: "●" }) : null
+                current ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("ref-current"), title: t("currentBranch"), "aria-hidden": "true", children: "●" }) : null
               ]
             }
           ) }, `${kind}:${entry.name}`);
@@ -844,16 +1067,16 @@ window.__ModuleLoader__.load({
     function RefsPanel({ t, refs, open, onToggle }) {
       const total = refs.branches.length + refs.remotes.length + refs.tags.length;
       if (total === 0) return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: C("refs"), "aria-label": t("refsTitle"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", className: C("refs-toggle"), "aria-expanded": open, onClick: onToggle, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("section-title"), children: t("refsTitle") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("refs-count"), children: total }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("refs-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ChevronIcon, { open }) })
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: C("refs"), "aria-label": t("refsTitle"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: C("refs-toggle"), "aria-expanded": open, onClick: onToggle, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("section-title"), children: t("refsTitle") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("refs-count"), children: total }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("refs-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronIcon, { open }) })
         ] }),
-        open ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("ref-groups"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RefGroup, { t, label: t("branches"), kind: "branch", entries: refs.branches }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RefGroup, { t, label: t("remoteBranches"), kind: "remote", entries: refs.remotes }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RefGroup, { t, label: t("tags"), kind: "tag", entries: refs.tags })
+        open ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("ref-groups"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RefGroup, { t, label: t("branches"), kind: "branch", entries: refs.branches }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RefGroup, { t, label: t("remoteBranches"), kind: "remote", entries: refs.remotes }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RefGroup, { t, label: t("tags"), kind: "tag", entries: refs.tags })
         ] }) : null
       ] });
     }
@@ -863,25 +1086,38 @@ window.__ModuleLoader__.load({
       settings,
       onSwitchWorkspace
     }) {
-      const [commits, setCommits] = (0, import_react4.useState)([]);
-      const [refs, setRefs] = (0, import_react4.useState)(null);
-      const [hasMore, setHasMore] = (0, import_react4.useState)(false);
-      const [nextOffset, setNextOffset] = (0, import_react4.useState)(0);
-      const [listState, setListState] = (0, import_react4.useState)("loading");
-      const [listError, setListError] = (0, import_react4.useState)(null);
-      const [reloadError, setReloadError] = (0, import_react4.useState)(null);
-      const [loadingMore, setLoadingMore] = (0, import_react4.useState)(false);
-      const [moreError, setMoreError] = (0, import_react4.useState)(null);
-      const [refreshing, setRefreshing] = (0, import_react4.useState)(false);
-      const [refsOpen, setRefsOpen] = (0, import_react4.useState)(true);
-      const [expandedHash, setExpandedHash] = (0, import_react4.useState)(null);
-      const commitsRef = (0, import_react4.useRef)([]);
-      const pageRequest = (0, import_react4.useRef)(0);
-      const loadingMoreRef = (0, import_react4.useRef)(false);
-      const refreshingRef = (0, import_react4.useRef)(false);
-      const aliveRef = (0, import_react4.useRef)(true);
-      const initialLoadSizeRef = (0, import_react4.useRef)(settings.initialLoadSize);
-      const loadFirstPage = (0, import_react4.useCallback)(
+      const [commits, setCommits] = (0, import_react5.useState)([]);
+      const [refs, setRefs] = (0, import_react5.useState)(null);
+      const [hasMore, setHasMore] = (0, import_react5.useState)(false);
+      const [nextOffset, setNextOffset] = (0, import_react5.useState)(0);
+      const [listState, setListState] = (0, import_react5.useState)("loading");
+      const [listError, setListError] = (0, import_react5.useState)(null);
+      const [reloadError, setReloadError] = (0, import_react5.useState)(null);
+      const [loadingMore, setLoadingMore] = (0, import_react5.useState)(false);
+      const [moreError, setMoreError] = (0, import_react5.useState)(null);
+      const [refreshing, setRefreshing] = (0, import_react5.useState)(false);
+      const [refsOpen, setRefsOpen] = (0, import_react5.useState)(true);
+      const [expandedHash, setExpandedHash] = (0, import_react5.useState)(null);
+      const commitsRef = (0, import_react5.useRef)([]);
+      const listRef = (0, import_react5.useRef)(null);
+      const pageRequest = (0, import_react5.useRef)(0);
+      const loadingMoreRef = (0, import_react5.useRef)(false);
+      const refreshingRef = (0, import_react5.useRef)(false);
+      const aliveRef = (0, import_react5.useRef)(true);
+      const initialLoadSizeRef = (0, import_react5.useRef)(settings.initialLoadSize);
+      const graphLayout = (0, import_react5.useMemo)(() => layoutCommitGraph(commits), [commits]);
+      const graphPathRail = (0, import_react5.useMemo)(() => graphRail(graphLayout.laneCount), [graphLayout.laneCount]);
+      const graphGeometry = useCommitGraphGeometry(listRef, graphLayout, expandedHash, graphPathRail.width);
+      const headIndex = (0, import_react5.useMemo)(
+        () => commits.findIndex((commit) => commit.refs.some((ref) => ref.kind === "branch" && ref.current === true)),
+        [commits]
+      );
+      const expandedIndex = (0, import_react5.useMemo)(
+        () => expandedHash === null ? -1 : commits.findIndex((commit) => commit.hash === expandedHash),
+        [commits, expandedHash]
+      );
+      const listStyle = { [GRAPH_GUTTER_VARIABLE]: `${graphPathRail.width}px` };
+      const loadFirstPage = (0, import_react5.useCallback)(
         async (options = {}) => {
           if (!aliveRef.current) return;
           const id = ++pageRequest.current;
@@ -923,7 +1159,7 @@ window.__ModuleLoader__.load({
         },
         [workspace.id]
       );
-      (0, import_react4.useEffect)(() => {
+      (0, import_react5.useEffect)(() => {
         aliveRef.current = true;
         void loadFirstPage();
         return () => {
@@ -931,12 +1167,12 @@ window.__ModuleLoader__.load({
           pageRequest.current += 1;
         };
       }, [loadFirstPage]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react5.useEffect)(() => {
         if (initialLoadSizeRef.current === settings.initialLoadSize) return;
         initialLoadSizeRef.current = settings.initialLoadSize;
         void loadFirstPage({ quiet: true });
       }, [settings.initialLoadSize, loadFirstPage]);
-      const loadMore = (0, import_react4.useCallback)(async () => {
+      const loadMore = (0, import_react5.useCallback)(async () => {
         if (!aliveRef.current || !hasMore || loadingMoreRef.current) return;
         loadingMoreRef.current = true;
         const id = ++pageRequest.current;
@@ -966,7 +1202,7 @@ window.__ModuleLoader__.load({
           }
         }
       }, [workspace.id, hasMore, nextOffset]);
-      const refresh = (0, import_react4.useCallback)(async () => {
+      const refresh = (0, import_react5.useCallback)(async () => {
         if (!aliveRef.current || refreshingRef.current) return;
         refreshingRef.current = true;
         setRefreshing(true);
@@ -977,7 +1213,7 @@ window.__ModuleLoader__.load({
           if (aliveRef.current) setRefreshing(false);
         }
       }, [loadFirstPage]);
-      const headerActions = /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      const headerActions = /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "button",
         {
           type: "button",
@@ -987,42 +1223,55 @@ window.__ModuleLoader__.load({
           children: refreshing ? t("refreshing") : t("refresh")
         }
       );
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("page"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(PageHeader, { t, workspace, onSwitch: onSwitchWorkspace, actions: headerActions }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("content"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("history"), children: [
-            listState === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(PageState, { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "status", children: t("loadingCommits") }) }) : null,
-            listState === "error" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(PageState, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "alert", children: describeError(listError, t) }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: C("button"), onClick: () => void loadFirstPage(), children: t("retry") })
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("page"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PageHeader, { t, workspace, onSwitch: onSwitchWorkspace, actions: headerActions }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("content"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("history"), children: [
+            listState === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PageState, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "status", children: t("loadingCommits") }) }) : null,
+            listState === "error" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(PageState, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "alert", children: describeError(listError, t) }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: C("button"), onClick: () => void loadFirstPage(), children: t("retry") })
             ] }) : null,
-            listState === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-              reloadError !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("notice"), role: "alert", children: [
+            listState === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+              reloadError !== null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("notice"), role: "alert", children: [
                 t("reloadFailed"),
                 " ",
                 describeError(reloadError, t)
               ] }) : null,
-              refs !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(RefsPanel, { t, refs, open: refsOpen, onToggle: () => setRefsOpen((value) => !value) }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("list-header"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { className: C("section-title"), children: t("commits") }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("list-count"), children: commits.length })
+              refs !== null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RefsPanel, { t, refs, open: refsOpen, onToggle: () => setRefsOpen((value) => !value) }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("list-header"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { className: C("section-title"), children: t("commits") }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("list-count"), children: commits.length })
               ] }),
-              commits.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("empty"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: C("empty-title"), children: t("emptyCommitsTitle") }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: C("empty-text"), children: t("emptyCommits") })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: C("commits"), children: commits.map((commit) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-                CommitRow,
-                {
-                  t,
-                  commit,
-                  expanded: expandedHash === commit.hash,
-                  onToggle: () => setExpandedHash((previous) => previous === commit.hash ? null : commit.hash)
-                },
-                commit.hash
-              )) }),
-              hasMore ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("more"), children: [
-                moreError !== null ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: C("more-error"), role: "alert", children: describeError(moreError, t) }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              commits.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("empty"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("empty-title"), children: t("emptyCommitsTitle") }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("empty-text"), children: t("emptyCommits") })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("ul", { ref: listRef, className: C("commits"), style: listStyle, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  CommitGraphOverlay,
+                  {
+                    layout: graphLayout,
+                    rail: graphPathRail,
+                    geometry: graphGeometry,
+                    headIndex: headIndex >= 0 ? headIndex : null,
+                    expandedIndex: expandedIndex >= 0 ? expandedIndex : null
+                  }
+                ),
+                commits.map((commit, index) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  CommitRow,
+                  {
+                    t,
+                    commit,
+                    index,
+                    expanded: expandedHash === commit.hash,
+                    onToggle: () => setExpandedHash((previous) => previous === commit.hash ? null : commit.hash)
+                  },
+                  commit.hash
+                ))
+              ] }),
+              hasMore ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("more"), children: [
+                moreError !== null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("more-error"), role: "alert", children: describeError(moreError, t) }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -1032,10 +1281,10 @@ window.__ModuleLoader__.load({
                     children: loadingMore ? t("loadingMore") : t("loadMore").replace("{count}", String(settings.loadMoreSize))
                   }
                 )
-              ] }) : commits.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: C("list-note"), children: t("allLoaded") }) : null
+              ] }) : commits.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("list-note"), children: t("allLoaded") }) : null
             ] }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("footer", { className: C("footer"), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: t("readOnlyNote") }) })
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("footer", { className: C("footer"), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t("readOnlyNote") }) })
         ] })
       ] });
     }
@@ -1053,7 +1302,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/welcome.tsx
-    var import_jsx_runtime5 = require("react/jsx-runtime");
+    var import_jsx_runtime6 = require("react/jsx-runtime");
     function GitHistoryWelcome({
       t,
       workspaces,
@@ -1061,29 +1310,29 @@ window.__ModuleLoader__.load({
     }) {
       const gitWorkspaces = workspaces.filter((workspace) => workspace.isGitRepo);
       const skipped = workspaces.length - gitWorkspaces.length;
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("page"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PageHeader, { t }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: `${C("content")} ${C("content-home")}`, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: C("home"), "aria-labelledby": "dsh-plugin-git-history-home-title", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-hero"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("home-mark"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GitHistoryIcon, { size: 48 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h2", { id: "dsh-plugin-git-history-home-title", className: C("home-title"), children: t("homeTitle") }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("home-intro"), children: t("homeIntro") })
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("page"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PageHeader, { t }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: `${C("content")} ${C("content-home")}`, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: C("home"), "aria-labelledby": "dsh-plugin-git-history-home-title", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("home-hero"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("home-mark"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GitHistoryIcon, { size: 48 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { id: "dsh-plugin-git-history-home-title", className: C("home-title"), children: t("homeTitle") }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("home-intro"), children: t("homeIntro") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-section"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: C("home-section-title"), children: t("gitWorkspaces") }),
-            gitWorkspaces.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: C("home-empty"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("home-empty-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RepositoryIcon, { size: 22 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("empty-title"), children: workspaces.length === 0 ? t("noWorkspacesTitle") : t("noGitWorkspacesTitle") }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("empty-text"), children: workspaces.length === 0 ? t("noWorkspaces") : t("noGitWorkspaces") })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: C("workspace-list"), children: gitWorkspaces.map((workspace) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: C("workspace-row"), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: C("workspace-open"), onClick: () => onOpen(workspace.id), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("workspace-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RepositoryIcon, {}) }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: C("workspace-text"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("workspace-name"), children: workspace.title || workspace.path }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("workspace-path"), children: workspace.path })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("home-section"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { className: C("home-section-title"), children: t("gitWorkspaces") }),
+            gitWorkspaces.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("home-empty"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("home-empty-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RepositoryIcon, { size: 22 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("empty-title"), children: workspaces.length === 0 ? t("noWorkspacesTitle") : t("noGitWorkspacesTitle") }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("empty-text"), children: workspaces.length === 0 ? t("noWorkspaces") : t("noGitWorkspaces") })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: C("workspace-list"), children: gitWorkspaces.map((workspace) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("li", { className: C("workspace-row"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: C("workspace-open"), onClick: () => onOpen(workspace.id), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("workspace-icon"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RepositoryIcon, {}) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: C("workspace-text"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("workspace-name"), children: workspace.title || workspace.path }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("workspace-path"), children: workspace.path })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: C("workspace-open-hint"), "aria-hidden": "true", children: "→" })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: C("workspace-open-hint"), "aria-hidden": "true", children: "→" })
             ] }) }, workspace.id)) }),
-            skipped > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: C("home-note"), children: skipped === 1 ? t("skippedNonGitOne") : t("skippedNonGit").replace("{count}", String(skipped)) }) : null
+            skipped > 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: C("home-note"), children: skipped === 1 ? t("skippedNonGitOne") : t("skippedNonGit").replace("{count}", String(skipped)) }) : null
           ] })
         ] }) })
       ] });
@@ -1107,15 +1356,15 @@ window.__ModuleLoader__.load({
     }
 
     // src/git-history-panel.tsx
-    var import_jsx_runtime6 = require("react/jsx-runtime");
+    var import_jsx_runtime7 = require("react/jsx-runtime");
     function GitHistoryPanel({ t }) {
       const tr = typeof t === "function" ? t : (key) => en[key] ?? key;
-      const [phase, setPhase] = (0, import_react5.useState)("loading");
-      const [state, setState] = (0, import_react5.useState)(null);
-      const [stateError, setStateError] = (0, import_react5.useState)(null);
-      const [workspaceId, setWorkspaceId] = (0, import_react5.useState)(() => viewMemory.workspaceId);
-      const stateRequest = (0, import_react5.useRef)(0);
-      const loadState = (0, import_react5.useCallback)(async () => {
+      const [phase, setPhase] = (0, import_react6.useState)("loading");
+      const [state, setState] = (0, import_react6.useState)(null);
+      const [stateError, setStateError] = (0, import_react6.useState)(null);
+      const [workspaceId, setWorkspaceId] = (0, import_react6.useState)(() => viewMemory.workspaceId);
+      const stateRequest = (0, import_react6.useRef)(0);
+      const loadState = (0, import_react6.useCallback)(async () => {
         const id = ++stateRequest.current;
         setPhase("loading");
         setStateError(null);
@@ -1138,47 +1387,47 @@ window.__ModuleLoader__.load({
           setPhase("error");
         }
       }, []);
-      (0, import_react5.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         void loadState();
         return () => {
           stateRequest.current += 1;
         };
       }, [loadState]);
-      (0, import_react5.useEffect)(
+      (0, import_react6.useEffect)(
         () => onSettingsChanged((settings) => {
           const normalized = normalizeSettings(settings);
           setState((previous) => previous === null ? previous : { ...previous, settings: normalized });
         }),
         []
       );
-      const openWorkspace = (0, import_react5.useCallback)((id) => {
+      const openWorkspace = (0, import_react6.useCallback)((id) => {
         rememberWorkspace(id);
         setWorkspaceId(id);
       }, []);
-      const openWelcome = (0, import_react5.useCallback)(() => {
+      const openWelcome = (0, import_react6.useCallback)(() => {
         rememberWelcomePage();
         setWorkspaceId(null);
       }, []);
       if (phase === "loading") {
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("page"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PageHeader, { t: tr }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PageState, { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: tr("loading") }) })
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("page"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PageHeader, { t: tr }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PageState, { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "status", children: tr("loading") }) })
         ] });
       }
       if (phase === "error" || state === null) {
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: C("page"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PageHeader, { t: tr }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(PageState, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "alert", children: describeError(stateError, tr) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: C("button"), onClick: () => void loadState(), children: tr("retry") })
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("page"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PageHeader, { t: tr }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(PageState, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "alert", children: describeError(stateError, tr) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: C("button"), onClick: () => void loadState(), children: tr("retry") })
           ] })
         ] });
       }
       const active = state.workspaces.find((workspace) => workspace.id === workspaceId && workspace.isGitRepo);
       if (active === void 0) {
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GitHistoryWelcome, { t: tr, workspaces: state.workspaces, onOpen: openWorkspace });
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(GitHistoryWelcome, { t: tr, workspaces: state.workspaces, onOpen: openWorkspace });
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
         GitHistoryView,
         {
           t: tr,
@@ -1191,8 +1440,8 @@ window.__ModuleLoader__.load({
     }
 
     // src/settings-card.tsx
-    var import_react6 = require("react");
-    var import_jsx_runtime7 = require("react/jsx-runtime");
+    var import_react7 = require("react");
+    var import_jsx_runtime8 = require("react/jsx-runtime");
     var CONFIRMATION_DURATION_MS = 3e3;
     function parseCount(text, key) {
       const trimmed = text.trim();
@@ -1208,33 +1457,33 @@ window.__ModuleLoader__.load({
     }
     function GitHistorySettingsCard(props) {
       const t = typeof props.t === "function" ? props.t : (key) => en[key] ?? key;
-      const [open, setOpen] = (0, import_react6.useState)(false);
-      const [phase, setPhase] = (0, import_react6.useState)("loading");
-      const [loadError, setLoadError] = (0, import_react6.useState)(null);
-      const [initialLoadSize, setInitialLoadSize] = (0, import_react6.useState)(String(DEFAULT_SETTINGS.initialLoadSize));
-      const [loadMoreSize, setLoadMoreSize] = (0, import_react6.useState)(String(DEFAULT_SETTINGS.loadMoreSize));
-      const [confirmations, setConfirmations] = (0, import_react6.useState)({
+      const [open, setOpen] = (0, import_react7.useState)(false);
+      const [phase, setPhase] = (0, import_react7.useState)("loading");
+      const [loadError, setLoadError] = (0, import_react7.useState)(null);
+      const [initialLoadSize, setInitialLoadSize] = (0, import_react7.useState)(String(DEFAULT_SETTINGS.initialLoadSize));
+      const [loadMoreSize, setLoadMoreSize] = (0, import_react7.useState)(String(DEFAULT_SETTINGS.loadMoreSize));
+      const [confirmations, setConfirmations] = (0, import_react7.useState)({
         initialLoadSize: false,
         loadMoreSize: false
       });
-      const [saveError, setSaveError] = (0, import_react6.useState)(null);
-      const request = (0, import_react6.useRef)(0);
-      const alive = (0, import_react6.useRef)(true);
-      const savingRef = (0, import_react6.useRef)(false);
-      const failedKey = (0, import_react6.useRef)(null);
-      const persistedRef = (0, import_react6.useRef)({ ...DEFAULT_SETTINGS });
-      const pendingSave = (0, import_react6.useRef)(null);
-      const confirmationTimers = (0, import_react6.useRef)({});
-      const latestValues = (0, import_react6.useRef)({ initialLoadSize, loadMoreSize });
+      const [saveError, setSaveError] = (0, import_react7.useState)(null);
+      const request = (0, import_react7.useRef)(0);
+      const alive = (0, import_react7.useRef)(true);
+      const savingRef = (0, import_react7.useRef)(false);
+      const failedKey = (0, import_react7.useRef)(null);
+      const persistedRef = (0, import_react7.useRef)({ ...DEFAULT_SETTINGS });
+      const pendingSave = (0, import_react7.useRef)(null);
+      const confirmationTimers = (0, import_react7.useRef)({});
+      const latestValues = (0, import_react7.useRef)({ initialLoadSize, loadMoreSize });
       latestValues.current = { initialLoadSize, loadMoreSize };
-      const bodyId = (0, import_react6.useId)();
-      const initialLoadId = (0, import_react6.useId)();
-      const initialLoadHintId = (0, import_react6.useId)();
-      const initialLoadErrorId = (0, import_react6.useId)();
-      const loadMoreId = (0, import_react6.useId)();
-      const loadMoreHintId = (0, import_react6.useId)();
-      const loadMoreErrorId = (0, import_react6.useId)();
-      const load = (0, import_react6.useCallback)(async () => {
+      const bodyId = (0, import_react7.useId)();
+      const initialLoadId = (0, import_react7.useId)();
+      const initialLoadHintId = (0, import_react7.useId)();
+      const initialLoadErrorId = (0, import_react7.useId)();
+      const loadMoreId = (0, import_react7.useId)();
+      const loadMoreHintId = (0, import_react7.useId)();
+      const loadMoreErrorId = (0, import_react7.useId)();
+      const load = (0, import_react7.useCallback)(async () => {
         const id = ++request.current;
         setPhase("loading");
         setLoadError(null);
@@ -1255,7 +1504,7 @@ window.__ModuleLoader__.load({
           setPhase("error");
         }
       }, []);
-      (0, import_react6.useEffect)(() => {
+      (0, import_react7.useEffect)(() => {
         alive.current = true;
         void load();
         return () => {
@@ -1267,7 +1516,7 @@ window.__ModuleLoader__.load({
           confirmationTimers.current = {};
         };
       }, [load]);
-      const persist = (0, import_react6.useCallback)(async (candidate, key) => {
+      const persist = (0, import_react7.useCallback)(async (candidate, key) => {
         if (!alive.current || savingRef.current) return;
         savingRef.current = true;
         setSaveError(null);
@@ -1362,8 +1611,8 @@ window.__ModuleLoader__.load({
       };
       const initialLoadNumber = parseCount(initialLoadSize, "initialLoadSize");
       const loadMoreNumber = parseCount(loadMoreSize, "loadMoreSize");
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: C("card"), "aria-label": t("cardTitle"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: C("card"), "aria-label": t("cardTitle"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
           "button",
           {
             type: "button",
@@ -1372,35 +1621,35 @@ window.__ModuleLoader__.load({
             "aria-controls": bodyId,
             onClick: () => setOpen((value) => !value),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("card-title"), children: t("cardTitle") }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("card-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ChevronIcon, { open }) })
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: C("card-title"), children: t("cardTitle") }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: C("card-chevron"), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ChevronIcon, { open }) })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { id: bodyId, className: C("card-body"), hidden: !open, children: [
-          phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: C("settings-note"), role: "status", children: t("loadingSettings") }) : null,
-          phase === "error" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-load-error"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "alert", children: describeError(loadError, t) }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: C("button"), onClick: () => void load(), children: t("retry") })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { id: bodyId, className: C("card-body"), hidden: !open, children: [
+          phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: C("settings-note"), role: "status", children: t("loadingSettings") }) : null,
+          phase === "error" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-load-error"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { role: "alert", children: describeError(loadError, t) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: C("button"), onClick: () => void load(), children: t("retry") })
           ] }) : null,
-          phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { className: C("settings"), onSubmit: submit, noValidate: true, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row-text"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { className: C("settings-label"), htmlFor: initialLoadId, children: t("initialLoadSizeLabel") }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: initialLoadHintId, className: C("settings-hint"), children: t("initialLoadSizeHint") }),
-                initialLoadNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: initialLoadErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
+          phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("form", { className: C("settings"), onSubmit: submit, noValidate: true, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-row"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-row-text"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("label", { className: C("settings-label"), htmlFor: initialLoadId, children: t("initialLoadSizeLabel") }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { id: initialLoadHintId, className: C("settings-hint"), children: t("initialLoadSizeHint") }),
+                initialLoadNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { id: initialLoadErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-control"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-control"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                   "span",
                   {
                     className: C("settings-confirm"),
                     role: confirmations.initialLoadSize ? "status" : void 0,
                     "aria-label": confirmations.initialLoadSize ? t("saved") : void 0,
-                    children: confirmations.initialLoadSize ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
+                    children: confirmations.initialLoadSize ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                   "input",
                   {
                     id: initialLoadId,
@@ -1419,23 +1668,23 @@ window.__ModuleLoader__.load({
                 )
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-row-text"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { className: C("settings-label"), htmlFor: loadMoreId, children: t("loadMoreSizeLabel") }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: loadMoreHintId, className: C("settings-hint"), children: t("loadMoreSizeHint") }),
-                loadMoreNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { id: loadMoreErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-row"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-row-text"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("label", { className: C("settings-label"), htmlFor: loadMoreId, children: t("loadMoreSizeLabel") }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { id: loadMoreHintId, className: C("settings-hint"), children: t("loadMoreSizeHint") }),
+                loadMoreNumber === null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { id: loadMoreErrorId, className: C("settings-error"), role: "alert", children: t("invalidLoadSize") }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-control"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-control"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                   "span",
                   {
                     className: C("settings-confirm"),
                     role: confirmations.loadMoreSize ? "status" : void 0,
                     "aria-label": confirmations.loadMoreSize ? t("saved") : void 0,
-                    children: confirmations.loadMoreSize ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
+                    children: confirmations.loadMoreSize ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Check, { size: 16, "aria-hidden": "true" }) : null
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                   "input",
                   {
                     id: loadMoreId,
@@ -1454,9 +1703,9 @@ window.__ModuleLoader__.load({
                 )
               ] })
             ] }),
-            saveError !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: C("settings-actions"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: C("settings-error"), role: "alert", children: describeError(saveError, t) }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: C("button"), onClick: retry, children: t("retry") })
+            saveError !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: C("settings-actions"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: C("settings-error"), role: "alert", children: describeError(saveError, t) }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: C("button"), onClick: retry, children: t("retry") })
             ] }) : null
           ] }) : null
         ] })
@@ -1524,7 +1773,7 @@ window.__ModuleLoader__.load({
   meta: () => ({
     stylesheets: {
       "client.css": {
-        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-icon-button:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-icon-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit-summary {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-commit-dot {\n  flex: none;\n  width: 9px;\n  height: 9px;\n  margin-top: 5px;\n  border: 2px solid var(--dsw-alias-brand-primary);\n  border-radius: 50%;\n  background: var(--dsw-alias-bg-layer-1);\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-dot {\n  background: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 1px 6px;\n  font-size: 11px;\n  line-height: 17px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commit-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-top: 4px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px 31px;\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {\n  border-top: 0;\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-control {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-git-history-settings-confirm {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
+        text: () => "/* src/client.css */\n.dsh-plugin-git-history-page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  --dsh-plugin-git-history-graph-0: #0969da;\n  --dsh-plugin-git-history-graph-1: #1a7f37;\n  --dsh-plugin-git-history-graph-2: #bc4c00;\n  --dsh-plugin-git-history-graph-3: #8250df;\n  --dsh-plugin-git-history-graph-4: #bf3989;\n  --dsh-plugin-git-history-graph-5: #1b7c83;\n  --dsh-plugin-git-history-graph-6: #9a6700;\n  --dsh-plugin-git-history-graph-7: #57606a;\n}\nbody[data-ds-dark-theme] .dsh-plugin-git-history-page {\n  --dsh-plugin-git-history-graph-0: #4493f8;\n  --dsh-plugin-git-history-graph-1: #3fb950;\n  --dsh-plugin-git-history-graph-2: #f0883e;\n  --dsh-plugin-git-history-graph-3: #ab7df8;\n  --dsh-plugin-git-history-graph-4: #f778ba;\n  --dsh-plugin-git-history-graph-5: #39c5cf;\n  --dsh-plugin-git-history-graph-6: #d29922;\n  --dsh-plugin-git-history-graph-7: #8b949e;\n}\n.dsh-plugin-git-history-header {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  box-sizing: border-box;\n  padding: 28px clamp(20px, 4vw, 48px) 14px;\n}\nhtml[data-platform=darwin] .dsh-plugin-git-history-header {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}\n.dsh-plugin-git-history-title-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-title {\n  margin: 0;\n  font-size: 20px;\n  line-height: 28px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-current-workspace {\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-header-actions {\n  display: flex;\n  flex: none;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.dsh-plugin-git-history-button {\n  flex: none;\n  height: 32px;\n  padding: 0 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-button:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n}\n.dsh-plugin-git-history-button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dsh-plugin-git-history-button-primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-icon-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  font: inherit;\n  font-size: 18px;\n  line-height: 1;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-icon-button:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-button:focus-visible,\n.dsh-plugin-git-history-icon-button:focus-visible,\n.dsh-plugin-git-history-workspace-open:focus-visible,\n.dsh-plugin-git-history-commit-summary:focus-visible,\n.dsh-plugin-git-history-refs-toggle:focus-visible,\n.dsh-plugin-git-history-card-head:focus-visible,\n.dsh-plugin-git-history-input:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dsh-plugin-git-history-content {\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n  box-sizing: border-box;\n  padding: 8px clamp(20px, 4vw, 48px) 48px;\n}\n.dsh-plugin-git-history-content-home {\n  display: flex;\n  flex-direction: column;\n}\n.dsh-plugin-git-history-state {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  min-height: 0;\n  padding: 32px;\n}\n.dsh-plugin-git-history-history .dsh-plugin-git-history-state {\n  min-height: 220px;\n}\n.dsh-plugin-git-history-state-card {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  max-width: 520px;\n  font-size: 13px;\n  line-height: 1.6;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-state-card p {\n  margin: 0;\n}\n.dsh-plugin-git-history-home {\n  display: flex;\n  flex-direction: column;\n  gap: 28px;\n  width: 100%;\n  max-width: 760px;\n  margin: auto;\n  padding: clamp(12px, 4vh, 40px) 0 24px;\n}\n.dsh-plugin-git-history-home-hero {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 10px;\n  text-align: center;\n}\n.dsh-plugin-git-history-home-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-home-title {\n  margin: 0;\n  font-size: 24px;\n  line-height: 32px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-intro {\n  margin: 0;\n  max-width: 460px;\n  font-size: 14px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-plugin-git-history-home-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-home-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 28px 20px;\n  text-align: center;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 12px;\n}\n.dsh-plugin-git-history-home-empty-icon {\n  display: inline-flex;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-empty-title {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary);\n}\n.dsh-plugin-git-history-empty-text {\n  margin: 0;\n  font-size: 13px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin: 0;\n  padding: 0;\n}\n.dsh-plugin-git-history-workspace-open {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 12px 14px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-workspace-open:hover {\n  background: var(--dsw-alias-interactive-bg-hover-solid);\n  border-color: var(--dsw-alias-border-l2);\n}\n.dsh-plugin-git-history-workspace-icon {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-workspace-text {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-workspace-name {\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-path {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-workspace-open-hint {\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-home-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-history {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  max-width: 1120px;\n  min-width: 0;\n  margin: 0 auto;\n  container-name: git-history;\n  container-type: inline-size;\n}\n.dsh-plugin-git-history-notice {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-state-error-primary);\n  border-radius: 8px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-refs {\n  min-width: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-refs-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  padding: 10px 12px;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-refs-toggle:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-section-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n}\n.dsh-plugin-git-history-refs-count {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-refs-chevron {\n  display: inline-flex;\n  flex: none;\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-groups {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  padding: 0 12px 12px;\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-ref-group {\n  min-width: 0;\n  padding-top: 10px;\n}\n.dsh-plugin-git-history-ref-group-title {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0 0 6px;\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-count {\n  font-weight: 400;\n}\n.dsh-plugin-git-history-ref-list {\n  list-style: none;\n  display: flex;\n  flex-wrap: wrap;\n  align-content: flex-start;\n  align-items: flex-start;\n  gap: 6px;\n  max-height: 144px;\n  margin: 0;\n  padding: 0;\n  overflow: auto;\n}\n.dsh-plugin-git-history-ref-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 2px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-ref-chip[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-ref-chip[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-ref-chip[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-ref-current {\n  font-size: 8px;\n  line-height: 1;\n  color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-list-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin-top: 2px;\n}\n.dsh-plugin-git-history-list-count {\n  padding: 1px 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commits {\n  position: relative;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-commit {\n  min-width: 0;\n  border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-commit:last-child {\n  border-bottom: 0;\n}\n.dsh-plugin-git-history-commit-summary {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  box-sizing: border-box;\n  width: 100%;\n  min-height: 32px;\n  padding: 6px 12px 6px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  background: transparent;\n  border: 0;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-commit-summary:hover {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.dsh-plugin-git-history-commit-anchor {\n  position: absolute;\n  top: 16px;\n  left: 0;\n  width: 0;\n  height: 0;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  display: block;\n  overflow: hidden;\n  pointer-events: none;\n}\n.dsh-plugin-git-history-graph[data-clipped=true] {\n  -webkit-mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n  mask-image:\n    linear-gradient(\n      to right,\n      #000 calc(100% - 22px),\n      transparent);\n}\n.dsh-plugin-git-history-graph path {\n  fill: none;\n  stroke-width: 1.75;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.dsh-plugin-git-history-graph circle {\n  shape-rendering: geometricPrecision;\n}\n.dsh-plugin-git-history-commit-main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1;\n  min-width: 0;\n}\n.dsh-plugin-git-history-commit-subject {\n  flex: 0 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.dsh-plugin-git-history-commit[data-expanded=true] .dsh-plugin-git-history-commit-subject {\n  white-space: normal;\n  overflow: visible;\n  text-overflow: clip;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-commit-refs {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  max-width: 55%;\n  overflow: hidden;\n}\n.dsh-plugin-git-history-commit-ref {\n  display: inline-flex;\n  flex: none;\n  box-sizing: border-box;\n  max-width: 100%;\n  padding: 0 5px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-ref[data-kind=branch] {\n  border-color: var(--dsw-alias-brand-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=remote] {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-ref[data-kind=tag] {\n  border-color: var(--dsw-alias-state-warn-primary);\n}\n.dsh-plugin-git-history-commit-ref[data-current=true] {\n  background: var(--dsw-alias-interactive-bg-active);\n  font-weight: 600;\n}\n.dsh-plugin-git-history-commit-meta {\n  display: flex;\n  flex: none;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: nowrap;\n}\n.dsh-plugin-git-history-commit-hash {\n  padding: 0 4px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 4px;\n}\n.dsh-plugin-git-history-commit-merge {\n  padding: 0 5px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n}\n.dsh-plugin-git-history-commit-chevron {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  color: var(--dsw-alias-label-secondary);\n}\n@container git-history (max-width: 900px) {\n  .dsh-plugin-git-history-commit-author {\n    display: none;\n  }\n}\n@container git-history (max-width: 720px) {\n  .dsh-plugin-git-history-commit-date {\n    display: none;\n  }\n}\n@container git-history (max-width: 580px) {\n  .dsh-plugin-git-history-commit-merge {\n    display: none;\n  }\n}\n@container git-history (max-width: 460px) {\n  .dsh-plugin-git-history-commit-meta {\n    display: none;\n  }\n}\n.dsh-plugin-git-history-commit-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 0 12px 14px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);\n}\n.dsh-plugin-git-history-commit-body {\n  margin: 0;\n  padding: 10px 12px;\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  background: var(--dsw-alias-bg-base);\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-commit-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n}\n.dsh-plugin-git-history-commit-fact {\n  display: grid;\n  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);\n  gap: 8px;\n}\n.dsh-plugin-git-history-commit-fact dt {\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-commit-fact dd {\n  min-width: 0;\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n.dsh-plugin-git-history-mono {\n  font-family:\n    ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    Consolas,\n    monospace;\n  font-size: 11px;\n}\n.dsh-plugin-git-history-empty {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 28px 20px;\n  border: 1px dashed var(--dsw-alias-border-l2);\n  border-radius: 10px;\n}\n.dsh-plugin-git-history-more {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n.dsh-plugin-git-history-more-error {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--dsw-alias-state-error-primary);\n}\n.dsh-plugin-git-history-list-note {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: center;\n  color: var(--dsw-alias-label-secondary);\n}\n.dsh-plugin-git-history-footer {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  width: 100%;\n  max-width: 1120px;\n  margin: 24px auto 0;\n  padding-top: 12px;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dsw-alias-label-secondary);\n  border-top: 1px solid var(--dsw-alias-border-l1);\n}\n.dsh-plugin-git-history-footer p {\n  margin: 0;\n}\n.dsh-plugin-git-history-card {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  padding: 0 16px;\n  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));\n  border-radius: var(--dsw-radius-xl, 14px);\n  background: var(--dsw-alias-settings-card-fill, transparent);\n  overflow: hidden;\n}\n.dsh-plugin-git-history-card-head {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  box-sizing: border-box;\n  width: calc(100% + 32px);\n  margin: 0 -16px;\n  padding: 16px;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-plugin-git-history-card-head:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));\n}\n.dsh-plugin-git-history-card-head:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));\n  outline-offset: -2px;\n}\n.dsh-plugin-git-history-card-title {\n  flex: 1;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 500;\n}\n.dsh-plugin-git-history-card-chevron {\n  display: inline-flex;\n  flex: none;\n  color: var(--dsw-alias-label-tertiary, #6b7280);\n}\n.dsh-plugin-git-history-card-body {\n  display: flex;\n  flex-direction: column;\n  margin: 0 -16px;\n  padding: 0 16px;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-card-body[hidden] {\n  display: none;\n}\n.dsh-plugin-git-history-settings {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n}\n.dsh-plugin-git-history-settings-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 24px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {\n  border-top: 0;\n}\n.dsh-plugin-git-history-settings-row-text {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {\n  margin-top: 4px;\n}\n.dsh-plugin-git-history-settings-label {\n  font-size: 14px;\n  line-height: 20px;\n}\n.dsh-plugin-git-history-settings-hint {\n  margin-top: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-input {\n  box-sizing: border-box;\n  flex: none;\n  width: 112px;\n  height: 32px;\n  padding: 0 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary, #111417);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n  border-radius: 6px;\n}\n.dsh-plugin-git-history-input:disabled {\n  opacity: 0.55;\n}\n.dsh-plugin-git-history-settings-control {\n  display: flex;\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-plugin-git-history-settings-confirm {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  color: var(--dsw-alias-state-success-primary);\n}\n.dsh-plugin-git-history-settings-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding: 16px 0;\n  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));\n}\n.dsh-plugin-git-history-settings-error {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary, #e5484d);\n}\n.dsh-plugin-git-history-settings-note {\n  margin: 0;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 16px 0;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-secondary, #4b5563);\n}\n.dsh-plugin-git-history-settings-load-error p {\n  margin: 0;\n}\n",
       },
     },
   }),
