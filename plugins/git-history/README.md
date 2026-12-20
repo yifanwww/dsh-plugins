@@ -26,7 +26,7 @@ that are Git repositories (a workspace inside a repository counts, and its histo
 whole repository). Workspaces that are not Git repositories are skipped with a count. Choosing a
 workspace opens its history; the chosen workspace — or the welcome page when none is chosen — is
 remembered for the rest of the app session, so returning to the page restores what you viewed
-last. **Switch workspace** returns to the welcome page.
+last. The switch icon beside the workspace name returns to the welcome page.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
 first), with a badge for each ref that points at a commit. A collapsible refs panel above the list
@@ -44,7 +44,8 @@ repository's current refs and commits. Refresh only reloads; it does not run Git
 
 Open **Git History** from the left sidebar. On a fresh app start the welcome page lists the
 workspaces that are Git repositories. Choosing one opens its commit history. The header's
-**Switch workspace** button returns to the welcome page to choose another workspace.
+icon-only switch button beside the workspace name returns to the welcome page to choose another
+workspace.
 
 Fetch remotes with your own Git client or agent when needed, then press **Refresh** in the Git
 History header to reload the current refs and commits.
@@ -56,9 +57,9 @@ Change the settings in **Settings → Plugins → Git History**:
   click adds.
 
 The counts save automatically when you leave a field or press Enter; there is no Save button.
-After a count saves, a check icon appears beside that field for three seconds. The check icon is
-from Lucide; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution and license
-details.
+After a count saves, a check icon appears beside that field for three seconds. The check and
+arrow-left-right icons are from Lucide; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for
+attribution and license details.
 
 The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.json` (normally
 `~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 import { C } from './constants';
 import type { Translate, WorkspaceEntry } from './types';
 
@@ -23,8 +24,14 @@ export function PageHeader({
               {workspace.title || workspace.path}
             </span>
             {onSwitch !== null ? (
-              <button type="button" className={`${C('button')} ${C('switch-workspace')}`} onClick={onSwitch}>
-                {t('switchWorkspace')}
+              <button
+                type="button"
+                className={`${C('icon-button')} ${C('switch-workspace')}`}
+                aria-label={t('switchWorkspace')}
+                title={t('switchWorkspace')}
+                onClick={onSwitch}
+              >
+                <ArrowLeftRight size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
               </button>
             ) : null}
           </>

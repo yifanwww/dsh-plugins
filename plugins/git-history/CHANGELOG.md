@@ -25,3 +25,5 @@
   seconds.
 - The plugin icon now reuses the sidebar entry's branch glyph, colored with the plugin palette.
 - The welcome page shows the Git History icon at 48px without a bordered tile behind it.
+- The workspace switch is now an icon-only switch button beside the workspace name, matching the
+  GitHub repository switch button.

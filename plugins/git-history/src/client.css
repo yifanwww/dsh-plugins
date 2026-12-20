@@ -78,13 +78,27 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   color: var(--dsw-alias-brand-primary);
   border-color: var(--dsw-alias-brand-primary);
 }
-.dsh-plugin-git-history-switch-workspace {
-  height: 26px;
-  padding: 0 10px;
-  font-size: 12px;
-  line-height: 18px;
+.dsh-plugin-git-history-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dsh-plugin-git-history-icon-button:hover {
+  background: var(--dsw-alias-bg-layer-1);
 }
 .dsh-plugin-git-history-button:focus-visible,
+.dsh-plugin-git-history-icon-button:focus-visible,
 .dsh-plugin-git-history-workspace-open:focus-visible,
 .dsh-plugin-git-history-commit-summary:focus-visible,
 .dsh-plugin-git-history-refs-toggle:focus-visible,
