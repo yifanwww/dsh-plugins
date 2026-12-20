@@ -36,12 +36,11 @@ read-only view: it cannot check out, commit, push, fetch, reset, merge, tag, or 
 configuration.
 
 Each commit occupies one compact line: the subject and its ref chips sit together on the left, and
-the eight-character short hash, author, 24-hour date, and merge badge sit on the right. Only the
-checked-out commit's subject is bold; every other subject uses normal weight. A long subject is
-truncated with an ellipsis while collapsed (hover it for the full text); expanding the commit shows
-the whole subject and marks the row with an active background color. As the panel narrows, the
-author and date hide first, then the merge badge, and finally the remaining metadata, so the
-subject and refs keep their space.
+the eight-character short hash, author, and 24-hour date sit on the right. Only the checked-out
+commit's subject is bold; every other subject uses normal weight. A long subject is truncated with
+an ellipsis while collapsed (hover it for the full text); expanding the commit shows the whole
+subject and marks the row with an active background color. As the panel narrows, the author and
+date hide first, and finally the remaining metadata, so the subject and refs keep their space.
 
 Beside the commits, a graph rail connects each commit to its parents. Colored lanes separate
 concurrent branches; a lane that curves into another is a merge, and a new lane beside the

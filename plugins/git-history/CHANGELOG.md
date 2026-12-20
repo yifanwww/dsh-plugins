@@ -36,9 +36,9 @@
 - The workspace switch is now an icon-only switch button beside the workspace name, matching the
   GitHub repository switch button.
 - Commit rows are now one compact line: the subject and ref chips share the left side while the
-  short hash, author, date, and merge badge align on the right. Long subjects truncate while
-  collapsed and show in full when expanded, and less important metadata hides progressively in
-  narrow panels so the subject and refs keep their space.
+  short hash, author, and date align on the right. Long subjects truncate while collapsed and show
+  in full when expanded, and less important metadata hides progressively in narrow panels so the
+  subject and refs keep their space.
 - Commit rows show the first eight hex digits of a hash and a 24-hour date, and only the
   checked-out commit's subject is bold. Expanded rows are marked by an active background fill
   instead of a trailing chevron; parent hashes in the details and ref tooltips also use eight
@@ -53,6 +53,10 @@
 
 - The **Branches, tags & remotes** card above the commit list is gone. Refs still appear as badges
   on the commits they point at.
+- The read-only history note below the commit list is gone. The refresh button still re-reads the
+  repository's refs and commits after you fetch remotes with your own Git client.
+- The **Merge commit** label in commit rows is gone. Expanded commit details still list every
+  parent.
 
 ### Fixed
 

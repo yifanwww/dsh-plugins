@@ -249,9 +249,6 @@ export function GitHistoryView({
             </>
           ) : null}
         </div>
-        <footer className={C('footer')}>
-          <p>{t('readOnlyNote')}</p>
-        </footer>
       </div>
     </div>
   );

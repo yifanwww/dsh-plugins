@@ -48,7 +48,6 @@ export function CommitRow({
           <span className={C('commit-hash')}>{shortCommitHash(commit.hash)}</span>
           <span className={C('commit-author')}>{commit.authorName || t('unknownAuthor')}</span>
           <span className={C('commit-date')}>{formatCommitDate(commit.authorDate)}</span>
-          {commit.parents.length > 1 ? <span className={C('commit-merge')}>{t('mergeCommit')}</span> : null}
         </span>
       </button>
       {expanded ? (

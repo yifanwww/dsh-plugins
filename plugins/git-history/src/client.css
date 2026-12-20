@@ -499,12 +499,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 4px;
 }
-.dsh-plugin-git-history-commit-merge {
-  padding: 0 5px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 999px;
-}
-
 /* Keep the summary itself on one line. As the DSH panel narrows, drop the
    least important metadata first so subject and refs keep their space. */
 @container git-history (max-width: 900px) {
@@ -514,11 +508,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 }
 @container git-history (max-width: 720px) {
   .dsh-plugin-git-history-commit-date {
-    display: none;
-  }
-}
-@container git-history (max-width: 580px) {
-  .dsh-plugin-git-history-commit-merge {
     display: none;
   }
 }
@@ -598,24 +587,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   text-align: center;
   color: var(--dsw-alias-label-secondary);
 }
-.dsh-plugin-git-history-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1120px;
-  margin: 24px auto 0;
-  padding-top: 12px;
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--dsw-alias-label-secondary);
-  border-top: 1px solid var(--dsw-alias-border-l1);
-}
-.dsh-plugin-git-history-footer p {
-  margin: 0;
-}
-
 /* Settings → Plugins → Git History card, shaped like the other plugin cards:
    16px card padding, a full-width fold heading, and ruled setting rows. */
 .dsh-plugin-git-history-card {
