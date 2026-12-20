@@ -6,12 +6,8 @@ profile.
 
 ## Using the plugins
 
-Install a plugin from this repository by pointing `dsh plugin add` at the plugin's folder inside
-the repo:
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/<slug>"
-```
+Install a plugin from this repository with the commands under it — either its latest tagged release
+or the unstable version.
 
 Add `--profile <name>` to target a specific profile; on the Desktop app, use **Plugins → Add
 plugin** instead, since the `dsh` CLI can't manage the Desktop-managed `desktop` profile. Remove a
@@ -27,7 +23,8 @@ The exact install and remove behavior — including the residue removal leaves b
 Focus the chat composer by just starting to type anywhere in the window, even while it's unfocused —
 so you can jump back to typing without clicking first.
 
-- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"`
+- **Install latest release:** `dsh plugin add "github:yifanwww/dsh-plugins#composer-focus_v0.2.1&path:plugins/composer-focus"`
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"`
 - **Details:** [`README.md`](plugins/composer-focus/README.md)
 - **Changelog:** [`plugins/composer-focus/CHANGELOG.md`](plugins/composer-focus/CHANGELOG.md)
 
@@ -37,7 +34,8 @@ Gives every session a `skill-creator` skill that teaches the agent how to write 
 they live, which frontmatter DSH reads, and how to keep the trigger description inside the catalog
 cap. Instructions only — no scripts, no validation, no eval loop.
 
-- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"`
+- **Install latest release:** `dsh plugin add "github:yifanwww/dsh-plugins#skill-creator_v0.1.1&path:plugins/skill-creator"`
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"`
 - **Try it:** ask for a skill ("make a skill for X"), or type `/skill-creator`.
 - **Details:** [`README.md`](plugins/skill-creator/README.md)
 - **Changelog:** [`plugins/skill-creator/CHANGELOG.md`](plugins/skill-creator/CHANGELOG.md)
@@ -48,7 +46,8 @@ System notifications when a turn finishes or a session waits for you — a confi
 or a plan review — with click-to-open, plus an **OS Notifications** card on the Settings → Plugins
 page. No webhooks, no channel integrations: only the operating system's own notification.
 
-- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"`
+- **Install latest release:** `dsh plugin add "github:yifanwww/dsh-plugins#os-notify_v0.2.2&path:plugins/os-notify"`
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"`
 - **Optional dependency:** [`settings-plugins`](plugins/settings-plugins) for the settings card —
   notifications still work without it.
 - **Configure it:** open **Settings → Plugins** → **OS Notifications**.
@@ -60,7 +59,8 @@ page. No webhooks, no channel integrations: only the operating system's own noti
 The **Plugins** page in Settings: one hub where each plugin expands its own settings card, instead
 of every plugin adding a separate Settings entry. The page holds no settings itself.
 
-- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"`
+- **Install latest release:** `dsh plugin add "github:yifanwww/dsh-plugins#settings-plugins_v0.1.0&path:plugins/settings-plugins"`
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"`
 - **Details:** [`README.md`](plugins/settings-plugins/README.md)
 - **Changelog:** [`plugins/settings-plugins/CHANGELOG.md`](plugins/settings-plugins/CHANGELOG.md)
 
@@ -70,7 +70,8 @@ Read the issues and pull requests of selected GitHub repositories in a **GitHub*
 left sidebar, with a **Needs me** filter, rendered descriptions and comments, and links to open
 items on GitHub. Read-only.
 
-- **Install:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"`
+- **Install latest release:** no tagged release yet.
+- **Install unstable:** `dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"`
 - **Get started:** sign in with `gh auth login --hostname github.com` on the host, then open
   **GitHub** in the sidebar and add the repositories to read.
 - **Details:** [`README.md`](plugins/github/README.md)
