@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { apiRequest, normalizeCommitPage } from './api';
 import { useAutoLoadMore } from './auto-load-more';
@@ -9,6 +9,7 @@ import { describeError } from './errors';
 import { graphRail, layoutCommitGraph } from './graph-layout';
 import type { Commit, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
+import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory';
 
 export function GitHistoryView({
   t,
@@ -21,11 +22,17 @@ export function GitHistoryView({
   settings: Settings;
   onSwitchWorkspace: () => void;
 }) {
-  const [commits, setCommits] = useState<Commit[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [total, setTotal] = useState<number | null>(null);
-  const [nextOffset, setNextOffset] = useState(0);
-  const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
+  // Every loaded commit stays in page memory, so opening the view again paints
+  // the whole list on the first render; the mount effect below immediately
+  // refreshes that loaded range in the background.
+  const cachedHistory = recallHistory(workspace.id);
+  const [commits, setCommits] = useState<Commit[]>(() => cachedHistory?.commits ?? []);
+  const [hasMore, setHasMore] = useState(() => cachedHistory?.hasMore ?? false);
+  const [total, setTotal] = useState<number | null>(() => cachedHistory?.total ?? null);
+  const [nextOffset, setNextOffset] = useState(() => cachedHistory?.nextOffset ?? 0);
+  const [listState, setListState] = useState<'loading' | 'ready' | 'error'>(() =>
+    cachedHistory === null ? 'loading' : 'ready',
+  );
   const [listError, setListError] = useState<unknown>(null);
   const [reloadError, setReloadError] = useState<unknown>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -35,7 +42,8 @@ export function GitHistoryView({
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
   const [loadRevision, setLoadRevision] = useState(0);
 
-  const commitsRef = useRef<Commit[]>([]);
+  const commitsRef = useRef<Commit[]>(cachedHistory?.commits ?? []);
+  const hasPageRef = useRef(cachedHistory !== null);
   const listRef = useRef<HTMLUListElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const moreMarkerRef = useRef<HTMLDivElement>(null);
@@ -62,14 +70,30 @@ export function GitHistoryView({
   );
   const listStyle = { [GRAPH_GUTTER_VARIABLE]: `${graphPathRail.width}px` } as CSSProperties;
 
+  // Put the scroll container back where the user left it before the browser
+  // paints the restored list.
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (content === null) return;
+    const remembered = recallScrollTop(workspace.id);
+    if (remembered > 0) content.scrollTop = remembered;
+  }, [workspace.id]);
+
+  const onContentScroll = useCallback(() => {
+    const content = contentRef.current;
+    if (content !== null) rememberScrollTop(workspace.id, content.scrollTop);
+  }, [workspace.id]);
+
   const loadFirstPage = useCallback(
-    async (options: { quiet?: boolean } = {}) => {
+    async (options: { quiet?: boolean; refreshLoaded?: boolean } = {}) => {
       if (!aliveRef.current) return;
       const id = ++pageRequest.current;
       firstPageBusyRef.current = true;
       setFirstPageBusy(true);
-      const hadCommits = commitsRef.current.length > 0;
-      const quiet = options.quiet === true && hadCommits;
+      const quiet = options.quiet === true && hasPageRef.current;
+      // A returning view refreshes the whole range it had loaded, so the
+      // commits and scroll position the user came back to stay in place.
+      const refreshTarget = options.refreshLoaded === true ? commitsRef.current.length : 0;
       if (!quiet) {
         setListState('loading');
         setListError(null);
@@ -79,23 +103,58 @@ export function GitHistoryView({
       setMoreError(null);
       setReloadError(null);
       try {
-        const page = normalizeCommitPage(
+        const first = normalizeCommitPage(
           await apiRequest<unknown>(`${ROUTES.commits}?workspaceId=${encodeURIComponent(workspace.id)}&offset=0`),
         );
         if (id !== pageRequest.current) return;
-        commitsRef.current = page.commits;
-        setCommits(page.commits);
-        setHasMore(page.hasMore);
-        setTotal(page.total);
-        setNextOffset(page.commits.length);
+        let freshCommits = first.commits;
+        let freshHasMore = first.hasMore;
+        let freshNextOffset = first.commits.length;
+        if (refreshTarget > freshCommits.length) {
+          const seen = new Set(freshCommits.map((commit) => commit.hash));
+          while (freshCommits.length < refreshTarget && freshHasMore && freshNextOffset > 0) {
+            const page = normalizeCommitPage(
+              await apiRequest<unknown>(
+                `${ROUTES.commits}?workspaceId=${encodeURIComponent(workspace.id)}&offset=${freshNextOffset}`,
+              ),
+            );
+            if (id !== pageRequest.current) return;
+            const added: Commit[] = [];
+            for (const commit of page.commits) {
+              if (seen.has(commit.hash)) continue;
+              seen.add(commit.hash);
+              added.push(commit);
+            }
+            freshCommits = [...freshCommits, ...added];
+            freshHasMore = page.hasMore;
+            freshNextOffset += page.commits.length;
+            if (page.commits.length === 0) {
+              freshHasMore = false;
+              break;
+            }
+          }
+        }
+        hasPageRef.current = true;
+        commitsRef.current = freshCommits;
+        setCommits(freshCommits);
+        setHasMore(freshHasMore);
+        setTotal(first.total);
+        setNextOffset(freshNextOffset);
         setListState('ready');
         setListError(null);
+        rememberHistory({
+          workspaceId: workspace.id,
+          commits: freshCommits,
+          hasMore: freshHasMore,
+          total: first.total,
+          nextOffset: freshNextOffset,
+        });
         setExpandedHash((previous) =>
-          previous !== null && page.commits.some((commit) => commit.hash === previous) ? previous : null,
+          previous !== null && freshCommits.some((commit) => commit.hash === previous) ? previous : null,
         );
       } catch (error) {
         if (id !== pageRequest.current) return;
-        if (hadCommits) {
+        if (hasPageRef.current) {
           setListState('ready');
           setReloadError(error);
         } else {
@@ -127,7 +186,7 @@ export function GitHistoryView({
 
   useEffect(() => {
     aliveRef.current = true;
-    void loadFirstPage();
+    void loadFirstPage({ quiet: true, refreshLoaded: true });
     return () => {
       aliveRef.current = false;
       pageRequest.current += 1;
@@ -145,7 +204,7 @@ export function GitHistoryView({
     refreshingRef.current = true;
     setRefreshing(true);
     try {
-      await loadFirstPage({ quiet: true });
+      await loadFirstPage({ quiet: true, refreshLoaded: true });
     } finally {
       if (aliveRef.current) setRefreshing(false);
     }
@@ -172,17 +231,27 @@ export function GitHistoryView({
         total !== null &&
         (merged.length > total || (!page.hasMore && merged.length < total) || (page.hasMore && merged.length >= total));
       if (diverged) {
-        // Refs moved between pages: restart from a fresh first page instead of
-        // committing a loaded count that can no longer add up to the stored
-        // total. The previous consistent page stays visible until it succeeds.
+        // Refs moved between pages: restart from a fresh read of the loaded
+        // range instead of committing a loaded count that can no longer add up
+        // to the stored total. The previous consistent list stays visible
+        // until it succeeds.
         await refresh();
         return;
       }
       commitsRef.current = merged;
+      const nextTotal = page.total ?? total;
+      const loadedOffset = nextOffset + page.commits.length;
       setCommits(merged);
       setHasMore(page.hasMore);
-      setTotal(page.total ?? total);
-      setNextOffset(nextOffset + page.commits.length);
+      setTotal(nextTotal);
+      setNextOffset(loadedOffset);
+      rememberHistory({
+        workspaceId: workspace.id,
+        commits: merged,
+        hasMore: page.hasMore,
+        total: nextTotal,
+        nextOffset: loadedOffset,
+      });
     } catch (error) {
       if (id !== pageRequest.current) return;
       setMoreError(error);
@@ -225,9 +294,9 @@ export function GitHistoryView({
         total={listState === 'ready' ? total : null}
         onSwitch={onSwitchWorkspace}
         onRefresh={() => void refresh()}
-        refreshing={refreshing || listState === 'loading'}
+        refreshing={refreshing || firstPageBusy || listState === 'loading'}
       />
-      <div ref={contentRef} className={C('content')}>
+      <div ref={contentRef} className={C('content')} onScroll={onContentScroll}>
         <div className={C('history')}>
           {listState === 'loading' ? (
             <PageState>

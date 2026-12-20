@@ -1044,6 +1044,51 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: C("state"), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: C("state-card"), children }) });
     }
 
+    // src/view-memory.ts
+    var viewMemory = { workspaceId: null, state: null, history: null, scrollTop: 0 };
+    function clearData() {
+      viewMemory.state = null;
+      viewMemory.history = null;
+      viewMemory.scrollTop = 0;
+    }
+    function rememberWorkspace(workspaceId) {
+      if (viewMemory.workspaceId !== workspaceId) clearData();
+      viewMemory.workspaceId = workspaceId;
+    }
+    function rememberWelcomePage() {
+      viewMemory.workspaceId = null;
+      clearData();
+    }
+    function forgetWorkspace(workspaceId) {
+      if (viewMemory.workspaceId !== workspaceId) return;
+      viewMemory.workspaceId = null;
+      clearData();
+    }
+    function rememberPluginState(state) {
+      const workspaceId = viewMemory.workspaceId;
+      if (workspaceId === null) return;
+      const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
+      if (workspace === void 0 || !workspace.isGitRepo) return;
+      viewMemory.state = state;
+    }
+    function rememberHistory(history) {
+      if (viewMemory.workspaceId !== history.workspaceId) return;
+      viewMemory.history = history;
+    }
+    function recallHistory(workspaceId) {
+      const history = viewMemory.history;
+      if (viewMemory.workspaceId !== workspaceId || history === null || history.workspaceId !== workspaceId) return null;
+      return history;
+    }
+    function rememberScrollTop(workspaceId, scrollTop) {
+      if (viewMemory.workspaceId !== workspaceId) return;
+      viewMemory.scrollTop = scrollTop > 0 ? scrollTop : 0;
+    }
+    function recallScrollTop(workspaceId) {
+      if (viewMemory.workspaceId !== workspaceId) return 0;
+      return viewMemory.scrollTop;
+    }
+
     // src/history-view.tsx
     var import_jsx_runtime4 = require("react/jsx-runtime");
     function GitHistoryView({
@@ -1052,11 +1097,14 @@ window.__ModuleLoader__.load({
       settings,
       onSwitchWorkspace
     }) {
-      const [commits, setCommits] = (0, import_react6.useState)([]);
-      const [hasMore, setHasMore] = (0, import_react6.useState)(false);
-      const [total, setTotal] = (0, import_react6.useState)(null);
-      const [nextOffset, setNextOffset] = (0, import_react6.useState)(0);
-      const [listState, setListState] = (0, import_react6.useState)("loading");
+      const cachedHistory = recallHistory(workspace.id);
+      const [commits, setCommits] = (0, import_react6.useState)(() => cachedHistory?.commits ?? []);
+      const [hasMore, setHasMore] = (0, import_react6.useState)(() => cachedHistory?.hasMore ?? false);
+      const [total, setTotal] = (0, import_react6.useState)(() => cachedHistory?.total ?? null);
+      const [nextOffset, setNextOffset] = (0, import_react6.useState)(() => cachedHistory?.nextOffset ?? 0);
+      const [listState, setListState] = (0, import_react6.useState)(
+        () => cachedHistory === null ? "loading" : "ready"
+      );
       const [listError, setListError] = (0, import_react6.useState)(null);
       const [reloadError, setReloadError] = (0, import_react6.useState)(null);
       const [loadingMore, setLoadingMore] = (0, import_react6.useState)(false);
@@ -1065,7 +1113,8 @@ window.__ModuleLoader__.load({
       const [firstPageBusy, setFirstPageBusy] = (0, import_react6.useState)(false);
       const [expandedHash, setExpandedHash] = (0, import_react6.useState)(null);
       const [loadRevision, setLoadRevision] = (0, import_react6.useState)(0);
-      const commitsRef = (0, import_react6.useRef)([]);
+      const commitsRef = (0, import_react6.useRef)(cachedHistory?.commits ?? []);
+      const hasPageRef = (0, import_react6.useRef)(cachedHistory !== null);
       const listRef = (0, import_react6.useRef)(null);
       const contentRef = (0, import_react6.useRef)(null);
       const moreMarkerRef = (0, import_react6.useRef)(null);
@@ -1089,14 +1138,24 @@ window.__ModuleLoader__.load({
         [commits, expandedHash]
       );
       const listStyle = { [GRAPH_GUTTER_VARIABLE]: `${graphPathRail.width}px` };
+      (0, import_react6.useLayoutEffect)(() => {
+        const content = contentRef.current;
+        if (content === null) return;
+        const remembered = recallScrollTop(workspace.id);
+        if (remembered > 0) content.scrollTop = remembered;
+      }, [workspace.id]);
+      const onContentScroll = (0, import_react6.useCallback)(() => {
+        const content = contentRef.current;
+        if (content !== null) rememberScrollTop(workspace.id, content.scrollTop);
+      }, [workspace.id]);
       const loadFirstPage = (0, import_react6.useCallback)(
         async (options = {}) => {
           if (!aliveRef.current) return;
           const id = ++pageRequest.current;
           firstPageBusyRef.current = true;
           setFirstPageBusy(true);
-          const hadCommits = commitsRef.current.length > 0;
-          const quiet = options.quiet === true && hadCommits;
+          const quiet = options.quiet === true && hasPageRef.current;
+          const refreshTarget = options.refreshLoaded === true ? commitsRef.current.length : 0;
           if (!quiet) {
             setListState("loading");
             setListError(null);
@@ -1106,23 +1165,58 @@ window.__ModuleLoader__.load({
           setMoreError(null);
           setReloadError(null);
           try {
-            const page = normalizeCommitPage(
+            const first = normalizeCommitPage(
               await apiRequest(`${ROUTES.commits}?workspaceId=${encodeURIComponent(workspace.id)}&offset=0`)
             );
             if (id !== pageRequest.current) return;
-            commitsRef.current = page.commits;
-            setCommits(page.commits);
-            setHasMore(page.hasMore);
-            setTotal(page.total);
-            setNextOffset(page.commits.length);
+            let freshCommits = first.commits;
+            let freshHasMore = first.hasMore;
+            let freshNextOffset = first.commits.length;
+            if (refreshTarget > freshCommits.length) {
+              const seen = new Set(freshCommits.map((commit) => commit.hash));
+              while (freshCommits.length < refreshTarget && freshHasMore && freshNextOffset > 0) {
+                const page = normalizeCommitPage(
+                  await apiRequest(
+                    `${ROUTES.commits}?workspaceId=${encodeURIComponent(workspace.id)}&offset=${freshNextOffset}`
+                  )
+                );
+                if (id !== pageRequest.current) return;
+                const added = [];
+                for (const commit of page.commits) {
+                  if (seen.has(commit.hash)) continue;
+                  seen.add(commit.hash);
+                  added.push(commit);
+                }
+                freshCommits = [...freshCommits, ...added];
+                freshHasMore = page.hasMore;
+                freshNextOffset += page.commits.length;
+                if (page.commits.length === 0) {
+                  freshHasMore = false;
+                  break;
+                }
+              }
+            }
+            hasPageRef.current = true;
+            commitsRef.current = freshCommits;
+            setCommits(freshCommits);
+            setHasMore(freshHasMore);
+            setTotal(first.total);
+            setNextOffset(freshNextOffset);
             setListState("ready");
             setListError(null);
+            rememberHistory({
+              workspaceId: workspace.id,
+              commits: freshCommits,
+              hasMore: freshHasMore,
+              total: first.total,
+              nextOffset: freshNextOffset
+            });
             setExpandedHash(
-              (previous) => previous !== null && page.commits.some((commit) => commit.hash === previous) ? previous : null
+              (previous) => previous !== null && freshCommits.some((commit) => commit.hash === previous) ? previous : null
             );
           } catch (error) {
             if (id !== pageRequest.current) return;
-            if (hadCommits) {
+            if (hasPageRef.current) {
               setListState("ready");
               setReloadError(error);
             } else {
@@ -1145,7 +1239,7 @@ window.__ModuleLoader__.load({
       });
       (0, import_react6.useEffect)(() => {
         aliveRef.current = true;
-        void loadFirstPage();
+        void loadFirstPage({ quiet: true, refreshLoaded: true });
         return () => {
           aliveRef.current = false;
           pageRequest.current += 1;
@@ -1161,7 +1255,7 @@ window.__ModuleLoader__.load({
         refreshingRef.current = true;
         setRefreshing(true);
         try {
-          await loadFirstPage({ quiet: true });
+          await loadFirstPage({ quiet: true, refreshLoaded: true });
         } finally {
           if (aliveRef.current) setRefreshing(false);
         }
@@ -1189,10 +1283,19 @@ window.__ModuleLoader__.load({
             return;
           }
           commitsRef.current = merged;
+          const nextTotal = page.total ?? total;
+          const loadedOffset = nextOffset + page.commits.length;
           setCommits(merged);
           setHasMore(page.hasMore);
-          setTotal(page.total ?? total);
-          setNextOffset(nextOffset + page.commits.length);
+          setTotal(nextTotal);
+          setNextOffset(loadedOffset);
+          rememberHistory({
+            workspaceId: workspace.id,
+            commits: merged,
+            hasMore: page.hasMore,
+            total: nextTotal,
+            nextOffset: loadedOffset
+          });
         } catch (error) {
           if (id !== pageRequest.current) return;
           setMoreError(error);
@@ -1225,10 +1328,10 @@ window.__ModuleLoader__.load({
             total: listState === "ready" ? total : null,
             onSwitch: onSwitchWorkspace,
             onRefresh: () => void refresh(),
-            refreshing: refreshing || listState === "loading"
+            refreshing: refreshing || firstPageBusy || listState === "loading"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: contentRef, className: C("content"), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("history"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: contentRef, className: C("content"), onScroll: onContentScroll, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: C("history"), children: [
           listState === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(PageState, { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "status", children: t("loadingCommits") }) }) : null,
           listState === "error" ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(PageState, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "alert", children: describeError(listError, t) }),
@@ -1289,18 +1392,6 @@ window.__ModuleLoader__.load({
           ] }) : null
         ] }) })
       ] });
-    }
-
-    // src/view-memory.ts
-    var viewMemory = { workspaceId: null };
-    function rememberWorkspace(workspaceId) {
-      viewMemory.workspaceId = workspaceId;
-    }
-    function rememberWelcomePage() {
-      viewMemory.workspaceId = null;
-    }
-    function forgetWorkspace(workspaceId) {
-      if (viewMemory.workspaceId === workspaceId) viewMemory.workspaceId = null;
     }
 
     // src/icons.tsx
@@ -1424,15 +1515,17 @@ window.__ModuleLoader__.load({
     var import_jsx_runtime7 = require("react/jsx-runtime");
     function GitHistoryPanel({ t }) {
       const tr = typeof t === "function" ? t : (key) => en[key] ?? key;
-      const [phase, setPhase] = (0, import_react7.useState)("loading");
-      const [state, setState] = (0, import_react7.useState)(null);
+      const [phase, setPhase] = (0, import_react7.useState)(
+        () => viewMemory.state === null ? "loading" : "ready"
+      );
+      const [state, setState] = (0, import_react7.useState)(() => viewMemory.state);
       const [stateError, setStateError] = (0, import_react7.useState)(null);
       const [workspaceId, setWorkspaceId] = (0, import_react7.useState)(() => viewMemory.workspaceId);
       const stateRequest = (0, import_react7.useRef)(0);
       const loadState = (0, import_react7.useCallback)(async () => {
         const id = ++stateRequest.current;
-        setPhase("loading");
         setStateError(null);
+        setPhase((previous) => previous === "ready" ? "ready" : "loading");
         try {
           const next = normalizeState(await apiRequest(ROUTES.state));
           if (id !== stateRequest.current) return;
@@ -1449,7 +1542,7 @@ window.__ModuleLoader__.load({
         } catch (error) {
           if (id !== stateRequest.current) return;
           setStateError(error);
-          setPhase("error");
+          setPhase((previous) => previous === "ready" ? "ready" : "error");
         }
       }, []);
       (0, import_react7.useEffect)(() => {
@@ -1458,6 +1551,10 @@ window.__ModuleLoader__.load({
           stateRequest.current += 1;
         };
       }, [loadState]);
+      (0, import_react7.useEffect)(() => {
+        if (state === null || workspaceId === null) return;
+        rememberPluginState(state);
+      }, [state, workspaceId]);
       (0, import_react7.useEffect)(
         () => onSettingsChanged((settings) => {
           const normalized = normalizeSettings(settings);

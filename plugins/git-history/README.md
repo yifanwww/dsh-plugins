@@ -26,8 +26,13 @@ that are Git repositories (a workspace inside a repository counts, and its histo
 whole repository). Workspaces that are not Git repositories are skipped with a count. Choosing a
 workspace opens its history; the chosen workspace — or the welcome page when none is chosen — is
 remembered for the rest of the app session, so returning to the page restores what you viewed
-last. The switch icon beside the workspace name returns to the welcome page.
-An icon-only refresh button sits beside the switch and reloads the current refs and commits.
+last. While a workspace stays selected, all the commits loaded for it — including pages loaded
+by scrolling — and the history list's scroll position are also remembered in page memory:
+returning to Git History shows those commits at the same scroll position immediately and
+refreshes the loaded range in the background. The welcome page remembers no history data, so
+switching back to it clears the remembered history and scroll position. The switch icon beside
+the workspace name returns to the welcome page. An icon-only refresh button sits beside the
+switch and reloads the current refs and commits.
 
 The history view lists commits from every local branch, remote branch, tag, and `HEAD` (newest
 first, with every parent after its children), with a badge for each ref that points at a commit.
@@ -56,8 +61,9 @@ next 300 load automatically; if those still do not fill the view, loading contin
 or no commits remain. Both counts can be set independently. If loading the next page fails, the
 end of the list shows the error with a **Retry** button. Git History never fetches remotes itself.
 When you or an agent fetch them with a Git client, press the refresh button beside the switch
-button in the panel header to re-read the repository's current refs and commits. Refresh only
-reloads; it does not run Git fetch.
+button in the panel header to re-read the repository's current refs and commits. Refresh
+re-reads the pages loaded so far, keeping the list and scroll position; it does not run Git
+fetch.
 
 ## Usage
 
@@ -65,7 +71,10 @@ Open **Git History** from the left sidebar. On a fresh app start the welcome pag
 workspaces that are Git repositories. Choosing one opens its commit history. The header's
 workspace label shows the loaded commits against the repository's total, for example `26 / 38`,
 and its icon-only switch button returns to the welcome page to choose another workspace. An
-icon-only refresh button beside the switch reloads the current refs and commits.
+icon-only refresh button beside the switch reloads the current refs and commits. When you return
+to Git History with a workspace selected, the commits you had loaded appear immediately at the
+same scroll position while that refresh runs in the background; the refresh button spins until
+the fresh history arrives.
 
 Fetch remotes with your own Git client or agent when needed, then press the refresh button
 beside the switch button in the Git History header to reload the current refs and commits.
@@ -85,8 +94,9 @@ The settings are stored in `$DSH_HOME/storages/dsh-plugin-git-history/config.jso
 `~/.dsh/storages/...`). Changing the initial load count reloads an open Git History view's first
 page; changing the Load more count applies to the next automatically loaded page. A `pageSize`
 saved before the counts were split carries over to both until the next save. The chosen workspace
-or welcome page is kept only in page memory for the app session and is not restored after an app
-restart.
+or welcome page, and the selected workspace's loaded history and scroll position, are kept only in
+page memory for the app session and are not restored after an app restart. The history is cleared
+whenever no workspace is selected.
 
 Reading the history runs `git for-each-ref`, `git rev-parse`, and `git log` on the host. The plugin
 runs no Git command that changes the repository: no fetch, no branch, tag, or configuration
@@ -107,10 +117,10 @@ changes.
 - A workspace counts when Git reports it is inside a work tree. Bare repositories and directories
   that are not in a Git work tree are skipped.
 - If another process adds commits between pages, one automatic load-more request can overlap or
-  skip relative to a fresh log; the refresh button or reopening the workspace reloads the first
-  page.
-- The selected workspace is remembered in memory only, so reloading the app returns to the
-  welcome page.
+  skip relative to a fresh log; the refresh button or reopening the workspace re-reads the loaded
+  commits.
+- The selected workspace, loaded history, and scroll position are remembered in memory only, so
+  reloading the app returns to the welcome page.
 
 ## Development
 

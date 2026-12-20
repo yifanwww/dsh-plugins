@@ -6,22 +6,34 @@ import { GitHistoryView } from './history-view';
 import { en } from './locales';
 import type { PluginState, Translate } from './types';
 import { PageHeader, PageState } from './ui';
-import { forgetWorkspace, rememberWelcomePage, rememberWorkspace, viewMemory } from './view-memory';
+import {
+  forgetWorkspace,
+  rememberPluginState,
+  rememberWelcomePage,
+  rememberWorkspace,
+  viewMemory,
+} from './view-memory';
 import { GitHistoryWelcome } from './welcome';
 import { onSettingsChanged } from './settings-events';
 
 export function GitHistoryPanel({ t }: { t?: Translate }) {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [state, setState] = useState<PluginState | null>(null);
+  // A returning panel already has the selected workspace's state and history
+  // in module memory, so it paints them on the first render and refreshes in
+  // the background. A cold start shows the loading pages until /state answers.
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>(() =>
+    viewMemory.state === null ? 'loading' : 'ready',
+  );
+  const [state, setState] = useState<PluginState | null>(() => viewMemory.state);
   const [stateError, setStateError] = useState<unknown>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(() => viewMemory.workspaceId);
   const stateRequest = useRef(0);
 
   const loadState = useCallback(async () => {
     const id = ++stateRequest.current;
-    setPhase('loading');
     setStateError(null);
+    // Keep cached data on screen while its refresh is in flight.
+    setPhase((previous) => (previous === 'ready' ? 'ready' : 'loading'));
     try {
       const next = normalizeState(await apiRequest<unknown>(ROUTES.state));
       if (id !== stateRequest.current) return;
@@ -38,7 +50,7 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
     } catch (error) {
       if (id !== stateRequest.current) return;
       setStateError(error);
-      setPhase('error');
+      setPhase((previous) => (previous === 'ready' ? 'ready' : 'error'));
     }
   }, []);
 
@@ -48,6 +60,11 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
       stateRequest.current += 1;
     };
   }, [loadState]);
+
+  useEffect(() => {
+    if (state === null || workspaceId === null) return;
+    rememberPluginState(state);
+  }, [state, workspaceId]);
 
   useEffect(
     () =>
