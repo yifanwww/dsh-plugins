@@ -1,8 +1,7 @@
-# dsh-plugins — agent instructions
+# dsh-plugins agent guide
 
-This repository is a pnpm workspace of installable DeepSeek Harness (dsh) plugin packages. This
-file is the **table of contents**: it names what the repository is and where each piece of
-knowledge lives. Read it once, then open the doc for the task at hand.
+This pnpm workspace contains independently installable DeepSeek Harness (dsh) plugins.
+Start with the shared rules below, then follow the links for the package you are changing.
 
 ## Non-negotiables
 
@@ -15,39 +14,65 @@ knowledge lives. Read it once, then open the doc for the task at hand.
   until a second plugin genuinely needs the same code (then use `packages/*` and `workspace:*`).
 - **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
   developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
+- **Keep generated clients in sync.** Edit `src/` and rebuild `lib/client.js`. Other files in
+  `lib/` include handwritten host code. Never clean the directory as a build step.
 
-## Documents
+## Source map
 
-Open the document that owns the task; each one owns its facts, so summarize and link rather than
-duplicate.
+| Path                                                           | Responsibility                                                                                                      |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [plugins/](plugins/)                                           | One `dsh-plugin-<slug>` per directory, with its own manifest, patch, code, tests and user docs.                     |
+| [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
+| [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
+| [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package prefix.                                                                              |
+| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Push checks and path exclusions.                                                                                    |
 
-| File                                                                                         | When to Read                                                                                                                   |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [`README.md`](README.md)                                                                     | Using the plugins as a user — install, usage, removal, requirements — or wanting the repo layout at a glance.                  |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md)                                                         | Changing how a plugin is layered or wired into dsh: the bundle, the host/browser halves, the patch layer, or the file anatomy. |
-| [`docs/development.md`](docs/development.md)                                                 | Adding, installing, verifying, reloading, or removing a plugin; checking the definition of done.                               |
-| [`docs/conventions.md`](docs/conventions.md)                                                 | Naming a directory, package, patch row, or browser module; file placement; when to bump a release version.                     |
-| [`docs/reliability.md`](docs/reliability.md)                                                 | Changing `engines.dsh` or version gating; diagnosing an install, activation, or browser-half failure.                          |
-| [`docs/references/plugin-development-notes.md`](docs/references/plugin-development-notes.md) | Needing verified dsh API facts or the deep mechanics of plugin loading before writing code.                                    |
-| [`.agents/skills/maintain-documents/SKILL.md`](.agents/skills/maintain-documents/SKILL.md)   | Writing, moving, or reviewing docs in this repository: each document's audience, ownership, and link rules.                    |
+## Shared documents
+
+| File                                                              | When to Read                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [README](README.md)                                               | Finding a plugin, its install command or the development prerequisites.                      |
+| [Architecture](ARCHITECTURE.md)                                   | Changing bundle loading, runtime boundaries, service ownership or persistence.               |
+| [Development](docs/development.md)                                | Creating, linking, reloading or removing a plugin, or checking the definition of done.       |
+| [Testing](docs/testing.md)                                        | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.       |
+| [Conventions](docs/conventions.md)                                | Naming files and rows, bundling dependencies, editing metadata or cutting a release.         |
+| [Reliability](docs/reliability.md)                                | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.   |
+| [dsh reference](docs/references/plugin-development-notes.md)      | Checking dsh API names, patch precedence, module loading or historical install observations. |
+| [Documentation skill](.agents/skills/maintain-documents/SKILL.md) | Writing, moving or reviewing docs and README templates.                                      |
+
+## Plugin documents
+
+Read the plugin README for user-visible behavior. Keep implementation details with the plugin.
+Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
+
+| File                                                                                                                 | When to Read                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Composer focus](plugins/composer-focus/README.md)                                                                   | Changing keyboard routing, IME behavior or the [detail artwork](plugins/composer-focus/docs/DETAIL.md). |
+| [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)            | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                             |
+| [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                                     | Changing repository access, CLI errors, item filtering or rendered content.                             |
+| [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)           | Changing session transitions, permissions, preference storage or migration.                             |
+| [Plugin settings](plugins/settings-plugins/README.md) · [Cards](plugins/settings-plugins/docs/cards.md)              | Adding a settings card or changing the page's lifetime.                                                 |
+| [Skill creator](plugins/skill-creator/README.md) · [Skill body](plugins/skill-creator/assets/skill/skill-creator.md) | Changing catalog registration, invocation or the instructions delivered to dsh.                         |
 
 ## Commands
 
-| Command                                         | Purpose                                                                  | Agent access |
-| ----------------------------------------------- | ------------------------------------------------------------------------ | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin from `templates/plugin`, with its browser half in TSX. | Safe         |
-| `pnpm build`                                    | Rebuild each plugin's browser half from its TypeScript sources.          | Safe         |
-| `pnpm check`                                    | Run `check:build` then `check:plugin`.                                   | Safe         |
-| `pnpm check:build`                              | Verify compiled plugin output matches its source.                        | Safe         |
-| `pnpm check:plugin`                             | Validate plugin layouts, manifests, patches, locales, icons, and syntax. | Safe         |
-| `pnpm icon-preview [<plugin\|file>...]`         | Render icons at Plugin Manager sizes.                                    | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier.                                   | Safe         |
-| `pnpm test`                                     | Run each plugin's `test` script.                                         | Safe         |
-| `pnpm typecheck`                                | Run each plugin's `typecheck` script.                                    | Safe         |
+Run from the workspace root. Package-specific examples live in the linked guides.
 
-## Definition of done
+| Command                                         | Purpose                                                     | Agent access |
+| ----------------------------------------------- | ----------------------------------------------------------- | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter client.              | Safe         |
+| `pnpm build`                                    | Rewrite generated clients for packages with a build script. | Safe         |
+| `pnpm check`                                    | Run `check:build` then `check:plugin`.                      | Safe         |
+| `pnpm check:build`                              | Compare generated clients with an in-memory rebuild.        | Safe         |
+| `pnpm check:plugin`                             | Validate plugin structure, metadata, patches and syntax.    | Safe         |
+| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier.                      | Safe         |
+| `pnpm test`                                     | Run package test scripts.                                   | Safe         |
+| `pnpm typecheck`                                | Run package type checks where defined.                      | Safe         |
 
-Before reporting a change complete, satisfy [`docs/development.md`](docs/development.md)'s
-definition of done: `pnpm check`, `pnpm typecheck`, and `pnpm test` pass, `pnpm format` leaves no
-diff, the bundle installs with `application: "applied"`, and the report states what was verified
-and what remains unverified.
+## Before finishing
+
+Follow the [definition of done](docs/development.md#definition-of-done). Run `pnpm check`,
+`pnpm typecheck` and `pnpm test`, and verify `pnpm format` leaves no further changes. For a bundle
+change, confirm `application: "applied"` and the active row. Report what you verified and what
+remains unverified.

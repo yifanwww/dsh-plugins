@@ -1,0 +1,50 @@
+# GitHub requests and panel state
+
+[The GitHub panel](../README.md) uses the host's GitHub CLI sign-in. Its only local write route
+replaces the list of repositories. Actions that change GitHub content happen on GitHub.
+
+## Route contract
+
+Keep [host routes](../lib/index.js) and [client paths](../src/constants.ts) aligned under
+`/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
+
+| Request         | Inputs and result                                                                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET state`     | Read stored repositories and probe `gh auth status --hostname github.com`. Return readiness, missing CLI, unavailable service or sign-in instructions.                                 |
+| `POST settings` | Parse `repositories`, normalize names, deduplicate case-insensitively and reject invalid entries or more than 20 unique names. Save the full list and probe sign-in again.             |
+| `GET items`     | Accept `open` (default), `closed` or `all`. The panel sends a configured `repo`. Omitting it reads all configured repos. Look up the viewer and return summaries, errors and warnings. |
+| `GET detail`    | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                                          |
+
+`$DSH_HOME/storages/dsh-plugin-github/config.json` contains the repository list. An unreadable
+or malformed file yields an empty list. Writes use a temporary sibling and rename.
+[View memory](../src/view-memory.ts) holds the chosen repository and welcome-page flag across
+panel mounts. A page reload drops the selection.
+
+## Reading GitHub
+
+[github.js](../lib/github.js) resolves `gh` through the dsh subprocess service. The runner
+passes argument arrays and noninteractive environment options. It sets a 30-second deadline and
+an 8 MiB stdout limit per invocation. Keep credentials out of plugin settings and browser inputs.
+
+The issue list includes pull requests. Join pull metadata by number to identify direct review
+requests. If the pull lookup fails, direct review information can be incomplete. A repository
+failure can yield partial results alongside warnings. Authentication, rate limits and other
+[fatal read errors](../lib/github.js) stop the list read. A failed comment or pull lookup in
+the detail view leaves the issue readable.
+
+## Rendering and stale responses
+
+[The panel](../src/github-panel.tsx) keeps separate request counters for state, list and detail.
+Switching repository or state invalidates older list requests and clears selection. A refresh
+also reloads an open detail. Scope, item type and text filters operate on loaded results.
+Check narrow layouts for focus moving to the detail heading and back to the selected row.
+
+GitHub supplies rendered descriptions and comments. [RichText](../src/ui.tsx) passes HTML
+through [sanitizeGitHubHtml](../src/format.ts) before inserting it. The filter removes blocked
+elements, limits attributes and restricts resolved links and image sources to HTTP(S). It can
+still display remote images. Plain text is the fallback when cleaned HTML is unavailable.
+
+See also [host fixtures](../test/host.test.mjs), [client registration](../test/client.test.mjs)
+and [view memory tests](../test/view-memory.test.mjs). For a [live check](../../../docs/testing.md#live-check)
+use a repository the host account can already read. Verify the list, one item and a return to
+the list without changing the remote repository.

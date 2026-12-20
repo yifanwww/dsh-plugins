@@ -1,119 +1,84 @@
-# Development
+# Developing a plugin
 
-The working loop for this repository: add a plugin, install it, verify it, remove it. Ends with
-the definition of done.
+Use Node.js 26 and the pnpm version in [package.json](../package.json). Run `pnpm install` in
+the checkout. The root `prepare` script sets up Git hooks with Husky. Keep workspace
+commands outside the dsh profile.
 
-## Add a plugin
+## Start a plugin
 
 ```sh
-pnpm new <slug> --title "Sentence case title" --description "What it does and where it appears."
-pnpm check
+pnpm new composer-badge --title "Composer badge" --description "Show a badge below the chat composer."
 ```
 
-`pnpm new` scaffolds `plugins/<slug>` from `templates/plugin`: the Host half is `lib/index.js`, and
-the browser half is authored in `src/client.tsx`, built to `lib/client.js` by
-`scripts/build-client.mjs` when scaffolding. Generated clients are covered by `.prettierignore`.
-It fills in the package name, row id, module id, and locale stubs. Then implement, keeping
-`pnpm check` at zero errors:
+[The generator](../scripts/new-plugin.mjs) copies the [starter](../templates/plugin/), fills in
+the manifest, patch, locale and README, and builds the initial client. It refuses an existing
+directory. The starter renders a badge in `conversation.composer.dock`.
 
-1. Decide the extension point first (Host effect, tool policy, slot, Chat row, settings section),
-   and read the applicable reference before writing code — see
-   [`references/plugin-development-notes.md`](references/plugin-development-notes.md).
-2. Keep `cordis.patch.yml` naming this package's own row. Add `config:` only when the plugin
-   exports a `Config` schema.
-3. Add or extend an `## Unreleased` section in `CHANGELOG.md` and record the user-visible change
-   there.
-4. After editing a browser source in `src/`, rebuild with `pnpm --filter <package-name> build`;
-   `pnpm check` fails while `lib/client.js` is stale. `pnpm check` must pass; the only acceptable
-   warnings are `locale/zh.json` TODOs you are about to translate. Run `pnpm typecheck` when the
-   plugin defines a `typecheck` script, run `pnpm test`, then run `pnpm format`.
-5. Install and verify, then report exactly what you observed and what you could not observe.
+1. Pick the [runtime boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and look up the
+   [dsh contract](references/plugin-development-notes.md#finding-dsh-apis) for the service
+   or slot. Keep the Loader row. Use `config` on the row only with an exported `Config` schema.
+2. Implement the host in `lib/index.js`. For UI work edit `src/client.tsx` and its imports.
+   For a host-only plugin follow the [host-only layout](conventions.md#package-layout).
+3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
+   catalog and [agent map](../AGENTS.md#plugin-documents). Add a test script and focused tests
+   for the behavior you introduce. The starter has no test script.
+4. Rebuild the client after source changes and run the [workspace checks](testing.md#workspace-checks).
+   Include the generated client with the source change.
 
-## Install
-
+```sh
+pnpm --filter dsh-plugin-composer-badge build
+pnpm --filter dsh-plugin-composer-badge check:build
 ```
-plugin_manager action=install_bundle target=<absolute path of plugins/<slug>>
-```
-
-A successful install reports `application: "applied"`.
 
 ## Preview icons
 
-`pnpm icon-preview` renders every plugin icon the way Plugin Manager shows it — 36px artwork in a
-48px card frame, 30px artwork in a 40px row frame, and a 72px enlargement, each in light and dark —
-into `out/icon-preview/icon-preview.png`, which git ignores. Pass plugin slugs or icon files to
-compare alternatives:
+`pnpm icon-preview` writes `out/icon-preview/icon-preview.png`. Pass slugs or paths to compare
+candidates, for example `pnpm icon-preview composer-focus plugins/github/icon.svg`. Check margins
+and contrast on both backgrounds at card size (36 px), row size (30 px) and enlarged (72 px).
+This previews the artwork only.
 
-```sh
-pnpm icon-preview composer-focus temp/bolder.svg temp/quieter.svg
+## Link a checkout
+
+For a live plugin check, use **Plugins → Add plugin** with the absolute path of the plugin
+directory, or use the dsh tool with the equivalent arguments.
+
+```text
+plugin_manager action=install_bundle target=<absolute path to plugins/<slug>>
+plugin_manager action=list_bundles
 ```
 
-Judge the sheet at its printed sizes: balance and margins, contrast in both themes, and how the
-icon sits beside the other plugins. It previews the artwork only; the rendered Plugins page still
-has to be checked separately.
-
-## Verify
-
-1. `plugin_manager action=list_bundles`: the bundle appears with `availability: "profile"`,
-   `source: "link:..."`, `enabled: true`, its locale `description`, and one row
-   (`entryId: "include:<slug>"`).
-2. The profile `package.json` gained `"<package name>": "link:<absolute path>"` and appended the
-   package to `dsh.profile.bundles`. The user's `cordis.patch.yml` stays untouched.
-3. The feature itself, with a compact live check — see below.
-
-### Right-size the live check
-
-Automated checks and tests are the primary coverage; the live app is for integration and appearance
-that tests cannot show. Before opening the UI, use slot inspection (for example `cordis_inspect`'s
-`Slots.listSubTree`) to confirm the registrations are active. When browser control is available, do
-one compact smoke pass:
-
-1. Open the new or changed surface and confirm the main user flow reaches its result.
-2. Exercise the main changed control once (a save, a load-more, an open/close) and check its visible
-   feedback and final state.
-3. Take a screenshot for the visual review. Check light and dark only when the change affects
-   styling, icons, or layout.
-
-Trust deterministic tests for edge cases, error branches, timers, and settings permutations rather
-than replaying every one in the UI. After a rebuild or review fix, recheck only the path that
-changed. Stop once the requested result is visible; do not toggle unrelated settings or wait out
-real intervals just to duplicate test coverage.
-
-Without browser control, report rendering as unverified rather than inferring visual success from
-installation or tests. In the final report, say what was observed live and what remains unverified.
+Look for `application: "applied"` and confirm the inventory has `availability: "profile"`,
+`source: "link:..."` pointing to this checkout, `enabled: true`, the translated description and
+`entryId: "include:<slug>"`. A Git install points to a revision and won't pick up checkout edits.
+If the name is already present, [check its source](reliability.md#installation-and-activation)
+before changing anything. Follow the [live check](testing.md#live-check) for the changed feature.
 
 ## Reload
 
-- **Browser half** hot-reloads: the app stat-polls each active plugin's client artifact and swaps
-  a rewritten bundle in, so saving `lib/client.js` reaches the page without a restart. Rebuild it
-  with the plugin's `build` script after editing a browser source in `src/`; the source edit alone
-  is not watched, and `pnpm check` fails while the committed output is stale.
-- **Host half** does not: a linked package is replaced at the next profile recomposition.
-  Automatic watching requires the profile's `hmr` row to include this repo (`root: [...]`,
-  default `root: []`); otherwise restart the app.
-- **`package.json`** edits take effect only when a row restarts. **`cordis.patch.yml`** is read at
-  install and on recomposition.
+| Changed file in a linked package | How the running app sees it                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `src/` or imported CSS           | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                             |
+| Host JavaScript in `lib/`        | Restart the app or trigger profile recomposition. Automatic watching requires an existing `hmr` watch root covering the checkout. |
+| `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                               |
+| `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                          |
 
-## Remove
+Use **Plugins** or `plugin_manager` (`set_bundle`) to change enabled state. Never edit the
+profile files or dsh installation. Re-enabling a bundle can change its precedence.
 
-`plugin_manager action=remove_bundle` restores the profile manifest and lockfile but **leaves the
-`node_modules/<package>` junction behind**. Delete it without following the link:
+## Remove a development link
 
-```powershell
-cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-<slug>"
-```
+Use **Plugins** or `plugin_manager` with `remove_bundle` for the intended test package. Confirm
+the bundle is gone from the inventory. On Windows a [junction can remain](references/plugin-development-notes.md#2-removing-a-plugin).
+Never recursively delete it. Report unexpected residue separately from the bundle's enabled state.
 
 ## Definition of done
 
-CI runs the build, typecheck, check, and test jobs on Node.js 26
-(`.github/workflows/regular.yml`).
+- [Workspace checks](testing.md#workspace-checks) pass. Report warnings and verify a second
+  formatting pass produces no further edits. Check links and indexes for documentation changes.
+- For a changed plugin, verify the install result, active row and affected behavior. Check both
+  locales, a real icon and any declared detail page. Record user-visible changes in the
+  [changelog](conventions.md#releases). Prose-only repository maintenance needs no profile changes.
+- Report the affected paths, commands run, live observations and remaining gaps. If the dsh tools
+  or page are unavailable, state which checks could not run.
 
-- `pnpm check` passes with no errors (warnings understood and reported).
-- `pnpm typecheck` passes for every plugin that defines the script.
-- `pnpm test` passes.
-- `pnpm format` leaves no further diff, so the change is Prettier-clean.
-- `CHANGELOG.md` records the user-visible change under `## Unreleased`; no empty section is left.
-- The bundle installs with `application: "applied"` and its row is active in `list_bundles`.
-- Locale title/description, detail document if declared, and a real (non-placeholder) icon are in
-  place; `locale/zh.json` is translated.
-- The report states where the plugin lives, what was verified, and what remains unverified.
+See also [conventions](conventions.md), [testing](testing.md) and [reliability](reliability.md).

@@ -1,70 +1,44 @@
 ---
 name: maintain-documents
 description: >-
-  Use when adding, editing, reorganizing, or reviewing documentation in the dsh-plugins repository —
-  README.md, AGENTS.md, ARCHITECTURE.md, the docs/ tree, or plugin and template READMEs and
-  changelogs. States each document's audience, where content belongs, and the conventions that keep
-  the harness consistent.
+  Use when adding, editing, reorganizing, or reviewing documentation in the dsh-plugins repository,
+  including shared guides, plugin-local guides, README templates and changelogs.
 ---
 
 # Maintaining dsh-plugins documentation
 
-The documentation is a harness: a human-facing `README.md`, a short agent map (`AGENTS.md`), an
-architecture doc, and a structured `docs/` tree. Each document has one audience and one job — put
-content where that audience looks, and nowhere else.
+Read [the agent map](../../../AGENTS.md) and the relevant source, manifests, scripts and tests
+before updating claims. Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 
-## Audiences
+## Where a fact belongs
 
-| Document                        | Audience             | Job                                                     |
-| ------------------------------- | -------------------- | ------------------------------------------------------- |
-| `README.md`                     | users and developers | install/use the plugins; develop new ones               |
-| `AGENTS.md`                     | agents               | a ~100-line table of contents into the repo's knowledge |
-| `ARCHITECTURE.md`               | agents               | the bundle / host-browser / patch-layer model           |
-| `docs/*.md`                     | agents               | the system of record, organized by concern              |
-| `plugins/<slug>/README.md`      | users and developers | one plugin's install, usage, and development            |
-| `plugins/<slug>/CHANGELOG.md`   | users and developers | one plugin's release history                            |
-| `templates/plugin/README.md`    | developers           | the TSX starter `pnpm new` copies                       |
-| `templates/plugin/CHANGELOG.md` | developers           | the starter release history `pnpm new` copies           |
+| Location                                 | Purpose                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Root README](../../../README.md)        | Help users choose and install a plugin. Give developers a short working example.                                                                                               |
+| [Agent map](../../../AGENTS.md)          | Keep essential constraints, commands and task-based links discoverable in roughly 100 lines.                                                                                   |
+| [Architecture](../../../ARCHITECTURE.md) | Explain runtime boundaries, package loading, communication and state ownership.                                                                                                |
+| [Shared guides](../../../docs/)          | Cover workspace development, testing, conventions and reliability. Keep historical dsh evidence in [references](../../../docs/references/).                                    |
+| `plugins/<slug>/README.md`               | Help a user install, try, configure and troubleshoot one plugin. This can appear in Plugin Manager.                                                                            |
+| `plugins/<slug>/docs/`                   | Keep implementation details, integration contracts and specialized verification with the owning plugin. See the [card guide](../../../plugins/settings-plugins/docs/cards.md). |
+| `plugins/<slug>/docs/DETAIL*.md`         | Supply Plugin Manager artwork when declared by the locale. Follow the [metadata rules](../../../docs/conventions.md#plugin-manager-metadata).                                  |
+| `plugins/<slug>/CHANGELOG.md`            | Record user-visible changes according to the [release conventions](../../../docs/conventions.md#releases).                                                                     |
+| [Template](../../../templates/plugin/)   | Keep the generated README and changelog usable after `pnpm new` substitutes the Markdown tokens.                                                                               |
 
-## Rules
+## Writing and maintenance
 
-### README.md
-
-- Write for humans. Do not route agents here (no "Agent sessions read …").
-- Users install from the Git repo
-  (`dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/<slug>"`); developers install by
-  absolute directory path to verify while working.
-- No dedicated "Formatting" section — formatting is not important enough to headline.
-- No "Publishing" or "Distribution" content — this repo does not support publishing.
-
-### AGENTS.md
-
-- Keep it a map, not a manual: roughly 100 lines, pointing into `docs/`.
-- Keep the Non-negotiables visible; nothing in `docs/` overrides them.
-- Update a map row whenever a document is added, renamed, or removed.
-
-### ARCHITECTURE.md
-
-- Holds the layer model: workspace → bundle → host/browser halves → file anatomy → wiring.
-- Change it when the repo's structure changes, not for per-plugin details.
-
-### docs/
-
-- Organize by concern (development, conventions, reliability, references), not by how-to task.
-- Keep cross-links current; a "See also" line names a document's neighbors.
-- No `design-docs/` or `exec-plans/` subtrees, and no distribution/publish content.
-
-### Plugin and template READMEs
-
-- A plugin README leads with `## Install` (the Git command), then **What it does**, **Usage**,
-  **Limitations**, **Development**, and closes with a **Changelog** link to `CHANGELOG.md`.
-- `CHANGELOG.md` follows Keep a Changelog: `## Unreleased` appears only while it has entries, a
-  released heading is `## {version} ({date})`, and only user-visible changes are listed.
-- The template uses `{{SLUG}}` and `{{PACKAGE_NAME}}` placeholders — never `__NAME__` in Markdown,
-  which Prettier rewrites as bold. `scripts/new-plugin.mjs` fills them in.
-
-### Cross-references and hygiene
-
-- When a file moves or is renamed, update every link to it: `README.md`, plugin READMEs, the
-  template, and `AGENTS.md`.
-- After any edit, run `pnpm format` and `pnpm check`; both must be clean.
+- Lead READMEs with a human-readable title and the outcome. Keep agent routing, repeated build
+  explanations, dedicated formatting sections and publishing instructions out of them.
+- Use the plugin README headings **Install**, **What it does**, **Usage**, **Limitations**,
+  **Development** and **Changelog**. Give a working Git source for users and link to the shared
+  workflow for local development. Keep tagged and default-branch examples distinct. Check the
+  tag and package path before recommending a pinned command.
+- Use relative links. Summarize shared facts once and link to the owner for detail. Point to
+  real source entry points and tests. Distinguish observed behavior, review guidance, automated
+  checks and older verification records. Add a diagram only when it clarifies a relationship.
+- Organize shared docs by concern. Link neighboring guides under “See also”. Keep the existing
+  layout without design or execution-plan trees. Use a plugin guide when details are specific
+  to one package. Keep short implementation notes with the source if no guide is needed.
+- Update the root map, catalog, template and incoming links as applicable when adding, moving
+  or removing docs. Check that the generated README works from `plugins/<slug>/`.
+- Follow the [workspace checks](../../../docs/testing.md#workspace-checks), including formatting,
+  link and index checks. Report what was verified and any gaps.

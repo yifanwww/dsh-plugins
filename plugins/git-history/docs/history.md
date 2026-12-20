@@ -1,0 +1,74 @@
+# Git History data flow
+
+[Git History](../README.md) reads local Git data on the host and draws the graph in the page.
+The workspace registry determines which directories can be queried.
+
+## From workspace to commit page
+
+[Host routes](../lib/index.js) use the prefix `/api/dsh-plugin-git-history/`. The
+[client paths](../src/constants.ts) omit the leading slash so they follow the page's base URL.
+
+| Request                              | Host behavior                                                                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET state`                          | Read settings and probe registered workspaces with up to four concurrent workers. Missing Git fails the request. Ordinary non-repositories are skipped in the UI. |
+| `GET commits?workspaceId=…&offset=…` | Resolve the ID in the current registry, check the offset and probe the work tree again. The host selects the page size.                                           |
+| `GET settings` and `POST settings`   | Read or validate and persist a settings patch through [settings.js](../lib/settings.js).                                                                          |
+
+[The Git runner](../lib/git.js) uses the subprocess service with prompts disabled, a 30-second
+deadline and a 32 MiB stdout limit per command. Keep the browser input to a workspace ID and
+offset. Resolve the working directory on the host.
+
+1. `for-each-ref` supplies branches, remotes and tags. Skip symbolic refs and peel annotated
+   tags to the target commit. `rev-parse` resolves `HEAD` separately so detached commits count.
+2. `log --date-order` reads all branch, remote and tag histories plus a valid `HEAD`. Preserve
+   the ten NUL-separated fields and parent-after-child ordering. Request one extra commit to
+   detect another page. Only offset zero runs `rev-list --count` for the total.
+3. [Graph layout](../src/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
+   continues a lane and additional parents can open others. Unloaded parents leave open ends.
+   Recompute over all loaded commits after appending a page.
+4. [Commit graph](../src/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
+   expands and after resizing. At the 176 px cap the rail clips and fades, leaving room for text.
+
+## Refresh and memory
+
+[The panel](../src/git-history-panel.tsx) paints the welcome content immediately on a cold
+start. [View memory](../src/view-memory.ts) keeps the workspace list and settings across mounts.
+Switching to the welcome page or losing the selected repository drops its cached commits and
+scroll position. Page reload clears all this memory.
+
+[The history view](../src/history-view.tsx) paints remembered rows, restores scroll position
+and refreshes from offset zero until it covers the previous range or reaches the end. Request
+IDs guard against stale responses. A failed refresh leaves the old rows visible.
+
+While the end marker is visible, load another page if there is more data and no request or
+load-more error blocks it. Retry or refresh resumes loading after a failure. Offsets refer to a
+moving log. Inconsistent totals trigger a refresh, but ref changes that preserve the count can
+still shift a page boundary.
+
+Settings live in `$DSH_HOME/storages/dsh-plugin-git-history/config.json`. The old `pageSize`
+can supply both counts. Keep the host limits in sync with the client constants.
+[The card](../src/settings-card.tsx) validates both fields, queues edits during a save and
+[announces](../src/settings-events.ts) successful saves. A changed initial size reloads the
+first page. A changed load-more size applies to subsequent requests.
+
+## Browser preview
+
+After [workspace setup](../../../docs/development.md), run from the root.
+
+```sh
+pnpm --filter dsh-plugin-git-history demo:build
+pnpm --filter dsh-plugin-git-history demo:capture
+```
+
+[Build](../demo/build.mjs) generates `demo/data/fixtures.json` and bundles the real
+`GitHistoryView` and CSS into `demo/dist/`. For manual inspection open [demo/index.html](../demo/index.html)
+after building. Append `?fixture=branchy&theme=dark` to try parallel branches and merges.
+Use `linear` for pagination and `wide` for twenty concurrent lanes.
+
+[Capture](../demo/capture.mjs) launches headless Chromium. Set `CHROME_PATH` to the browser
+executable if discovery fails. Inspect `demo/shots/` and `demo/data/metrics.json` for expansion,
+automatic loading, light and dark themes, and widths of 1280, 760 and 420 px. Generated data,
+bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
+
+See also [host tests](../test/host.test.mjs), [graph tests](../test/graph-layout.test.mjs),
+[panel memory tests](../test/panel-memory.test.mjs) and [live checks](../../../docs/testing.md#live-check).

@@ -1,25 +1,23 @@
 # Plugin development reference
 
-Mechanics of building and running dsh plugins, gathered while setting up this repository against
-**dsh 0.2.2-rc.5** (Desktop, profile `desktop`) and re-checked against **dsh 0.3.0-rc.1** for the
-plugin-compatibility facts. Paths beginning with `$DSH_INSTALL_DIR` live inside `app.asar`, where
-native tools cannot read; open them with the `read` tool. In examples, `<repo>` is this checkout's
-absolute path.
+These are historical observations from **dsh 0.2.2-rc.5** (Desktop, profile `desktop`) with
+selected compatibility checks on **0.3.0-rc.1**. `[verified]` identifies observations from those
+runs, `[source]` the shipped implementation and `[docs]` the shipped documentation. Source paths
+and line numbers refer to those builds. `<repo>` stands for the absolute checkout path.
 
-Facts are marked **[verified]** when observed on this machine, and **[source]** / **[docs]** when
-they come from dsh's shipped code or documentation.
+Use the [development guide](../development.md) for the current workflow and
+[testing guide](../testing.md) for the evidence needed on a new change.
 
-## How to find the real facts
+## Finding dsh APIs
 
 Do not guess service methods, event names, slot names, or props. Use the real sources, in order:
 
-1. Load the `dsh-doc` skill (`skill` tool) — the maintained entry point, routing to package
-   READMEs, templates, and authoring references.
-2. If the session has `cordis_inspect`, use it: omit `query` to discover runtime providers and
-   methods, then query the exact entry for its input schema. It reports the real services, events,
-   mounted config schemas, and (with a connected page) live Client slots.
-3. Otherwise read the installation. On Desktop everything is inside an ASAR, where native tools
-   (`grep`, `glob`, `ls`, `node`) fail; use the `read` tool on absolute paths:
+1. In a dsh session with the `dsh-doc` skill, load it to find package READMEs, templates and
+   authoring references.
+2. When `cordis_inspect` is available, omit `query` to discover providers and methods, then
+   query the exact entry for its schema. A connected page also exposes live client slots.
+3. On Desktop, read shipped sources inside `app.asar` through an ASAR-aware tool such as dsh's
+   `read`. Native filesystem paths alone may fail. These are read-only lookup paths.
 
    ```
    $env:DSH_INSTALL_DIR/package.json                     # running version
@@ -71,17 +69,11 @@ appended at the end, so its precedence can change.
 
 ## 2. Removing a plugin
 
-**[verified]** `remove_bundle` removed the dependency and the lockfile entry, deselected the
-bundle, and left `package.json` byte-identical to its pre-install content. It **left the
-`node_modules/<package>` junction behind**. Delete it without following the link:
-
-```powershell
-cmd /c rmdir "$env:DSH_PROFILE_DIR\node_modules\dsh-plugin-<slug>"
-```
-
-`Remove-Item -Recurse` on a junction can traverse into the link target (this repository), so do
-not use it. The same residue pattern showed up as a dangling `@local/desktop-notifier` link in
-this profile before this repo existed.
+**[verified]** On Windows, `remove_bundle` deselected the bundle and removed the dependency
+and lockfile entry. The profile manifest matched its original bytes. The junction at
+`<profile>/node_modules/<package>` remained. Its target was the checkout, so recursive cleanup
+could damage the source tree. Verify the inventory separately and leave profile maintenance to
+the owner.
 
 ## 3. What a bundle must declare
 
@@ -105,8 +97,8 @@ and contributes no layer (`publish.md:64`). That is the right shape for a shared
 
 ## 4. The browser half
 
-**[source]** A plugin joins the browser graph only when its manifest declares `dsh.client` with
-`platform: "web"` **and** exports `./client`; otherwise the graph throws
+**[source]** A web client declares `dsh.client` with `platform: "web"` and exports `./client`.
+If the manifest declares a client but omits the export, the graph throws
 `declares dsh.client but exports no "./client" bundle` (`dsh-client-modules/src/index.ts:906-909`).
 The other supported fields are `inject` (ordering-only package dependencies), `immediately`
 (boot-phase-one barrier), and `external` (exact extra module-table requests; type-only imports
@@ -132,10 +124,8 @@ window.__ModuleLoader__.load({
 
 It is loaded with `document.createElement('script')` and no `type="module"`
 (`src/client/system.ts:15-29`), `factory` runs once when the module materializes, and duplicate
-registration throws. The implicit baseline is broader than React/ReactDOM: `react`,
-`react/jsx-runtime`, `react-dom`, `react-dom/client`, and `@tanstack/react-virtual` are answered
-by the shared module table and kept external by `scripts/build-client.mjs`. Any other module-table
-request must be listed in `dsh.client.external`.
+registration throws. See [browser build conventions](../conventions.md#browser-build) for the shared module table
+and how the bundler treats requests for other libraries.
 
 **[verified]** A browser bundle may also `require('@deepseek-ai/dsh-client-ui-primitives')`
 at runtime: the shared module table is answered by the `immediately` rows of `ui-slots`,
@@ -161,17 +151,10 @@ and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
   watched: a source-only edit changes nothing until something rewrites that file.
 - **Host half** — **[docs]** a profile recomposition replaces plugins "whose loaded files below
   the profile directory changed on disk… [including] the targets of linked packages"
-  (`dsh-hmr/README.md:49`). Recompositions are triggered by config/bundle changes, not by an
-  arbitrary edit, so for automatic reload give the `hmr` row the repo as a watch root
-  (default is `root: []`, `dsh-hmr/README.md:27-45`):
-
-  ```yaml
-  - id: hmr
-    disabled: false
-    config:
-      root: ['<repo>']
-  ```
-
+  (`dsh-hmr/README.md:49`). Recompositions follow config or bundle changes.
+  For automatic reload, the existing `hmr` row must cover the checkout in its watch roots
+  (default `root: []`, `dsh-hmr/README.md:27-45`). See [reload](../development.md#reload) for
+  the normal workflow.
 - **`package.json`** — **[source]** read when a Loader entry starts or restarts
   (`dsh-client-modules/README.md:149`), so manifest edits need a restart.
 
@@ -179,17 +162,9 @@ and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
 
 **[source]** `engines.dsh` is evaluated with
 `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`
-(`dsh-app-boot/src/plugin-compatibility.ts:51-53`), so a cap above a line admits that line's
-prereleases and stable release. `">=0.2.2-rc.5 <0.4.0"` accepts `0.2.2-rc.5` and `0.3.0-rc.1` and
-will accept `0.3.0`; the earlier `">=0.2.0 <0.3.0"` admits `0.3.0-rc.1` only because of
-`includePrerelease` and rejects `0.3.0`. A caret on a 0.x version caps at the next minor
-(`^0.2.2-rc.5` admits neither `0.3.0-rc.1` nor `0.3.0`), so spell out the cap instead.
-Installation refuses a bundle whose range the running dsh does not satisfy (`publish.md:66`).
-When `engines.dsh` is absent, dsh checks `@deepseek-ai/dsh*` peer ranges instead.
-
-`pnpm check` compares each plugin's range against the release recorded in
-`dsh-plugins.config.json`. After an upgrade, raise every cap and keep each plugin's floor at the
-oldest release it still supports; a new plugin starts at the recorded release (`^0.3.0-rc.1`).
+(`dsh-app-boot/src/plugin-compatibility.ts:51-53`). dsh refuses an incompatible bundle
+(`publish.md:66`). When `engines.dsh` is absent, dsh checks `@deepseek-ai/dsh*` peer ranges.
+The [compatibility table](../reliability.md#version-gating) shows the effect on prereleases.
 
 ## 7. Dependencies of a linked package
 
@@ -199,13 +174,11 @@ independently versioned third-party dependencies and stateless dsh utilities und
 `dependencies`." (`publish.md:105`). Peers resolve from the running installation at the link's
 lookup position (`publish.md:107`).
 
-This repo's plugins have no runtime dependencies, so a linked install needs nothing else. A
-browser-only library that the shared bundler inlines (for example `lucide-react` in `github`) is a
-`devDependency` of its plugin; the shared build tooling lives in the root `devDependencies`.
-`Config` schemas need `@deepseek-ai/schemastery` as a dependency (that is how shipped plugins do
-it, e.g. `dsh-repeat-tool-reminder/src/index.ts:10,52`).
+The shipped `dsh-repeat-tool-reminder/src/index.ts:10,52` uses `@deepseek-ai/schemastery`
+for its `Config` schema. See [dependency placement](../conventions.md#dependencies) for host,
+shared and build-only dependencies in this workspace.
 
-## 8. What this setup verified, and what it did not
+## 8. Historical verification
 
 Verified on 0.2.2-rc.5 by installing a generated template plugin and removing it again: link
 dependency and junction creation, bundle selection, row activation (`include:smoke-test`),
@@ -217,10 +190,7 @@ hub added on 2026-12-13): the four plugins present at that time loaded with acti
 `skill-creator` catalog entry is listed, `dsh-plugin-settings-plugins` registers the
 `Settings → Plugins` section and its `settings.plugins.card` child slot, and os-notify registers
 its OS Notifications card into that slot; the APIs their host and client halves use match that
-release. The `github` plugin was added after that live check; its Host routes and browser
-registration are covered by unit tests, not by this verification record. See
-[`../reliability.md`](../reliability.md) for the support-span rule.
+release. GitHub and Git History were outside that check.
 
-Not verified here: how the plugin renders in the page (no browser control in this session — the
-GUI's HTTP surface requires an authenticated URL), and the live client-HMR swap, which follows
-from the shipped poller but was not observed.
+Those observations did not cover page rendering or live client HMR. The reload mechanism above
+comes from shipped code. See [live checks](../testing.md#live-check) to verify a current build.
