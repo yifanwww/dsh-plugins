@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-history",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Read the Git history of your workspaces in a Git History panel in the left sidebar.",
   "license": "MIT",
