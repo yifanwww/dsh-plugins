@@ -1,7 +1,6 @@
 {
   "name": "@dshai/skill-creator",
-  "version": "0.1.1",
-  "private": true,
+  "version": "0.2.0-alpha.1",
   "description": "Teach the agent to write DeepSeek Harness skills in every session.",
   "license": "MIT",
   "type": "module",
