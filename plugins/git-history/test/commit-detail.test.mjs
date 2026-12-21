@@ -62,7 +62,7 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   await writeFile(modulePath, output.text);
   const { CommitRow } = await import(pathToFileURL(modulePath).href);
 
-  const render = (overrides = {}) =>
+  const render = (overrides = {}, props = {}) =>
     renderToStaticMarkup(
       createElement(CommitRow, {
         t: (key) => en[key] ?? key,
@@ -70,10 +70,15 @@ test('expanded commit details group fields and show full hashes', async (t) => {
         current: false,
         expanded: true,
         onToggle: () => {},
+        onParentClick: () => {},
         commit: { ...baseCommit, ...overrides },
+        ...props,
       }),
     );
   const labels = (markup) => [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
+  const parentButtons = (markup) => [
+    ...markup.matchAll(/<button\b[^>]*class="dsh-plugin-git-history-commit-parent"[^>]*>([^<]*)<\/button>/g),
+  ];
 
   const matchingDates = render();
   assert.deepEqual(labels(matchingDates), ['Commit', 'Parents', 'Author', 'Committer', 'Date']);
@@ -86,11 +91,18 @@ test('expanded commit details group fields and show full hashes', async (t) => {
     new RegExp(`<dd class="dsh-plugin-git-history-mono">${baseCommit.hash}</dd>`),
     'Commit shows the full hash',
   );
-  assert.match(
-    matchingDates,
-    new RegExp(`<dd class="dsh-plugin-git-history-mono">${baseCommit.parents.join(' ')}</dd>`),
-    'Parents is second and shows every full parent hash',
+  const parentButtonMatches = parentButtons(matchingDates);
+  assert.deepEqual(
+    parentButtonMatches.map((match) => match[1]),
+    baseCommit.parents,
+    'Parents is second and shows every full parent hash as a button',
   );
+  for (const [index, match] of parentButtonMatches.entries()) {
+    const parent = baseCommit.parents[index];
+    assert.match(match[0], /type="button"/);
+    assert.match(match[0], new RegExp(`aria-label="Jump to parent commit ${parent}"`));
+    assert.doesNotMatch(match[0], /aria-busy|disabled/);
+  }
   assert.ok(matchingDates.includes('<dd>Ada Lovelace &lt;ada@example.com&gt;</dd>'), 'Author shows the name and email');
   assert.ok(
     matchingDates.includes('<dd>Grace Hopper &lt;grace@example.com&gt;</dd>'),
@@ -115,4 +127,52 @@ test('expanded commit details group fields and show full hashes', async (t) => {
 
   const root = render({ parents: [] });
   assert.deepEqual(labels(root), ['Commit', 'Author', 'Committer', 'Date']);
+  assert.equal(parentButtons(root).length, 0);
+
+  const pending = render({}, { pendingParent: baseCommit.parents[0] });
+  const pendingButtons = parentButtons(pending);
+  assert.match(pendingButtons[0][0], /aria-busy="true"/, 'the requested parent announces that it is loading');
+  assert.match(pendingButtons[0][0], /disabled=""/, 'the requested parent cannot be clicked again while loading');
+  assert.doesNotMatch(pendingButtons[1][0], /aria-busy|disabled/);
+  assert.match(pending, /role="status">Loading commit…<\/span>/, 'the parent row shows the loading status');
+
+  const failed = render(
+    {},
+    {
+      pendingParent: baseCommit.parents[0],
+      parentError: 'Could not load more commits. Synthetic page failure',
+      onParentRetry: () => {},
+    },
+  );
+  assert.match(failed, /role="alert">Could not load more commits\. Synthetic page failure <button/);
+  assert.match(failed, /class="dsh-plugin-git-history-commit-parents-retry"[^>]*>Retry<\/button>/);
+  assert.doesNotMatch(failed, /role="status">Loading commit…/, 'the error replaces the loading status');
+
+  const clicked = [];
+  const tree = CommitRow({
+    t: (key) => en[key] ?? key,
+    index: 0,
+    current: false,
+    expanded: true,
+    onToggle: () => {},
+    onParentClick: (hash) => clicked.push(hash),
+    commit: baseCommit,
+  });
+  const elements = [];
+  const walk = (node) => {
+    if (node === null || node === undefined || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    if (typeof node.type === 'string') elements.push(node);
+    walk(node.props?.children);
+  };
+  walk(tree);
+  const clickableParents = elements.filter(
+    (element) => element.props.className === 'dsh-plugin-git-history-commit-parent',
+  );
+  assert.equal(clickableParents.length, baseCommit.parents.length);
+  for (const button of clickableParents) button.props.onClick();
+  assert.deepEqual(clicked, baseCommit.parents, 'each parent button passes its own hash to the jump handler');
 });

@@ -29,6 +29,16 @@ offset. Resolve the working directory on the host.
 4. [Commit graph](../src/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
    expands and after resizing. At the 176 px cap the rail clips and fades, leaving room for text.
 
+## Jumping to a parent
+
+[Commit row](../src/commit-row.tsx) renders every parent hash as a button.
+[The history view](../src/history-view.tsx) asks [the jump decision](../src/commit-jump.ts) what
+to do with the clicked hash: a loaded commit expands and scrolls into view with focus on its
+summary; otherwise the view requests older pages one at a time until the parent arrives. When
+the history runs out the view reports the missing parent. A failed page request waits for
+**Retry** before the jump continues. The target row carries its commit hash in
+`data-commit-hash` so the view can find and focus it.
+
 ## Refresh and memory
 
 [The panel](../src/git-history-panel.tsx) paints the welcome content immediately on a cold
@@ -77,6 +87,6 @@ automatic loading, light and dark themes, and widths of 1280, 760 and 420 px. Ge
 bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
 See also [host tests](../test/host.test.mjs), [graph tests](../test/graph-layout.test.mjs),
-[panel memory tests](../test/panel-memory.test.mjs),
+[commit jump tests](../test/commit-jump.test.mjs), [panel memory tests](../test/panel-memory.test.mjs),
 [window-return tests](../test/window-return.test.mjs) and
 [live checks](../../../docs/testing.md#live-check).

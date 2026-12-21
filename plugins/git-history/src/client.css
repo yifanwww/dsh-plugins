@@ -145,6 +145,8 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-icon-button:focus-visible,
 .dsh-plugin-git-history-workspace-open:focus-visible,
 .dsh-plugin-git-history-commit-summary:focus-visible,
+.dsh-plugin-git-history-commit-parent:focus-visible,
+.dsh-plugin-git-history-commit-parents-retry:focus-visible,
 .dsh-plugin-git-history-card-head:focus-visible,
 .dsh-plugin-git-history-input:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
@@ -562,6 +564,46 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.dsh-plugin-git-history-commit-parents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+}
+.dsh-plugin-git-history-commit-parent,
+.dsh-plugin-git-history-commit-parents-retry {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--dsw-alias-brand-primary);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.dsh-plugin-git-history-commit-parent:hover:not(:disabled),
+.dsh-plugin-git-history-commit-parents-retry:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  text-decoration-thickness: 2px;
+}
+.dsh-plugin-git-history-commit-parent:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.dsh-plugin-git-history-commit-parents-status {
+  display: block;
+  margin-top: 2px;
+  color: var(--dsw-alias-label-secondary);
 }
 .dsh-plugin-git-history-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

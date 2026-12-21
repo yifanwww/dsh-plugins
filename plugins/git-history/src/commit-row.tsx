@@ -13,6 +13,10 @@ export function CommitRow({
   current,
   expanded,
   onToggle,
+  onParentClick,
+  pendingParent = null,
+  parentError = null,
+  onParentRetry = null,
 }: {
   t: Translate;
   commit: Commit;
@@ -20,12 +24,17 @@ export function CommitRow({
   current: boolean;
   expanded: boolean;
   onToggle: () => void;
+  onParentClick: (hash: string) => void;
+  pendingParent?: string | null;
+  parentError?: string | null;
+  onParentRetry?: (() => void) | null;
 }) {
   const sameDate = commit.authorDate === commit.commitDate;
 
   return (
     <li
       className={C('commit')}
+      data-commit-hash={commit.hash}
       data-current={current ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
     >
@@ -67,7 +76,43 @@ export function CommitRow({
             {commit.parents.length > 0 ? (
               <div className={C('commit-fact')}>
                 <dt>{t('parents')}</dt>
-                <dd className={C('mono')}>{commit.parents.join(' ')}</dd>
+                <dd className={C('mono')}>
+                  <span className={C('commit-parents')}>
+                    {commit.parents.map((parent) => {
+                      const pending = pendingParent === parent;
+                      return (
+                        <button
+                          key={parent}
+                          type="button"
+                          className={C('commit-parent')}
+                          aria-label={`${t('jumpToParent')} ${parent}`}
+                          aria-busy={pending ? 'true' : undefined}
+                          disabled={pending}
+                          onClick={() => onParentClick(parent)}
+                        >
+                          {parent}
+                        </button>
+                      );
+                    })}
+                  </span>
+                  {parentError !== null ? (
+                    <span className={C('commit-parents-status')} role="alert">
+                      {parentError}
+                      {onParentRetry === null ? null : (
+                        <>
+                          {' '}
+                          <button type="button" className={C('commit-parents-retry')} onClick={onParentRetry}>
+                            {t('retry')}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  ) : pendingParent !== null && commit.parents.includes(pendingParent) ? (
+                    <span className={C('commit-parents-status')} role="status">
+                      {t('loadingCommit')}
+                    </span>
+                  ) : null}
+                </dd>
               </div>
             ) : null}
             <div className={C('commit-fact')}>

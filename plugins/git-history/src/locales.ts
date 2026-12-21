@@ -37,6 +37,8 @@ export const en: Record<string, string> = {
   committed: 'Committed',
   date: 'Date',
   parents: 'Parents',
+  jumpToParent: 'Jump to parent commit',
+  loadingCommit: 'Loading commit…',
 
   cardTitle: 'Git History',
   initialLoadSizeLabel: 'Initial load',
@@ -59,6 +61,7 @@ export const en: Record<string, string> = {
   'error.git-timeout': 'Git did not finish in time. Try again.',
   'error.git-output-too-large': 'Git returned more data than the plugin can read.',
   'error.git-failed': 'Git could not read this repository.',
+  'error.commit-not-loaded': 'That parent commit is not in the loaded history. Refresh to check again.',
   'error.storage-error': 'Could not read or write the Git History settings file.',
   'error.cancelled': 'The request was cancelled.',
   'error.network': 'Could not reach the DSH host. Check that it is running.',
@@ -104,6 +107,8 @@ export const zh: Record<string, string> = {
   committed: '提交时间',
   date: '日期',
   parents: '父提交',
+  jumpToParent: '跳转到父提交',
+  loadingCommit: '正在加载提交…',
 
   cardTitle: 'Git 历史',
   initialLoadSizeLabel: '首次加载',
@@ -126,6 +131,7 @@ export const zh: Record<string, string> = {
   'error.git-timeout': 'Git 响应超时，请重试。',
   'error.git-output-too-large': 'Git 返回的数据超过了插件可读取的大小。',
   'error.git-failed': 'Git 无法读取此仓库。',
+  'error.commit-not-loaded': '已加载的历史中没有这个父提交，请刷新后重试。',
   'error.storage-error': '无法读写 Git 历史插件的设置文件。',
   'error.cancelled': '请求已取消。',
   'error.network': '无法连接到 DSH 主机，请确认其正在运行。',

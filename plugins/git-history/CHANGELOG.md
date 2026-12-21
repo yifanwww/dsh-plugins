@@ -4,6 +4,8 @@
 
 ### Added
 
+- Parent hashes in expanded commit details are clickable: selecting one jumps to and expands that
+  commit, loading older pages first when it is not loaded yet.
 - Git History refreshes the loaded commit list when you return to the DSH window from another
   application, such as a terminal.
 

@@ -33,7 +33,8 @@ detached HEAD. A workspace in a subdirectory shows the whole repository.
 1. Open **Git History** and choose a workspace. The counter shows loaded commits against the
    total. The outlined graph point and bold subject mark the checked-out commit.
 2. Select a commit to see its full message, hash, author, committer, dates and parents. Scroll
-   down to load more history. An unfinished graph line can continue on the next page.
+   down to load more history. Select a parent hash to jump to that commit, expanding it and
+   loading older pages when needed. An unfinished graph line can continue on the next page.
 3. Returning to the DSH window refreshes the loaded history automatically, so commits made in a
    terminal appear without a manual refresh. Use **Refresh** at any time to reload it yourself.
    If a refresh fails, the previous list stays visible. If loading another page fails, select

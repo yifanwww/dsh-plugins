@@ -2,10 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties } from 'react';
 import { apiRequest, normalizeCommitPage } from './api';
 import { useAutoLoadMore } from './auto-load-more';
+import { nextCommitJumpAction } from './commit-jump';
 import { CommitRow } from './commit-row';
 import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
 import { C, ROUTES } from './constants';
-import { describeError } from './errors';
+import { describeError, RequestError } from './errors';
 import { graphRail, layoutCommitGraph } from './graph-layout';
 import type { Commit, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
@@ -41,6 +42,8 @@ export function GitHistoryView({
   const [refreshing, setRefreshing] = useState(false);
   const [firstPageBusy, setFirstPageBusy] = useState(false);
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
+  const [jumpTarget, setJumpTarget] = useState<string | null>(null);
+  const [jumpError, setJumpError] = useState<unknown>(null);
   const [loadRevision, setLoadRevision] = useState(0);
 
   const commitsRef = useRef<Commit[]>(cachedHistory?.commits ?? []);
@@ -54,6 +57,7 @@ export function GitHistoryView({
   const firstPageBusyRef = useRef(false);
   const aliveRef = useRef(true);
   const initialLoadSizeRef = useRef(settings.initialLoadSize);
+  const jumpFocusRef = useRef<string | null>(null);
 
   const graphLayout = useMemo(() => layoutCommitGraph(commits), [commits]);
   const graphPathRail = useMemo(() => graphRail(graphLayout.laneCount), [graphLayout.laneCount]);
@@ -79,6 +83,27 @@ export function GitHistoryView({
     const remembered = recallScrollTop(workspace.id);
     if (remembered > 0) content.scrollTop = remembered;
   }, [workspace.id]);
+
+  // A parent jump expands its target and moves focus to that commit's
+  // summary. Scroll after the taller details block exists so the whole target
+  // row, not its old collapsed position, ends up in view.
+  useLayoutEffect(() => {
+    const target = jumpFocusRef.current;
+    if (target === null || expandedHash !== target) return;
+    jumpFocusRef.current = null;
+    const list = listRef.current;
+    if (list === null) return;
+    let row: HTMLElement | undefined;
+    for (const candidate of list.querySelectorAll<HTMLElement>('[data-commit-hash]')) {
+      if (candidate.dataset.commitHash === target) {
+        row = candidate;
+        break;
+      }
+    }
+    if (row === undefined) return;
+    row.scrollIntoView({ block: 'center', inline: 'nearest' });
+    row.querySelector<HTMLButtonElement>(`.${C('commit-summary')}`)?.focus({ preventScroll: true });
+  }, [expandedHash]);
 
   const onContentScroll = useCallback(() => {
     const content = contentRef.current;
@@ -143,6 +168,7 @@ export function GitHistoryView({
         setNextOffset(freshNextOffset);
         setListState('ready');
         setListError(null);
+        setJumpError(null);
         rememberHistory({
           workspaceId: workspace.id,
           commits: freshCommits,
@@ -267,6 +293,42 @@ export function GitHistoryView({
     }
   }, [workspace.id, hasMore, nextOffset, total, loadFirstPage, refresh]);
 
+  const retryLoadMore = useCallback(() => {
+    setMoreError(null);
+    void loadMore();
+  }, [loadMore]);
+
+  const jumpToCommit = useCallback((hash: string) => {
+    setJumpError(null);
+    setJumpTarget(hash);
+  }, []);
+
+  // A clicked parent hash may be further down than the loaded range. Keep
+  // requesting pages until it arrives, then expand and scroll to it. The
+  // effect reruns after every page and every busy flag, so concurrent auto
+  // loading or a refresh cannot start a duplicate request.
+  useEffect(() => {
+    if (jumpTarget === null) return;
+    const action = nextCommitJumpAction({
+      commits,
+      target: jumpTarget,
+      ready: listState === 'ready',
+      busy: loadingMore || firstPageBusy || refreshing,
+      hasMore,
+      loadFailed: moreError !== null,
+    });
+    if (action === 'open') {
+      jumpFocusRef.current = jumpTarget;
+      setExpandedHash(jumpTarget);
+      setJumpTarget(null);
+    } else if (action === 'load') {
+      void loadMore();
+    } else if (action === 'missing') {
+      setJumpTarget(null);
+      setJumpError(new RequestError('The parent commit is not in the loaded history.', 'commit-not-loaded'));
+    }
+  }, [jumpTarget, commits, listState, loadingMore, firstPageBusy, refreshing, hasMore, moreError, loadMore]);
+
   const autoLoadMoreEnabled =
     listState === 'ready' && hasMore && moreError === null && !loadingMore && !refreshing && !firstPageBusy;
 
@@ -289,6 +351,16 @@ export function GitHistoryView({
     },
     recheckKey: `${loadRevision}:${commits.length}:${expandedHash ?? ''}`,
   });
+
+  const jumpErrorText =
+    jumpTarget !== null && moreError !== null
+      ? `${t('loadMoreFailed')} ${describeError(moreError, t)}`
+      : jumpError !== null
+        ? describeError(jumpError, t)
+        : null;
+  const jumpCanRetry = jumpTarget !== null && moreError !== null;
+  const pendingParent =
+    jumpTarget !== null && !commits.some((commit) => commit.hash === jumpTarget) ? jumpTarget : null;
 
   return (
     <div className={C('page')}>
@@ -323,6 +395,16 @@ export function GitHistoryView({
                   {t('reloadFailed')} {describeError(reloadError, t)}
                 </div>
               ) : null}
+              {expandedHash === null && jumpErrorText !== null ? (
+                <div className={C('notice')} role="alert">
+                  {jumpErrorText}{' '}
+                  {jumpCanRetry ? (
+                    <button type="button" className={C('button')} onClick={retryLoadMore}>
+                      {t('retry')}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {commits.length === 0 ? (
                 <div className={C('empty')}>
                   <span className={C('empty-title')}>{t('emptyCommitsTitle')}</span>
@@ -345,26 +427,27 @@ export function GitHistoryView({
                       index={index}
                       current={index === headIndex}
                       expanded={expandedHash === commit.hash}
-                      onToggle={() => setExpandedHash((previous) => (previous === commit.hash ? null : commit.hash))}
+                      onToggle={() => {
+                        setJumpError(null);
+                        setJumpTarget(null);
+                        setExpandedHash((previous) => (previous === commit.hash ? null : commit.hash));
+                      }}
+                      onParentClick={jumpToCommit}
+                      pendingParent={pendingParent}
+                      parentError={jumpErrorText}
+                      onParentRetry={jumpCanRetry ? retryLoadMore : null}
                     />
                   ))}
                 </ul>
               )}
               {hasMore ? (
                 <div ref={moreMarkerRef} className={C('more')}>
-                  {moreError !== null ? (
+                  {moreError !== null && jumpTarget === null ? (
                     <>
                       <p className={C('more-error')} role="alert">
                         {t('loadMoreFailed')} {describeError(moreError, t)}
                       </p>
-                      <button
-                        type="button"
-                        className={C('button')}
-                        onClick={() => {
-                          setMoreError(null);
-                          void loadMore();
-                        }}
-                      >
+                      <button type="button" className={C('button')} onClick={retryLoadMore}>
                         {t('retry')}
                       </button>
                     </>
