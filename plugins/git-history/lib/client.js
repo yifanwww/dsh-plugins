@@ -80,10 +80,12 @@ window.__ModuleLoader__.load({
       emptyCommits: "This repository has no commits yet.",
       untitled: "Untitled commit",
       unknownAuthor: "Unknown author",
-      hash: "Hash",
+      commit: "Commit",
       author: "Author",
       authored: "Authored",
+      committer: "Committer",
       committed: "Committed",
+      date: "Date",
       parents: "Parents",
       cardTitle: "Git History",
       initialLoadSizeLabel: "Initial load",
@@ -140,10 +142,12 @@ window.__ModuleLoader__.load({
       emptyCommits: "这个仓库还没有任何提交。",
       untitled: "无标题提交",
       unknownAuthor: "未知作者",
-      hash: "哈希",
+      commit: "提交",
       author: "作者",
       authored: "作者时间",
+      committer: "提交者",
       committed: "提交时间",
+      date: "日期",
       parents: "父提交",
       cardTitle: "Git 历史",
       initialLoadSizeLabel: "首次加载",
@@ -418,6 +422,9 @@ window.__ModuleLoader__.load({
 
     // src/commit-row.tsx
     var import_jsx_runtime = require("react/jsx-runtime");
+    function formatPerson(name, email, unknown) {
+      return `${name || unknown}${email !== "" ? ` <${email}>` : ""}`;
+    }
     function CommitRow({
       t,
       commit,
@@ -426,6 +433,7 @@ window.__ModuleLoader__.load({
       expanded,
       onToggle
     }) {
+      const sameDate = commit.authorDate === commit.commitDate;
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
         "li",
         {
@@ -458,27 +466,32 @@ window.__ModuleLoader__.load({
               commit.body !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", { className: C("commit-body"), children: commit.body }) : null,
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", { className: C("commit-facts"), children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("hash") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("commit") }),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: C("mono"), children: commit.hash })
                 ] }),
+                commit.parents.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("parents") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: C("mono"), children: commit.parents.join(" ") })
+                ] }) : null,
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("author") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dd", { children: [
-                    commit.authorName,
-                    commit.authorEmail !== "" ? ` <${commit.authorEmail}>` : ""
-                  ] })
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatPerson(commit.authorName, commit.authorEmail, t("unknownAuthor")) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                sameDate ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("authored") }),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatCommitDate(commit.authorDate) })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("committed") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: `${commit.committerName || t("unknownAuthor")} · ${formatCommitDate(commit.commitDate)}` })
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("committer") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatPerson(commit.committerName, commit.committerEmail, t("unknownAuthor")) })
                 ] }),
-                commit.parents.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("parents") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: C("mono"), children: commit.parents.map((parent) => shortCommitHash(parent)).join(" ") })
+                sameDate ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("committed") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatCommitDate(commit.commitDate) })
+                ] }),
+                sameDate ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: C("commit-fact"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: t("date") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { children: formatCommitDate(commit.commitDate) })
                 ] }) : null
               ] })
             ] }) : null

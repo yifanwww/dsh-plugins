@@ -7,6 +7,12 @@
 - Git History refreshes the loaded commit list when you return to the DSH window from another
   application, such as a terminal.
 
+### Changed
+
+- Expanded commit details now label the commit hash as **Commit**, list full parent hashes
+  second, give the committer its own line, and collapse matching author and committer dates
+  into a single **Date** field.
+
 ## 0.1.0 (2026-12-21)
 
 ### Added

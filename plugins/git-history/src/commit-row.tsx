@@ -2,6 +2,10 @@ import { C } from './constants';
 import { formatCommitDate, shortCommitHash } from './format';
 import type { Commit, Translate } from './types';
 
+function formatPerson(name: string, email: string, unknown: string): string {
+  return `${name || unknown}${email !== '' ? ` <${email}>` : ''}`;
+}
+
 export function CommitRow({
   t,
   commit,
@@ -17,6 +21,8 @@ export function CommitRow({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const sameDate = commit.authorDate === commit.commitDate;
+
   return (
     <li
       className={C('commit')}
@@ -55,28 +61,39 @@ export function CommitRow({
           {commit.body !== '' ? <pre className={C('commit-body')}>{commit.body}</pre> : null}
           <dl className={C('commit-facts')}>
             <div className={C('commit-fact')}>
-              <dt>{t('hash')}</dt>
+              <dt>{t('commit')}</dt>
               <dd className={C('mono')}>{commit.hash}</dd>
-            </div>
-            <div className={C('commit-fact')}>
-              <dt>{t('author')}</dt>
-              <dd>
-                {commit.authorName}
-                {commit.authorEmail !== '' ? ` <${commit.authorEmail}>` : ''}
-              </dd>
-            </div>
-            <div className={C('commit-fact')}>
-              <dt>{t('authored')}</dt>
-              <dd>{formatCommitDate(commit.authorDate)}</dd>
-            </div>
-            <div className={C('commit-fact')}>
-              <dt>{t('committed')}</dt>
-              <dd>{`${commit.committerName || t('unknownAuthor')} · ${formatCommitDate(commit.commitDate)}`}</dd>
             </div>
             {commit.parents.length > 0 ? (
               <div className={C('commit-fact')}>
                 <dt>{t('parents')}</dt>
-                <dd className={C('mono')}>{commit.parents.map((parent) => shortCommitHash(parent)).join(' ')}</dd>
+                <dd className={C('mono')}>{commit.parents.join(' ')}</dd>
+              </div>
+            ) : null}
+            <div className={C('commit-fact')}>
+              <dt>{t('author')}</dt>
+              <dd>{formatPerson(commit.authorName, commit.authorEmail, t('unknownAuthor'))}</dd>
+            </div>
+            {sameDate ? null : (
+              <div className={C('commit-fact')}>
+                <dt>{t('authored')}</dt>
+                <dd>{formatCommitDate(commit.authorDate)}</dd>
+              </div>
+            )}
+            <div className={C('commit-fact')}>
+              <dt>{t('committer')}</dt>
+              <dd>{formatPerson(commit.committerName, commit.committerEmail, t('unknownAuthor'))}</dd>
+            </div>
+            {sameDate ? null : (
+              <div className={C('commit-fact')}>
+                <dt>{t('committed')}</dt>
+                <dd>{formatCommitDate(commit.commitDate)}</dd>
+              </div>
+            )}
+            {sameDate ? (
+              <div className={C('commit-fact')}>
+                <dt>{t('date')}</dt>
+                <dd>{formatCommitDate(commit.commitDate)}</dd>
               </div>
             ) : null}
           </dl>
