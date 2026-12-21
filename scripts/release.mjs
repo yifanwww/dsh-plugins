@@ -1,5 +1,9 @@
 import child from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import semver from 'semver';
+
+const root = join(import.meta.dirname, '..');
 
 function getNpmTag(prerelease) {
   const type = typeof prerelease?.[0] !== 'string' ? null : prerelease[0];
@@ -19,12 +23,20 @@ function getNpmTag(prerelease) {
   }
 }
 
-const ALLOWED_PACKAGE_NAMES = [
-  '@dshai/composer-focus',
-  '@dshai/os-notify',
-  '@dshai/settings-plugins',
-  '@dshai/skill-creator',
-];
+/**
+ * Plugin packages are named `@scope/<slug>` and live in `plugins/<slug>`, so the
+ * tagged package's manifest can be read directly.
+ */
+function isPublishable(packageName) {
+  const slug = packageName.split('/')[1];
+  if (!slug) return false;
+
+  const manifestPath = join(root, 'plugins', slug, 'package.json');
+  if (!existsSync(manifestPath)) return false;
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  return manifest.name === packageName && manifest.private !== true;
+}
 
 function release() {
   // This environment variable is injected in Github Actions
@@ -41,7 +53,7 @@ function release() {
   // for example: @scope/name_v0.0.0, @scope/name_v0.0.0-alpha.1
   const [packageName, version] = tag.split('_');
 
-  if (!ALLOWED_PACKAGE_NAMES.includes(packageName)) return;
+  if (!isPublishable(packageName)) return;
 
   const prerelease = semver.prerelease(version);
   const npmTag = getNpmTag(prerelease);
