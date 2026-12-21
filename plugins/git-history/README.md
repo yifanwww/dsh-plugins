@@ -34,8 +34,10 @@ detached HEAD. A workspace in a subdirectory shows the whole repository.
    total. The outlined graph point and bold subject mark the checked-out commit.
 2. Select a commit to see its full message, hash, author, committer, dates and parents. Scroll
    down to load more history. An unfinished graph line can continue on the next page.
-3. Use **Refresh** after fetching with your Git client. If a refresh fails, the previous list
-   stays visible. If loading another page fails, select **Retry** to resume.
+3. Returning to the DSH window refreshes the loaded history automatically, so commits made in a
+   terminal appear without a manual refresh. Use **Refresh** at any time to reload it yourself.
+   If a refresh fails, the previous list stays visible. If loading another page fails, select
+   **Retry** to resume.
 4. Use **Switch workspace** to return to the list. Switching sidebar panels preserves the
    loaded history and scroll position. Returning to the workspace list or restarting clears them.
 
@@ -52,7 +54,7 @@ at its first page. **Load more** takes effect on the next page.
 - There are no diffs, file lists, search or branch filters. A narrow panel may hide some
   metadata or branch labels.
 - Very large repositories can hit Git command limits. Try smaller pages. If another process
-  changes the history while you scroll, use **Refresh** to reload the current range.
+  changes the history while you stay on the page, use **Refresh** to reload the current range.
 
 ## Development
 

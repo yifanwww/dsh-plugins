@@ -1086,6 +1086,22 @@ window.__ModuleLoader__.load({
       return viewMemory.scrollTop;
     }
 
+    // src/window-return.ts
+    function onWindowReturn(onReturn) {
+      if (typeof window === "undefined" || typeof document === "undefined") return () => {
+      };
+      const handler = () => {
+        if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+        onReturn();
+      };
+      window.addEventListener("focus", handler);
+      document.addEventListener("visibilitychange", handler);
+      return () => {
+        window.removeEventListener("focus", handler);
+        document.removeEventListener("visibilitychange", handler);
+      };
+    }
+
     // src/history-view.tsx
     var import_jsx_runtime4 = require("react/jsx-runtime");
     function GitHistoryView({
@@ -1257,6 +1273,7 @@ window.__ModuleLoader__.load({
           if (aliveRef.current) setRefreshing(false);
         }
       }, [loadFirstPage]);
+      (0, import_react6.useEffect)(() => onWindowReturn(() => void refresh()), [refresh]);
       const loadMore = (0, import_react6.useCallback)(async () => {
         if (!aliveRef.current || !hasMore || loadingMoreRef.current || firstPageBusyRef.current || refreshingRef.current) {
           return;

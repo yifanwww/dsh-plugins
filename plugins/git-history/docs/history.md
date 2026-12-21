@@ -40,6 +40,12 @@ scroll position. Page reload clears all this memory.
 and refreshes from offset zero until it covers the previous range or reaches the end. Request
 IDs guard against stale responses. A failed refresh leaves the old rows visible.
 
+[The window-return listener](../src/window-return.ts) refreshes the view after the page becomes
+visible and focused again. `window` `focus` and `document` `visibilitychange` both run the same
+check for a visible page with `document.hasFocus()` set. Returning from a terminal triggers
+`focus`; minimizing the window or switching browser tabs triggers `visibilitychange`. Like the
+**Refresh** button, this calls the quiet refresh of the loaded range. There is no polling.
+
 While the end marker is visible, load another page if there is more data and no request or
 load-more error blocks it. Retry or refresh resumes loading after a failure. Offsets refer to a
 moving log. Inconsistent totals trigger a refresh, but ref changes that preserve the count can
@@ -71,4 +77,6 @@ automatic loading, light and dark themes, and widths of 1280, 760 and 420 px. Ge
 bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
 See also [host tests](../test/host.test.mjs), [graph tests](../test/graph-layout.test.mjs),
-[panel memory tests](../test/panel-memory.test.mjs) and [live checks](../../../docs/testing.md#live-check).
+[panel memory tests](../test/panel-memory.test.mjs),
+[window-return tests](../test/window-return.test.mjs) and
+[live checks](../../../docs/testing.md#live-check).

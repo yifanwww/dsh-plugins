@@ -10,6 +10,7 @@ import { graphRail, layoutCommitGraph } from './graph-layout';
 import type { Commit, Settings, Translate, WorkspaceEntry } from './types';
 import { PageHeader, PageState } from './ui';
 import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory';
+import { onWindowReturn } from './window-return';
 
 export function GitHistoryView({
   t,
@@ -209,6 +210,10 @@ export function GitHistoryView({
       if (aliveRef.current) setRefreshing(false);
     }
   }, [loadFirstPage]);
+
+  // Returning from a terminal or another application refreshes the loaded
+  // range quietly, just like the Refresh button, without polling.
+  useEffect(() => onWindowReturn(() => void refresh()), [refresh]);
 
   const loadMore = useCallback(async () => {
     if (!aliveRef.current || !hasMore || loadingMoreRef.current || firstPageBusyRef.current || refreshingRef.current) {

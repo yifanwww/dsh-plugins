@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Git History refreshes the loaded commit list when you return to the DSH window from another
+  application, such as a terminal.
+
 ## 0.1.0 (2026-12-21)
 
 ### Added
