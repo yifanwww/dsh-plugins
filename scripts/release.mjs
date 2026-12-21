@@ -19,7 +19,12 @@ function getNpmTag(prerelease) {
   }
 }
 
-const ALLOWED_PACKAGE_NAMES = ['@dshai/skill-creator'];
+const ALLOWED_PACKAGE_NAMES = [
+  '@dshai/composer-focus',
+  '@dshai/os-notify',
+  '@dshai/settings-plugins',
+  '@dshai/skill-creator',
+];
 
 function release() {
   // This environment variable is injected in Github Actions
