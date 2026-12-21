@@ -1,5 +1,5 @@
 /**
- * Host-half tests for dsh-plugin-git-history.
+ * Host-half tests for @dshai/git-history.
  *
  * The unit tests use a fake subprocess service (or a plain fake runner) to
  * pin command arguments, parsing, settings, and the route contract. The last

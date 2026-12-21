@@ -83,7 +83,7 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(window.registration, 'client.js must register a module');
-  assert.equal(window.registration.id, 'dsh-plugin-git-history');
+  assert.equal(window.registration.id, '@dshai/git-history');
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
   assert.match(source, /state:\s*['"]api\/dsh-plugin-git-history\/state['"]/);
   assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-git-history\//);

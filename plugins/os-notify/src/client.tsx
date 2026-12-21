@@ -1,11 +1,11 @@
 /**
- * Browser half of dsh-plugin-os-notify.
+ * Browser half of @dshai/os-notify.
  *
  * Two contributions, both started from this entry:
  *
  *   - a card on the **Plugins** page of the Settings panel — five toggles, a
  *     permission line, and a test notification. The page belongs to
- *     `dsh-plugin-settings-plugins`; this module registers the **OS
+ *     `@dshai/settings-plugins`; this module registers the **OS
  *     Notifications** card into the `settings.plugins.card` slot that page
  *     declares, and claims the page through the hub's `pluginSettings` service
  *     so the Settings entry exists only while this plugin is enabled. Without
@@ -52,7 +52,7 @@ export function apply(ctx: ClientContext): void {
 
   // The Plugins settings page owns the section and appears only while a
   // plugin claims it; claim it here so the entry follows this plugin.
-  // Without `dsh-plugin-settings-plugins` this inject never runs and the
+  // Without `@dshai/settings-plugins` this inject never runs and the
   // plugin simply shows no settings.
   ctx.inject(['pluginSettings'], (scope) => {
     scope.effect(() => scope.pluginSettings.contribute(), 'os-notify: settings page claim');

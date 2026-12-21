@@ -1,5 +1,5 @@
 /**
- * Browser half of dsh-plugin-settings-plugins.
+ * Browser half of @dshai/settings-plugins.
  *
  * This source compiles to `lib/client.js`, which the Web/Desktop page loads as
  * a classic script. It registers one lazy module under the package name.

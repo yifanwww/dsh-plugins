@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The plugin package is now named `@dshai/settings-plugins` instead of
+  `dsh-plugin-settings-plugins`. Update commands that refer to the old package name.
+
 ## 0.1.0 (2026-12-13)
 
 ### Added

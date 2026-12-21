@@ -26,7 +26,7 @@ The Desktop app manages its own `desktop` profile. For another CLI profile, add 
 to the command.
 
 Open a conversation, click a message and type a letter. It should appear in your draft.
-To remove the plugin, use **Plugins** or run `dsh plugin remove dsh-plugin-composer-focus`.
+To remove the plugin, use **Plugins** or run `dsh plugin remove @dshai/composer-focus`.
 
 The workspace targets [dsh 0.3.0-rc.1](dsh-plugins.config.json). Each plugin declares its supported
 versions in `engines.dsh`. Where a tagged release is available, the plugin README also gives a
@@ -45,7 +45,7 @@ pnpm check
 
 To try it locally, give **Plugins → Add plugin** the absolute path to `plugins/composer-badge`.
 This links the checkout. Edit `src/client.tsx` inside the plugin and run
-`pnpm --filter dsh-plugin-composer-badge build` to refresh the badge.
+`pnpm --filter @dshai/composer-badge build` to refresh the badge.
 
 See the [development guide](docs/development.md) for the full workflow,
 [architecture](ARCHITECTURE.md) for how plugins run and [testing guide](docs/testing.md) for

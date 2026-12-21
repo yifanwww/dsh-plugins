@@ -18,6 +18,8 @@
 
 ### Changed
 
+- The plugin package is now named `@dshai/github` instead of `dsh-plugin-github`. Update commands
+  that refer to the old package name.
 - The panel now loads the chosen repository's issues and pull requests, and repository setup moved
   from the Settings button to the welcome page.
 - GitHub data requests now run through the signed-in GitHub CLI (`gh`) on the host using `gh api`,

@@ -17,7 +17,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-composer-focus`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/composer-focus`.
 
 ## What it does
 
@@ -47,8 +47,8 @@ After [linking a checkout](../../docs/development.md#link-a-checkout), rebuild a
 [focus tests](test/client.test.mjs) from the repository root.
 
 ```sh
-pnpm --filter dsh-plugin-composer-focus build
-pnpm --filter dsh-plugin-composer-focus test
+pnpm --filter @dshai/composer-focus build
+pnpm --filter @dshai/composer-focus test
 ```
 
 ## Changelog

@@ -37,7 +37,7 @@ export function apply(ctx: ClientContext): void {
   );
 
   // The Plugins settings page owns the section and appears only while a
-  // plugin claims it. Without `dsh-plugin-settings-plugins` this inject never
+  // plugin claims it. Without `@dshai/settings-plugins` this inject never
   // runs and the plugin simply shows no settings surface.
   ctx.inject(['pluginSettings'], (scope) => {
     scope.effect(() => scope.pluginSettings.contribute(), 'git-history: settings page claim');

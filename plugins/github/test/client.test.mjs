@@ -79,7 +79,7 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(window.registration, 'client.js must register a module');
-  assert.equal(window.registration.id, 'dsh-plugin-github');
+  assert.equal(window.registration.id, '@dshai/github');
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
   assert.match(source, /state:\s*['"]api\/dsh-plugin-github\/state['"]/);
   assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-github\//);

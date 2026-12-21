@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The plugin package is now named `@dshai/skill-creator` instead of `dsh-plugin-skill-creator`.
+  Update commands that refer to the old package name.
+
 ## 0.1.1 (2026-12-13)
 
 ### Changed

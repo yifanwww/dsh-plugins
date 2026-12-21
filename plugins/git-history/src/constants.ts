@@ -1,6 +1,6 @@
 export const NS = 'dsh-plugin-git-history';
 export const PANEL_ID = 'git-history';
-/** The list of expandable cards declared by `dsh-plugin-settings-plugins`. */
+/** The list of expandable cards declared by `@dshai/settings-plugins`. */
 export const CARD_SLOT = 'settings.plugins.card';
 export const C = (name: string) => `dsh-plugin-git-history-${name}`;
 

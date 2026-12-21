@@ -21,10 +21,10 @@ Start with the shared rules below, then follow the links for the package you are
 
 | Path                                                           | Responsibility                                                                                                      |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [plugins/](plugins/)                                           | One `dsh-plugin-<slug>` per directory, with its own manifest, patch, code, tests and user docs.                     |
+| [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                 |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
 | [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
-| [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package prefix.                                                                              |
+| [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
 | [.github/workflows/regular.yml](.github/workflows/regular.yml) | Push checks and path exclusions.                                                                                    |
 
 ## Shared documents

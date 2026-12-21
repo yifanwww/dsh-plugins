@@ -1,5 +1,5 @@
 /**
- * Host-side GitHub access and helpers for dsh-plugin-github.
+ * Host-side GitHub access and helpers for @dshai/github.
  *
  * Everything here runs in the dsh Host. GitHub requests go through the GitHub
  * CLI (`gh`) on the host, using the sign-in that `gh auth login` stored; the

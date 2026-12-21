@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: "dsh-plugin-os-notify",
+  id: "@dshai/os-notify",
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;

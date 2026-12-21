@@ -83,7 +83,7 @@ plugins by package name, not by relative path, so Node resolution finds the inst
 
 ```json
 {
-  "name": "dsh-plugin-demo",
+  "name": "@dshai/demo",
   "version": "0.0.0",
   "type": "module",
   "exports": { ".": "./lib/index.js" },

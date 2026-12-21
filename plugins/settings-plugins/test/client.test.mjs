@@ -70,7 +70,7 @@ async function loadPlugin() {
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, 'dsh-plugin-settings-plugins');
+  assert.equal(registration.id, '@dshai/settings-plugins');
   assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
   const stylesheets = registration.meta().stylesheets;
   assert.deepEqual(Object.keys(stylesheets), ['client.css']);

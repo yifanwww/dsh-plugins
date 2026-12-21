@@ -72,8 +72,8 @@ first page. A changed load-more size applies to subsequent requests.
 After [workspace setup](../../../docs/development.md), run from the root.
 
 ```sh
-pnpm --filter dsh-plugin-git-history demo:build
-pnpm --filter dsh-plugin-git-history demo:capture
+pnpm --filter @dshai/git-history demo:build
+pnpm --filter @dshai/git-history demo:capture
 ```
 
 [Build](../demo/build.mjs) generates `demo/data/fixtures.json` and bundles the real

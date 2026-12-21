@@ -45,7 +45,7 @@ async function loadPlugin(options = {}) {
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, 'dsh-plugin-composer-focus');
+  assert.equal(registration.id, '@dshai/composer-focus');
   return { plugin: registration.factory(), window };
 }
 

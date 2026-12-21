@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The plugin package is now named `@dshai/os-notify` instead of `dsh-plugin-os-notify`. Update
+  commands that refer to the old package name.
+
 ## 0.2.2 (2026-12-19)
 
 ### Changed

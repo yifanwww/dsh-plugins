@@ -1,5 +1,5 @@
 /**
- * Host half of dsh-plugin-skill-creator.
+ * Host half of @dshai/skill-creator.
  *
  * Registers one bundled skill with the profile's skill registry, so every
  * session lists `skill-creator` in its catalog and loads the instructions on

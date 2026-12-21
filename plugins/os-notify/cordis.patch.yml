@@ -1,3 +1,3 @@
 - insert:
     - id: os-notify
-      name: 'dsh-plugin-os-notify'
+      name: '@dshai/os-notify'

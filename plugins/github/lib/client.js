@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: "dsh-plugin-github",
+  id: "@dshai/github",
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;

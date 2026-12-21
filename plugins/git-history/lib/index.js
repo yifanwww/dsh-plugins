@@ -1,5 +1,5 @@
 /**
- * Host half of dsh-plugin-git-history.
+ * Host half of @dshai/git-history.
  *
  * The Host owns every Git call. It reads DSH's workspace list, probes each
  * workspace directory with Git, and answers authenticated Fetch routes for the

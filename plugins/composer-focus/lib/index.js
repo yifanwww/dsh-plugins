@@ -1,5 +1,5 @@
 /**
- * Host half of dsh-plugin-composer-focus.
+ * Host half of @dshai/composer-focus.
  *
  * The bundle row exists so the package is part of the active profile: the
  * client module system composes the browser roster from enabled Loader rows,

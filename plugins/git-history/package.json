@@ -1,5 +1,5 @@
 {
-  "name": "dsh-plugin-git-history",
+  "name": "@dshai/git-history",
   "version": "0.1.0",
   "private": true,
   "description": "Read the Git history of your workspaces in a Git History panel in the left sidebar.",

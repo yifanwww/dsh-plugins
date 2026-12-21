@@ -8,10 +8,13 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Location                  | Convention                                                  | Example                                                            |
 | ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
 | Workspace directory       | `plugins/<slug>`                                            | `plugins/composer-focus`                                           |
-| Package name              | [Configured prefix](../dsh-plugins.config.json) plus slug   | `dsh-plugin-composer-focus`                                        |
+| Package name              | [Configured scope](../dsh-plugins.config.json) plus slug    | `@dshai/composer-focus`                                            |
 | `cordis.patch.yml`        | Unique row `id` equal to slug, `name` equal to package name | [Composer focus patch](../plugins/composer-focus/cordis.patch.yml) |
 | Host export `.`           | Handwritten ESM entry under `lib/` with `apply`             | `./lib/index.js`                                                   |
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
+
+The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
+routes, CSS classes and storage keys use the plugin's own stable identifiers.
 
 Keep each package private and list runtime files in `files`. Include the patch, `lib/`, locales,
 icon, README, changelog and any needed assets, detail pages and notices. Local links expose the

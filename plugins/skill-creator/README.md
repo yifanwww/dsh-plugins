@@ -17,7 +17,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-skill-creator`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/skill-creator`.
 
 ## What it does
 
@@ -50,7 +50,7 @@ body apply on the next load. Restart the host after changing the provider. Run t
 tests from the repository root.
 
 ```sh
-pnpm --filter dsh-plugin-skill-creator test
+pnpm --filter @dshai/skill-creator test
 ```
 
 ## Changelog

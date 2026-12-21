@@ -11,6 +11,8 @@
 
 ### Changed
 
+- The plugin package is now named `@dshai/git-history` instead of `dsh-plugin-git-history`.
+  Update commands that refer to the old package name.
 - Expanded commit details now label the commit hash as **Commit**, list full parent hashes
   second, give the committer its own line, and collapse matching author and committer dates
   into a single **Date** field.

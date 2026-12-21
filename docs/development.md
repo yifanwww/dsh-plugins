@@ -26,8 +26,8 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    Include the generated client with the source change.
 
 ```sh
-pnpm --filter dsh-plugin-composer-badge build
-pnpm --filter dsh-plugin-composer-badge check:build
+pnpm --filter @dshai/composer-badge build
+pnpm --filter @dshai/composer-badge check:build
 ```
 
 ## Preview icons

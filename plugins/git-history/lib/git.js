@@ -1,5 +1,5 @@
 /**
- * Host-side Git access for dsh-plugin-git-history.
+ * Host-side Git access for @dshai/git-history.
  *
  * Everything runs in the dsh Host through its subprocess service. The plugin
  * probes workspaces and reads refs and commits. It never modifies the

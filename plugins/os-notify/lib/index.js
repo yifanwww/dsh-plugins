@@ -1,5 +1,5 @@
 /**
- * Host half of dsh-plugin-os-notify.
+ * Host half of @dshai/os-notify.
  *
  * A single durable file, `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`,
  * holds the notification settings so the Web page and the Desktop window read

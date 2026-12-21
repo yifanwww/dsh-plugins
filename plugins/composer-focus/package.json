@@ -1,5 +1,5 @@
 {
-  "name": "dsh-plugin-composer-focus",
+  "name": "@dshai/composer-focus",
   "version": "0.2.1",
   "private": true,
   "description": "Focus the chat composer by typing anywhere in the window.",

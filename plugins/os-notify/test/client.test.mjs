@@ -141,7 +141,7 @@ async function loadPlugin(windowOptions) {
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, 'dsh-plugin-os-notify');
+  assert.equal(registration.id, '@dshai/os-notify');
   assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
   const stylesheets = registration.meta().stylesheets;
   assert.deepEqual(Object.keys(stylesheets), ['client.css']);
@@ -262,7 +262,7 @@ test('claims the Plugins settings page and contributes one card', async () => {
   assert.equal(card.options.order, 10);
   assert.equal(card.options.locale, 'os-notify');
   assert.equal(card.options.label(), 'cardTitle');
-  assert.equal(registrations.length, 1, 'the page itself belongs to dsh-plugin-settings-plugins');
+  assert.equal(registrations.length, 1, 'the page itself belongs to @dshai/settings-plugins');
 });
 
 test('registers matching English and Chinese dictionaries with the setting copy', async () => {

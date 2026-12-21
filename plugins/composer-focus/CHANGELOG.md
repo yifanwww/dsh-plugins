@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The plugin package is now named `@dshai/composer-focus` instead of
+  `dsh-plugin-composer-focus`. Update commands that refer to the old package name.
+
 ## 0.2.1 (2026-12-13)
 
 ### Changed

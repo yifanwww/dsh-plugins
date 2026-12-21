@@ -2,7 +2,7 @@ import type { NotificationConfig, ToggleDefinition } from './types';
 
 export const NS = 'os-notify';
 export const ROUTE = '/api/dsh-plugin-os-notify/config';
-/** The list of cards that the Plugins settings page (`dsh-plugin-settings-plugins`) declares. */
+/** The list of cards that the Plugins settings page (`@dshai/settings-plugins`) declares. */
 export const CARD_SLOT = 'settings.plugins.card';
 
 /** Mirrors the Host defaults; the engine still runs before the file loads. */

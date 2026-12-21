@@ -18,7 +18,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-github`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/github`.
 
 ## What it does
 
@@ -55,8 +55,8 @@ See [host requests and panel state](docs/requests.md) and [icon credits](THIRD_P
 Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
-pnpm --filter dsh-plugin-github build
-pnpm --filter dsh-plugin-github test
+pnpm --filter @dshai/github build
+pnpm --filter @dshai/github test
 ```
 
 ## Changelog

@@ -17,7 +17,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-os-notify`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/os-notify`.
 
 For the settings card and test button, also install [Plugin settings](../settings-plugins/README.md).
 Notifications work without the card when the window has permission.
@@ -57,8 +57,8 @@ See [session transitions and preference migration](docs/notifications.md).
 Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
-pnpm --filter dsh-plugin-os-notify build
-pnpm --filter dsh-plugin-os-notify test
+pnpm --filter @dshai/os-notify build
+pnpm --filter @dshai/os-notify test
 ```
 
 ## Changelog

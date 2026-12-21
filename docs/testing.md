@@ -34,8 +34,8 @@ Place Node tests in `plugins/<slug>/test/*.test.mjs`, following the existing `no
 when testing a compiled client. This example runs the GitHub suite and then just its host tests.
 
 ```sh
-pnpm --filter dsh-plugin-github build
-pnpm --filter dsh-plugin-github test
+pnpm --filter @dshai/github build
+pnpm --filter @dshai/github test
 node --test plugins/github/test/host.test.mjs
 ```
 

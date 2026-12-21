@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: "dsh-plugin-composer-focus",
+  id: "@dshai/composer-focus",
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;

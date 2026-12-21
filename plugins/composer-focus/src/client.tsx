@@ -1,5 +1,5 @@
 /**
- * Browser half of dsh-plugin-composer-focus.
+ * Browser half of @dshai/composer-focus.
  *
  * This source compiles to `lib/client.js`, which the Web/Desktop page loads as
  * a classic script. It registers one lazy module under the package name.

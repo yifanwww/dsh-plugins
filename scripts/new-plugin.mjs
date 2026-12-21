@@ -5,7 +5,7 @@
  *   pnpm new <slug> [--title <title>] [--description <text>]
  *
  * The slug names both the directory and the package: `plugins/<slug>` becomes
- * `<prefix><slug>` (prefix from `dsh-plugins.config.json`). The patch row id,
+ * `<scope><slug>` (scope from `dsh-plugins.config.json`). The patch row id,
  * the browser module id, the locale stubs, and the README are derived from it,
  * so a generated plugin already satisfies `pnpm check`.
  *
@@ -24,7 +24,7 @@ const pluginsDir = join(root, 'plugins');
 const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 const config = JSON.parse(readFileSync(join(root, 'dsh-plugins.config.json'), 'utf8'));
-const prefix = config.packagePrefix;
+const scope = config.packageScope;
 
 function fail(message, hint) {
   console.error(`new-plugin: ${message}`);
@@ -92,7 +92,7 @@ if (title !== undefined && /["'\\\r\n]/.test(title)) fail('--title cannot contai
 if (description !== undefined && /["\\\r\n]/.test(description))
   fail('--description cannot contain quotes, backslashes or newlines');
 
-const packageName = `${prefix}${slug}`;
+const packageName = `${scope}${slug}`;
 const targetDir = join(pluginsDir, slug);
 if (existsSync(targetDir)) {
   fail(`plugins/${slug} already exists`, 'Pick another slug or delete the directory first.');

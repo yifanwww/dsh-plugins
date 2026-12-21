@@ -1,5 +1,5 @@
 /**
- * Host half of dsh-plugin-github.
+ * Host half of @dshai/github.
  *
  * The Host is the only half that talks to GitHub. It reads the configured
  * repository list from a plugin-owned file, runs the GitHub CLI (`gh`) on the

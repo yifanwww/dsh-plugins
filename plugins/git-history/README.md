@@ -20,7 +20,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-git-history`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/git-history`.
 
 ## What it does
 
@@ -63,8 +63,8 @@ See [history loading, graph layout and the Chromium preview](docs/history.md) an
 [icon credits](THIRD_PARTY_NOTICES.md). Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
-pnpm --filter dsh-plugin-git-history build
-pnpm --filter dsh-plugin-git-history test
+pnpm --filter @dshai/git-history build
+pnpm --filter @dshai/git-history test
 ```
 
 ## Changelog

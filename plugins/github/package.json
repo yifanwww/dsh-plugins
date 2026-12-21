@@ -1,5 +1,5 @@
 {
-  "name": "dsh-plugin-github",
+  "name": "@dshai/github",
   "version": "0.0.0",
   "private": true,
   "description": "View issues and pull requests from selected GitHub repositories inside DSH.",

@@ -1,3 +1,3 @@
 - insert:
     - id: settings-plugins
-      name: 'dsh-plugin-settings-plugins'
+      name: '@dshai/settings-plugins'

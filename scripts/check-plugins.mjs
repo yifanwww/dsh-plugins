@@ -352,20 +352,16 @@ function checkPlugin(directoryName, config) {
   const name = typeof manifest.name === 'string' && manifest.name.trim() !== '' ? manifest.name : undefined;
   if (name === undefined) error(where, 'package.json has no "name"');
   else {
-    const pattern = new RegExp(
-      `^${config.packagePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z0-9]+(?:-[a-z0-9]+)*$`,
-    );
+    const scope = typeof config.packageScope === 'string' ? config.packageScope : '';
+    const pattern = new RegExp(`^${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z0-9]+(?:-[a-z0-9]+)*$`);
     if (!pattern.test(name)) {
       error(
         where,
-        `package name "${name}" should match ${config.packagePrefix}<slug>, because the browser module id equals the package name`,
+        `package name "${name}" should match ${scope}<slug>, because the browser module id equals the package name`,
       );
     }
-    if (name !== `${config.packagePrefix}${directoryName}`) {
-      warn(
-        where,
-        `package name "${name}" differs from the directory convention ${config.packagePrefix}${directoryName}`,
-      );
+    if (name !== `${scope}${directoryName}`) {
+      warn(where, `package name "${name}" differs from the directory convention ${scope}${directoryName}`);
     }
   }
   if (!semver.valid(manifest.version)) warn(where, 'set a semver "version"; installation reports it');
@@ -471,8 +467,8 @@ function main() {
   if (!semver.valid(config.dshVersion)) {
     error('dsh-plugins.config.json', 'dshVersion must be a semver version such as 0.3.0-rc.1');
   }
-  if (typeof config.packagePrefix !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(config.packagePrefix)) {
-    error('dsh-plugins.config.json', 'packagePrefix must look like "dsh-plugin-"');
+  if (typeof config.packageScope !== 'string' || !/^@[a-z0-9][a-z0-9._-]*\/$/.test(config.packageScope)) {
+    error('dsh-plugins.config.json', 'packageScope must look like "@dshai/"');
   }
 
   const workspacePath = join(root, 'pnpm-workspace.yaml');

@@ -1,5 +1,5 @@
 {
-  "name": "dsh-plugin-settings-plugins",
+  "name": "@dshai/settings-plugins",
   "version": "0.1.0",
   "private": true,
   "description": "The Plugins page in Settings, where each plugin expands its own settings card.",

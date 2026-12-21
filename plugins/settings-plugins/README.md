@@ -17,7 +17,7 @@ dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"
 ```
 
 On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
-To uninstall, use **Plugins** on Desktop or run `dsh plugin remove dsh-plugin-settings-plugins`.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/settings-plugins`.
 
 Enable at least one plugin that supplies a card, such as
 [OS Notifications](../os-notify/README.md) or [Git History](../git-history/README.md).
@@ -48,8 +48,8 @@ Follow [Adding a plugin settings card](docs/cards.md) to connect another plugin.
 the page itself, run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
-pnpm --filter dsh-plugin-settings-plugins build
-pnpm --filter dsh-plugin-settings-plugins test
+pnpm --filter @dshai/settings-plugins build
+pnpm --filter @dshai/settings-plugins test
 ```
 
 ## Changelog
