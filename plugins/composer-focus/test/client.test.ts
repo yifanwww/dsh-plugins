@@ -11,13 +11,106 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+interface SessionBinding {
+  key?: string;
+  ctx?: unknown;
+}
+
+interface SessionInput {
+  focus(): void;
+}
+
+interface LayoutPanelInfo {
+  activePanelId?: string | null;
+}
+
+interface ClientContext {
+  effect(callback: () => void | (() => void), label: string): void;
+  uiSession: {
+    adapter: {
+      current: {
+        getSnapshot(): SessionBinding;
+      };
+    };
+  };
+  conversation: {
+    input: {
+      for(ctx: unknown): SessionInput | undefined;
+    };
+  };
+  get(name: string):
+    | {
+        panelInfo?: {
+          getSnapshot?: () => LayoutPanelInfo | undefined;
+        };
+      }
+    | undefined;
+}
+
+interface EffectRecord {
+  dispose: () => void;
+  label: string;
+}
+
+interface TestEventTarget {
+  closest(selector: string): unknown;
+}
+
+interface TestKeyEvent {
+  key: string;
+  keyCode: number;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  repeat: boolean;
+  isComposing: boolean;
+  defaultPrevented: boolean;
+  target: TestEventTarget | null;
+  composedPath(): unknown[];
+}
+
+type KeydownListener = (event: TestKeyEvent) => void;
+
+interface TestWindow {
+  listeners: Map<string, KeydownListener>;
+  document: {
+    querySelector(selector: string): unknown;
+  };
+  addEventListener(type: string, listener: KeydownListener): void;
+  removeEventListener(type: string, listener: KeydownListener): void;
+  __ModuleLoader__?: {
+    load(value: ModuleRegistration): void;
+  };
+}
+
+interface PluginModule {
+  inject: Iterable<string>;
+  apply(ctx: ClientContext): void;
+}
+
+interface ModuleRegistration {
+  id: string;
+  factory(): PluginModule;
+}
+
+interface TestOptions {
+  modal?: unknown;
+  binding?: SessionBinding;
+  panel?: string;
+  focus?: () => void;
+  forInput?: () => SessionInput | undefined;
+}
+
+const testGlobals = globalThis as typeof globalThis & { window?: unknown };
+
 /** Distinguishes module instances; ESM caches a specifier after its first import. */
 let loads = 0;
 
 /** Install and return the page globals the browser half uses. */
-function installWindow({ modal } = {}) {
+function installWindow({ modal }: TestOptions = {}): TestWindow {
   const listeners = new Map();
-  const window = {
+  const window: TestWindow = {
     listeners,
     document: {
       querySelector: () => modal ?? null,
@@ -29,13 +122,13 @@ function installWindow({ modal } = {}) {
       if (listeners.get(type) === listener) listeners.delete(type);
     },
   };
-  globalThis.window = window;
+  testGlobals.window = window;
   return window;
 }
 
 /** Load the browser bundle and return the plugin object its factory builds. */
-async function loadPlugin(options = {}) {
-  let registration;
+async function loadPlugin(options: TestOptions = {}): Promise<{ plugin: PluginModule; window: TestWindow }> {
+  let registration: ModuleRegistration | undefined;
   const window = installWindow(options);
   window.__ModuleLoader__ = {
     load(value) {
@@ -54,13 +147,17 @@ async function loadPlugin(options = {}) {
  * @param options - session binding, active main panel, and focus spies.
  * @returns the fake context and captured effects.
  */
-function makeContext({ binding = { key: 'session-1', ctx: {} }, panel = undefined, focus = () => {}, forInput } = {}) {
-  const effects = [];
-  const ctx = {
+function makeContext({
+  binding = { key: 'session-1', ctx: {} },
+  panel = undefined,
+  focus = () => {},
+  forInput,
+}: TestOptions = {}): { ctx: ClientContext; effects: EffectRecord[] } {
+  const effects: EffectRecord[] = [];
+  const ctx: ClientContext = {
     effect(callback, label) {
       const dispose = callback();
-      effects.push({ dispose, label });
-      return dispose;
+      effects.push({ dispose: typeof dispose === 'function' ? dispose : () => {}, label });
     },
     uiSession: { adapter: { current: { getSnapshot: () => binding } } },
     conversation: {
@@ -77,7 +174,7 @@ function makeContext({ binding = { key: 'session-1', ctx: {} }, panel = undefine
 }
 
 /** Load, apply, and return everything a test drives. */
-async function start(options = {}) {
+async function start(options: TestOptions = {}) {
   const { plugin, window } = await loadPlugin(options);
   const context = makeContext(options);
   plugin.apply(context.ctx);
@@ -90,9 +187,9 @@ async function start(options = {}) {
  * @param overrides - key event fields to replace.
  * @returns the event handed to the listener.
  */
-function press(window, overrides = {}) {
+function press(window: TestWindow, overrides: Partial<TestKeyEvent> = {}): TestKeyEvent {
   const { target = { closest: () => null }, ...rest } = overrides;
-  const event = {
+  const event: TestKeyEvent = {
     key: 'a',
     keyCode: 65,
     ctrlKey: false,
@@ -107,13 +204,13 @@ function press(window, overrides = {}) {
     ...rest,
   };
   const listener = window.listeners.get('keydown');
-  assert.equal(typeof listener, 'function', 'apply must install a keydown listener');
+  assert.ok(listener, 'apply must install a keydown listener');
   listener(event);
   return event;
 }
 
 /** Run `body` with console.error muted; the failures under test log by design. */
-function quietly(body) {
+function quietly(body: () => void): void {
   const original = console.error;
   console.error = () => {};
   try {
@@ -214,7 +311,7 @@ test('ignores keys typed into another input or typeahead surface', async () => {
       focused += 1;
     },
   });
-  const selectors = [];
+  const selectors: string[] = [];
   press(window, {
     target: {
       closest(selector) {

@@ -5,10 +5,25 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextCommitJumpAction } from '../src/commit-jump.ts';
+import { nextCommitJumpAction, type CommitJumpInput } from '../src/commit-jump.ts';
+import type { Commit } from '../src/types.ts';
 
-const commits = [{ hash: 'a' }, { hash: 'b' }];
-const base = { commits, target: 'b', ready: true, busy: false, hasMore: true, loadFailed: false };
+const commit = (hash: string): Commit => ({
+  hash,
+  parents: [],
+  authorName: 'Test',
+  authorEmail: 'test@example.com',
+  authorDate: 0,
+  committerName: 'Test',
+  committerEmail: 'test@example.com',
+  commitDate: 0,
+  subject: `Commit ${hash}`,
+  body: '',
+  refs: [],
+});
+
+const commits = [commit('a'), commit('b')];
+const base: CommitJumpInput = { commits, target: 'b', ready: true, busy: false, hasMore: true, loadFailed: false };
 
 test('a loaded parent opens at once, even while another page is loading', () => {
   assert.equal(nextCommitJumpAction(base), 'open');

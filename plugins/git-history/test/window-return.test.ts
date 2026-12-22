@@ -3,12 +3,19 @@
  * the user comes back from a terminal or another application.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { onWindowReturn } from '../src/window-return.ts';
 
-function installPage(t, { visibility = 'visible', focused = true } = {}) {
-  const originalWindow = globalThis.window;
-  const originalDocument = globalThis.document;
+const testGlobals = globalThis as unknown as { window?: Window; document?: Document };
+
+interface PageOptions {
+  visibility?: string;
+  focused?: boolean;
+}
+
+function installPage(t: TestContext, { visibility = 'visible', focused = true }: PageOptions = {}) {
+  const originalWindow = testGlobals.window;
+  const originalDocument = testGlobals.document;
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {
     visibilityState: visibility,
@@ -17,13 +24,13 @@ function installPage(t, { visibility = 'visible', focused = true } = {}) {
       return this.focused;
     },
   });
-  globalThis.window = window;
-  globalThis.document = document;
+  testGlobals.window = window as unknown as Window;
+  testGlobals.document = document as unknown as Document;
   t.after(() => {
-    if (originalWindow === undefined) delete globalThis.window;
-    else globalThis.window = originalWindow;
-    if (originalDocument === undefined) delete globalThis.document;
-    else globalThis.document = originalDocument;
+    if (originalWindow === undefined) delete testGlobals.window;
+    else testGlobals.window = originalWindow;
+    if (originalDocument === undefined) delete testGlobals.document;
+    else testGlobals.document = originalDocument;
   });
   return { window, document };
 }
@@ -65,13 +72,13 @@ test('hidden or unfocused pages do not refresh on window events', (t) => {
 });
 
 test('the helper is a no-op without a browser window or document', (t) => {
-  const originalWindow = globalThis.window;
-  const originalDocument = globalThis.document;
-  delete globalThis.window;
-  delete globalThis.document;
+  const originalWindow = testGlobals.window;
+  const originalDocument = testGlobals.document;
+  delete testGlobals.window;
+  delete testGlobals.document;
   t.after(() => {
-    if (originalWindow !== undefined) globalThis.window = originalWindow;
-    if (originalDocument !== undefined) globalThis.document = originalDocument;
+    if (originalWindow !== undefined) testGlobals.window = originalWindow;
+    if (originalDocument !== undefined) testGlobals.document = originalDocument;
   });
   const stop = onWindowReturn(() => assert.fail('there is no page to return to'));
   assert.equal(typeof stop, 'function');

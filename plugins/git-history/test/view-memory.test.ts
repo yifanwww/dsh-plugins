@@ -18,15 +18,22 @@ import {
   rememberWorkspace,
   viewMemory,
 } from '../src/view-memory.ts';
+import type { GitHistoryMemory } from '../src/view-memory.ts';
+import type { PluginState, WorkspaceEntry } from '../src/types.ts';
 
-const workspace = (id, isGitRepo = true) => ({ id, title: id, path: `/repos/${id}`, isGitRepo });
+const workspace = (id: string, isGitRepo = true): WorkspaceEntry => ({
+  id,
+  title: id,
+  path: `/repos/${id}`,
+  isGitRepo,
+});
 
-const state = {
+const state: PluginState = {
   settings: { initialLoadSize: 300, loadMoreSize: 300 },
   workspaces: [workspace('workspace-1'), workspace('workspace-2'), workspace('not-a-repo', false)],
 };
 
-const history = (workspaceId, count = 3) => ({
+const history = (workspaceId: string, count = 3): GitHistoryMemory => ({
   workspaceId,
   commits: Array.from({ length: count }, (_, index) => ({
     hash: `${workspaceId === 'workspace-1' ? 'a' : 'b'}${String(index).padStart(3, '0')}`.padEnd(40, '0'),
@@ -105,7 +112,9 @@ test('a selected workspace remembers its state, all loaded commits, and scroll p
   const loaded = history('workspace-1');
   rememberHistory(loaded);
   assert.equal(recallHistory('workspace-1'), loaded);
-  assert.equal(recallHistory('workspace-1').commits.length, 3, 'every loaded commit is remembered, not only one page');
+  const recalled = recallHistory('workspace-1');
+  assert.ok(recalled);
+  assert.equal(recalled.commits.length, 3, 'every loaded commit is remembered, not only one page');
   assert.equal(recallHistory('workspace-2'), null, 'another workspace cannot recall the history');
 
   rememberScrollTop('workspace-1', 640);

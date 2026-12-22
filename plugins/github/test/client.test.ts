@@ -9,10 +9,50 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import type { ClientContext, SlotRegistrationOptions } from '../src/types.ts';
 
 let loads = 0;
 
-function element(type, props) {
+interface JsxElement {
+  type: unknown;
+  props: Record<string, unknown>;
+  children: unknown[];
+}
+
+function isJsxElement(value: unknown): value is JsxElement {
+  return typeof value === 'object' && value !== null && 'props' in value && 'children' in value;
+}
+
+type TestComponent = (props: Record<string, unknown>) => JsxElement;
+
+interface RegisteredSlot {
+  options: SlotRegistrationOptions;
+  component: TestComponent;
+}
+
+interface PluginModule {
+  inject: string[];
+  apply(ctx: ClientContext): void;
+}
+
+interface ModuleRegistration {
+  id: string;
+  meta(): {
+    stylesheets: Record<string, { text(): string }>;
+  };
+  factory(requireModule: (name: string) => unknown): PluginModule;
+}
+
+interface TestWindow {
+  __ModuleLoader__: {
+    load(value: ModuleRegistration): void;
+  };
+  registration?: ModuleRegistration;
+}
+
+const testGlobals = globalThis as typeof globalThis & { window?: unknown };
+
+function element(type: unknown, props: Record<string, unknown> | null = null): JsxElement {
   const { children, ...rest } = props ?? {};
   return {
     type,
@@ -22,29 +62,29 @@ function element(type, props) {
 }
 
 const React = {
-  createElement(type, props, ...children) {
+  createElement(type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) {
     return { type, props: props ?? {}, children };
   },
-  useState(initial) {
-    return [typeof initial === 'function' ? initial() : initial, () => {}];
+  useState(initial: unknown): [unknown, () => void] {
+    return [typeof initial === 'function' ? (initial as () => unknown)() : initial, () => {}];
   },
-  useEffect() {},
-  useMemo(compute) {
+  useEffect(): void {},
+  useMemo<T>(compute: () => T): T {
     return compute();
   },
-  useCallback(callback) {
+  useCallback<T>(callback: T): T {
     return callback;
   },
-  createContext(value) {
+  createContext(value: unknown) {
     return { Provider: 'Provider', Consumer: 'Consumer', value };
   },
   useContext() {
     return {};
   },
-  forwardRef(render) {
+  forwardRef<T>(render: T): T {
     return render;
   },
-  useRef(initial) {
+  useRef<T>(initial: T) {
     return { current: initial };
   },
 };
@@ -55,46 +95,46 @@ const jsxRuntime = {
   jsxs: element,
 };
 
-function installWindow() {
-  const window = {
+function installWindow(): { window: TestWindow } {
+  const window: TestWindow = {
     __ModuleLoader__: {
       load(value) {
         window.registration = value;
       },
     },
-    registration: undefined,
   };
-  globalThis.window = window;
+  testGlobals.window = window;
   return { window };
 }
 
 test('client.js registers the GitHub main panel and sidebar entry', async (t) => {
-  const originalWindow = globalThis.window;
+  const originalWindow = testGlobals.window;
   t.after(() => {
-    if (originalWindow === undefined) delete globalThis.window;
-    else globalThis.window = originalWindow;
+    if (originalWindow === undefined) delete testGlobals.window;
+    else testGlobals.window = originalWindow;
   });
 
   const { window } = installWindow();
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
-  assert.ok(window.registration, 'client.js must register a module');
-  assert.equal(window.registration.id, '@dshai/github');
+  const registration = window.registration;
+  assert.ok(registration, 'client.js must register a module');
+  assert.equal(registration.id, '@dshai/github');
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
   assert.match(source, /state:\s*['"]api\/dsh-plugin-github\/state['"]/);
   assert.doesNotMatch(source, /['"]\/api\/dsh-plugin-github\//);
 
-  const plugin = window.registration.factory((name) => {
+  const plugin = registration.factory((name) => {
     if (name === 'react') return React;
     if (name === 'react/jsx-runtime') return jsxRuntime;
     throw new Error(`unexpected module request: ${name}`);
   });
   assert.deepEqual(plugin.inject, ['slots', 'locale']);
 
-  const registrations = [];
-  const dictionaries = [];
-  let labels;
-  const ctx = {
+  const registrations: RegisteredSlot[] = [];
+  const dictionaries: Array<{ namespace: string; dicts: Record<string, Record<string, string>> }> = [];
+  let labels: ((key: string) => string) | undefined;
+  const ctx: ClientContext = {
     effect(callback) {
       const dispose = callback();
       return typeof dispose === 'function' ? dispose : () => {};
@@ -115,7 +155,7 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
         return () => {};
       },
       register(options, component) {
-        registrations.push({ options, component });
+        registrations.push({ options, component: component as unknown as TestComponent });
         return () => {};
       },
     },
@@ -131,7 +171,7 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   assert.ok(sidebar, 'one sidebar entry registration');
   assert.equal(sidebar.options.id, 'github');
   assert.equal(sidebar.options.order, 20);
-  assert.equal(sidebar.options.label(), 'GitHub');
+  assert.equal(sidebar.options.label?.(), 'GitHub');
   assert.equal(typeof sidebar.component, 'function');
 
   assert.equal(dictionaries.length, 1);
@@ -145,8 +185,8 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
     Object.keys(dictionaries[0].dicts.zh).sort(),
     'both locale dictionaries define the same keys',
   );
-  assert.equal(typeof window.registration.meta, 'function', 'client.js must register stylesheet metadata');
-  const stylesheets = window.registration.meta().stylesheets;
+  assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = registration.meta().stylesheets;
   assert.deepEqual(Object.keys(stylesheets), ['client.css']);
   const css = stylesheets['client.css'].text();
   assert.match(css, /\.dsh-plugin-github-page\s*\{/);
@@ -208,6 +248,8 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   const mark = sidebar.component({ size: 16 });
   assert.equal(mark.type, 'svg');
   assert.equal(mark.props.fill, 'currentColor');
-  assert.equal(mark.children[0].type, 'path');
-  assert.match(mark.children[0].props.d, /^M6\.766 11\.328/);
+  const [path] = mark.children;
+  assert.ok(isJsxElement(path), 'the GitHub mark contains a path element');
+  assert.equal(path.type, 'path');
+  assert.match(String(path.props.d), /^M6\.766 11\.328/);
 });

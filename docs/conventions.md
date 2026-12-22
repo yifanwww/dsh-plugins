@@ -41,10 +41,13 @@ its own environment and output policy. Every compiler config extends the base di
 Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
 [Composer focus](../plugins/composer-focus/tsconfig.json) and [OS Notifications](../plugins/os-notify/tsconfig.json)—use
 `tsconfig.host.json` to compile `src/host/` to `lib/`, `tsconfig.client.json` to check the browser
-code, and a root `tsconfig.json` solution file containing only references to both so editors load
-either. [build-client.mjs](../scripts/build-client.mjs) explicitly prefers `tsconfig.client.json`
-when it exists; the starter uses the same layout. Skill creator uses `tsconfig.host.json` directly
-for its Host build and a root `tsconfig.json` solution file referencing it for editors.
+code, `tsconfig.test.json` to check `test/` with no emit, and a root `tsconfig.json` solution file
+containing only references to all three so editors load the sources or tests.
+[build-client.mjs](../scripts/build-client.mjs) explicitly prefers `tsconfig.client.json` when it
+exists; the starter uses the same layout. Skill creator uses `tsconfig.host.json` and
+`tsconfig.test.json` directly for its Host build and test check, with a root `tsconfig.json`
+solution file referencing both for editors. Test configs allow `.ts` source imports and enable
+`erasableSyntaxOnly`; Node 26 strips, but does not type-check, the tests.
 
 ## Browser build
 

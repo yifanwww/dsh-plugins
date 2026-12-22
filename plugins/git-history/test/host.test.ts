@@ -13,8 +13,22 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
+import type { Context } from '@deepseek-ai/cordis';
+import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
+import type {
+  SubprocessHandle,
+  SubprocessOutcome,
+  SubprocessRuntime,
+  SubprocessSpawnSpec,
+} from '@deepseek-ai/dsh-subprocess';
 
-import {
+import * as importedGit from '../lib/git.js';
+import * as importedIndex from '../lib/index.js';
+import * as importedSettings from '../lib/settings.js';
+import type { GitCommandOptions, GitRunner, GitRunOutput, RepositoryPage } from '../src/host/git.ts';
+import type { Settings } from '../src/host/settings.ts';
+
+const {
   GitError,
   cleanDiagnostic,
   createGitRunner,
@@ -23,21 +37,66 @@ import {
   parseRefs,
   probeWorkspace,
   readRepository,
-} from '../lib/git.js';
-import { ROUTES, apply, createRoutes } from '../lib/index.js';
-import {
+} = importedGit as unknown as typeof import('../src/host/git.ts');
+const { ROUTES, apply, createRoutes } = importedIndex as unknown as typeof import('../src/host/index.ts');
+const {
   DEFAULT_SETTINGS,
   normalizeStoredSettings,
   readSettings,
   settingsDirectory,
   updateSettings,
   validateSettingsPatch,
-} from '../lib/settings.js';
+} = importedSettings as unknown as typeof import('../src/host/settings.ts');
+
+type SubprocessLike = Pick<SubprocessRuntime, 'resolveExecutable' | 'spawn'>;
+
+interface WorkspaceView {
+  id: string;
+  title: string;
+  path: string;
+}
+
+interface StateBody {
+  ok: boolean;
+  settings: Settings;
+  workspaces: Array<WorkspaceView & ({ isGitRepo: true; root: string } | { isGitRepo: false })>;
+}
+
+interface SettingsBody {
+  ok: boolean;
+  settings: Settings;
+}
+
+interface ErrorBody {
+  ok: boolean;
+  error: {
+    code: string;
+    message?: string;
+  };
+}
+
+type CommitsBody = {
+  ok: boolean;
+  workspace: WorkspaceView;
+  root: string;
+  offset: number;
+  limit: number;
+  settings: Settings;
+} & RepositoryPage;
+
+interface FakeGitResult {
+  exitCode?: number;
+  stdout?: string;
+  stderr?: string;
+  lossy?: boolean;
+}
+
+type FakeGitHandler = (args: string[], cwd: string) => FakeGitResult;
 
 const execFileAsync = promisify(execFile);
 const HAS_GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-async function withTemporaryDirectory(run) {
+async function withTemporaryDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-git-history-'));
   try {
     return await run(directory);
@@ -46,7 +105,21 @@ async function withTemporaryDirectory(run) {
   }
 }
 
-function refLine({ name, hash, peeled = '', type = 'commit', symref = '', head = ' ' }) {
+function refLine({
+  name,
+  hash,
+  peeled = '',
+  type = 'commit',
+  symref = '',
+  head = ' ',
+}: {
+  name: string;
+  hash: string;
+  peeled?: string;
+  type?: string;
+  symref?: string;
+  head?: string;
+}): string {
   return [name, hash, peeled, type, symref, head].join('\0');
 }
 
@@ -77,23 +150,37 @@ function commitRecord({
   committedAt = at,
   subject = 'Subject',
   body = '',
-}) {
+}: {
+  hash: string;
+  parents?: string;
+  author?: string;
+  email?: string;
+  at?: number;
+  committer?: string;
+  commitEmail?: string;
+  committedAt?: number;
+  subject?: string;
+  body?: string;
+}): string {
   return [hash, parents, author, email, String(at), committer, commitEmail, String(committedAt), subject, body].join(
     '\0',
   );
 }
 
-function logOutput(records) {
+function logOutput(records: readonly string[]): string {
   return records.length === 0 ? '' : `${records.join('\0')}\0`;
 }
 
-function fakeSubprocess(handler) {
-  const calls = [];
-  const subprocess = {
-    async resolveExecutable(command) {
+function fakeSubprocess(handler: FakeGitHandler): {
+  subprocess: SubprocessLike;
+  calls: SubprocessSpawnSpec[];
+} {
+  const calls: SubprocessSpawnSpec[] = [];
+  const subprocess: SubprocessLike = {
+    async resolveExecutable(command: string) {
       return command === 'git' ? 'git.exe' : command;
     },
-    spawn(spec) {
+    spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
       calls.push(spec);
       let args = spec.argv.slice(1);
       let cwd = spec.cwd;
@@ -115,14 +202,17 @@ function fakeSubprocess(handler) {
         },
         done: Promise.resolve({ exitCode: result.exitCode ?? 0, signal: null }),
         terminate() {},
-      };
+      } as unknown as SubprocessHandle;
     },
   };
   return { subprocess, calls };
 }
 
-function makeFakeRepo(workspacePath, { commits, refs = REFS_OUTPUT }) {
-  return (args, cwd) => {
+function makeFakeRepo(
+  workspacePath: string,
+  { commits, refs = REFS_OUTPUT }: { commits: readonly string[]; refs?: string },
+): FakeGitHandler {
+  return (args: string[], cwd: string) => {
     if (cwd !== workspacePath) {
       if (args.includes('--is-inside-work-tree')) {
         return { exitCode: 128, stderr: 'fatal: not a git repository (or any of the parent directories): .git\n' };
@@ -133,7 +223,7 @@ function makeFakeRepo(workspacePath, { commits, refs = REFS_OUTPUT }) {
       return { stdout: `true\n${workspacePath.replaceAll('\\', '/')}\n` };
     }
     if (args[0] === 'for-each-ref') return { stdout: refs };
-    if (args[0] === 'rev-parse' && args.includes('--verify')) return { stdout: `${commits[0]?.hash ?? HASH_A}\n` };
+    if (args[0] === 'rev-parse' && args.includes('--verify')) return { stdout: `${HASH_A}\n` };
     if (args[0] === 'rev-list' && args.includes('--count')) return { stdout: `${commits.length}\n` };
     if (args.includes('log')) {
       const max = Number(args.find((arg) => arg.startsWith('--max-count='))?.split('=')[1] ?? '300');
@@ -144,38 +234,58 @@ function makeFakeRepo(workspacePath, { commits, refs = REFS_OUTPUT }) {
   };
 }
 
-function routeContext(subprocess, workspaces) {
-  const registered = new Map();
-  const warnings = [];
+function routeContext(
+  subprocess: SubprocessLike,
+  workspaces: WorkspaceView[],
+): {
+  ctx: Context;
+  registered: Map<string, ConnectionFetchRoute>;
+  warnings: string[];
+} {
+  const registered = new Map<string, ConnectionFetchRoute>();
+  const warnings: string[] = [];
   const ctx = {
     connection: {
       fetch: {
-        register(route) {
+        register(route: ConnectionFetchRoute) {
           registered.set(route.path, route);
-          return () => registered.delete(route.path);
+          return async () => {
+            registered.delete(route.path);
+          };
         },
       },
     },
-    effect(run) {
+    effect(run: () => void | (() => void)) {
       const dispose = run();
       return typeof dispose === 'function' ? dispose : () => {};
     },
-    get(key) {
+    get(key: string): unknown {
       if (key === 'subprocess') return subprocess;
       if (key === 'workspaceRegistry') return { list: () => workspaces };
       return undefined;
     },
-    logger: { warn: (message) => warnings.push(message) },
+    logger: { warn: (message: string) => warnings.push(message) },
   };
-  return { ctx, registered, warnings };
+  return { ctx: ctx as unknown as Context, registered, warnings };
 }
 
-function request(url, init) {
+function request(url: string, init?: RequestInit): Request {
   return new Request(`http://dsh.local${url}`, init);
 }
 
-async function readJson(response) {
-  return { status: response.status, body: await response.json() };
+async function readJson<T>(response: Response): Promise<{ status: number; body: T }> {
+  return { status: response.status, body: (await response.json()) as T };
+}
+
+function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): ConnectionFetchRoute {
+  const route = routes.get(path);
+  assert.ok(route, `missing route ${path}`);
+  return route;
+}
+
+function defined<T>(value: T | undefined, message: string): T {
+  assert.ok(value, message);
+  return value;
 }
 
 test('settings normalize, validate, and persist atomically', async () => {
@@ -325,10 +435,14 @@ test('createGitRunner runs Git through the subprocess service with prompts disab
   assert.deepEqual(calls[0].argv, ['git.exe', '-C', 'C:\\work\\repo', 'status', '--short']);
   assert.equal(calls[0].cwd, homedir());
   assert.equal(calls[0].stdio.stdin, 'ignore');
-  assert.equal(calls[0].env.GIT_TERMINAL_PROMPT, '0');
-  assert.equal(calls[0].env.GCM_INTERACTIVE, 'never');
-  assert.equal(calls[0].env.GIT_OPTIONAL_LOCKS, '0');
-  assert.ok(calls[0].stdio.stdout.maxBytes >= 1024 * 1024);
+  const env = calls[0].env;
+  assert.ok(env);
+  assert.equal(env.GIT_TERMINAL_PROMPT, '0');
+  assert.equal(env.GCM_INTERACTIVE, 'never');
+  assert.equal(env.GIT_OPTIONAL_LOCKS, '0');
+  const stdout = calls[0].stdio.stdout;
+  assert.ok(typeof stdout === 'object');
+  assert.ok(stdout.maxBytes >= 1024 * 1024);
   assert.ok(calls[0].signal instanceof AbortSignal);
 
   assert.throws(
@@ -336,7 +450,11 @@ test('createGitRunner runs Git through the subprocess service with prompts disab
     (error) => error instanceof GitError && error.code === 'git-unavailable',
   );
   await assert.rejects(
-    () => createGitRunner({ resolveExecutable: async () => 'git.exe', spawn: () => {} })(['status']),
+    () =>
+      createGitRunner({
+        resolveExecutable: async () => 'git.exe',
+        spawn: () => undefined as unknown as SubprocessHandle,
+      })(['status']),
     (error) => error instanceof GitError && error.code === 'git-unavailable',
   );
   const missing = {
@@ -363,14 +481,14 @@ test('cleanDiagnostic removes URL credentials and caps long text', () => {
 });
 
 test('probeWorkspace uses rev-parse and recognizes work trees', async () => {
-  const calls = [];
-  const runner = async (args, options) => {
+  const calls: Array<{ args: readonly string[]; options?: GitCommandOptions }> = [];
+  const runner: GitRunner = async (args, options) => {
     calls.push({ args, options });
     return { exitCode: 0, stdout: 'true\nC:/work/repo\n', stderr: '' };
   };
   assert.deepEqual(await probeWorkspace(runner, 'C:\\work\\repo'), { isGitRepo: true, root: 'C:/work/repo' });
   assert.deepEqual(calls[0].args, ['rev-parse', '--is-inside-work-tree', '--show-toplevel']);
-  assert.equal(calls[0].options.cwd, 'C:\\work\\repo');
+  assert.equal(calls[0].options?.cwd, 'C:\\work\\repo');
 
   const notRepo = async () => ({ exitCode: 128, stdout: '', stderr: 'fatal: not a git repository' });
   assert.deepEqual(await probeWorkspace(notRepo, 'C:\\work\\plain'), { isGitRepo: false });
@@ -384,10 +502,10 @@ test('readRepository counts the total on the first page and skips counting on la
     commitRecord({ hash: HASH_B, parents: HASH_C, subject: 'Middle commit' }),
     commitRecord({ hash: HASH_C, subject: 'Oldest commit' }),
   ];
-  let logArgs;
-  const countCalls = [];
-  let headArgs;
-  const runner = async (args) => {
+  let logArgs: readonly string[] | undefined;
+  const countCalls: Array<readonly string[]> = [];
+  let headArgs: readonly string[] | undefined;
+  const runner: GitRunner = async (args) => {
     if (args[0] === 'for-each-ref') return { exitCode: 0, stdout: REFS_OUTPUT, stderr: '' };
     if (args[0] === 'rev-parse' && args.includes('--verify')) {
       headArgs = args;
@@ -404,15 +522,16 @@ test('readRepository counts the total on the first page and skips counting on la
     throw new Error(`unexpected ${args.join(' ')}`);
   };
   const page = await readRepository(runner, 'C:/repo', { offset: 0, limit: 2 });
+  const logged = defined(logArgs, 'git log was called');
   assert.deepEqual(headArgs, ['rev-parse', '--verify', '--quiet', 'HEAD']);
-  assert.ok(logArgs.includes('--max-count=3'));
-  assert.ok(logArgs.includes('--skip=0'));
-  assert.ok(logArgs.includes('--date-order'), 'parents must follow all of their children');
-  assert.ok(logArgs.includes('--branches'));
-  assert.ok(logArgs.includes('--tags'));
-  assert.ok(logArgs.includes('--remotes'));
-  assert.ok(logArgs.includes('HEAD'));
-  assert.equal(logArgs.includes('--all'), false);
+  assert.ok(logged.includes('--max-count=3'));
+  assert.ok(logged.includes('--skip=0'));
+  assert.ok(logged.includes('--date-order'), 'parents must follow all of their children');
+  assert.ok(logged.includes('--branches'));
+  assert.ok(logged.includes('--tags'));
+  assert.ok(logged.includes('--remotes'));
+  assert.ok(logged.includes('HEAD'));
+  assert.equal(logged.includes('--all'), false);
   assert.equal(countCalls.length, 1);
   assert.ok(countCalls[0].includes('--count'));
   assert.ok(countCalls[0].includes('--branches'));
@@ -438,7 +557,7 @@ test('readRepository counts the total on the first page and skips counting on la
   );
 
   const later = await readRepository(runner, 'C:/repo', { offset: 2, limit: 2 });
-  assert.ok(logArgs.includes('--skip=2'));
+  assert.ok(defined(logArgs, 'git log was called again').includes('--skip=2'));
   assert.equal(countCalls.length, 1, 'later pages do not repeat the full-history count');
   assert.equal(later.total, null);
   assert.equal(later.hasMore, true);
@@ -446,9 +565,9 @@ test('readRepository counts the total on the first page and skips counting on la
 });
 
 test('readRepository handles a repository without HEAD or refs', async () => {
-  let logArgs;
-  let countArgs;
-  const runner = async (args) => {
+  let logArgs: readonly string[] | undefined;
+  let countArgs: readonly string[] | undefined;
+  const runner: GitRunner = async (args) => {
     if (args[0] === 'for-each-ref') return { exitCode: 0, stdout: '', stderr: '' };
     if (args[0] === 'rev-parse') return { exitCode: 1, stdout: '', stderr: '' };
     if (args[0] === 'rev-list' && args.includes('--count')) {
@@ -462,8 +581,16 @@ test('readRepository handles a repository without HEAD or refs', async () => {
     throw new Error(`unexpected ${args.join(' ')}`);
   };
   const page = await readRepository(runner, 'C:/empty', { offset: 0, limit: 300 });
-  assert.equal(logArgs.includes('HEAD'), false, 'an unborn branch must not be passed to git log');
-  assert.equal(countArgs.includes('HEAD'), false, 'an unborn branch must not be passed to git rev-list');
+  assert.equal(
+    defined(logArgs, 'git log was called').includes('HEAD'),
+    false,
+    'an unborn branch must not be passed to git log',
+  );
+  assert.equal(
+    defined(countArgs, 'git rev-list was called').includes('HEAD'),
+    false,
+    'an unborn branch must not be passed to git rev-list',
+  );
   assert.deepEqual(page.commits, []);
   assert.equal(page.hasMore, false);
   assert.equal(page.total, 0);
@@ -493,7 +620,7 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     const { ctx, warnings } = routeContext(subprocess, workspaces);
     const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
 
-    const state = await readJson(await routes.get(ROUTES.state).fetch(request(ROUTES.state)));
+    const state = await readJson<StateBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
     assert.equal(state.status, 200);
     assert.equal(state.body.ok, true);
     assert.deepEqual(state.body.settings, DEFAULT_SETTINGS);
@@ -502,11 +629,11 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
       { id: 'ws-plain', title: 'Plain folder', path: plainPath, isGitRepo: false },
     ]);
 
-    const loaded = await readJson(await routes.get(ROUTES.settings).fetch(request(ROUTES.settings)));
+    const loaded = await readJson<SettingsBody>(await routeOf(routes, ROUTES.settings).fetch(request(ROUTES.settings)));
     assert.deepEqual(loaded.body.settings, DEFAULT_SETTINGS);
 
-    const saved = await readJson(
-      await routes.get(ROUTES.settings).fetch(
+    const saved = await readJson<SettingsBody>(
+      await routeOf(routes, ROUTES.settings).fetch(
         request(ROUTES.settings, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -519,8 +646,8 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
     assert.equal(warnings.length, 0);
 
-    const invalid = await readJson(
-      await routes.get(ROUTES.settings).fetch(
+    const invalid = await readJson<ErrorBody>(
+      await routeOf(routes, ROUTES.settings).fetch(
         request(ROUTES.settings, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -532,8 +659,8 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(invalid.body.error.code, 'invalid-settings');
     assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
 
-    const invalidMore = await readJson(
-      await routes.get(ROUTES.settings).fetch(
+    const invalidMore = await readJson<ErrorBody>(
+      await routeOf(routes, ROUTES.settings).fetch(
         request(ROUTES.settings, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -545,8 +672,8 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(invalidMore.body.error.code, 'invalid-settings');
     assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
 
-    const first = await readJson(
-      await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=0`)),
+    const first = await readJson<CommitsBody>(
+      await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=0`)),
     );
     assert.equal(first.status, 200);
     assert.equal(first.body.offset, 0);
@@ -559,8 +686,8 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(first.body.root, workspacePath.replaceAll('\\', '/'));
     assert.deepEqual(first.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
 
-    const second = await readJson(
-      await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=2`)),
+    const second = await readJson<CommitsBody>(
+      await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=2`)),
     );
     assert.equal(second.status, 200);
     assert.equal(second.body.offset, 2);
@@ -571,20 +698,20 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     assert.equal(second.body.commits.length, 1);
     assert.equal(second.body.commits[0].subject, 'First commit');
 
-    const badOffset = await readJson(
-      await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=-1`)),
+    const badOffset = await readJson<ErrorBody>(
+      await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=-1`)),
     );
     assert.equal(badOffset.status, 400);
     assert.equal(badOffset.body.error.code, 'invalid-offset');
 
-    const missing = await readJson(
-      await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=missing`)),
+    const missing = await readJson<ErrorBody>(
+      await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=missing`)),
     );
     assert.equal(missing.status, 404);
     assert.equal(missing.body.error.code, 'workspace-not-found');
 
-    const plain = await readJson(
-      await routes.get(ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-plain`)),
+    const plain = await readJson<ErrorBody>(
+      await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-plain`)),
     );
     assert.equal(plain.status, 400);
     assert.equal(plain.body.error.code, 'not-a-repository');
@@ -599,7 +726,7 @@ test('Host routes fail clearly when Git is missing and apply registers all three
   await withTemporaryDirectory(async (directory) => {
     const { ctx, warnings } = routeContext(subprocess, [{ id: 'ws-git', title: 'Repo', path: 'C:\\work\\repo' }]);
     const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
-    const state = await readJson(await routes.get(ROUTES.state).fetch(request(ROUTES.state)));
+    const state = await readJson<ErrorBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
     assert.equal(state.status, 502);
     assert.equal(state.body.error.code, 'git-missing');
     assert.equal(warnings.length, 0);
@@ -609,8 +736,8 @@ test('Host routes fail clearly when Git is missing and apply registers all three
   const { ctx, registered } = routeContext(okSubprocess, []);
   apply(ctx);
   assert.deepEqual([...registered.keys()].sort(), Object.values(ROUTES).sort());
-  assert.deepEqual(registered.get(ROUTES.commits).methods, ['GET']);
-  assert.deepEqual(registered.get(ROUTES.settings).methods, ['GET', 'POST']);
+  assert.deepEqual(routeOf(registered, ROUTES.commits).methods, ['GET']);
+  assert.deepEqual(routeOf(registered, ROUTES.settings).methods, ['GET', 'POST']);
 });
 
 test(
@@ -622,7 +749,7 @@ test(
       await rm(root, { recursive: true, force: true, maxRetries: 3 });
     });
 
-    const git = (cwd, args, env = {}) =>
+    const git = (cwd: string, args: readonly string[], env: NodeJS.ProcessEnv = {}): string =>
       execFileSync('git', args, {
         cwd,
         encoding: 'utf8',
@@ -669,7 +796,7 @@ test(
     git(repo, ['fetch', 'origin']);
     git(repo, ['remote', 'set-head', 'origin', '-a']);
 
-    const runner = async (args, { cwd }) => {
+    const runner: GitRunner = async (args, { cwd } = {}) => {
       try {
         const result = await execFileAsync('git', args, {
           cwd,
@@ -680,10 +807,11 @@ test(
         });
         return { exitCode: 0, stdout: result.stdout, stderr: result.stderr };
       } catch (error) {
+        const failure = error as { code?: unknown; stdout?: unknown; stderr?: unknown; message?: unknown };
         return {
-          exitCode: typeof error.code === 'number' ? error.code : 1,
-          stdout: typeof error.stdout === 'string' ? error.stdout : '',
-          stderr: typeof error.stderr === 'string' ? error.stderr : String(error.message),
+          exitCode: typeof failure.code === 'number' ? failure.code : 1,
+          stdout: typeof failure.stdout === 'string' ? failure.stdout : '',
+          stderr: typeof failure.stderr === 'string' ? failure.stderr : String(failure.message),
         };
       }
     };
@@ -713,32 +841,34 @@ test(
     assert.deepEqual(all.refs.branches.map((branch) => branch.name).sort(), ['feature', 'main']);
     assert.deepEqual(all.refs.remotes.map((entry) => entry.name).sort(), ['origin/feature', 'origin/main']);
     const tags = new Map(all.refs.tags.map((tag) => [tag.name, tag]));
-    assert.equal(tags.get('v1.0').hash, c1);
-    assert.equal(tags.get('v1.0').annotated, false);
-    assert.equal(tags.get('v2.0').hash, c3);
-    assert.equal(tags.get('v2.0').annotated, true);
+    const tagOf = (name: string) => defined(tags.get(name), `tag ${name} exists`);
+    assert.equal(tagOf('v1.0').hash, c1);
+    assert.equal(tagOf('v1.0').annotated, false);
+    assert.equal(tagOf('v2.0').hash, c3);
+    assert.equal(tagOf('v2.0').annotated, true);
 
     assert.equal(all.commits.length, 4);
     const byHash = new Map(all.commits.map((commit) => [commit.hash, commit]));
+    const commitOf = (hash: string) => defined(byHash.get(hash), `commit ${hash} exists`);
     assert.deepEqual([...byHash.keys()].sort(), [c1, c2, c3, c4].sort());
-    assert.equal(byHash.get(c1).subject, 'first commit');
-    assert.equal(byHash.get(c1).body, 'Body line 1.\nBody line 2.');
-    assert.deepEqual(byHash.get(c1).parents, []);
-    assert.equal(byHash.get(c1).authorName, 'Alice A');
-    assert.equal(byHash.get(c1).authorEmail, 'alice@example.com');
-    assert.ok(byHash.get(c1).authorDate > 0);
-    assert.deepEqual(byHash.get(c1).refs, [{ kind: 'tag', name: 'v1.0' }]);
-    assert.deepEqual(byHash.get(c4).parents, [c2]);
+    assert.equal(commitOf(c1).subject, 'first commit');
+    assert.equal(commitOf(c1).body, 'Body line 1.\nBody line 2.');
+    assert.deepEqual(commitOf(c1).parents, []);
+    assert.equal(commitOf(c1).authorName, 'Alice A');
+    assert.equal(commitOf(c1).authorEmail, 'alice@example.com');
+    assert.ok(commitOf(c1).authorDate > 0);
+    assert.deepEqual(commitOf(c1).refs, [{ kind: 'tag', name: 'v1.0' }]);
+    assert.deepEqual(commitOf(c4).parents, [c2]);
 
-    const featureRefs = byHash.get(c3).refs;
+    const featureRefs = commitOf(c3).refs;
     assert.ok(featureRefs.some((ref) => ref.kind === 'branch' && ref.name === 'feature'));
     assert.ok(featureRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/feature'));
     assert.ok(featureRefs.some((ref) => ref.kind === 'tag' && ref.name === 'v2.0'));
-    const mainRefs = byHash.get(c4).refs;
+    const mainRefs = commitOf(c4).refs;
     assert.ok(mainRefs.some((ref) => ref.kind === 'branch' && ref.name === 'main' && ref.current === true));
     assert.ok(mainRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/main'));
-    assert.equal(byHash.get(c4).current, true);
-    for (const hash of [c1, c2, c3]) assert.equal(byHash.get(hash).current, undefined);
+    assert.equal(commitOf(c4).current, true);
+    for (const hash of [c1, c2, c3]) assert.equal(commitOf(hash).current, undefined);
 
     const page1 = await readRepository(runner, repo, { offset: 0, limit: 2 });
     const page2 = await readRepository(runner, repo, { offset: 2, limit: 2 });
@@ -761,7 +891,7 @@ test(
     for (const commit of all.commits) {
       for (const parent of commit.parents) {
         assert.ok(
-          (indexByHash.get(parent) ?? -1) > indexByHash.get(commit.hash),
+          (indexByHash.get(parent) ?? -1) > (indexByHash.get(commit.hash) ?? -1),
           'date order keeps every parent after its children',
         );
       }
@@ -774,8 +904,14 @@ test(
       detached.refs.branches.some((branch) => branch.current),
       false,
     );
-    assert.equal(detachedByHash.get(c2).current, true, 'a detached HEAD still names the current commit');
-    for (const hash of [c1, c3, c4]) assert.equal(detachedByHash.get(hash).current, undefined);
+    assert.equal(
+      defined(detachedByHash.get(c2), 'the detached HEAD commit exists').current,
+      true,
+      'a detached HEAD still names the current commit',
+    );
+    for (const hash of [c1, c3, c4]) {
+      assert.equal(defined(detachedByHash.get(hash), `commit ${hash} exists`).current, undefined);
+    }
     assert.equal(detached.total, 4);
 
     await writeFile(join(repo, 'e.txt'), 'five\n');

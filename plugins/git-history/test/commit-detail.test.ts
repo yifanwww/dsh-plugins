@@ -11,16 +11,17 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { formatCommitDate } from '../src/format.ts';
 import { en } from '../src/locales.ts';
+import type { Commit } from '../src/types.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
 
-const baseCommit = {
+const baseCommit: Commit = {
   hash: 'a'.repeat(40),
   parents: ['b'.repeat(40), 'c'.repeat(40)],
   authorName: 'Ada Lovelace',
@@ -33,6 +34,21 @@ const baseCommit = {
   body: 'Detailed commit body.',
   refs: [],
 };
+
+interface CommitRowProps {
+  t: (key: string) => string;
+  commit: Commit;
+  index: number;
+  current: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onParentClick: (hash: string) => void;
+  pendingParent?: string | null;
+  parentError?: string | null;
+  onParentRetry?: (() => void) | null;
+}
+
+type CommitRowComponent = (props: CommitRowProps) => ReactElement;
 
 test('expanded commit details group fields and show full hashes', async (t) => {
   const tempRoot = path.join(repoRoot, '.tmp');
@@ -60,12 +76,12 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   assert.ok(output, 'esbuild produced the commit row test bundle');
   const modulePath = path.join(dir, 'commit-row.mjs');
   await writeFile(modulePath, output.text);
-  const { CommitRow } = await import(pathToFileURL(modulePath).href);
+  const { CommitRow } = (await import(pathToFileURL(modulePath).href)) as { CommitRow: CommitRowComponent };
 
-  const render = (overrides = {}, props = {}) =>
+  const render = (overrides: Partial<Commit> = {}, props: Partial<CommitRowProps> = {}) =>
     renderToStaticMarkup(
       createElement(CommitRow, {
-        t: (key) => en[key] ?? key,
+        t: (key: string) => en[key] ?? key,
         index: 0,
         current: false,
         expanded: true,
@@ -75,8 +91,8 @@ test('expanded commit details group fields and show full hashes', async (t) => {
         ...props,
       }),
     );
-  const labels = (markup) => [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
-  const parentButtons = (markup) => [
+  const labels = (markup: string): string[] => [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
+  const parentButtons = (markup: string) => [
     ...markup.matchAll(/<button\b[^>]*class="dsh-plugin-git-history-commit-parent"[^>]*>([^<]*)<\/button>/g),
   ];
 
@@ -148,31 +164,47 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   assert.match(failed, /class="dsh-plugin-git-history-commit-parents-retry"[^>]*>Retry<\/button>/);
   assert.doesNotMatch(failed, /role="status">Loading commit…/, 'the error replaces the loading status');
 
-  const clicked = [];
+  const clicked: string[] = [];
   const tree = CommitRow({
-    t: (key) => en[key] ?? key,
+    t: (key: string) => en[key] ?? key,
     index: 0,
     current: false,
     expanded: true,
     onToggle: () => {},
-    onParentClick: (hash) => clicked.push(hash),
+    onParentClick: (hash: string) => clicked.push(hash),
     commit: baseCommit,
   });
-  const elements = [];
-  const walk = (node) => {
+  interface TraversedElement {
+    type: unknown;
+    props: {
+      children?: unknown;
+      className?: unknown;
+      onClick?: () => void;
+      [key: string]: unknown;
+    };
+  }
+  const isTraversedElement = (value: unknown): value is TraversedElement =>
+    typeof value === 'object' && value !== null && 'type' in value && 'props' in value;
+  const elements: TraversedElement[] = [];
+  const walk = (node: unknown): void => {
     if (node === null || node === undefined || typeof node !== 'object') return;
     if (Array.isArray(node)) {
       for (const child of node) walk(child);
       return;
     }
+    if (!isTraversedElement(node)) return;
     if (typeof node.type === 'string') elements.push(node);
-    walk(node.props?.children);
+    walk(node.props.children);
   };
   walk(tree);
   const clickableParents = elements.filter(
     (element) => element.props.className === 'dsh-plugin-git-history-commit-parent',
   );
   assert.equal(clickableParents.length, baseCommit.parents.length);
-  for (const button of clickableParents) button.props.onClick();
+  for (const button of clickableParents) {
+    const onClick = button.props.onClick;
+    assert.ok(onClick);
+    onClick();
+  }
   assert.deepEqual(clicked, baseCommit.parents, 'each parent button passes its own hash to the jump handler');
 });

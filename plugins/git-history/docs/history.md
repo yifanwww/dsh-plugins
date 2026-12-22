@@ -86,7 +86,7 @@ executable if discovery fails. Inspect `demo/shots/` and `demo/data/metrics.json
 automatic loading, light and dark themes, and widths of 1280, 760 and 420 px. Generated data,
 bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
-See also [host tests](../test/host.test.mjs), [graph tests](../test/graph-layout.test.mjs),
-[commit jump tests](../test/commit-jump.test.mjs), [panel memory tests](../test/panel-memory.test.mjs),
-[window-return tests](../test/window-return.test.mjs) and
+See also [host tests](../test/host.test.ts), [graph tests](../test/graph-layout.test.ts),
+[commit jump tests](../test/commit-jump.test.ts), [panel memory tests](../test/panel-memory.test.ts),
+[window-return tests](../test/window-return.test.ts) and
 [live checks](../../../docs/testing.md#live-check).

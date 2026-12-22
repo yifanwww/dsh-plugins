@@ -12,7 +12,7 @@ host-only Skill creator; five also build browser bundles. All six run Node tests
 | `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                         | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
 | `pnpm check`        | Runs `check:plugin`.                                                                                                  | Requires built runtime files. Run `pnpm build` first.                                                                                   |
 | `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax. | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
-| `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages.                                                                        | Checks local TypeScript declarations and pinned DSH type packages where used. Does not confirm runtime availability.                    |
+| `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages for host, browser, and test configs.                                    | Checks local TypeScript declarations and pinned DSH type packages where used. Does not confirm runtime availability.                    |
 | `pnpm test`         | Runs each package's `node --test` script.                                                                             | Requires built runtime files. Uses local fixtures and stand-ins; does not launch dsh.                                                   |
 
 **For Markdown changes**, check relative links, heading fragments, images and package indexes,
@@ -29,28 +29,32 @@ History browser demo as validation steps.
 
 ## Focused tests
 
-Place Node tests in `plugins/<slug>/test/*.test.mjs`, following the existing `node:test` and
-`node:assert/strict` examples. The package scripts use Node's default discovery. Rebuild first
-when testing a compiled client. This example runs the GitHub suite and then just its host tests.
+Place Node tests in `plugins/<slug>/test/*.test.ts`, following the existing `node:test` and
+`node:assert/strict` examples. Node 26 discovers and runs them with its built-in type stripping; it
+does not type-check them. Each package's `tsconfig.test.json` passes the tests through strict
+`tsc`, allows source imports with their `.ts` extension, and sets `erasableSyntaxOnly` so a test
+cannot use syntax Node cannot strip. Tests of built runtime artifacts still import `lib/*.js`. The
+package scripts use Node's default discovery. Rebuild first when testing a compiled client. This
+example runs the GitHub suite and then just its host tests.
 
 ```sh
 pnpm --filter @dshai/github build
 pnpm --filter @dshai/github test
-node --test plugins/github/test/host.test.mjs
+node --test plugins/github/test/host.test.ts
 ```
 
 - **Host routes.** Supply a temporary storage directory and remove it in cleanup. Restore changed
   environment variables. Capture registered handlers and fake the subprocess service to assert
   arguments, failures and response bodies without using real sign-ins or repositories.
-  See [GitHub host tests](../plugins/github/test/host.test.mjs).
+  See [GitHub host tests](../plugins/github/test/host.test.ts).
 - **Browser contracts.** Load the generated script with a test module loader. Drive the observable
-  event and assert effects, including disposal. [Composer focus](../plugins/composer-focus/test/client.test.mjs)
+  event and assert effects, including disposal. [Composer focus](../plugins/composer-focus/test/client.test.ts)
   checks whether focus was requested. Only a live editor can show where Chromium inserts text.
-- **State and rendering.** Use deterministic inputs for [graph geometry](../plugins/git-history/test/graph-layout.test.mjs).
-  [Static React rendering](../plugins/git-history/test/panel-memory.test.mjs) checks the first
+- **State and rendering.** Use deterministic inputs for [graph geometry](../plugins/git-history/test/graph-layout.test.ts).
+  [Static React rendering](../plugins/git-history/test/panel-memory.test.ts) checks the first
   paint before effects. Use the [Chromium preview](../plugins/git-history/docs/history.md#browser-preview)
   for measured layout and automatic pagination.
-- **Skill content.** [Provider tests](../plugins/skill-creator/test/skill.test.mjs) check the
+- **Skill content.** [Provider tests](../plugins/skill-creator/test/skill.test.ts) check the
   candidate, catalog limit and loaded body. They cannot predict whether a model selects it.
 
 ## Live check

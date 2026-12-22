@@ -14,6 +14,7 @@ import {
   graphRail,
   layoutCommitGraph,
 } from '../src/graph-layout.ts';
+import type { GraphCommit } from '../src/graph-layout.ts';
 
 const LINEAR = [
   { hash: 'a', parents: ['b'] },
@@ -234,9 +235,9 @@ test('generated DAGs keep every lane and edge structurally sound', () => {
 
   for (let round = 0; round < 24; round += 1) {
     const count = 12 + Math.floor(random() * 30);
-    const commits = [];
+    const commits: GraphCommit[] = [];
     for (let index = 0; index < count; index += 1) {
-      const parents = [];
+      const parents: number[] = [];
       const remaining = count - index - 1;
       if (remaining > 0) {
         if (random() < 0.9) parents.push(index + 1 + Math.floor(random() * remaining));

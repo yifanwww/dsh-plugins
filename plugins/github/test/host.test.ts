@@ -3,11 +3,19 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { Context } from '@deepseek-ai/cordis';
+import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
+import type {
+  SubprocessHandle,
+  SubprocessOutcome,
+  SubprocessRuntime,
+  SubprocessSpawnSpec,
+} from '@deepseek-ai/dsh-subprocess';
 
 import {
   GH_HOST,
   GH_MAX_OUTPUT_BYTES,
-  GitHubError,
+  GitHubError as ImportedGitHubError,
   createGhRunner,
   createGitHubClient,
   fetchItemDetail,
@@ -17,8 +25,79 @@ import {
   parseRepositories,
 } from '../lib/github.js';
 import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../lib/index.js';
+import type {
+  DetailData,
+  FetchItemsResult,
+  GhRunOutput,
+  GhRunner,
+  GitHubClient,
+  GitHubRequestOptions,
+} from '../src/host/github.ts';
 
-async function withTemporaryDirectory(run) {
+type SubprocessLike = Pick<SubprocessRuntime, 'resolveExecutable' | 'spawn'>;
+
+interface GitHubErrorOptions {
+  code?: string;
+  status?: number;
+  resetAt?: string;
+  invalid?: string[];
+}
+
+interface GitHubErrorValue extends Error {
+  code: string;
+  status?: number;
+  resetAt?: string;
+  invalid?: string[];
+}
+
+interface GitHubErrorConstructor {
+  new (message: string, options?: GitHubErrorOptions): GitHubErrorValue;
+}
+
+const GitHubError = ImportedGitHubError as unknown as GitHubErrorConstructor;
+
+interface StateBody {
+  ok: boolean;
+  configured: boolean;
+  repositories: string[];
+  gh: {
+    status: string;
+    message: string | null;
+    signIn: string | null;
+  };
+}
+
+interface ErrorBody {
+  ok: boolean;
+  error: {
+    code: string;
+    invalid?: string[];
+  };
+}
+
+type ItemsBody = { ok: boolean; viewer: string | null } & FetchItemsResult;
+type DetailBody = { ok: boolean } & DetailData;
+
+interface FakeSpawnResult {
+  exitCode?: number | null;
+  stdout?: string;
+  stderr?: string;
+  lossy?: boolean;
+}
+
+type FakeSubprocessHandler = (spec: SubprocessSpawnSpec) => FakeSpawnResult | undefined;
+
+async function readJson<T>(response: Response): Promise<T> {
+  return (await response.json()) as T;
+}
+
+function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): ConnectionFetchRoute {
+  const route = routes.get(path);
+  assert.ok(route, `missing route ${path}`);
+  return route;
+}
+
+async function withTemporaryDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-github-'));
   try {
     return await run(directory);
@@ -27,23 +106,33 @@ async function withTemporaryDirectory(run) {
   }
 }
 
-function ghOutput({ exitCode = 0, stdout = '', stderr = '' } = {}) {
+interface GhOutputOptions {
+  exitCode?: number;
+  stdout?: string;
+  stderr?: string;
+}
+
+function ghOutput({ exitCode = 0, stdout = '', stderr = '' }: GhOutputOptions = {}): GhRunOutput {
   return { exitCode, stdout, stderr };
 }
 
-function jsonOutput(value) {
+function jsonOutput(value: unknown): GhRunOutput {
   return ghOutput({ stdout: JSON.stringify(value) });
 }
 
-function fakeProcessSubprocess(handler) {
-  const spawned = [];
-  const resolved = [];
-  const subprocess = {
-    async resolveExecutable(command) {
+function fakeProcessSubprocess(handler: FakeSubprocessHandler): {
+  subprocess: SubprocessLike;
+  spawned: SubprocessSpawnSpec[];
+  resolved: string[];
+} {
+  const spawned: SubprocessSpawnSpec[] = [];
+  const resolved: string[] = [];
+  const subprocess: SubprocessLike = {
+    async resolveExecutable(command: string) {
       resolved.push(command);
       return 'gh.exe';
     },
-    spawn(spec) {
+    spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
       spawned.push(spec);
       const result = handler(spec) ?? {};
       const stdoutText = result.stdout ?? '';
@@ -59,42 +148,49 @@ function fakeProcessSubprocess(handler) {
         },
         done: Promise.resolve({ exitCode: result.exitCode ?? 0, signal: null }),
         terminate() {},
-      };
+      } as unknown as SubprocessHandle;
     },
   };
   return { subprocess, spawned, resolved };
 }
 
-function endpointOf(spec) {
-  return spec.argv.at(-1);
+function endpointOf(spec: SubprocessSpawnSpec): string {
+  const endpoint = spec.argv.at(-1);
+  assert.ok(endpoint !== undefined, 'the spawned command has an endpoint argument');
+  return endpoint;
 }
 
-function routeHarness(subprocess) {
-  const routes = new Map();
+function routeHarness(subprocess: SubprocessLike): {
+  ctx: Context;
+  routes: Map<string, ConnectionFetchRoute>;
+} {
+  const routes = new Map<string, ConnectionFetchRoute>();
   const ctx = {
     connection: {
       fetch: {
-        register(route) {
+        register(route: ConnectionFetchRoute) {
           routes.set(route.path, route);
-          return () => routes.delete(route.path);
+          return async () => {
+            routes.delete(route.path);
+          };
         },
       },
     },
-    effect(run) {
+    effect(run: () => void | (() => void)) {
       const dispose = run();
       return typeof dispose === 'function' ? dispose : () => {};
     },
-    get(key) {
+    get(key: string): SubprocessLike | undefined {
       return key === 'subprocess' ? subprocess : undefined;
     },
     logger: { warn() {} },
   };
-  return { ctx, routes };
+  return { ctx: ctx as unknown as Context, routes };
 }
 
-function fakeClient(handler) {
+function fakeClient(handler: (path: string, options: GitHubRequestOptions | undefined) => unknown): GitHubClient {
   return {
-    async request(path, options) {
+    async request(path: string, options?: GitHubRequestOptions) {
       return handler(path, options);
     },
   };
@@ -152,6 +248,7 @@ test('createGhRunner runs gh through the subprocess service with a non-interacti
   assert.equal(spec.cwd, homedir());
   assert.equal(spec.stdio.stdin, 'ignore');
   assert.deepEqual(spec.stdio.stdout, { maxBytes: GH_MAX_OUTPUT_BYTES });
+  assert.ok(spec.env);
   assert.equal(spec.env.GH_PROMPT_DISABLED, '1');
   assert.equal(spec.env.GH_NO_UPDATE_NOTIFIER, '1');
   assert.equal(spec.env.GH_PAGER, '');
@@ -200,21 +297,23 @@ test('createGhRunner reports a missing executable and a missing subprocess servi
 });
 
 test('createGhRunner classifies timeout, cancellation, and an oversized response', async () => {
-  const pendingSubprocess = {
+  const pendingSubprocess: SubprocessLike = {
     async resolveExecutable() {
       return 'gh.exe';
     },
-    spawn(spec) {
+    spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
+      const signal = spec.signal;
+      assert.ok(signal);
       return {
         collected: {
           stdout: { readFrom: () => ({ text: '', nextOffset: 0, lossy: false }) },
           stderr: { readFrom: () => ({ text: '', nextOffset: 0, lossy: false }) },
         },
-        done: new Promise((resolve) => {
-          spec.signal.addEventListener('abort', () => resolve({ exitCode: null, signal: 'SIGTERM' }));
+        done: new Promise<SubprocessOutcome>((resolve) => {
+          signal.addEventListener('abort', () => resolve({ exitCode: null, signal: 'SIGTERM' }));
         }),
         terminate() {},
-      };
+      } as unknown as SubprocessHandle;
     },
   };
 
@@ -238,7 +337,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
     async resolveExecutable() {
       return 'gh.exe';
     },
-    spawn() {
+    spawn(): SubprocessHandle {
       return {
         collected: {
           stdout: { readFrom: () => ({ text: 'x', nextOffset: 1, lossy: true }) },
@@ -246,7 +345,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
         },
         done: Promise.resolve({ exitCode: 0, signal: null }),
         terminate() {},
-      };
+      } as unknown as SubprocessHandle;
     },
   });
   await assert.rejects(
@@ -256,8 +355,8 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
 });
 
 test('createGitHubClient runs gh api with the host and maps exit failures', async () => {
-  const calls = [];
-  const runner = async (args, signal) => {
+  const calls: Array<{ args: readonly string[]; signal?: AbortSignal }> = [];
+  const runner: GhRunner = async (args, signal) => {
     calls.push({ args, signal });
     if (args.at(-1) === 'user') return ghOutput({ stdout: '{"login":"viewer"}' });
     if (args.at(-1) === 'repos/octo/demo/issues/1') return ghOutput({ stdout: '{"number":1}' });
@@ -281,11 +380,12 @@ test('createGitHubClient runs gh api with the host and maps exit failures', asyn
     'repos/octo/demo/issues/1',
   ]);
 
-  const failure = async (stderr, exitCode = 1) => {
+  const failure = async (stderr: string, exitCode = 1): Promise<GitHubErrorValue> => {
     const failed = createGitHubClient(async () => ghOutput({ exitCode, stderr }));
     try {
       await failed.request('/user');
     } catch (error) {
+      assert.ok(error instanceof GitHubError);
       return error;
     }
     throw new Error('expected a failure');
@@ -328,7 +428,7 @@ test('fetchViewer returns the login and rethrows CLI failures', async () => {
           throw new GitHubError('nope', { code: 'gh-unauthenticated', status: 401 });
         }),
       ),
-    (error) => error.code === 'gh-unauthenticated',
+    (error) => error instanceof GitHubError && error.code === 'gh-unauthenticated',
   );
 
   assert.equal(
@@ -342,8 +442,8 @@ test('fetchViewer returns the login and rethrows CLI failures', async () => {
 });
 
 test('fetchItems merges issues and pull requests, marks needs-me reasons, and sorts by update time', async () => {
-  const paths = [];
-  const issue = (number, title, updatedAt, extra = {}) => ({
+  const paths: string[] = [];
+  const issue = (number: number, title: string, updatedAt: string, extra: Record<string, unknown> = {}) => ({
     number,
     title,
     state: 'open',
@@ -378,7 +478,7 @@ test('fetchItems merges issues and pull requests, marks needs-me reasons, and so
     throw new Error(`unexpected path ${path}`);
   });
 
-  const result = await fetchItems(client, ['octo/demo'], 'open', { login: 'viewer' });
+  const result: FetchItemsResult = await fetchItems(client, ['octo/demo'], 'open', { login: 'viewer' });
   assert.equal(result.errors.length, 0);
   assert.equal(result.warnings.length, 0);
   assert.equal(result.truncated, false);
@@ -424,7 +524,7 @@ test('fetchItems keeps a usable repository when another fails and warns when pul
     throw new Error(`unexpected path ${path}`);
   });
 
-  const result = await fetchItems(client, ['octo/fail', 'octo/demo'], 'open');
+  const result: FetchItemsResult = await fetchItems(client, ['octo/fail', 'octo/demo'], 'open');
   assert.equal(result.errors.length, 1);
   assert.equal(result.errors[0].repo, 'octo/fail');
   assert.equal(result.errors[0].code, 'not-found');
@@ -508,7 +608,7 @@ test('fetchItemDetail includes rendered bodies, comments, and pull-request facts
     throw new Error(`unexpected path ${path}`);
   });
 
-  const detail = await fetchItemDetail(client, 'octo/demo', 5);
+  const detail = (await fetchItemDetail(client, 'octo/demo', 5)) as DetailData;
   assert.equal(detail.issue.kind, 'issue');
   assert.equal(detail.issue.bodyHtml, '<p>Hello <strong>world</strong></p>');
   assert.equal(detail.comments.length, 1);
@@ -544,9 +644,10 @@ test('fetchItemDetail includes rendered bodies, comments, and pull-request facts
     throw new Error(`unexpected path ${path}`);
   });
 
-  const pullDetail = await fetchItemDetail(pullClient, 'octo/demo', 6);
+  const pullDetail = (await fetchItemDetail(pullClient, 'octo/demo', 6)) as DetailData;
   assert.equal(pullDetail.issue.kind, 'pull');
   assert.equal(pullDetail.issue.state, 'merged');
+  assert.ok(pullDetail.pull);
   assert.equal(pullDetail.pull.additions, 12);
   assert.equal(pullDetail.pull.baseRef, 'main');
   assert.equal(pullDetail.pull.headRef, 'feature');
@@ -610,9 +711,9 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
     assert.deepEqual([...routes.keys()].sort(), Object.values(ROUTES).sort());
     assert.ok([...routes.values()].every((route) => route.requestBody === 'buffered'));
 
-    const stateRoute = routes.get(ROUTES.state);
+    const stateRoute = routeOf(routes, ROUTES.state);
     const initial = await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`));
-    const initialBody = await initial.json();
+    const initialBody = await readJson<StateBody>(initial);
     assert.equal(initialBody.ok, true);
     assert.equal(initialBody.configured, false);
     assert.equal(initialBody.gh.status, 'ready');
@@ -620,7 +721,7 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
     assert.equal(initialBody.gh.signIn, null);
     assert.equal('token' in initialBody, false);
 
-    const settingsRoute = routes.get(ROUTES.settings);
+    const settingsRoute = routeOf(routes, ROUTES.settings);
     const saved = await settingsRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.settings}`, {
         method: 'POST',
@@ -628,7 +729,7 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
         body: JSON.stringify({ repositories: 'octo/demo' }),
       }),
     );
-    const savedBody = await saved.json();
+    const savedBody = await readJson<StateBody>(saved);
     assert.equal(savedBody.ok, true);
     assert.equal(savedBody.configured, true);
     assert.equal(savedBody.repositories[0], 'octo/demo');
@@ -647,24 +748,24 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
       }),
     );
     assert.equal(invalid.status, 400);
-    const invalidBody = await invalid.json();
+    const invalidBody = await readJson<ErrorBody>(invalid);
     assert.equal(invalidBody.ok, false);
     assert.equal(invalidBody.error.code, 'invalid-repositories');
     assert.deepEqual(invalidBody.error.invalid, ['not', 'a', 'repository']);
 
-    const itemsRoute = routes.get(ROUTES.items);
+    const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
-    const itemsBody = await items.json();
+    const itemsBody = await readJson<ItemsBody>(items);
     assert.equal(itemsBody.ok, true);
     assert.equal(itemsBody.viewer, 'viewer');
     assert.equal(itemsBody.items.length, 1);
     assert.equal(itemsBody.items[0].title, 'Read-only first');
     assert.deepEqual(itemsBody.items[0].needsMe, ['assigned']);
 
-    const detailRoute = routes.get(ROUTES.detail);
+    const detailRoute = routeOf(routes, ROUTES.detail);
     const detail = await detailRoute.fetch(new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/demo&number=1`));
     assert.equal(detail.status, 200);
-    const detailBody = await detail.json();
+    const detailBody = await readJson<DetailBody>(detail);
     assert.equal(detailBody.ok, true);
     assert.equal(detailBody.issue.kind, 'issue');
     assert.equal(detailBody.commentsLoaded, true);
@@ -674,19 +775,19 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
       new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/other&number=1`),
     );
     assert.equal(unconfigured.status, 400);
-    const unconfiguredBody = await unconfigured.json();
+    const unconfiguredBody = await readJson<ErrorBody>(unconfigured);
     assert.equal(unconfiguredBody.error.code, 'invalid-repo');
 
     const invalidNumber = await detailRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/demo&number=0`),
     );
     assert.equal(invalidNumber.status, 400);
-    const invalidNumberBody = await invalidNumber.json();
+    const invalidNumberBody = await readJson<ErrorBody>(invalidNumber);
     assert.equal(invalidNumberBody.error.code, 'invalid-number');
 
     assert.ok(spawned.length > 0);
-    assert.ok(spawned.every((spec) => spec.env.GH_PROMPT_DISABLED === '1'));
-    assert.ok(spawned.every((spec) => spec.env.GH_TOKEN === undefined && spec.env.GITHUB_TOKEN === undefined));
+    assert.ok(spawned.every((spec) => spec.env?.GH_PROMPT_DISABLED === '1'));
+    assert.ok(spawned.every((spec) => spec.env?.GH_TOKEN === undefined && spec.env?.GITHUB_TOKEN === undefined));
     assert.ok(
       spawned.some((spec) => spec.argv.includes('auth') && spec.argv.includes('status') && spec.argv.includes(GH_HOST)),
     );
@@ -713,7 +814,7 @@ test('the items route scopes a read to one configured repository', async (t) => 
       else process.env.DSH_HOME = originalDshHome;
     });
 
-    const issueFor = (repo, number, title) => ({
+    const issueFor = (repo: string, number: number, title: string) => ({
       number,
       title,
       state: 'open',
@@ -738,10 +839,10 @@ test('the items route scopes a read to one configured repository', async (t) => 
     apply(ctx);
     await writeStoredRepositories(configDirectory({ DSH_HOME: directory }), ['octo/one', 'octo/two']);
 
-    const itemsRoute = routes.get(ROUTES.items);
-    const one = await (
-      await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/one`))
-    ).json();
+    const itemsRoute = routeOf(routes, ROUTES.items);
+    const one = await readJson<ItemsBody>(
+      await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/one`)),
+    );
     assert.equal(one.ok, true);
     assert.deepEqual(
       one.items.map((item) => item.key),
@@ -752,7 +853,9 @@ test('the items route scopes a read to one configured repository', async (t) => 
       ['repos/octo/one/issues?state=open&per_page=100&sort=updated&direction=desc'],
     );
 
-    const all = await (await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`))).json();
+    const all = await readJson<ItemsBody>(
+      await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`)),
+    );
     assert.equal(all.ok, true);
     assert.deepEqual(all.items.map((item) => item.key).sort(), ['octo/one#1', 'octo/two#2']);
 
@@ -760,11 +863,11 @@ test('the items route scopes a read to one configured repository', async (t) => 
       new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/three`),
     );
     assert.equal(unconfigured.status, 400);
-    assert.equal((await unconfigured.json()).error.code, 'invalid-repo');
+    assert.equal((await readJson<ErrorBody>(unconfigured)).error.code, 'invalid-repo');
 
     const malformed = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=not-a-repo`));
     assert.equal(malformed.status, 400);
-    assert.equal((await malformed.json()).error.code, 'invalid-repo');
+    assert.equal((await readJson<ErrorBody>(malformed)).error.code, 'invalid-repo');
   });
 });
 
@@ -789,16 +892,16 @@ test('the Host reports an unsigned-in gh CLI and does not ask for a token', asyn
     const { ctx, routes } = routeHarness(subprocess);
     apply(ctx);
 
-    const stateRoute = routes.get(ROUTES.state);
-    const stateBody = await (await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`))).json();
+    const stateRoute = routeOf(routes, ROUTES.state);
+    const stateBody = await readJson<StateBody>(await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`)));
     assert.equal(stateBody.ok, true);
     assert.equal(stateBody.configured, false);
     assert.equal(stateBody.gh.status, 'unauthenticated');
     assert.equal(stateBody.gh.signIn, `gh auth login --hostname ${GH_HOST}`);
-    assert.match(stateBody.gh.message, /not logged into any GitHub hosts/i);
+    assert.match(stateBody.gh.message ?? '', /not logged into any GitHub hosts/i);
     assert.equal('token' in stateBody, false);
 
-    const settingsRoute = routes.get(ROUTES.settings);
+    const settingsRoute = routeOf(routes, ROUTES.settings);
     const saved = await settingsRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.settings}`, {
         method: 'POST',
@@ -806,15 +909,15 @@ test('the Host reports an unsigned-in gh CLI and does not ask for a token', asyn
         body: JSON.stringify({ repositories: 'octo/demo' }),
       }),
     );
-    const savedBody = await saved.json();
+    const savedBody = await readJson<StateBody>(saved);
     assert.equal(savedBody.ok, true);
     assert.equal(savedBody.configured, false);
     assert.equal(savedBody.gh.status, 'unauthenticated');
 
-    const itemsRoute = routes.get(ROUTES.items);
+    const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
     assert.equal(items.status, 502);
-    const itemsBody = await items.json();
+    const itemsBody = await readJson<ErrorBody>(items);
     assert.equal(itemsBody.ok, false);
     assert.equal(itemsBody.error.code, 'gh-unauthenticated');
   });
@@ -840,12 +943,12 @@ test('the Host reports a missing gh executable', async (t) => {
     const { ctx, routes } = routeHarness(subprocess);
     apply(ctx);
 
-    const stateRoute = routes.get(ROUTES.state);
-    const stateBody = await (await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`))).json();
+    const stateRoute = routeOf(routes, ROUTES.state);
+    const stateBody = await readJson<StateBody>(await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`)));
     assert.equal(stateBody.gh.status, 'missing');
     assert.equal(stateBody.configured, false);
 
-    const settingsRoute = routes.get(ROUTES.settings);
+    const settingsRoute = routeOf(routes, ROUTES.settings);
     await settingsRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.settings}`, {
         method: 'POST',
@@ -854,10 +957,10 @@ test('the Host reports a missing gh executable', async (t) => {
       }),
     );
 
-    const itemsRoute = routes.get(ROUTES.items);
+    const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
     assert.equal(items.status, 502);
-    const itemsBody = await items.json();
+    const itemsBody = await readJson<ErrorBody>(items);
     assert.equal(itemsBody.ok, false);
     assert.equal(itemsBody.error.code, 'gh-missing');
   });

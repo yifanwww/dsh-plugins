@@ -14,7 +14,7 @@ import {
 } from '../lib/index.js';
 
 /** A throwaway directory that the cleanup callback removes. */
-async function withDirectory(run) {
+async function withDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-os-notify-'));
   try {
     return await run(directory);

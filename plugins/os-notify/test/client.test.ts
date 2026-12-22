@@ -11,17 +11,149 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+type Translate = (key: string) => string;
+type NotificationPermissionValue = 'default' | 'denied' | 'granted';
+
+interface SessionStatusEntry {
+  running?: boolean;
+}
+
+interface SessionRow {
+  displayTitle?: string;
+  origin?: string;
+}
+
+interface PluginSettingsService {
+  contribute(): () => void;
+}
+
+interface SnapshotStore<T> {
+  getSnapshot(): T;
+  subscribe(listener: () => void): () => void;
+}
+
+interface ClientContext {
+  effect(effect: () => void | (() => void), label?: string): void;
+  inject(
+    names: readonly string[],
+    callback: (scope: ClientContext & { pluginSettings: PluginSettingsService }) => void,
+  ): () => void;
+  locale: {
+    register(namespace: string, dictionaries: Record<string, Record<string, string>>): () => void;
+    bind(namespace: string): Translate;
+  };
+  slots: {
+    inject(owner: string, callback: () => void | (() => void)): () => void;
+    register(options: SlotRegistrationOptions, component: SlotComponent): () => void;
+  };
+  sessions: {
+    list: SnapshotStore<{ byId: Record<string, SessionRow | undefined> }>;
+  };
+  uiSession: {
+    sessionStatus: SnapshotStore<ReadonlyMap<string, SessionStatusEntry>>;
+  };
+  uiWorkspace?: {
+    openSession?: (sessionId: string) => void;
+  };
+}
+
+interface SlotRegistrationOptions {
+  name: string;
+  id?: string;
+  order?: number;
+  locale?: string;
+  label?: () => string;
+}
+
+interface SlotProps {
+  t?: Translate;
+}
+
+/** A node produced by the JSX stand-in; tests inspect its plain object tree dynamically. */
+interface RenderedElement {
+  type: any;
+  props: any;
+  children: any[];
+}
+
+type SlotComponent = (props: SlotProps) => RenderedElement;
+
+interface SlotRegistration {
+  options: SlotRegistrationOptions;
+  component: SlotComponent;
+}
+
+interface EffectRecord {
+  dispose: () => void;
+  label?: string;
+}
+
+interface DictionaryRecord {
+  namespace: string;
+  dicts: Record<string, Record<string, string>>;
+}
+
+interface PluginModule {
+  apply(ctx: ClientContext): void;
+}
+
+interface ModuleRegistration {
+  id: string;
+  meta(): {
+    stylesheets: Record<string, { text(): string }>;
+  };
+  factory(requireModule: (name: string) => unknown): PluginModule;
+}
+
+interface TestWindow {
+  document: {
+    visibilityState: string;
+    hasFocus(): boolean;
+  };
+  listeners: Map<string, () => void>;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+  __ModuleLoader__?: {
+    load(value: ModuleRegistration): void;
+  };
+}
+
+interface ShownNotification {
+  title: string;
+  body: string | undefined;
+  silent: boolean | undefined;
+}
+
+interface WindowOptions {
+  visibility?: string;
+  hasFocus?: boolean;
+  config?: Record<string, unknown>;
+  notifications?: ShownNotification[];
+  permission?: NotificationPermissionValue;
+}
+
+interface StartOptions {
+  window?: WindowOptions;
+  context?: Partial<ClientContext>;
+}
+
+const testGlobals = globalThis as unknown as {
+  window?: unknown;
+  fetch?: unknown;
+  Notification?: unknown;
+};
+
 /** Distinguishes module instances; ESM caches a specifier after its first import. */
 let loads = 0;
 
 /** Setters captured from the React stand-in's `useState`, in call order. */
-let setters = [];
+let setters: unknown[] = [];
 
 /** The settings file the stubbed route reports. */
 const SETTINGS_FILE = '/home/user/.dsh/storages/dsh-plugin-os-notify/config.json';
 
 /** The automatic JSX runtime's element shape: React drops hidden children. */
-function jsxElement(type, props) {
+function jsxElement(type: unknown, props: Record<string, unknown> | null = null): RenderedElement {
   const { children, ...rest } = props ?? {};
   const values = children === undefined ? [] : Array.isArray(children) ? children : [children];
   const visible = values
@@ -39,14 +171,14 @@ const jsxRuntime = {
 
 /** React stand-in: elements are plain trees, and hooks resolve synchronously. */
 const React = {
-  useSyncExternalStore(_subscribe, getSnapshot) {
+  useSyncExternalStore<T>(_subscribe: unknown, getSnapshot: () => T): T {
     return getSnapshot();
   },
-  useState(initial) {
-    const value = typeof initial === 'function' ? initial() : initial;
-    return [value, (next) => setters.push(next)];
+  useState<T>(initial: T | (() => T)) {
+    const value = typeof initial === 'function' ? (initial as () => T)() : initial;
+    return [value, (next: unknown) => setters.push(next)];
   },
-  useId() {
+  useId(): string {
     return 'os-notify-body';
   },
 };
@@ -71,7 +203,7 @@ const primitives = {
 };
 
 /** The page module table: React and the shared UI primitives, nothing else. */
-function requireModule(name) {
+function requireModule(name: string): unknown {
   if (name === 'react') return React;
   if (name === 'react/jsx-runtime') return jsxRuntime;
   if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives;
@@ -79,14 +211,18 @@ function requireModule(name) {
 }
 
 /** Notification constructor stand-in that records every toast the engine fires. */
-function installNotifications(record, permission = 'granted') {
-  function RecordingNotification(title, init) {
-    record.push({ title, body: init?.body, silent: init?.silent });
-    this.close = () => {};
+function installNotifications(record: ShownNotification[], permission: NotificationPermissionValue = 'granted'): void {
+  class RecordingNotification {
+    static permission: NotificationPermissionValue = permission;
+    static requestPermission = async (): Promise<NotificationPermissionValue> =>
+      RecordingNotification.permission === 'default' ? 'granted' : RecordingNotification.permission;
+    close = () => {};
+
+    constructor(title: string, init?: { body?: string; silent?: boolean }) {
+      record.push({ title, body: init?.body, silent: init?.silent });
+    }
   }
-  RecordingNotification.permission = permission;
-  RecordingNotification.requestPermission = async () => (permission === 'default' ? 'granted' : permission);
-  globalThis.Notification = RecordingNotification;
+  testGlobals.Notification = RecordingNotification;
 }
 
 /**
@@ -104,9 +240,9 @@ function installWindow({
   config = {},
   notifications = [],
   permission = 'granted',
-} = {}) {
-  const listeners = new Map();
-  const window = {
+}: WindowOptions = {}): TestWindow {
+  const listeners = new Map<string, () => void>();
+  const window: TestWindow = {
     document: {
       visibilityState: visibility,
       hasFocus: () => hasFocus,
@@ -119,9 +255,9 @@ function installWindow({
     },
     listeners,
   };
-  globalThis.window = window;
+  testGlobals.window = window;
   installNotifications(notifications, permission);
-  globalThis.fetch = async () => ({
+  testGlobals.fetch = async () => ({
     ok: true,
     status: 200,
     json: async () => ({ ok: true, config, file: SETTINGS_FILE }),
@@ -130,9 +266,9 @@ function installWindow({
 }
 
 /** Load the browser bundle and return the plugin object its factory builds. */
-async function loadPlugin(windowOptions) {
+async function loadPlugin(windowOptions?: WindowOptions): Promise<PluginModule> {
   const window = installWindow(windowOptions);
-  let registration;
+  let registration: ModuleRegistration | undefined;
   window.__ModuleLoader__ = {
     load(value) {
       registration = value;
@@ -141,9 +277,10 @@ async function loadPlugin(windowOptions) {
   loads += 1;
   await import(`../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, '@dshai/os-notify');
-  assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
-  const stylesheets = registration.meta().stylesheets;
+  const registered = registration;
+  assert.equal(registered.id, '@dshai/os-notify');
+  assert.equal(typeof registered.meta, 'function', 'client.js must register stylesheet metadata');
+  const stylesheets = registered.meta().stylesheets;
   assert.deepEqual(Object.keys(stylesheets), ['client.css']);
   const css = stylesheets['client.css'].text();
   assert.match(css, /\.dsh-plugin-os-notify-card\s*\{/);
@@ -155,21 +292,27 @@ async function loadPlugin(windowOptions) {
       `${selector.trim()} must use an interaction color instead of a background layer`,
     );
   }
-  return registration.factory(requireModule);
+  return registered.factory(requireModule);
 }
 
 /** Build a Client context stand-in and capture the slots the module registers into. */
-function makeContext(overrides = {}) {
-  const effects = [];
-  const injections = [];
-  const registrations = [];
-  const contributions = [];
-  const dictionaries = [];
-  const ctx = {
+function makeContext(overrides: Partial<ClientContext> = {}): {
+  ctx: ClientContext & { pluginSettings: PluginSettingsService };
+  effects: EffectRecord[];
+  injections: string[];
+  registrations: SlotRegistration[];
+  contributions: string[];
+  dictionaries: DictionaryRecord[];
+} {
+  const effects: EffectRecord[] = [];
+  const injections: string[] = [];
+  const registrations: SlotRegistration[] = [];
+  const contributions: string[] = [];
+  const dictionaries: DictionaryRecord[] = [];
+  const ctx: ClientContext & { pluginSettings: PluginSettingsService } = {
     effect(callback, label) {
       const dispose = callback();
-      effects.push({ dispose, label });
-      return dispose;
+      effects.push({ dispose: typeof dispose === 'function' ? dispose : () => {}, label });
     },
     inject(names, callback) {
       if (names.includes('pluginSettings')) callback(ctx);
@@ -191,14 +334,15 @@ function makeContext(overrides = {}) {
     slots: {
       inject(name, callback) {
         injections.push(name);
-        return callback();
+        const dispose = callback();
+        return typeof dispose === 'function' ? dispose : () => {};
       },
       register(options, component) {
         registrations.push({ options, component });
         return () => {};
       },
     },
-    sessions: { list: { getSnapshot: () => ({ byId: {} }) } },
+    sessions: { list: { getSnapshot: () => ({ byId: {} }), subscribe: () => () => {} } },
     uiSession: { sessionStatus: { getSnapshot: () => new Map(), subscribe: () => () => {} } },
     uiWorkspace: { openSession() {} },
   };
@@ -207,12 +351,12 @@ function makeContext(overrides = {}) {
 }
 
 /** Apply the loaded plugin, let the settings read settle, and return the captures. */
-async function start({ window: windowOptions, context } = {}) {
+async function start({ window: windowOptions, context }: StartOptions = {}) {
   setters = [];
   const plugin = await loadPlugin(windowOptions);
   const instance = makeContext(context);
   plugin.apply(instance.ctx);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   return { ...instance, plugin };
 }
 
@@ -222,24 +366,31 @@ async function start({ window: windowOptions, context } = {}) {
  * `turn()` replaces the one-Session snapshot and runs every status subscriber,
  * which is exactly what the engine watches.
  */
-function createEngineHarness() {
-  let status = new Map();
-  const listeners = new Set();
-  const rows = { s1: { displayTitle: 'Ship the toggle', origin: undefined } };
+function createEngineHarness(): {
+  context: Pick<ClientContext, 'sessions' | 'uiSession'>;
+  turn(running: boolean): void;
+} {
+  let status: Map<string, SessionStatusEntry> = new Map();
+  const listeners = new Set<() => void>();
+  const rows: Record<string, SessionRow | undefined> = {
+    s1: { displayTitle: 'Ship the toggle', origin: undefined },
+  };
   return {
     context: {
-      sessions: { list: { getSnapshot: () => ({ byId: rows }) } },
+      sessions: { list: { getSnapshot: () => ({ byId: rows }), subscribe: () => () => {} } },
       uiSession: {
         sessionStatus: {
           getSnapshot: () => status,
-          subscribe(listener) {
+          subscribe(listener: () => void) {
             listeners.add(listener);
-            return () => listeners.delete(listener);
+            return () => {
+              listeners.delete(listener);
+            };
           },
         },
       },
     },
-    turn(running) {
+    turn(running: boolean) {
       status = new Map([['s1', { running }]]);
       for (const listener of listeners) listener();
     },
@@ -247,7 +398,7 @@ function createEngineHarness() {
 }
 
 /** Find one registration by slot name. */
-function registrationOf(registrations, name) {
+function registrationOf(registrations: SlotRegistration[], name: string): SlotRegistration {
   const registration = registrations.find((entry) => entry.options.name === name);
   assert.ok(registration, `no ${name} registration`);
   return registration;
@@ -261,7 +412,7 @@ test('claims the Plugins settings page and contributes one card', async () => {
   assert.equal(card.options.id, 'os-notify');
   assert.equal(card.options.order, 10);
   assert.equal(card.options.locale, 'os-notify');
-  assert.equal(card.options.label(), 'cardTitle');
+  assert.equal(card.options.label?.(), 'cardTitle');
   assert.equal(registrations.length, 1, 'the page itself belongs to @dshai/settings-plugins');
 });
 
@@ -300,7 +451,7 @@ test('folds the card and renders the five shared switches', async () => {
   assert.equal(header.props['aria-expanded'], false);
   assert.equal(header.props['aria-controls'], 'os-notify-body');
   assert.deepEqual(
-    header.children.map((node) => node.props?.className),
+    header.children.map((node: RenderedElement) => node.props?.className),
     ['dsh-plugin-os-notify-cardTitle', 'dsh-plugin-os-notify-chevron'],
   );
   assert.equal(
@@ -314,48 +465,59 @@ test('folds the card and renders the five shared switches', async () => {
 
   header.props.onClick();
   assert.equal(setters.length, 1);
-  assert.equal(setters[0](false), true);
-  assert.equal(setters[0](true), false);
+  assert.equal(typeof setters[0], 'function');
+  const toggle = setters[0] as (value: boolean) => boolean;
+  assert.equal(toggle(false), true);
+  assert.equal(toggle(true), false);
 
   // The body stays mounted while folded; render it directly to inspect the settings.
   const settings = body.children[0].type(body.children[0].props);
-  const toggleRows = settings.children.filter((node) => typeof node.type === 'function');
+  const toggleRows = settings.children.filter((node: RenderedElement) => typeof node.type === 'function');
   assert.equal(toggleRows.length, 5, 'one row per stored flag');
   assert.deepEqual(
-    toggleRows.map((row) => row.props.label),
+    toggleRows.map((row: RenderedElement) => row.props.label),
     ['turnEndLabel', 'approvalLabel', 'focusedLabel', 'subagentsLabel', 'soundLabel'],
   );
   assert.deepEqual(
-    toggleRows.map((row) => row.type(row.props).children.find((node) => node.type === primitives.Switch).props.checked),
+    toggleRows.map(
+      (row: RenderedElement) =>
+        row.type(row.props).children.find((node: RenderedElement) => node.type === primitives.Switch).props.checked,
+    ),
     [true, true, false, false, true],
     'the focused-window notification is opt-in',
   );
   for (const row of toggleRows) {
     const rendered = row.type(row.props);
     assert.equal(rendered.props.className, 'dsh-plugin-os-notify-row');
-    const control = rendered.children.find((node) => node.type === primitives.Switch);
+    const control = rendered.children.find((node: RenderedElement) => node.type === primitives.Switch);
     assert.ok(control, 'each row uses the shared switch');
     assert.equal(typeof control.props.checked, 'boolean');
     assert.equal(control.props.label, row.props.label);
   }
 
-  const actionRows = settings.children.filter((node) => node.props?.className === 'dsh-plugin-os-notify-row');
-  const testRow = actionRows.find((row) => row.children.some((node) => node.type === primitives.Button));
+  const actionRows = settings.children.filter(
+    (node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-row',
+  );
+  const testRow = actionRows.find((row: RenderedElement) =>
+    row.children.some((node: RenderedElement) => node.type === primitives.Button),
+  );
   assert.ok(testRow, 'the test notification has its own row');
-  const testText = testRow.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-rowText');
+  const testText = testRow.children.find(
+    (node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-rowText',
+  );
   assert.ok(testText, 'the test notification row has a title and description');
   assert.deepEqual(
-    testText.children.map((node) => [node.props.className, node.children]),
+    testText.children.map((node: RenderedElement) => [node.props.className, node.children]),
     [
       ['dsh-plugin-os-notify-labelText', ['testLabel']],
       ['dsh-plugin-os-notify-hint', ['testHint']],
     ],
   );
-  const button = testRow.children.find((node) => node.type === primitives.Button);
+  const button = testRow.children.find((node: RenderedElement) => node.type === primitives.Button);
   assert.deepEqual(button.children, ['test']);
 
   assert.equal(
-    settings.children.some((node) => node.props?.className === 'dsh-plugin-os-notify-footer'),
+    settings.children.some((node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-footer'),
     false,
     'the settings file path is not shown',
   );
@@ -368,11 +530,13 @@ test('clears the permission prompt after notification permission is granted', as
   const element = card.component({ t: (key) => key });
   const body = element.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-cardBody');
   const settings = body.children[0].type(body.children[0].props);
-  const rows = settings.children.filter((node) => node.props?.className === 'dsh-plugin-os-notify-row');
-  const buttonIn = (row, label) =>
-    row?.children.find((node) => node.type === primitives.Button && node.children[0] === label);
-  const testRow = rows.find((row) => buttonIn(row, 'test'));
-  const permissionRow = rows.find((row) => buttonIn(row, 'requestPermission'));
+  const rows = settings.children.filter(
+    (node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-row',
+  );
+  const buttonIn = (row: RenderedElement | undefined, label: string) =>
+    row?.children.find((node: RenderedElement) => node.type === primitives.Button && node.children[0] === label);
+  const testRow = rows.find((row: RenderedElement) => buttonIn(row, 'test'));
+  const permissionRow = rows.find((row: RenderedElement) => buttonIn(row, 'requestPermission'));
   assert.ok(testRow, 'the test notification row is shown');
   assert.ok(permissionRow, 'the permission row is shown while permission is undecided');
 
@@ -380,12 +544,12 @@ test('clears the permission prompt after notification permission is granted', as
   assert.equal(setters.at(-1), 'permissionNeeded');
 
   buttonIn(permissionRow, 'requestPermission').props.onClick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(setters.slice(-2), ['granted', ''], 'granting permission clears the stale instruction');
 });
 
 test('stays silent for a finished turn while the window is focused by default', async () => {
-  const notifications = [];
+  const notifications: ShownNotification[] = [];
   const engine = createEngineHarness();
   await start({ window: { hasFocus: true, notifications }, context: engine.context });
   engine.turn(true);
@@ -394,7 +558,7 @@ test('stays silent for a finished turn while the window is focused by default', 
 });
 
 test('notifies for a finished turn while the window is focused when the toggle is on', async () => {
-  const notifications = [];
+  const notifications: ShownNotification[] = [];
   const engine = createEngineHarness();
   await start({
     window: { hasFocus: true, config: { whenFocused: true }, notifications },
@@ -406,7 +570,7 @@ test('notifies for a finished turn while the window is focused when the toggle i
 });
 
 test('notifies for a finished turn while the window is unfocused, even with the toggle off', async () => {
-  const notifications = [];
+  const notifications: ShownNotification[] = [];
   const engine = createEngineHarness();
   await start({ window: { hasFocus: false, notifications }, context: engine.context });
   engine.turn(true);
@@ -416,7 +580,7 @@ test('notifies for a finished turn while the window is unfocused, even with the 
 });
 
 test('honors a settings reply from a Host that still serves the retired switch', async () => {
-  const notifications = [];
+  const notifications: ShownNotification[] = [];
   const engine = createEngineHarness();
   await start({
     window: { hasFocus: true, config: { onlyWhenUnfocused: false }, notifications },

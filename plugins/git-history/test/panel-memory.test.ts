@@ -16,12 +16,14 @@ import { build } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { en } from '../src/locales.ts';
+import type { Commit } from '../src/types.ts';
+import type { GitHistoryWelcomeState } from '../src/welcome.tsx';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
 
-const commit = (hash, subject) => ({
+const commit = (hash: string, subject: string): Commit => ({
   hash: hash.repeat(40),
   parents: [],
   authorName: 'Ada',
@@ -79,7 +81,8 @@ test('the panel paints remembered welcome data and history on its first render',
   await writeFile(modulePath, output.text);
   const memory = await import(pathToFileURL(modulePath).href);
 
-  const render = () => renderToStaticMarkup(createElement(memory.GitHistoryPanel, { t: (key) => en[key] ?? key }));
+  const render = () =>
+    renderToStaticMarkup(createElement(memory.GitHistoryPanel, { t: (key: string) => en[key] ?? key }));
 
   memory.rememberWelcomePage();
   const cold = render();
@@ -156,10 +159,10 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   await writeFile(modulePath, output.text);
   const { GitHistoryWelcome } = await import(pathToFileURL(modulePath).href);
 
-  const translate = (key) => en[key] ?? key;
-  const render = (state) =>
+  const translate = (key: string) => en[key] ?? key;
+  const render = (state: GitHistoryWelcomeState) =>
     renderToStaticMarkup(createElement(GitHistoryWelcome, { t: translate, state, onOpen: () => {} }));
-  const hero = (markup) => {
+  const hero = (markup: string): void => {
     assert.match(markup, /class="dsh-plugin-git-history-home-mark"/, 'the welcome icon is visible');
     assert.match(markup, /width="48"/, 'the welcome icon uses its 48px size');
     assert.match(markup, /Welcome to Git History/, 'the welcome title is visible');
