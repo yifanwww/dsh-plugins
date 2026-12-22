@@ -1,6 +1,6 @@
 {
   "name": "@dshai/settings-plugins",
-  "version": "0.2.0-alpha.2",
+  "version": "0.2.0",
   "description": "The Plugins page in Settings, where each plugin expands its own settings card.",
   "license": "MIT",
   "type": "module",

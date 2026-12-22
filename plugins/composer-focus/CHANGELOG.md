@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-23)
 
 ### Changed
 
-- Install releases from npm with `dsh plugin add @dshai/composer-focus`. GitHub source installs
-  are no longer supported because generated runtime files are not committed.
-- The plugin package is now named `@dshai/composer-focus` instead of
-  `dsh-plugin-composer-focus`. Update commands that refer to the old package name.
+- Install from npm with `dsh plugin add @dshai/composer-focus`. On Desktop, enter
+  `@dshai/composer-focus` in **Plugins → Add plugin**.
+- If you installed `dsh-plugin-composer-focus` from GitHub, switch to the npm package for
+  future updates. GitHub source installs are no longer supported.
 
 ## 0.2.1 (2026-12-13)
 
