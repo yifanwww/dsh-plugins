@@ -352,7 +352,6 @@ function checkPlugin(directoryName, config) {
     }
   }
   if (!semver.valid(manifest.version)) warn(where, 'set a semver "version"; installation reports it');
-  if (manifest.private !== true) warn(where, 'set "private": true unless you intend to publish this package');
   if (manifest.type !== 'module') error(where, '"type": "module" is required: the Host imports the plugin as ESM');
 
   // dsh evaluates engines.dsh with includePrerelease, so a cap above a line

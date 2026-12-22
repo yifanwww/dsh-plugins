@@ -16,11 +16,11 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
 routes, CSS classes and storage keys use the plugin's own stable identifiers.
 
-`"private": true` is the release gate for a plugin that is not yet ready to publish on npm; omit it
-only when the package is ready, as the four already published plugins do. The starter keeps it.
-List runtime files in `files`, including `lib/`, locales, icon, README, changelog and any needed
-assets, detail pages and notices. Local links expose the whole directory, so a successful linked
-run can hide an omission. Keep tests, developer notes and browser sources out of runtime
+`"private"` is an optional release-readiness marker: `"private": true` means the plugin is not ready
+to publish on npm, while `"private": false` or an omitted field means it is ready. The starter keeps
+`true`. List runtime files in `files`, including `lib/`, locales, icon, README, changelog and any
+needed assets, detail pages and notices. Local links expose the whole directory, so a successful
+linked run can hide an omission. Keep tests, developer notes and browser sources out of runtime
 dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
