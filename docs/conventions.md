@@ -54,6 +54,14 @@ Host code is compiled into the same ignored `lib/` directory. Do not commit gene
 run `pnpm build` before checks, tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.
 
+The browser build also writes the linked external `lib/client.js.map`. It is a regular, non-indexed
+Source Map v3 with package-relative `sources` and embedded `sourcesContent`; DSH reads that adjacent
+file and wraps it in its own indexed combo map. The shared builder supplies the module-loader wrapper
+through esbuild's banner and footer so the map accounts for the generated lines and columns. Do not
+write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, CSS is embedded in
+`client.js`, and the Host loader does not enable Node source maps. Generated maps live under ignored
+`lib/` and are published by each package's existing `files: ["lib"]` entry.
+
 - Keep module-level initialization free of registrations. Export service names via `inject`
   and register effects in `apply`. Return disposers for subscriptions and event listeners.
 - `dsh.client.inject` in the **manifest** orders packages. `inject` in the **module** names

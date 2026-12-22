@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Build one plugin's browser half from src/client.tsx into lib/client.js.
+ * Build one plugin's browser half from src/client.tsx into lib/client.js and
+ * its linked lib/client.js.map. The wrapper is part of the esbuild build so the
+ * source map includes its line and column offsets.
  *
  * Run from a plugin directory, as its package scripts do:
  *
@@ -128,12 +130,8 @@ const options = {
   plugins: [{ name: 'dsh-scope-css-modules', setup: scopeCssModules }],
 };
 
-function wrap(code, css) {
-  const body = code
-    .trimEnd()
-    .split('\n')
-    .map((line) => (line === '' ? '' : `    ${line}`))
-    .join('\n');
+/** The module-loader wrapper emitted around the bundled source by esbuild. */
+function wrapperSource(css) {
   const meta =
     css === undefined
       ? ''
@@ -145,35 +143,66 @@ function wrap(code, css) {
       },
     },
   }),`;
-  return `window.__ModuleLoader__.load({
+  return {
+    banner: `window.__ModuleLoader__.load({
   id: ${JSON.stringify(manifest.name)},
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;
-${body}
+`,
+    footer: `
     return module.exports;
   },${meta}
 });
-`;
+`,
+  };
+}
+
+function outputFiles(result) {
+  return new Map(
+    (result.outputFiles ?? []).map((file) => [path.relative(outDir, file.path).split(path.sep).join('/'), file]),
+  );
 }
 
 async function emitOutput(result) {
-  const outputs = new Map(
-    (result.outputFiles ?? []).map((file) => [path.relative(outDir, file.path).split(path.sep).join('/'), file]),
-  );
+  const outputs = outputFiles(result);
   const bundle = outputs.get('client.js');
   if (bundle === undefined) throw new Error('esbuild produced no client bundle');
-  const styles = outputs.get('client.css');
+  const sourceMap = outputs.get('client.js.map');
+  if (sourceMap === undefined) throw new Error('esbuild produced no client source map');
+  if (!bundle.text.endsWith('//# sourceMappingURL=client.js.map\n')) {
+    throw new Error('esbuild produced no linked sourceMappingURL trailer');
+  }
+  const allowed = new Set(['client.js', 'client.js.map', 'client.css', 'client.css.map']);
   for (const name of outputs.keys()) {
-    if (name !== 'client.js' && name !== 'client.css') {
+    if (!allowed.has(name)) {
       throw new Error(`build-client: esbuild produced an unsupported output ${name}`);
     }
   }
   const outputPath = path.join(outDir, 'client.js');
-  const output = wrap(bundle.text, styles?.text);
   await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, output);
+  await writeFile(outputPath, bundle.text);
+  await writeFile(`${outputPath}.map`, sourceMap.text);
   console.log(`built ${path.relative(root, outputPath)}`);
 }
 
-await emitOutput(await build(options));
+// CSS is extracted as a separate esbuild output before it is embedded in the
+// wrapper. Discover it first, then give esbuild the final wrapper as its
+// banner/footer so the linked map accounts for those generated lines.
+const discovery = await build(options);
+const discoveryOutputs = outputFiles(discovery);
+for (const name of discoveryOutputs.keys()) {
+  if (name !== 'client.js' && name !== 'client.css') {
+    throw new Error(`build-client: esbuild produced an unsupported discovery output ${name}`);
+  }
+}
+const { banner, footer } = wrapperSource(discoveryOutputs.get('client.css')?.text);
+await emitOutput(
+  await build({
+    ...options,
+    banner: { js: banner },
+    footer: { js: footer },
+    sourcemap: 'linked',
+    sourcesContent: true,
+  }),
+);
