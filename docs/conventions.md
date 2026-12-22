@@ -105,12 +105,25 @@ utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
 
 New packages start at `0.0.0`. Feature and fix commits keep the last released version. Add
 user-visible changes in the same commit to `CHANGELOG.md` under `## Unreleased`, grouped under
-Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty sections, internal refactors,
-formatting and test-only edits.
+Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty sections. Leave previously
+released entries unchanged.
+
+Write for someone deciding whether to install or update the plugin.
+
+- Lead with what users can do, what works differently or which problem is fixed. Use the
+  labels people see in dsh. For a fix, describe when the problem occurred and what happens now.
+- If an update requires action, say who needs to act and give the exact command or menu path.
+  Flag breaking changes and explain what happens to existing settings when relevant.
+- Combine related changes into one outcome. For a first release, describe the features users
+  get. Skip intermediate designs, implementation details, refactors, formatting and test-only edits.
+
+For example, “Git History refreshes when you switch back to dsh after a fetch in your terminal”
+tells users when they’ll see new commits. “Added a window focus listener” leaves that unclear.
 
 At release time, bump `version` in a separate release commit (first release `0.1.0`), rename
-the unreleased heading to `## {version} ({date})` and use the tag `<slug>_v<version>`. Installation
-examples use the package name from the npm registry. For dsh compatibility use
+the unreleased heading to `## {version} ({date})` and use the full package name in the
+[release workflow](../.github/workflows/release.yml) tag, for example `@dshai/composer-focus_v0.3.0`.
+Installation examples use the package name from the npm registry. For dsh compatibility use
 [version gating](reliability.md#version-gating).
 
 See also [architecture](../ARCHITECTURE.md) and [what validation enforces](testing.md#workspace-checks).

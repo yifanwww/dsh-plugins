@@ -4,20 +4,17 @@
 
 ### Added
 
-- Parent hashes in expanded commit details are clickable: selecting one jumps to and expands that
-  commit, loading older pages first when it is not loaded yet.
-- Git History refreshes the loaded commit list when you return to the DSH window from another
-  application, such as a terminal.
+- Click a parent hash in a commit's details to jump to that parent and expand it.
+  Git History loads older commits automatically if needed.
+- Git History refreshes the commits you've loaded when you switch back to dsh, so you can
+  see changes after a fetch or commit in your terminal.
 
 ### Changed
 
-- Install releases from npm with `dsh plugin add @dshai/git-history`. GitHub source installs
-  are no longer supported because generated runtime files are not committed.
-- The plugin package is now named `@dshai/git-history` instead of `dsh-plugin-git-history`.
-  Update commands that refer to the old package name.
-- Expanded commit details now label the commit hash as **Commit**, list full parent hashes
-  second, give the committer its own line, and collapse matching author and committer dates
-  into a single **Date** field.
+- Expanded details now show the full parent hashes just below **Commit** and list the
+  committer separately. Matching author and committer dates appear once under **Date**.
+- The package name has changed from `dsh-plugin-git-history` to `@dshai/git-history`.
+  GitHub source installs are no longer supported.
 
 ## 0.1.0 (2026-12-21)
 

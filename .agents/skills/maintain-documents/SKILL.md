@@ -37,4 +37,7 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
   to one package. Keep short implementation notes with the source if no guide is needed.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
+- Edit only `## Unreleased` when drafting changelog entries. Check that each bullet tells
+  users what changes for them and includes any required upgrade steps. Preserve published
+  entries when preparing a release.
 - Follow the [workspace checks](../../../docs/testing.md#workspace-checks) for Markdown changes.
