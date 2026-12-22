@@ -1,14 +1,14 @@
 ---
 name: maintain-documents
 description: >-
-  Use when adding, editing, reorganizing, or reviewing documentation in the dsh-plugins repository,
-  including shared guides, plugin-local guides, README templates and changelogs.
+  Apply dsh-plugins conventions when writing or reviewing the plugin catalog, plugin guides,
+  READMEs, Plugin Manager artwork, templates and changelogs.
 ---
 
 # Maintaining dsh-plugins documentation
 
-Read [the agent map](../../../AGENTS.md) and the relevant source, manifests, scripts and tests
-before updating claims. Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
+Use [repo-harness](../repo-harness/SKILL.md) for general documentation guidance.
+Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 
 ## Where a fact belongs
 
@@ -32,13 +32,9 @@ before updating claims. Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the re
   **Development** and **Changelog**. Give a working Git source for users and link to the shared
   workflow for local development. Keep tagged and default-branch examples distinct. Check the
   tag and package path before recommending a pinned command.
-- Use relative links. Summarize shared facts once and link to the owner for detail. Point to
-  real source entry points and tests. Distinguish observed behavior, review guidance, automated
-  checks and older verification records. Add a diagram only when it clarifies a relationship.
-- Organize shared docs by concern. Link neighboring guides under “See also”. Keep the existing
+- Use relative links. Link neighboring guides under “See also”. Keep the existing
   layout without design or execution-plan trees. Use a plugin guide when details are specific
   to one package. Keep short implementation notes with the source if no guide is needed.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
-- Follow the [workspace checks](../../../docs/testing.md#workspace-checks), including formatting,
-  link and index checks. Report what was verified and any gaps.
+- Follow the [workspace checks](../../../docs/testing.md#workspace-checks) for Markdown changes.
