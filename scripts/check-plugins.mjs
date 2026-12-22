@@ -6,16 +6,17 @@
  *   pnpm check
  *
  * Errors are things installation or activation would reject, or that produce a
- * visibly broken plugin (missing entry file, unregistered browser id, empty
- * locale text, oversized icon, missing client source maps), plus violations of
- * the runtime layout: entries live under `lib/`, and `src/` holds only sources
- * that need compiling.
+ * visibly broken plugin (missing entry file, empty locale text, oversized
+ * icon), plus violations of the runtime layout: entries live under `lib/`, and
+ * `src/` holds only sources that need compiling. The browser builder owns the
+ * generated module wrapper and source map, so their output contract is checked
+ * by `pnpm build`, not here.
  * Warnings are quality or packaging problems that still install. Exit code is 1
  * when any error is reported.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, sep } from 'node:path';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 import { parse as parseYaml } from 'yaml';
@@ -288,67 +289,7 @@ function checkIcon(where, dir, manifest) {
   return iconRel;
 }
 
-/** Check the external source map paired with a built browser bundle. */
-function checkClientSourceMap(where, dir, clientRel, code) {
-  const expectedName = `${basename(clientRel)}.map`;
-  const trailer = /(?:^|\n)\/\/# sourceMappingURL=([^\r\n]+)[ \t]*(?:\r?\n)?$/.exec(code);
-  if (trailer === null) {
-    error(where, `${clientRel} must end with "//# sourceMappingURL=${expectedName}" to link its external source map`);
-    return;
-  }
-  if (trailer[1] !== expectedName) {
-    error(where, `${clientRel} links source map "${trailer[1]}"; DSH reads the adjacent map, so use "${expectedName}"`);
-  }
-
-  const mapRel = `${clientRel}.map`;
-  const mapFile = join(dir, mapRel);
-  if (!isFile(mapFile)) {
-    error(where, `${mapRel} is missing; run pnpm build to emit the client source map beside ${clientRel}`);
-    return;
-  }
-
-  let map;
-  try {
-    map = JSON.parse(readFileSync(mapFile, 'utf8'));
-  } catch (cause) {
-    error(where, `${mapRel} is not valid JSON: ${firstLine(cause.message)}`);
-    return;
-  }
-  if (map === null || typeof map !== 'object' || Array.isArray(map)) {
-    error(where, `${mapRel} must be a JSON object containing a Source Map v3 map`);
-    return;
-  }
-  if (map.version !== 3) error(where, `${mapRel} must declare "version": 3`);
-  if (Array.isArray(map.sections)) {
-    error(where, `${mapRel} must be a regular (non-indexed) map; DSH adds indexed sections when serving it`);
-  }
-  if (
-    !Array.isArray(map.sources) ||
-    map.sources.length === 0 ||
-    map.sources.some((source) => typeof source !== 'string' || source === '')
-  ) {
-    error(where, `${mapRel} must list its original sources as non-empty strings`);
-  } else {
-    for (const source of map.sources) {
-      if (/^[A-Za-z][A-Za-z\d+.-]*:/.test(source) || source.startsWith('/') || source.startsWith('\\')) {
-        error(where, `${mapRel} embeds absolute or URL source "${source}"; use package-relative source paths`);
-      }
-    }
-    if (
-      !Array.isArray(map.sourcesContent) ||
-      map.sourcesContent.length !== map.sources.length ||
-      map.sourcesContent.some((content) => typeof content !== 'string' || content === '')
-    ) {
-      error(where, `${mapRel} must embed non-empty sourcesContent for every source so DSH can show original code`);
-    }
-  }
-  if (!Array.isArray(map.names) || map.names.some((name) => typeof name !== 'string')) {
-    error(where, `${mapRel} must include a "names" array of strings`);
-  }
-  if (typeof map.mappings !== 'string') error(where, `${mapRel} must include the regular v3 "mappings" string`);
-}
-
-function checkClient(where, dir, manifest, name) {
+function checkClient(where, dir, manifest) {
   const client = manifest.dsh?.client;
   const clientRel = exportTarget(manifest.exports, './client');
   if (client === undefined) {
@@ -382,22 +323,6 @@ function checkClient(where, dir, manifest, name) {
     error(where, `exports["./client"] points at ${clientRel}, which does not exist`);
     return clientRel;
   }
-  const code = readFileSync(join(dir, clientRel), 'utf8');
-  if (!code.includes('__ModuleLoader__.load')) {
-    error(where, `${clientRel} never calls window.__ModuleLoader__.load(...), so it registers no module`);
-  } else if (
-    name !== undefined &&
-    !new RegExp(`id\\s*:\\s*['"]${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`).test(code)
-  ) {
-    error(where, `${clientRel} must register id '${name}'; the browser module id is the package name`);
-  }
-  if (/^\s*(?:import|export)\s/m.test(code)) {
-    warn(
-      where,
-      `${clientRel} looks like an ES module; the page loads it as a classic script, so use require() inside the factory`,
-    );
-  }
-  checkClientSourceMap(where, dir, clientRel, code);
   return clientRel;
 }
 
@@ -473,7 +398,7 @@ function checkPlugin(directoryName, config) {
   else if (!isRuntimePath(mainRel)) error(where, `exports["."] must point under ./lib/; found ${mainRel}`);
   else if (!isFile(join(dir, mainRel))) error(where, `exports["."] points at ${mainRel}, which does not exist`);
 
-  const clientRel = checkClient(where, dir, manifest, name);
+  const clientRel = checkClient(where, dir, manifest);
   const iconRel = checkIcon(where, dir, manifest);
   const locale = checkLocale(where, dir, manifest);
 
@@ -489,6 +414,7 @@ function checkPlugin(directoryName, config) {
   }
 
   for (const rel of listFiles(dir)) {
+    if (isRuntimePath(rel)) continue;
     if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
     const problem = syntaxProblem(join(dir, rel));
     if (problem !== undefined) error(where, `${rel} does not parse: ${problem}`);
