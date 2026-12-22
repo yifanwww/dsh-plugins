@@ -67,7 +67,7 @@ Run from the workspace root. Package-specific examples live in the linked guides
 | `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.    | Safe         |
 | `pnpm build`                                    | Generate ignored runtime files; run before checks/tests. | Safe         |
 | `pnpm check`                                    | Run `check:plugin`.                                      | Safe         |
-| `pnpm check:plugin`                             | Validate plugin structure, metadata, patches and syntax. | Safe         |
+| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.  | Safe         |
 | `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.             | Safe         |
 | `pnpm format`                                   | Rewrite supported files with Prettier.                   | Safe         |
 | `pnpm test`                                     | Run package test scripts.                                | Safe         |

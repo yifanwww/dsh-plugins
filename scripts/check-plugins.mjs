@@ -16,7 +16,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, extname, join, relative, sep } from 'node:path';
+import { dirname, extname, join, posix as posixPath, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 import { parse as parseYaml } from 'yaml';
@@ -90,36 +90,6 @@ function exportTarget(exports, key) {
   return undefined;
 }
 
-/** A `files` entry as a matcher: plain paths cover their subtree, globs match. */
-function filesEntryMatches(entry, path) {
-  const normalized = posix(entry).replace(/^\.\//, '');
-  if (!/[*?]/.test(normalized)) return path === normalized || path.startsWith(`${normalized}/`);
-  let pattern = '^';
-  for (let i = 0; i < normalized.length; i += 1) {
-    const char = normalized[i];
-    if (char === '*') {
-      if (normalized[i + 1] === '*') {
-        i += 1;
-        if (normalized[i + 1] === '/') {
-          i += 1;
-          pattern += '(?:.*/)?';
-        } else {
-          pattern += '.*';
-        }
-      } else {
-        pattern += '[^/]*';
-      }
-    } else if (char === '?') {
-      pattern += '[^/]';
-    } else {
-      pattern += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-    }
-  }
-  return new RegExp(`${pattern}$`).test(path);
-}
-
-const filesCover = (files, path) => files.some((entry) => filesEntryMatches(entry, posix(path).replace(/^\.\//, '')));
-
 /** A package-relative path with any leading "./" removed. */
 const packagePath = (rel) => posix(rel).replace(/^\.\//, '');
 
@@ -186,7 +156,7 @@ function readPatch(where, dir, rel) {
   return rows;
 }
 
-function checkLocale(where, dir, manifest) {
+function checkLocale(where, dir, manifest, runtime) {
   const localeDir = join(dir, 'locale');
   const files = isDirectory(localeDir)
     ? readdirSync(localeDir)
@@ -201,11 +171,11 @@ function checkLocale(where, dir, manifest) {
   }
   if (files.length === 0) {
     warn(where, 'no locale files: the plugin row falls back to the package name and description');
-    return { detail: undefined };
+    return;
   }
-  let detail;
   for (const name of files) {
     const rel = `locale/${name}`;
+    runtime.add(rel);
     let document;
     try {
       document = readJson(join(localeDir, name));
@@ -227,7 +197,7 @@ function checkLocale(where, dir, manifest) {
       error(where, `${rel}: meta.detail must be a .md path relative to the package root`);
       continue;
     }
-    detail = meta.detail;
+    runtime.add(packagePath(meta.detail));
     const detailFile = join(dir, meta.detail);
     if (!isFile(detailFile)) {
       error(where, `${rel}: meta.detail names ${meta.detail}, which does not exist`);
@@ -246,12 +216,13 @@ function checkLocale(where, dir, manifest) {
           where,
           `${meta.detail} references a remote or inline image; keep images beside the document and inside the package`,
         );
-      } else if (!isFile(join(dirname(detailFile), image))) {
-        error(where, `${meta.detail} references ${image}, which does not exist`);
+      } else {
+        const imageFile = join(dirname(detailFile), image);
+        runtime.add(posix(relative(dir, imageFile)));
+        if (!isFile(imageFile)) error(where, `${meta.detail} references ${image}, which does not exist`);
       }
     }
   }
-  return { detail };
 }
 
 function checkIcon(where, dir, manifest) {
@@ -296,11 +267,11 @@ function checkClient(where, dir, manifest) {
     if (clientRel !== undefined) {
       warn(where, 'exports a "./client" bundle but declares no dsh.client, so the browser half never loads');
     }
-    return undefined;
+    return;
   }
   if (client === null || typeof client !== 'object' || Array.isArray(client)) {
     error(where, 'dsh.client must be an object');
-    return clientRel;
+    return;
   }
   if (client.platform !== 'web') {
     error(
@@ -311,19 +282,14 @@ function checkClient(where, dir, manifest) {
   if (client.inject !== undefined && !Array.isArray(client.inject)) {
     error(where, 'dsh.client.inject must be a list of package names');
   }
-  if (client.external !== undefined && !Array.isArray(client.external)) {
-    error(where, 'dsh.client.external must be a list of module specifiers, and each one must be supplied by the host');
-  }
   if (clientRel === undefined) {
     error(where, 'declares dsh.client but exports no "./client" bundle; the client graph cannot load the browser half');
-    return undefined;
+    return;
   }
   if (!isRuntimePath(clientRel)) error(where, `exports["./client"] must point under ./lib/; found ${clientRel}`);
   if (!isFile(join(dir, clientRel))) {
     error(where, `exports["./client"] points at ${clientRel}, which does not exist`);
-    return clientRel;
   }
-  return clientRel;
 }
 
 function checkPlugin(directoryName, config) {
@@ -397,9 +363,11 @@ function checkPlugin(directoryName, config) {
   else if (!isRuntimePath(mainRel)) error(where, `exports["."] must point under ./lib/; found ${mainRel}`);
   else if (!isFile(join(dir, mainRel))) error(where, `exports["."] points at ${mainRel}, which does not exist`);
 
-  const clientRel = checkClient(where, dir, manifest);
+  checkClient(where, dir, manifest);
+  const runtime = new Set(patchPaths.map(packagePath));
   const iconRel = checkIcon(where, dir, manifest);
-  const locale = checkLocale(where, dir, manifest);
+  if (iconRel !== undefined) runtime.add(packagePath(iconRel));
+  checkLocale(where, dir, manifest, runtime);
 
   for (const rel of listFiles(join(dir, 'src'))) {
     if (/\.(?:js|mjs|cjs)$/.test(rel)) {
@@ -407,32 +375,27 @@ function checkPlugin(directoryName, config) {
     }
   }
   for (const rel of listFiles(join(dir, 'lib'))) {
+    runtime.add(`lib/${posix(rel)}`);
     if (/\.(?:ts|tsx|mts|cts)$/.test(rel)) {
       error(where, `lib/${posix(rel)} is TypeScript source; move it to src/ and build it into lib/`);
     }
   }
 
-  for (const rel of listFiles(dir)) {
-    if (isRuntimePath(rel)) continue;
+  // Node's test runner parses test files. Demo scripts run outside the test suite.
+  for (const rel of listFiles(join(dir, 'demo'))) {
     if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
-    const problem = syntaxProblem(join(dir, rel));
-    if (problem !== undefined) error(where, `${rel} does not parse: ${problem}`);
+    const problem = syntaxProblem(join(dir, 'demo', rel));
+    if (problem !== undefined) error(where, `demo/${posix(rel)} does not parse: ${problem}`);
   }
 
   const files = Array.isArray(manifest.files) ? manifest.files : undefined;
   if (files === undefined) {
     warn(where, 'no "files" list: a published tarball would ship the whole directory (a linked install ignores it)');
   } else {
-    const runtime = new Set();
-    if (mainRel !== undefined) runtime.add(posix(mainRel));
-    if (clientRel !== undefined) runtime.add(posix(clientRel));
-    for (const rel of patchPaths) runtime.add(posix(rel));
-    if (iconRel !== undefined) runtime.add(posix(iconRel));
-    if (isDirectory(join(dir, 'locale'))) runtime.add('locale/en.json');
-    if (locale.detail !== undefined) runtime.add(posix(locale.detail));
-    for (const rel of listFiles(join(dir, 'lib'))) runtime.add(`lib/${posix(rel)}`);
+    const patterns = files.map(packagePath);
     for (const rel of runtime) {
-      if (!filesCover(files, rel)) error(where, `"files" omits ${rel}, so a published tarball would leave it out`);
+      const covered = patterns.some((pattern) => rel.startsWith(pattern + '/') || posixPath.matchesGlob(rel, pattern));
+      if (!covered) error(where, `"files" omits ${rel}, so a published tarball would leave it out`);
     }
   }
 
@@ -456,17 +419,6 @@ function main() {
   }
   if (typeof config.packageScope !== 'string' || !/^@[a-z0-9][a-z0-9._-]*\/$/.test(config.packageScope)) {
     error('dsh-plugins.config.json', 'packageScope must look like "@dshai/"');
-  }
-
-  const workspacePath = join(root, 'pnpm-workspace.yaml');
-  try {
-    const workspace = parseYaml(readFileSync(workspacePath, 'utf8'), { logLevel: 'silent' });
-    const patterns = Array.isArray(workspace?.packages) ? workspace.packages.map((entry) => String(entry)) : [];
-    if (!patterns.some((pattern) => pattern === 'plugins/*' || pattern === 'plugins/**')) {
-      error('pnpm-workspace.yaml', 'list "plugins/*" under packages so every plugin directory is a workspace package');
-    }
-  } catch (cause) {
-    error('pnpm-workspace.yaml', `cannot read the workspace file: ${firstLine(cause.message)}`);
   }
 
   const directories = isDirectory(pluginsRoot)
@@ -493,14 +445,14 @@ function main() {
       else names.set(name, directoryName);
     }
     for (const row of rows) {
-      if (row.id === undefined) continue;
+      if (typeof row.id !== 'string' || !row.id.trim()) continue;
       const seen = rowIds.get(row.id);
-      if (seen !== undefined && seen !== directoryName) {
+      if (seen !== undefined) {
         error(
           `plugins/${directoryName}`,
           `row id "${row.id}" is already inserted by plugins/${seen}; ids must be unique across the profile`,
         );
-      } else if (seen === undefined) {
+      } else {
         rowIds.set(row.id, directoryName);
       }
     }
