@@ -9,12 +9,13 @@
  * the browser module id, the locale stubs, and the README are derived from it,
  * so a generated plugin already satisfies `pnpm check`.
  *
- * The template's browser half is authored in `src/client.tsx` and built once
- * into `lib/client.js` during scaffolding; `.prettierignore` already covers
- * every plugin's generated client.
+ * Both halves are authored in TypeScript: `src/host/index.ts` and
+ * `src/client.tsx` are built once into the ignored `lib/` directory during
+ * scaffolding.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const templateDir = join(root, 'templates', 'plugin');
 const pluginsDir = join(root, 'plugins');
 const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
 
 const config = JSON.parse(readFileSync(join(root, 'dsh-plugins.config.json'), 'utf8'));
 const scope = config.packageScope;
@@ -51,7 +53,7 @@ function usage() {
   return [
     'Usage: pnpm new <slug> [--title <title>] [--description <text>]',
     '',
-    'The starter authors its browser half in src/client.tsx and builds it into lib/client.js.',
+    'The starter authors its Host and browser halves in TypeScript and builds both into lib/.',
     '',
     'Examples:',
     '  pnpm new composer-badge --title "Composer badge"',
@@ -121,16 +123,20 @@ function substitute(text) {
   return output;
 }
 
-/** Build the scaffolded TSX browser half into lib/client.js. */
-function buildClient(dir) {
+/** Build the scaffolded Host and browser halves into the ignored lib/ directory. */
+function buildPlugin(dir) {
   try {
+    execFileSync(process.execPath, [tsc, '-p', 'tsconfig.host.json'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
     execFileSync(process.execPath, [join(root, 'scripts', 'build-client.mjs')], {
       cwd: dir,
       encoding: 'utf8',
     });
   } catch (error) {
-    const detail = String(error.stderr || error.message).trim();
-    fail(`building the scaffolded browser half failed: ${detail}`);
+    const detail = String(error.stderr || error.stdout || error.message).trim();
+    fail(`building the scaffolded plugin failed: ${detail}`);
   }
 }
 
@@ -149,7 +155,7 @@ for (const rel of listTemplateFiles(templateDir)) {
   writeFileSync(file, output);
 }
 
-buildClient(targetDir);
+buildPlugin(targetDir);
 
 const created = listTemplateFiles(targetDir);
 console.log(`Created plugins/${slug} (${packageName})\n`);
@@ -157,8 +163,8 @@ for (const rel of created) console.log(`  plugins/${slug}/${rel}`);
 
 console.log(`
 Next:
-  1. Implement lib/index.js (Host) and src/client.tsx (browser).
-     Rebuild after browser edits with "pnpm --filter ${packageName} build".
+  1. Implement src/host/index.ts (Host) and src/client.tsx (browser).
+     Rebuild both with "pnpm --filter ${packageName} build".
   2. Run "pnpm check" from the repo root.
   3. Install it into a profile by absolute path (it becomes a linked checkout):
        ${targetDir}

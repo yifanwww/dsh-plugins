@@ -4,19 +4,13 @@ Turn a workflow into a DeepSeek Harness skill you can reuse across sessions.
 
 ## Install
 
-**Tagged release 0.1.1**
+Install from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#skill-creator_v0.1.1&path:plugins/skill-creator"
+dsh plugin add @dshai/skill-creator
 ```
 
-**Development version**
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/skill-creator"
-```
-
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/skill-creator` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/skill-creator`.
 
 ## What it does

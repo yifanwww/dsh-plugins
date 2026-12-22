@@ -1,14 +1,5 @@
 /pnpm-lock.yaml
-/plugins/*/lib/client.js
-/plugins/composer-focus/lib/index.js
-/plugins/git-history/lib/index.js
-/plugins/git-history/lib/git.js
-/plugins/git-history/lib/settings.js
-/plugins/github/lib/index.js
-/plugins/github/lib/github.js
-/plugins/os-notify/lib/index.js
-/plugins/settings-plugins/lib/index.js
-/plugins/skill-creator/lib/index.js
+/plugins/*/lib
 /plugins/git-history/demo/data
 /plugins/git-history/demo/dist
 /plugins/git-history/demo/shots

@@ -18,6 +18,8 @@
 
 ### Changed
 
+- Install releases from npm with `dsh plugin add @dshai/github`. GitHub source installs are no
+  longer supported because generated runtime files are not committed.
 - The plugin package is now named `@dshai/github` instead of `dsh-plugin-github`. Update commands
   that refer to the old package name.
 - The panel now loads the chosen repository's issues and pull requests, and repository setup moved

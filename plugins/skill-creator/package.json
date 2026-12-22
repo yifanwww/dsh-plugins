@@ -15,7 +15,6 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.host.json",
-    "check:build": "node ../../scripts/check-host-build.mjs",
     "test": "node --test",
     "typecheck": "tsc -p tsconfig.host.json --noEmit"
   },

@@ -1,19 +1,19 @@
 # Testing plugins
 
-Run commands from a [prepared checkout](development.md). The workspace delegates to scripts
-defined in each plugin's manifest. All six packages build and typecheck, including the
-TypeScript host-only Skill creator; five also build browser bundles. All six run Node tests.
+Run commands from a [prepared checkout](development.md). Run `pnpm build` after installing or
+changing source: generated runtime files are not committed. The workspace delegates to scripts
+defined in each plugin's manifest. All six packages build and typecheck, including the TypeScript
+host-only Skill creator; five also build browser bundles. All six run Node tests.
 
 ## Workspace checks
 
 | Command             | What it checks                                                                                                                                                      | Limits and side effects                                                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                       | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
-| `pnpm check`        | Runs `check:build` before `check:plugin`.                                                                                                                           | Stops if generated runtime code is stale. Rebuild only the affected package and review the change.                                      |
-| `pnpm check:build`  | Rebuilds each participating client in memory and each TypeScript Host in a temporary directory, then compares the exact output.                                     | Does not write runtime files or load the module in dsh.                                                                                 |
+| `pnpm check`        | Runs `check:plugin`.                                                                                                                                                | Requires built runtime files. Run `pnpm build` first.                                                                                   |
 | `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package layouts, exports, ranges, patches, client IDs, icons, locales, detail images, runtime file coverage and JS syntax. | Errors fail the command. Warnings such as TODO translations still need review. It does not execute a Loader row.                        |
 | `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages.                                                                                                                      | Checks local TypeScript declarations and pinned DSH type packages where used. Does not confirm runtime availability.                    |
-| `pnpm test`         | Runs each package's `node --test` script.                                                                                                                           | Uses local fixtures and stand-ins. Does not launch dsh.                                                                                 |
+| `pnpm test`         | Runs each package's `node --test` script.                                                                                                                           | Requires built runtime files. Uses local fixtures and stand-ins; does not launch dsh.                                                   |
 
 **For Markdown changes**, check relative links, heading fragments, images and package indexes,
 including template paths after substitution. Verify copied commands against manifests and tags.
@@ -23,9 +23,9 @@ For a bundled skill body or Plugin Manager detail page, also check its runtime u
 The [pre-commit hook](../.husky/pre-commit) runs [lint-staged](../.lintstagedrc.json) to format
 matching staged files. [Regular Jobs](../.github/workflows/regular.yml) runs on pushes except
 when all paths match its exclusions for Markdown, root docs and `LICENSE`. On Ubuntu with Node 26,
-one job builds then typechecks. Separate jobs run checks and tests on fresh checkouts, so a CI
-build cannot hide stale committed output from the check job. CI does not run the hook or the
-Git History browser demo as validation steps.
+the build job builds then typechecks. Separate check and test jobs each build from a fresh checkout
+before running, because runtime files are not committed. CI does not run the hook or the Git
+History browser demo as validation steps.
 
 ## Focused tests
 

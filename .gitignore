@@ -4,6 +4,7 @@
 /node_modules
 /out
 /plugins/*/node_modules
+/plugins/*/lib
 /plugins/git-history/demo/data
 /plugins/git-history/demo/dist
 /plugins/git-history/demo/shots

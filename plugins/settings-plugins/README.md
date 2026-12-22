@@ -4,19 +4,13 @@ Configure supported dsh plugins from a single **Settings → Plugins** page.
 
 ## Install
 
-**Tagged release 0.1.0**
+Install from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#settings-plugins_v0.1.0&path:plugins/settings-plugins"
+dsh plugin add @dshai/settings-plugins
 ```
 
-**Development version**
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/settings-plugins"
-```
-
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/settings-plugins` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/settings-plugins`.
 
 Enable at least one plugin that supplies a card, such as

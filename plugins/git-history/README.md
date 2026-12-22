@@ -7,19 +7,13 @@ Follow branches, tags and merges in a read-only commit graph for your dsh worksp
 Git must be on the dsh host's `PATH` and the dsh subprocess service must be available.
 Install [Plugin settings](../settings-plugins/README.md) if you want to change page sizes.
 
-**Tagged release 0.1.0**
+Install from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#git-history_v0.1.0&path:plugins/git-history"
+dsh plugin add @dshai/git-history
 ```
 
-**Development version**
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/git-history"
-```
-
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/git-history` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/git-history`.
 
 ## What it does

@@ -23,8 +23,10 @@ only affects the page still needs an enabled row, as the
 
 ## From package to running code
 
-1. The profile selects packages in `dsh.profile.bundles`. A Git install uses the selected
-   revision. An absolute directory install links the checkout.
+1. The profile selects packages in `dsh.profile.bundles`. An npm install uses the published
+   tarball, which contains the compiled runtime files. An absolute directory install links the
+   checkout after its files have been built locally. Source installs from GitHub are not supported
+   because generated runtime files are not committed.
 2. Each [manifest](templates/plugin/package.json) points `dsh.bundle.patch` at a
    [patch](templates/plugin/cordis.patch.yml) that inserts the plugin by package name. Later layers
    take precedence, with the user's patch last. Replacing a row's `config` replaces the whole value.

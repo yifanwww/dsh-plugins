@@ -4,7 +4,7 @@
  *
  * Run from a plugin directory, as its package scripts do:
  *
- *   node ../../scripts/build-client.mjs [--check]
+ *   node ../../scripts/build-client.mjs
  *
  * The plugin manifest supplies the module id (its package name) and any
  * non-baseline module-table imports (`dsh.client.external`), which stay
@@ -24,7 +24,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
-const check = process.argv.includes('--check');
 const outDir = path.join(root, 'lib');
 
 // React and the shared virtualizer come from the page's module table.
@@ -172,23 +171,6 @@ async function emitOutput(result) {
   }
   const outputPath = path.join(outDir, 'client.js');
   const output = wrap(bundle.text, styles?.text);
-  if (check) {
-    let current;
-    try {
-      current = await readFile(outputPath, 'utf8');
-    } catch {
-      current = undefined;
-    }
-    if (current !== output) {
-      console.error(
-        `${path.relative(root, outputPath)} is out of date; run "pnpm --filter ${manifest.name} build" to refresh it`,
-      );
-      process.exitCode = 1;
-    } else {
-      console.log(`${path.relative(root, outputPath)} is up to date`);
-    }
-    return;
-  }
   await mkdir(path.dirname(outputPath), { recursive: true });
   await writeFile(outputPath, output);
   console.log(`built ${path.relative(root, outputPath)}`);

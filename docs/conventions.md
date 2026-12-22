@@ -16,10 +16,12 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
 routes, CSS classes and storage keys use the plugin's own stable identifiers.
 
-Keep each package private and list runtime files in `files`. Include the patch, `lib/`, locales,
-icon, README, changelog and any needed assets, detail pages and notices. Local links expose the
-whole directory, so a successful linked run can hide an omission. Keep tests, developer notes and
-browser sources out of runtime dependencies.
+`"private": true` is the release gate for a plugin that is not yet ready to publish on npm; omit it
+only when the package is ready, as the four already published plugins do. The starter keeps it.
+List runtime files in `files`, including `lib/`, locales, icon, README, changelog and any needed
+assets, detail pages and notices. Local links expose the whole directory, so a successful linked
+run can hide an omission. Keep tests, developer notes and browser sources out of runtime
+dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
@@ -37,20 +39,20 @@ no `lib`, `types`, module resolution or emit options: each Host or browser confi
 its own environment and output policy. Every compiler config extends the base directly.
 
 Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
-[Composer focus](../plugins/composer-focus/tsconfig.json) and
-[OS Notifications](../plugins/os-notify/tsconfig.json)—use `tsconfig.host.json` to compile `src/host/`
-to `lib/`, `tsconfig.client.json` to check the browser code, and a root `tsconfig.json` solution
-file containing only references to both so editors load either. [build-client.mjs](../scripts/build-client.mjs)
-explicitly prefers `tsconfig.client.json` when it exists. The starter uses `tsconfig.json` for its
-browser project. Skill creator uses `tsconfig.host.json` directly for its Host build and a root
-`tsconfig.json` solution file referencing it for editors.
+[Composer focus](../plugins/composer-focus/tsconfig.json) and [OS Notifications](../plugins/os-notify/tsconfig.json)—use
+`tsconfig.host.json` to compile `src/host/` to `lib/`, `tsconfig.client.json` to check the browser
+code, and a root `tsconfig.json` solution file containing only references to both so editors load
+either. [build-client.mjs](../scripts/build-client.mjs) explicitly prefers `tsconfig.client.json`
+when it exists; the starter uses the same layout. Skill creator uses `tsconfig.host.json` directly
+for its Host build and a root `tsconfig.json` solution file referencing it for editors.
 
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client.tsx` into `lib/client.js`.
-Keep the starter's `build`, `check:build` and `typecheck` scripts and TypeScript configuration.
-Commit the rebuilt client so Git installs work without compilation. Only generated runtime files
-are excluded from formatting within `lib/`. Never replace the entire directory.
+Keep the starter's `build` and `typecheck` scripts and TypeScript configuration.
+Host code is compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
+run `pnpm build` before checks, tests, linking a checkout, or packing locally. The release workflow
+builds all packages before publishing. Never replace the entire directory in a build step.
 
 - Keep module-level initialization free of registrations. Export service names via `inject`
   and register effects in `apply`. Return disposers for subscriptions and event listeners.
@@ -96,8 +98,8 @@ Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty sections, int
 formatting and test-only edits.
 
 At release time, bump `version` in a separate release commit (first release `0.1.0`), rename
-the unreleased heading to `## {version} ({date})` and use the tag `<slug>_v<version>`. Update
-the plugin README's pinned install example when the tag is available. For dsh compatibility
-use [version gating](reliability.md#version-gating).
+the unreleased heading to `## {version} ({date})` and use the tag `<slug>_v<version>`. Installation
+examples use the package name from the npm registry. For dsh compatibility use
+[version gating](reliability.md#version-gating).
 
 See also [architecture](../ARCHITECTURE.md) and [what validation enforces](testing.md#workspace-checks).

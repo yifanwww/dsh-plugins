@@ -1,8 +1,9 @@
 # Developing a plugin
 
 Use Node.js 26 and the pnpm version in [package.json](../package.json). Run `pnpm install` in
-the checkout. The root `prepare` script sets up Git hooks with Husky. Keep workspace
-commands outside the dsh profile.
+the checkout and `pnpm build` to generate the ignored runtime files in each plugin's `lib/`
+directory. The root `prepare` script sets up Git hooks with Husky. Keep workspace commands outside
+the dsh profile.
 
 ## Start a plugin
 
@@ -19,18 +20,17 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    or slot. Keep the Loader row. Use `config` on the row only with an exported `Config` schema.
 2. Implement the Host in TypeScript under `src/host/`, as
    [Skill creator](../plugins/skill-creator/src/host/index.ts) does; `pnpm build` compiles it to
-   `lib/index.js`. The starter still supplies a handwritten JavaScript Host stub to replace.
-   For UI work edit `src/client.tsx` and its imports. For a host-only plugin follow the
+   `lib/index.js`. The starter uses the same TypeScript layout. For UI work edit `src/client.tsx`
+   and its imports. For a host-only plugin follow the
    [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
    catalog and [agent map](../AGENTS.md#plugin-documents). Add a test script and focused tests
    for the behavior you introduce. The starter has no test script.
-4. Rebuild the client after source changes and run the [workspace checks](testing.md#workspace-checks).
-   Include the generated client with the source change.
+4. Rebuild after source changes and run the [workspace checks](testing.md#workspace-checks). Do not
+   commit the generated files under `lib/`; the release workflow builds them for npm.
 
 ```sh
 pnpm --filter @dshai/composer-badge build
-pnpm --filter @dshai/composer-badge check:build
 ```
 
 ## Preview icons
@@ -52,18 +52,19 @@ plugin_manager action=list_bundles
 
 Look for `application: "applied"` and confirm the inventory has `availability: "profile"`,
 `source: "link:..."` pointing to this checkout, `enabled: true`, the translated description and
-`entryId: "include:<slug>"`. A Git install points to a revision and won't pick up checkout edits.
-If the name is already present, [check its source](reliability.md#installation-and-activation)
+`entryId: "include:<slug>"`. Build the package before linking: a Git checkout contains no runtime
+files, and installing directly from GitHub is not supported. If the name is already present,
+[check its source](reliability.md#installation-and-activation)
 before changing anything. Follow the [live check](testing.md#live-check) for the changed feature.
 
 ## Reload
 
-| Changed file in a linked package | How the running app sees it                                                                                                       |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `src/` or imported CSS           | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                             |
-| Host JavaScript in `lib/`        | Restart the app or trigger profile recomposition. Automatic watching requires an existing `hmr` watch root covering the checkout. |
-| `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                               |
-| `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                          |
+| Changed file in a linked package | How the running app sees it                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/` or imported CSS           | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                          |
+| Host TypeScript in `src/host/`   | Run the package build, then restart the app or trigger profile recomposition. Automatic watching requires an `hmr` watch root. |
+| `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                            |
+| `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                       |
 
 Use **Plugins** or `plugin_manager` (`set_bundle`) to change enabled state. Never edit the
 profile files or dsh installation. Re-enabling a bundle can change its precedence.

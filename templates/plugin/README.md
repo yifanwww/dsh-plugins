@@ -4,13 +4,13 @@
 
 ## Install
 
-<!-- The Git source works once this plugin is on the default branch. -->
+<!-- Install from npm after this package is published. -->
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/{{SLUG}}"
+dsh plugin add {{PACKAGE_NAME}}
 ```
 
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `{{PACKAGE_NAME}}` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove {{PACKAGE_NAME}}`.
 
 ## What it does

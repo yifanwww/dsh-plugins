@@ -12,7 +12,7 @@
  */
 export const name = '__SLUG__';
 
-export function apply(ctx) {
+export function apply(): void {
   // Contribute Host behavior here. Typical starts:
   //
   //   ctx.effect(() => ctx.systemPrompt.section({ /* ... */ }))

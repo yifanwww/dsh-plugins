@@ -4,19 +4,13 @@ Get a system notification when a turn ends or a session needs your attention.
 
 ## Install
 
-**Tagged release 0.2.2**
+Install from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#os-notify_v0.2.2&path:plugins/os-notify"
+dsh plugin add @dshai/os-notify
 ```
 
-**Development version**
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/os-notify"
-```
-
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/os-notify` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/os-notify`.
 
 For the settings card and test button, also install [Plugin settings](../settings-plugins/README.md).

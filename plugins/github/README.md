@@ -11,13 +11,13 @@ use `gh`, check that the account can read the repositories you want.
 gh auth login --hostname github.com
 ```
 
-Use the default branch until the first tagged release.
+Install the plugin from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/github"
+dsh plugin add @dshai/github
 ```
 
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/github` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/github`.
 
 ## What it does

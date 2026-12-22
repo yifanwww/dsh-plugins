@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Install releases from npm with `dsh plugin add @dshai/os-notify`. GitHub source installs are no
+  longer supported because generated runtime files are not committed.
 - The plugin package is now named `@dshai/os-notify` instead of `dsh-plugin-os-notify`. Update
   commands that refer to the old package name.
 

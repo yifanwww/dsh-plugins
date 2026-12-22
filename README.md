@@ -15,22 +15,24 @@ Install the ones you want in your Web or Desktop profile.
 ## Install a plugin
 
 Choose a plugin above for its install command, requirements and changelog. This example installs
-**Composer focus** from the default branch in a CLI-managed profile.
+**Composer focus** from the npm registry in a CLI-managed profile.
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"
+dsh plugin add @dshai/composer-focus
 ```
 
-On **Desktop**, open **Plugins → Add plugin** and enter the package source inside the quotes.
+On **Desktop**, open **Plugins → Add plugin** and enter `@dshai/composer-focus`.
 The Desktop app manages its own `desktop` profile. For another CLI profile, add `--profile <name>`
 to the command.
+
+Generated runtime files are not committed to Git, so installing a plugin from a GitHub source link
+is not supported. Install published packages from npm.
 
 Open a conversation, click a message and type a letter. It should appear in your draft.
 To remove the plugin, use **Plugins** or run `dsh plugin remove @dshai/composer-focus`.
 
 The workspace targets [dsh 0.3.0-rc.1](dsh-plugins.config.json). Each plugin declares its supported
-versions in `engines.dsh`. Where a tagged release is available, the plugin README also gives a
-command to pin that version.
+versions in `engines.dsh`.
 
 ## Develop a plugin
 
@@ -39,6 +41,7 @@ the starter with a badge below the composer.
 
 ```sh
 pnpm install
+pnpm build
 pnpm new composer-badge --title "Composer badge" --description "Show a badge below the chat composer."
 pnpm check
 ```

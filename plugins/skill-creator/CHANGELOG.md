@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Install releases from npm with `dsh plugin add @dshai/skill-creator`. GitHub source installs are
+  no longer supported because generated runtime files are not committed.
 - The plugin package is now named `@dshai/skill-creator` instead of `dsh-plugin-skill-creator`.
   Update commands that refer to the old package name.
 

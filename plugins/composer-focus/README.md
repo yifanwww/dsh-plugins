@@ -4,19 +4,13 @@ Resume typing in the chat composer after clicking elsewhere in a conversation.
 
 ## Install
 
-**Tagged release 0.2.1**
+Install from the npm registry in a CLI-managed profile:
 
 ```sh
-dsh plugin add "github:yifanwww/dsh-plugins#composer-focus_v0.2.1&path:plugins/composer-focus"
+dsh plugin add @dshai/composer-focus
 ```
 
-**Development version**
-
-```sh
-dsh plugin add "github:yifanwww/dsh-plugins#path:plugins/composer-focus"
-```
-
-On Desktop, paste the source inside the quotes into **Plugins → Add plugin**.
+On Desktop, enter `@dshai/composer-focus` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/composer-focus`.
 
 ## What it does
