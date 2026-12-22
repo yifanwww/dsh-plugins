@@ -17,8 +17,11 @@ directory. The starter renders a badge in `conversation.composer.dock`.
 1. Pick the [runtime boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and look up the
    [dsh contract](references/plugin-development-notes.md#finding-dsh-apis) for the service
    or slot. Keep the Loader row. Use `config` on the row only with an exported `Config` schema.
-2. Implement the host in `lib/index.js`. For UI work edit `src/client.tsx` and its imports.
-   For a host-only plugin follow the [host-only layout](conventions.md#package-layout).
+2. Implement the Host in TypeScript under `src/host/`, as
+   [Skill creator](../plugins/skill-creator/src/host/index.ts) does; `pnpm build` compiles it to
+   `lib/index.js`. The starter still supplies a handwritten JavaScript Host stub to replace.
+   For UI work edit `src/client.tsx` and its imports. For a host-only plugin follow the
+   [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
    catalog and [agent map](../AGENTS.md#plugin-documents). Add a test script and focused tests
    for the behavior you introduce. The starter has no test script.

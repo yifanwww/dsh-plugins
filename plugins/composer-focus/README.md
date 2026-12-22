@@ -48,6 +48,7 @@ After [linking a checkout](../../docs/development.md#link-a-checkout), rebuild a
 
 ```sh
 pnpm --filter @dshai/composer-focus build
+pnpm --filter @dshai/composer-focus typecheck
 pnpm --filter @dshai/composer-focus test
 ```
 

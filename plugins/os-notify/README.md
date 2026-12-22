@@ -58,6 +58,7 @@ Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
 pnpm --filter @dshai/os-notify build
+pnpm --filter @dshai/os-notify typecheck
 pnpm --filter @dshai/os-notify test
 ```
 

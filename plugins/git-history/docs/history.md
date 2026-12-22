@@ -5,16 +5,16 @@ The workspace registry determines which directories can be queried.
 
 ## From workspace to commit page
 
-[Host routes](../lib/index.js) use the prefix `/api/dsh-plugin-git-history/`. The
+[Host routes](../src/host/index.ts) use the prefix `/api/dsh-plugin-git-history/`. The
 [client paths](../src/constants.ts) omit the leading slash so they follow the page's base URL.
 
 | Request                              | Host behavior                                                                                                                                                     |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET state`                          | Read settings and probe registered workspaces with up to four concurrent workers. Missing Git fails the request. Ordinary non-repositories are skipped in the UI. |
 | `GET commits?workspaceId=…&offset=…` | Resolve the ID in the current registry, check the offset and probe the work tree again. The host selects the page size.                                           |
-| `GET settings` and `POST settings`   | Read or validate and persist a settings patch through [settings.js](../lib/settings.js).                                                                          |
+| `GET settings` and `POST settings`   | Read or validate and persist a settings patch through [settings.ts](../src/host/settings.ts).                                                                     |
 
-[The Git runner](../lib/git.js) uses the subprocess service with prompts disabled, a 30-second
+[The Git runner](../src/host/git.ts) uses the subprocess service with prompts disabled, a 30-second
 deadline and a 32 MiB stdout limit per command. Keep the browser input to a workspace ID and
 offset. Resolve the working directory on the host.
 

@@ -32,7 +32,7 @@ activation and reloads on window focus unless a save is underway. Changes take e
 A failed POST restores the previous values and exposes the error. The browser request timeout
 is eight seconds.
 
-[The host](../lib/index.js) registers authenticated GET and POST handlers at
+[The host](../src/host/index.ts) registers authenticated GET and POST handlers at
 `/api/dsh-plugin-os-notify/config`. The file is `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`.
 The writer requests mode `0600` for its temporary sibling, then renames it into place.
 

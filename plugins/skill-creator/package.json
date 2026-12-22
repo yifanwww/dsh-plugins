@@ -14,7 +14,10 @@
     "url": "git+https://github.com/yifanwww/dsh-plugins.git"
   },
   "scripts": {
-    "test": "node --test"
+    "build": "tsc -p tsconfig.host.json",
+    "check:build": "node ../../scripts/check-host-build.mjs",
+    "test": "node --test",
+    "typecheck": "tsc -p tsconfig.host.json --noEmit"
   },
   "exports": {
     ".": "./lib/index.js",
@@ -38,5 +41,9 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-skill": "0.3.0-rc.1"
   }
 }

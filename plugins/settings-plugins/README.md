@@ -49,6 +49,7 @@ the page itself, run these commands from the [workspace root](../../docs/develop
 
 ```sh
 pnpm --filter @dshai/settings-plugins build
+pnpm --filter @dshai/settings-plugins typecheck
 pnpm --filter @dshai/settings-plugins test
 ```
 

@@ -19,7 +19,7 @@ flowchart TB
 
 The host entry is required here. The browser module and Fetch routes are optional. A plugin that
 only affects the page still needs an enabled row, as the
-[Composer focus host](plugins/composer-focus/lib/index.js) illustrates.
+[Composer focus Host](plugins/composer-focus/src/host/index.ts) illustrates.
 
 ## From package to running code
 
@@ -55,7 +55,7 @@ browser computes the graph. The checkout remains the source of truth for Git his
 
 | Need                                      | Implementation to follow                                                                                                                |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/lib/index.js) registers a provider and reads its bundled instructions on demand.                  |
+| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.             |
 | React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client.tsx) scopes a window listener to the plugin and focuses the current session's input. |
 | Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                       |
 | Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.               |

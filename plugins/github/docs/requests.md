@@ -5,7 +5,7 @@ replaces the list of repositories. Actions that change GitHub content happen on 
 
 ## Route contract
 
-Keep [host routes](../lib/index.js) and [client paths](../src/constants.ts) aligned under
+Keep [host routes](../src/host/index.ts) and [client paths](../src/constants.ts) aligned under
 `/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
 
 | Request         | Inputs and result                                                                                                                                                                      |
@@ -22,14 +22,14 @@ panel mounts. A page reload drops the selection.
 
 ## Reading GitHub
 
-[github.js](../lib/github.js) resolves `gh` through the dsh subprocess service. The runner
+[github.ts](../src/host/github.ts) resolves `gh` through the dsh subprocess service. The runner
 passes argument arrays and noninteractive environment options. It sets a 30-second deadline and
 an 8 MiB stdout limit per invocation. Keep credentials out of plugin settings and browser inputs.
 
 The issue list includes pull requests. Join pull metadata by number to identify direct review
 requests. If the pull lookup fails, direct review information can be incomplete. A repository
 failure can yield partial results alongside warnings. Authentication, rate limits and other
-[fatal read errors](../lib/github.js) stop the list read. A failed comment or pull lookup in
+[fatal read errors](../src/host/github.ts) stop the list read. A failed comment or pull lookup in
 the detail view leaves the issue readable.
 
 ## Rendering and stale responses

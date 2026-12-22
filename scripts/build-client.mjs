@@ -19,6 +19,7 @@
  */
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -67,6 +68,10 @@ if (
   process.exit(1);
 }
 const external = [...new Set([...BASELINE_EXTERNAL, ...(declared ?? [])])];
+
+// esbuild discovers tsconfig.json by default. Dual-face plugins use that name
+// for an editor solution config, so their browser options live beside it.
+const clientTsConfig = ['tsconfig.client.json', 'tsconfig.json'].map((name) => path.join(root, name)).find(existsSync);
 
 // esbuild names CSS-module classes `[file]_[local]`, which collides across
 // plugins and with dsh's own styles. Loading each module under a virtual file
@@ -120,6 +125,7 @@ const options = {
   logLevel: 'warning',
   charset: 'utf8',
   loader: INLINE_ASSET_LOADERS,
+  tsconfig: clientTsConfig,
   plugins: [{ name: 'dsh-scope-css-modules', setup: scopeCssModules }],
 };
 

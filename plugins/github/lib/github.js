@@ -8,9 +8,7 @@
  * kinds (and GitHub's mandatory Metadata read) and no other repository
  * permissions.
  */
-
 import { homedir } from 'node:os';
-
 /** GitHub host every request targets. */
 export const GH_HOST = 'github.com';
 /** GitHub CLI executable looked up on the Host. */
@@ -22,51 +20,50 @@ export const GH_MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 const GH_STDERR_BYTES = 256 * 1024;
 const GH_GRACE_MS = 2000;
 const GH_ENV = Object.freeze({
-  GH_PROMPT_DISABLED: '1',
-  GH_NO_UPDATE_NOTIFIER: '1',
-  GH_PAGER: '',
-  NO_COLOR: '1',
-  CLICOLOR: '0',
+    GH_PROMPT_DISABLED: '1',
+    GH_NO_UPDATE_NOTIFIER: '1',
+    GH_PAGER: '',
+    NO_COLOR: '1',
+    CLICOLOR: '0',
 });
 const HTTP_STATUS = /\(HTTP (\d{3})\)/;
 export const MAX_REPOSITORIES = 20;
 export const ITEM_PAGE_SIZE = 100;
-
 const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const STATES = new Set(['open', 'closed', 'all']);
-
 /** An error with a code the browser half maps to localized copy. */
 export class GitHubError extends Error {
-  /**
-   * @param message - Diagnostic text; never includes a token.
-   * @param options - Machine-readable code, upstream status, and extra fields.
-   */
-  constructor(message, { code = 'github-error', status, resetAt, invalid } = {}) {
-    super(message);
-    this.name = 'GitHubError';
-    this.code = code;
-    this.status = status;
-    this.resetAt = resetAt;
-    this.invalid = invalid;
-  }
+    /**
+     * @param message - Diagnostic text; never includes a token.
+     * @param options - Machine-readable code, upstream status, and extra fields.
+     */
+    constructor(message, { code = 'github-error', status, resetAt, invalid } = {}) {
+        super(message);
+        this.name = 'GitHubError';
+        this.code = code;
+        this.status = status;
+        this.resetAt = resetAt;
+        this.invalid = invalid;
+    }
 }
-
 /**
  * Convert an error to the JSON-safe object the routes return.
  * @param error - any thrown value.
  * @returns the public `{ code, message }` shape.
  */
 export function publicError(error) {
-  if (!(error instanceof GitHubError)) {
-    return { code: 'internal', message: 'Unexpected github plugin error.' };
-  }
-  const shape = { code: error.code, message: error.message };
-  if (error.status !== undefined) shape.status = error.status;
-  if (error.resetAt !== undefined) shape.resetAt = error.resetAt;
-  if (error.invalid !== undefined) shape.invalid = error.invalid;
-  return shape;
+    if (!(error instanceof GitHubError)) {
+        return { code: 'internal', message: 'Unexpected github plugin error.' };
+    }
+    const shape = { code: error.code, message: error.message };
+    if (error.status !== undefined)
+        shape.status = error.status;
+    if (error.resetAt !== undefined)
+        shape.resetAt = error.resetAt;
+    if (error.invalid !== undefined)
+        shape.invalid = error.invalid;
+    return shape;
 }
-
 /**
  * Normalize one repository reference to `owner/name`.
  *
@@ -78,40 +75,47 @@ export function publicError(error) {
  * @returns the normalized repository, or undefined when unusable.
  */
 export function normalizeRepository(value) {
-  if (typeof value !== 'string') return undefined;
-  let candidate = value.trim();
-  if (candidate === '') return undefined;
-  if (/^(?:www\.)?github\.com\//i.test(candidate)) candidate = `https://${candidate}`;
-
-  if (/^https?:\/\//i.test(candidate)) {
-    let url;
-    try {
-      url = new URL(candidate);
-    } catch {
-      return undefined;
+    if (typeof value !== 'string')
+        return undefined;
+    let candidate = value.trim();
+    if (candidate === '')
+        return undefined;
+    if (/^(?:www\.)?github\.com\//i.test(candidate))
+        candidate = `https://${candidate}`;
+    if (/^https?:\/\//i.test(candidate)) {
+        let url;
+        try {
+            url = new URL(candidate);
+        }
+        catch {
+            return undefined;
+        }
+        if (url.hostname.toLowerCase() !== 'github.com')
+            return undefined;
+        const segments = url.pathname
+            .replace(/^\/+|\/+$/g, '')
+            .split('/')
+            .filter(Boolean);
+        if (segments.length !== 2)
+            return undefined;
+        candidate = `${segments[0]}/${segments[1].replace(/\.git$/i, '')}`;
     }
-    if (url.hostname.toLowerCase() !== 'github.com') return undefined;
-    const segments = url.pathname
-      .replace(/^\/+|\/+$/g, '')
-      .split('/')
-      .filter(Boolean);
-    if (segments.length !== 2) return undefined;
-    candidate = `${segments[0]}/${segments[1].replace(/\.git$/i, '')}`;
-  } else if (/^git@github\.com:/i.test(candidate)) {
-    candidate = candidate
-      .slice('git@github.com:'.length)
-      .replace(/\/+$/, '')
-      .replace(/\.git$/i, '');
-  } else {
-    candidate = candidate.replace(/\/+$/, '').replace(/\.git$/i, '');
-  }
-
-  if (!REPOSITORY_PATTERN.test(candidate)) return undefined;
-  const [owner, name] = candidate.split('/');
-  if (owner === '.' || owner === '..' || name === '.' || name === '..') return undefined;
-  return `${owner}/${name}`;
+    else if (/^git@github\.com:/i.test(candidate)) {
+        candidate = candidate
+            .slice('git@github.com:'.length)
+            .replace(/\/+$/, '')
+            .replace(/\.git$/i, '');
+    }
+    else {
+        candidate = candidate.replace(/\/+$/, '').replace(/\.git$/i, '');
+    }
+    if (!REPOSITORY_PATTERN.test(candidate))
+        return undefined;
+    const [owner, name] = candidate.split('/');
+    if (owner === '.' || owner === '..' || name === '.' || name === '..')
+        return undefined;
+    return `${owner}/${name}`;
 }
-
 /**
  * Parse a settings value into a deduplicated repository list.
  *
@@ -122,77 +126,76 @@ export function normalizeRepository(value) {
  * @returns kept repositories, rejected entries, and whether the cap was exceeded.
  */
 export function parseRepositories(input) {
-  const raw = Array.isArray(input) ? input.map((item) => String(item)) : String(input ?? '').split(/[\s,;]+/);
-  const repositories = [];
-  const invalid = [];
-  const seen = new Set();
-  for (const entry of raw) {
-    const text = entry.trim();
-    if (text === '') continue;
-    const normalized = normalizeRepository(text);
-    if (normalized === undefined) {
-      invalid.push(text);
-      continue;
+    const raw = Array.isArray(input) ? input.map((item) => String(item)) : String(input ?? '').split(/[\s,;]+/);
+    const repositories = [];
+    const invalid = [];
+    const seen = new Set();
+    for (const entry of raw) {
+        const text = entry.trim();
+        if (text === '')
+            continue;
+        const normalized = normalizeRepository(text);
+        if (normalized === undefined) {
+            invalid.push(text);
+            continue;
+        }
+        const key = normalized.toLowerCase();
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        repositories.push(normalized);
     }
-    const key = normalized.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    repositories.push(normalized);
-  }
-  return {
-    repositories: repositories.slice(0, MAX_REPOSITORIES),
-    invalid,
-    tooMany: repositories.length > MAX_REPOSITORIES,
-  };
+    return {
+        repositories: repositories.slice(0, MAX_REPOSITORIES),
+        invalid,
+        tooMany: repositories.length > MAX_REPOSITORIES,
+    };
 }
-
 /**
  * Validate the list body's state value.
  * @param state - requested state filter.
  */
 export function assertState(state) {
-  if (typeof state !== 'string' || !STATES.has(state)) {
-    throw new GitHubError('The state filter must be open, closed, or all.', { code: 'invalid-state' });
-  }
+    if (typeof state !== 'string' || !STATES.has(state)) {
+        throw new GitHubError('The state filter must be open, closed, or all.', { code: 'invalid-state' });
+    }
 }
-
 function diagnosticLines(text) {
-  return String(text ?? '')
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*gh:\s*/i, '').trim())
-    .filter((line) => line !== '');
+    return String(text ?? '')
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^\s*gh:\s*/i, '').trim())
+        .filter((line) => line !== '');
 }
-
 /**
  * First diagnostic line a failed GitHub CLI run printed.
  * @param output - exit code and output of one run.
  * @returns the line, or undefined when the run printed none.
  */
 export function firstGhDiagnostic(output) {
-  const stderr = diagnosticLines(output?.stderr);
-  return (stderr.length > 0 ? stderr : diagnosticLines(output?.stdout))[0];
+    const stderr = diagnosticLines(output?.stderr);
+    return (stderr.length > 0 ? stderr : diagnosticLines(output?.stdout))[0];
 }
-
 function ghFailure(output) {
-  const stderr = diagnosticLines(output.stderr);
-  const lines = stderr.length > 0 ? stderr : diagnosticLines(output.stdout);
-  const message = lines.at(-1) ?? `The GitHub CLI exited with status ${output.exitCode}.`;
-  const text = lines.join('\n');
-  const statusText = HTTP_STATUS.exec(output.stderr)?.[1] ?? HTTP_STATUS.exec(output.stdout)?.[1];
-  const status = statusText === undefined ? undefined : Number(statusText);
-  const code =
-    /rate limit/i.test(text) || status === 429
-      ? 'rate-limited'
-      : status === 401 || /bad credentials|not logged in|gh auth login|authentication/i.test(text)
-        ? 'gh-unauthenticated'
-        : status === 403
-          ? 'forbidden'
-          : status === 404
-            ? 'not-found'
-            : 'github-error';
-  return new GitHubError(message, { code, status });
+    const stderr = diagnosticLines(output.stderr);
+    const lines = stderr.length > 0 ? stderr : diagnosticLines(output.stdout);
+    const message = lines.at(-1) ?? `The GitHub CLI exited with status ${output.exitCode}.`;
+    const text = lines.join('\n');
+    const statusText = HTTP_STATUS.exec(output.stderr)?.[1] ?? HTTP_STATUS.exec(output.stdout)?.[1];
+    const status = statusText === undefined ? undefined : Number(statusText);
+    const code = /rate limit/i.test(text) || status === 429
+        ? 'rate-limited'
+        : status === 401 || /bad credentials|not logged in|gh auth login|authentication/i.test(text)
+            ? 'gh-unauthenticated'
+            : status === 403
+                ? 'forbidden'
+                : status === 404
+                    ? 'not-found'
+                    : 'github-error';
+    return new GitHubError(message, { code, status });
 }
-
+function errorCode(error) {
+    return error?.code;
+}
 /**
  * Build a runner for the GitHub CLI on the Host.
  *
@@ -207,104 +210,106 @@ function ghFailure(output) {
  * @param options - executable and limits.
  * @returns a runner for literal `gh` arguments.
  */
-export function createGhRunner(
-  subprocess,
-  { ghCommand = GH_COMMAND, timeoutMs = GH_TIMEOUT_MS, maxOutputBytes = GH_MAX_OUTPUT_BYTES } = {},
-) {
-  if (
-    subprocess === undefined ||
-    subprocess === null ||
-    typeof subprocess.resolveExecutable !== 'function' ||
-    typeof subprocess.spawn !== 'function'
-  ) {
-    throw new GitHubError('The DSH subprocess service is unavailable.', { code: 'gh-unavailable' });
-  }
-
-  return async (args, signal, input) => {
-    let executable;
-    try {
-      executable = await subprocess.resolveExecutable(ghCommand);
-    } catch (error) {
-      if (error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND' || error?.code === 'ENOENT') {
-        throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
-          code: 'gh-missing',
-        });
-      }
-      throw new GitHubError(`The GitHub CLI (${ghCommand}) could not be resolved.`, { code: 'gh-unavailable' });
+export function createGhRunner(subprocess, { ghCommand = GH_COMMAND, timeoutMs = GH_TIMEOUT_MS, maxOutputBytes = GH_MAX_OUTPUT_BYTES } = {}) {
+    if (subprocess === undefined ||
+        subprocess === null ||
+        typeof subprocess.resolveExecutable !== 'function' ||
+        typeof subprocess.spawn !== 'function') {
+        throw new GitHubError('The DSH subprocess service is unavailable.', { code: 'gh-unavailable' });
     }
-    if (signal?.aborted) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
-
-    const controller = new AbortController();
-    let timedOut = false;
-    let cancelled = false;
-    const onAbort = () => {
-      cancelled = true;
-      controller.abort(signal.reason);
+    return async (args, signal, input) => {
+        let executable;
+        try {
+            executable = await subprocess.resolveExecutable(ghCommand);
+        }
+        catch (error) {
+            if (errorCode(error) === 'SUBPROCESS_EXECUTABLE_NOT_FOUND' || errorCode(error) === 'ENOENT') {
+                throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+                    code: 'gh-missing',
+                });
+            }
+            throw new GitHubError(`The GitHub CLI (${ghCommand}) could not be resolved.`, { code: 'gh-unavailable' });
+        }
+        if (signal?.aborted)
+            throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+        const controller = new AbortController();
+        let timedOut = false;
+        let cancelled = false;
+        const onAbort = () => {
+            cancelled = true;
+            controller.abort(signal?.reason);
+        };
+        if (signal !== undefined)
+            signal.addEventListener('abort', onAbort, { once: true });
+        const timer = setTimeout(() => {
+            timedOut = true;
+            controller.abort(new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' }));
+        }, timeoutMs);
+        try {
+            let handle;
+            try {
+                handle = subprocess.spawn({
+                    argv: [executable, ...args],
+                    cwd: homedir(),
+                    stdio: {
+                        stdin: input === undefined ? 'ignore' : { data: input },
+                        stdout: { maxBytes: maxOutputBytes },
+                        stderr: { maxBytes: GH_STDERR_BYTES },
+                    },
+                    graceMs: GH_GRACE_MS,
+                    env: GH_ENV,
+                    signal: controller.signal,
+                });
+            }
+            catch (error) {
+                if (cancelled)
+                    throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+                if (timedOut)
+                    throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+                if (errorCode(error) === 'ENOENT' || errorCode(error) === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
+                    throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+                        code: 'gh-missing',
+                    });
+                }
+                throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+            }
+            let outcome;
+            try {
+                outcome = await handle.done;
+            }
+            catch (error) {
+                if (cancelled)
+                    throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+                if (timedOut)
+                    throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+                if (errorCode(error) === 'ENOENT' || errorCode(error) === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
+                    throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
+                        code: 'gh-missing',
+                    });
+                }
+                throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+            }
+            if (cancelled)
+                throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
+            if (timedOut)
+                throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
+            const stdout = handle.collected?.stdout?.readFrom(0);
+            const stderr = handle.collected?.stderr?.readFrom(0);
+            if (stdout?.lossy === true || stderr?.lossy === true) {
+                throw new GitHubError('The GitHub CLI output exceeded the limit.', { code: 'gh-output-too-large' });
+            }
+            if (outcome?.exitCode === null || outcome?.exitCode === undefined) {
+                throw new GitHubError('The GitHub CLI was terminated.', { code: 'gh-unavailable' });
+            }
+            return { exitCode: outcome.exitCode, stdout: stdout?.text ?? '', stderr: stderr?.text ?? '' };
+        }
+        finally {
+            clearTimeout(timer);
+            if (signal !== undefined)
+                signal.removeEventListener('abort', onAbort);
+        }
     };
-    if (signal !== undefined) signal.addEventListener('abort', onAbort, { once: true });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' }));
-    }, timeoutMs);
-
-    try {
-      let handle;
-      try {
-        handle = subprocess.spawn({
-          argv: [executable, ...args],
-          cwd: homedir(),
-          stdio: {
-            stdin: input === undefined ? 'ignore' : { data: input },
-            stdout: { maxBytes: maxOutputBytes },
-            stderr: { maxBytes: GH_STDERR_BYTES },
-          },
-          graceMs: GH_GRACE_MS,
-          env: GH_ENV,
-          signal: controller.signal,
-        });
-      } catch (error) {
-        if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
-        if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
-        if (error?.code === 'ENOENT' || error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
-          throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
-            code: 'gh-missing',
-          });
-        }
-        throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
-      }
-
-      let outcome;
-      try {
-        outcome = await handle.done;
-      } catch (error) {
-        if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
-        if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
-        if (error?.code === 'ENOENT' || error?.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {
-          throw new GitHubError(`The GitHub CLI (${ghCommand}) is not installed or is not on PATH.`, {
-            code: 'gh-missing',
-          });
-        }
-        throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
-      }
-      if (cancelled) throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
-      if (timedOut) throw new GitHubError('The GitHub CLI did not finish in time.', { code: 'gh-timeout' });
-
-      const stdout = handle.collected?.stdout?.readFrom(0);
-      const stderr = handle.collected?.stderr?.readFrom(0);
-      if (stdout?.lossy === true || stderr?.lossy === true) {
-        throw new GitHubError('The GitHub CLI output exceeded the limit.', { code: 'gh-output-too-large' });
-      }
-      if (outcome?.exitCode === null || outcome?.exitCode === undefined) {
-        throw new GitHubError('The GitHub CLI was terminated.', { code: 'gh-unavailable' });
-      }
-      return { exitCode: outcome.exitCode, stdout: stdout?.text ?? '', stderr: stderr?.text ?? '' };
-    } finally {
-      clearTimeout(timer);
-      if (signal !== undefined) signal.removeEventListener('abort', onAbort);
-    }
-  };
 }
-
 /**
  * Create the small GitHub client all reads share.
  * @param runner - runner from createGhRunner.
@@ -312,137 +317,144 @@ export function createGhRunner(
  * @returns an object with one `request(path, { accept })` method.
  */
 export function createGitHubClient(runner, { signal } = {}) {
-  if (typeof runner !== 'function') {
-    throw new GitHubError('The GitHub CLI is unavailable.', { code: 'gh-unavailable' });
-  }
-
-  async function request(path, { accept = 'application/vnd.github+json' } = {}) {
-    if (typeof path !== 'string' || path === '') {
-      throw new GitHubError('The GitHub API path is invalid.', { code: 'invalid-request' });
+    if (typeof runner !== 'function') {
+        throw new GitHubError('The GitHub CLI is unavailable.', { code: 'gh-unavailable' });
     }
-    const args = ['api', '--hostname', GH_HOST];
-    if (typeof accept === 'string' && accept !== '') args.push('-H', `Accept: ${accept}`);
-    args.push(path.replace(/^\/+/, ''));
-
-    let output;
-    try {
-      output = await runner(args, signal);
-    } catch (error) {
-      if (error instanceof GitHubError) throw error;
-      throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+    const run = runner;
+    async function request(path, { accept = 'application/vnd.github+json' } = {}) {
+        if (typeof path !== 'string' || path === '') {
+            throw new GitHubError('The GitHub API path is invalid.', { code: 'invalid-request' });
+        }
+        const args = ['api', '--hostname', GH_HOST];
+        if (typeof accept === 'string' && accept !== '')
+            args.push('-H', `Accept: ${accept}`);
+        args.push(path.replace(/^\/+/, ''));
+        let output;
+        try {
+            output = await run(args, signal);
+        }
+        catch (error) {
+            if (error instanceof GitHubError)
+                throw error;
+            throw new GitHubError('The GitHub CLI could not be started.', { code: 'gh-unavailable' });
+        }
+        if (output.exitCode !== 0)
+            throw ghFailure(output);
+        try {
+            return JSON.parse(output.stdout);
+        }
+        catch {
+            throw new GitHubError('GitHub returned a response that was not JSON.', { code: 'github-error' });
+        }
     }
-    if (output.exitCode !== 0) throw ghFailure(output);
-    try {
-      return JSON.parse(output.stdout);
-    } catch {
-      throw new GitHubError('GitHub returned a response that was not JSON.', { code: 'github-error' });
-    }
-  }
-
-  return { request };
+    return { request };
 }
-
 const FATAL_READ_CODES = new Set([
-  'gh-missing',
-  'gh-unavailable',
-  'gh-unauthenticated',
-  'gh-timeout',
-  'gh-output-too-large',
-  'rate-limited',
-  'cancelled',
+    'gh-missing',
+    'gh-unavailable',
+    'gh-unauthenticated',
+    'gh-timeout',
+    'gh-output-too-large',
+    'rate-limited',
+    'cancelled',
 ]);
-
+function isRecord(value) {
+    return value !== null && typeof value === 'object';
+}
+function finiteOrNull(value) {
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
 /**
  * Read the signed-in user's login, when GitHub reports it.
  * @param client - a createGitHubClient result.
  * @returns `{ login }`, or undefined for non-fatal failures.
  */
 export async function fetchViewer(client) {
-  try {
-    const user = await client.request('/user');
-    return typeof user?.login === 'string' && user.login !== '' ? { login: user.login } : undefined;
-  } catch (error) {
-    if (error instanceof GitHubError && FATAL_READ_CODES.has(error.code)) throw error;
-    return undefined;
-  }
-}
-
-function loginList(value) {
-  return Array.isArray(value)
-    ? value.map((entry) => entry?.login).filter((login) => typeof login === 'string' && login !== '')
-    : [];
-}
-
-function mapLabels(value) {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((label) => {
-      if (typeof label === 'string') return { name: label };
-      if (label !== null && typeof label === 'object' && typeof label.name === 'string') {
-        return typeof label.color === 'string' ? { name: label.name, color: label.color } : { name: label.name };
-      }
-      return undefined;
-    })
-    .filter(Boolean);
-}
-
-function mapIssueSummary(issue, repo, { pull, viewerLogin } = {}) {
-  const isPull = Boolean(issue.pull_request) || pull !== undefined;
-  const requestedReviewers = loginList(pull?.requested_reviewers);
-  const assignees = loginList(issue.assignees);
-  const mergedAt = pull?.merged_at ?? issue.pull_request?.merged_at;
-  const viewer = typeof viewerLogin === 'string' ? viewerLogin.toLowerCase() : undefined;
-  const reasons = [];
-  if (viewer !== undefined) {
-    if (assignees.some((login) => login.toLowerCase() === viewer)) reasons.push('assigned');
-    if (requestedReviewers.some((login) => login.toLowerCase() === viewer)) reasons.push('review');
-  }
-  return {
-    key: `${repo}#${issue.number}`,
-    repo,
-    number: issue.number,
-    kind: isPull ? 'pull' : 'issue',
-    state: issue.state === 'closed' ? (mergedAt ? 'merged' : 'closed') : 'open',
-    draft: Boolean(pull?.draft),
-    title: typeof issue.title === 'string' ? issue.title : '',
-    author: typeof issue.user?.login === 'string' ? issue.user.login : 'ghost',
-    labels: mapLabels(issue.labels),
-    assignees,
-    comments: Number.isFinite(issue.comments) ? issue.comments : 0,
-    updatedAt: typeof issue.updated_at === 'string' ? issue.updated_at : null,
-    createdAt: typeof issue.created_at === 'string' ? issue.created_at : null,
-    url: typeof issue.html_url === 'string' ? issue.html_url : null,
-    needsMe: reasons,
-  };
-}
-
-function repoPath(repo) {
-  return repo
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
-}
-
-const REPOSITORY_CONCURRENCY = 4;
-
-function isFatalReadError(error) {
-  return error instanceof GitHubError && FATAL_READ_CODES.has(error.code);
-}
-
-async function mapWithConcurrency(values, limit, worker) {
-  const results = new Array(values.length);
-  let next = 0;
-  const run = async () => {
-    while (next < values.length) {
-      const index = next;
-      next += 1;
-      results[index] = await worker(values[index], index);
+    try {
+        const user = await client.request('/user');
+        return isRecord(user) && typeof user.login === 'string' && user.login !== '' ? { login: user.login } : undefined;
     }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, values.length) }, run));
-  return results;
+    catch (error) {
+        if (error instanceof GitHubError && FATAL_READ_CODES.has(error.code))
+            throw error;
+        return undefined;
+    }
 }
-
+function loginList(value) {
+    return Array.isArray(value)
+        ? value
+            .map((entry) => (isRecord(entry) ? entry.login : undefined))
+            .filter((login) => typeof login === 'string' && login !== '')
+        : [];
+}
+function mapLabels(value) {
+    if (!Array.isArray(value))
+        return [];
+    const labels = [];
+    for (const label of value) {
+        if (typeof label === 'string') {
+            labels.push({ name: label });
+        }
+        else if (isRecord(label) && typeof label.name === 'string') {
+            labels.push(typeof label.color === 'string' ? { name: label.name, color: label.color } : { name: label.name });
+        }
+    }
+    return labels;
+}
+function mapIssueSummary(issue, repo, { pull, viewerLogin } = {}) {
+    const isPull = Boolean(issue.pull_request) || pull !== undefined;
+    const requestedReviewers = loginList(pull?.requested_reviewers);
+    const assignees = loginList(issue.assignees);
+    const mergedAt = pull?.merged_at ?? issue.pull_request?.merged_at;
+    const viewer = typeof viewerLogin === 'string' ? viewerLogin.toLowerCase() : undefined;
+    const reasons = [];
+    if (viewer !== undefined) {
+        if (assignees.some((login) => login.toLowerCase() === viewer))
+            reasons.push('assigned');
+        if (requestedReviewers.some((login) => login.toLowerCase() === viewer))
+            reasons.push('review');
+    }
+    return {
+        key: `${repo}#${issue.number}`,
+        repo,
+        number: issue.number,
+        kind: isPull ? 'pull' : 'issue',
+        state: issue.state === 'closed' ? (mergedAt ? 'merged' : 'closed') : 'open',
+        draft: Boolean(pull?.draft),
+        title: typeof issue.title === 'string' ? issue.title : '',
+        author: typeof issue.user?.login === 'string' ? issue.user.login : 'ghost',
+        labels: mapLabels(issue.labels),
+        assignees,
+        comments: typeof issue.comments === 'number' && Number.isFinite(issue.comments) ? issue.comments : 0,
+        updatedAt: typeof issue.updated_at === 'string' ? issue.updated_at : null,
+        createdAt: typeof issue.created_at === 'string' ? issue.created_at : null,
+        url: typeof issue.html_url === 'string' ? issue.html_url : null,
+        needsMe: reasons,
+    };
+}
+function repoPath(repo) {
+    return repo
+        .split('/')
+        .map((segment) => encodeURIComponent(segment))
+        .join('/');
+}
+const REPOSITORY_CONCURRENCY = 4;
+function isFatalReadError(error) {
+    return error instanceof GitHubError && FATAL_READ_CODES.has(error.code);
+}
+async function mapWithConcurrency(values, limit, worker) {
+    const results = new Array(values.length);
+    let next = 0;
+    const run = async () => {
+        while (next < values.length) {
+            const index = next;
+            next += 1;
+            results[index] = await worker(values[index], index);
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, values.length) }, run));
+    return results;
+}
 /**
  * List issues and pull requests across repositories.
  *
@@ -460,110 +472,109 @@ async function mapWithConcurrency(values, limit, worker) {
  * @returns flattened items, per-repository errors, warnings, and truncation.
  */
 export async function fetchItems(client, repositories, state, viewer) {
-  assertState(state);
-  const viewerLogin = viewer?.login;
-  let fatalError;
-
-  const reports = await mapWithConcurrency(repositories, REPOSITORY_CONCURRENCY, async (repo) => {
-    if (fatalError !== undefined) return { items: [], errors: [], warnings: [], truncated: false };
-    try {
-      const issues = await client.request(
-        `/repos/${repoPath(repo)}/issues?state=${state}&per_page=${ITEM_PAGE_SIZE}&sort=updated&direction=desc`,
-      );
-      if (!Array.isArray(issues)) {
-        throw new GitHubError('GitHub returned an unexpected issues list.', { code: 'github-error' });
-      }
-
-      let pulls = [];
-      const repoWarnings = [];
-      if (issues.some((issue) => issue?.pull_request !== undefined) && fatalError === undefined) {
-        try {
-          const response = await client.request(
-            `/repos/${repoPath(repo)}/pulls?state=${state}&per_page=${ITEM_PAGE_SIZE}&sort=updated&direction=desc`,
-          );
-          if (Array.isArray(response)) pulls = response;
-        } catch (error) {
-          if (isFatalReadError(error)) {
-            fatalError = error;
+    assertState(state);
+    const viewerLogin = viewer?.login;
+    let fatalError;
+    const reports = await mapWithConcurrency(repositories, REPOSITORY_CONCURRENCY, async (repo) => {
+        if (fatalError !== undefined)
             return { items: [], errors: [], warnings: [], truncated: false };
-          }
-          repoWarnings.push({ repo, ...publicError(error) });
+        try {
+            const issuesResponse = await client.request(`/repos/${repoPath(repo)}/issues?state=${state}&per_page=${ITEM_PAGE_SIZE}&sort=updated&direction=desc`);
+            if (!Array.isArray(issuesResponse)) {
+                throw new GitHubError('GitHub returned an unexpected issues list.', { code: 'github-error' });
+            }
+            const issues = issuesResponse;
+            let pulls = [];
+            const repoWarnings = [];
+            if (issues.some((issue) => issue?.pull_request !== undefined) && fatalError === undefined) {
+                try {
+                    const response = await client.request(`/repos/${repoPath(repo)}/pulls?state=${state}&per_page=${ITEM_PAGE_SIZE}&sort=updated&direction=desc`);
+                    if (Array.isArray(response))
+                        pulls = response;
+                }
+                catch (error) {
+                    if (isFatalReadError(error)) {
+                        fatalError = error;
+                        return { items: [], errors: [], warnings: [], truncated: false };
+                    }
+                    repoWarnings.push({ repo, ...publicError(error) });
+                }
+            }
+            const pullByNumber = new Map(pulls.map((pull) => [pull?.number, pull]));
+            const repoItems = [];
+            for (const issue of issues) {
+                if (issue === null || typeof issue !== 'object')
+                    continue;
+                repoItems.push(mapIssueSummary(issue, repo, { pull: pullByNumber.get(issue.number), viewerLogin }));
+            }
+            return {
+                items: repoItems,
+                errors: [],
+                warnings: repoWarnings,
+                truncated: issues.length >= ITEM_PAGE_SIZE || pulls.length >= ITEM_PAGE_SIZE,
+            };
         }
-      }
-
-      const pullByNumber = new Map(pulls.map((pull) => [pull?.number, pull]));
-      const repoItems = [];
-      for (const issue of issues) {
-        if (issue === null || typeof issue !== 'object') continue;
-        repoItems.push(mapIssueSummary(issue, repo, { pull: pullByNumber.get(issue.number), viewerLogin }));
-      }
-      return {
-        items: repoItems,
-        errors: [],
-        warnings: repoWarnings,
-        truncated: issues.length >= ITEM_PAGE_SIZE || pulls.length >= ITEM_PAGE_SIZE,
-      };
-    } catch (error) {
-      if (isFatalReadError(error)) {
-        fatalError = error;
-        return { items: [], errors: [], warnings: [], truncated: false };
-      }
-      return { items: [], errors: [{ repo, ...publicError(error) }], warnings: [], truncated: false };
+        catch (error) {
+            if (isFatalReadError(error)) {
+                fatalError = error;
+                return { items: [], errors: [], warnings: [], truncated: false };
+            }
+            return { items: [], errors: [{ repo, ...publicError(error) }], warnings: [], truncated: false };
+        }
+    });
+    if (fatalError !== undefined)
+        throw fatalError;
+    const items = [];
+    const errors = [];
+    const warnings = [];
+    let truncated = false;
+    for (const report of reports) {
+        items.push(...report.items);
+        errors.push(...report.errors);
+        warnings.push(...report.warnings);
+        if (report.truncated)
+            truncated = true;
     }
-  });
-
-  if (fatalError !== undefined) throw fatalError;
-
-  const items = [];
-  const errors = [];
-  const warnings = [];
-  let truncated = false;
-  for (const report of reports) {
-    items.push(...report.items);
-    errors.push(...report.errors);
-    warnings.push(...report.warnings);
-    if (report.truncated) truncated = true;
-  }
-
-  items.sort((left, right) => {
-    const leftTime = Date.parse(left.updatedAt ?? '');
-    const rightTime = Date.parse(right.updatedAt ?? '');
-    if (!Number.isFinite(leftTime) && !Number.isFinite(rightTime)) return 0;
-    if (!Number.isFinite(leftTime)) return 1;
-    if (!Number.isFinite(rightTime)) return -1;
-    return rightTime - leftTime;
-  });
-  return { items, errors, warnings, truncated };
+    items.sort((left, right) => {
+        const leftTime = Date.parse(left.updatedAt ?? '');
+        const rightTime = Date.parse(right.updatedAt ?? '');
+        if (!Number.isFinite(leftTime) && !Number.isFinite(rightTime))
+            return 0;
+        if (!Number.isFinite(leftTime))
+            return 1;
+        if (!Number.isFinite(rightTime))
+            return -1;
+        return rightTime - leftTime;
+    });
+    return { items, errors, warnings, truncated };
 }
-
 function mapComment(comment) {
-  return {
-    id: comment?.id,
-    author: typeof comment?.user?.login === 'string' ? comment.user.login : 'ghost',
-    createdAt: typeof comment?.created_at === 'string' ? comment.created_at : null,
-    updatedAt: typeof comment?.updated_at === 'string' ? comment.updated_at : null,
-    body: typeof comment?.body === 'string' ? comment.body : '',
-    bodyHtml: typeof comment?.body_html === 'string' ? comment.body_html : null,
-    url: typeof comment?.html_url === 'string' ? comment.html_url : null,
-  };
+    return {
+        id: comment?.id,
+        author: typeof comment?.user?.login === 'string' ? comment.user.login : 'ghost',
+        createdAt: typeof comment?.created_at === 'string' ? comment.created_at : null,
+        updatedAt: typeof comment?.updated_at === 'string' ? comment.updated_at : null,
+        body: typeof comment?.body === 'string' ? comment.body : '',
+        bodyHtml: typeof comment?.body_html === 'string' ? comment.body_html : null,
+        url: typeof comment?.html_url === 'string' ? comment.html_url : null,
+    };
 }
-
 function mapPull(pull) {
-  if (pull === null || typeof pull !== 'object') return null;
-  return {
-    draft: Boolean(pull.draft),
-    merged: pull.merged === true || typeof pull.merged_at === 'string',
-    mergeableState: typeof pull.mergeable_state === 'string' ? pull.mergeable_state : null,
-    baseRef: typeof pull.base?.ref === 'string' ? pull.base.ref : null,
-    headRef: typeof pull.head?.ref === 'string' ? pull.head.ref : null,
-    commits: Number.isFinite(pull.commits) ? pull.commits : null,
-    additions: Number.isFinite(pull.additions) ? pull.additions : null,
-    deletions: Number.isFinite(pull.deletions) ? pull.deletions : null,
-    changedFiles: Number.isFinite(pull.changed_files) ? pull.changed_files : null,
-    requestedReviewers: loginList(pull.requested_reviewers),
-  };
+    if (pull === null || typeof pull !== 'object')
+        return null;
+    return {
+        draft: Boolean(pull.draft),
+        merged: pull.merged === true || typeof pull.merged_at === 'string',
+        mergeableState: typeof pull.mergeable_state === 'string' ? pull.mergeable_state : null,
+        baseRef: typeof pull.base?.ref === 'string' ? pull.base.ref : null,
+        headRef: typeof pull.head?.ref === 'string' ? pull.head.ref : null,
+        commits: finiteOrNull(pull.commits),
+        additions: finiteOrNull(pull.additions),
+        deletions: finiteOrNull(pull.deletions),
+        changedFiles: finiteOrNull(pull.changed_files),
+        requestedReviewers: loginList(pull.requested_reviewers),
+    };
 }
-
 /**
  * Read one issue or pull request with its comments and pull-request facts.
  * Comments and pull-request metadata are best-effort: a failure there is a
@@ -575,61 +586,58 @@ function mapPull(pull) {
  * @returns the detail payload.
  */
 export async function fetchItemDetail(client, repo, number) {
-  const issue = await client.request(`/repos/${repoPath(repo)}/issues/${number}`, {
-    accept: 'application/vnd.github.html+json',
-  });
-  if (issue === null || typeof issue !== 'object') {
-    throw new GitHubError('GitHub returned an unexpected issue.', { code: 'github-error' });
-  }
-
-  const isPull = Boolean(issue.pull_request);
-  const [commentsResult, pullResult] = await Promise.allSettled([
-    client.request(`/repos/${repoPath(repo)}/issues/${number}/comments?per_page=${ITEM_PAGE_SIZE}`, {
-      accept: 'application/vnd.github.html+json',
-    }),
-    isPull ? client.request(`/repos/${repoPath(repo)}/pulls/${number}`) : Promise.resolve(null),
-  ]);
-
-  const warnings = [];
-  let comments = [];
-  if (commentsResult.status === 'fulfilled') {
-    if (Array.isArray(commentsResult.value)) {
-      comments = commentsResult.value.map(mapComment);
-    } else {
-      warnings.push(
-        publicError(new GitHubError('GitHub returned an unexpected comments list.', { code: 'github-error' })),
-      );
+    const issueResponse = await client.request(`/repos/${repoPath(repo)}/issues/${number}`, {
+        accept: 'application/vnd.github.html+json',
+    });
+    if (issueResponse === null || typeof issueResponse !== 'object') {
+        throw new GitHubError('GitHub returned an unexpected issue.', { code: 'github-error' });
     }
-  } else {
-    warnings.push(publicError(commentsResult.reason));
-  }
-
-  let pull = null;
-  if (isPull) {
-    if (pullResult.status === 'fulfilled' && pullResult.value !== null) {
-      pull = mapPull(pullResult.value);
-    } else if (pullResult.status === 'rejected') {
-      warnings.push(publicError(pullResult.reason));
+    const issue = issueResponse;
+    const isPull = Boolean(issue.pull_request);
+    const [commentsResult, pullResult] = await Promise.allSettled([
+        client.request(`/repos/${repoPath(repo)}/issues/${number}/comments?per_page=${ITEM_PAGE_SIZE}`, {
+            accept: 'application/vnd.github.html+json',
+        }),
+        isPull ? client.request(`/repos/${repoPath(repo)}/pulls/${number}`) : Promise.resolve(null),
+    ]);
+    const warnings = [];
+    let comments = [];
+    if (commentsResult.status === 'fulfilled') {
+        if (Array.isArray(commentsResult.value)) {
+            comments = commentsResult.value.map(mapComment);
+        }
+        else {
+            warnings.push(publicError(new GitHubError('GitHub returned an unexpected comments list.', { code: 'github-error' })));
+        }
     }
-  }
-
-  const summary = mapIssueSummary(issue, repo, {
-    pull: isPull ? (pullResult.status === 'fulfilled' ? pullResult.value : null) : undefined,
-  });
-  const commentsTotal = Number.isFinite(issue.comments) ? issue.comments : comments.length;
-  return {
-    issue: {
-      ...summary,
-      closedAt: typeof issue.closed_at === 'string' ? issue.closed_at : null,
-      body: typeof issue.body === 'string' ? issue.body : '',
-      bodyHtml: typeof issue.body_html === 'string' ? issue.body_html : null,
-    },
-    pull,
-    comments,
-    commentsTotal,
-    commentsLoaded: commentsResult.status === 'fulfilled',
-    commentsTruncated:
-      commentsResult.status === 'fulfilled' && comments.length >= ITEM_PAGE_SIZE && commentsTotal > comments.length,
-    warnings,
-  };
+    else {
+        warnings.push(publicError(commentsResult.reason));
+    }
+    let pull = null;
+    if (isPull) {
+        if (pullResult.status === 'fulfilled' && pullResult.value !== null) {
+            pull = mapPull(pullResult.value);
+        }
+        else if (pullResult.status === 'rejected') {
+            warnings.push(publicError(pullResult.reason));
+        }
+    }
+    const summary = mapIssueSummary(issue, repo, {
+        pull: isPull ? (pullResult.status === 'fulfilled' ? pullResult.value : null) : undefined,
+    });
+    const commentsTotal = typeof issue.comments === 'number' && Number.isFinite(issue.comments) ? issue.comments : comments.length;
+    return {
+        issue: {
+            ...summary,
+            closedAt: typeof issue.closed_at === 'string' ? issue.closed_at : null,
+            body: typeof issue.body === 'string' ? issue.body : '',
+            bodyHtml: typeof issue.body_html === 'string' ? issue.body_html : null,
+        },
+        pull,
+        comments,
+        commentsTotal,
+        commentsLoaded: commentsResult.status === 'fulfilled',
+        commentsTruncated: commentsResult.status === 'fulfilled' && comments.length >= ITEM_PAGE_SIZE && commentsTotal > comments.length,
+        warnings,
+    };
 }

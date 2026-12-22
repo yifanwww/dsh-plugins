@@ -10,7 +10,7 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Workspace directory       | `plugins/<slug>`                                            | `plugins/composer-focus`                                           |
 | Package name              | [Configured scope](../dsh-plugins.config.json) plus slug    | `@dshai/composer-focus`                                            |
 | `cordis.patch.yml`        | Unique row `id` equal to slug, `name` equal to package name | [Composer focus patch](../plugins/composer-focus/cordis.patch.yml) |
-| Host export `.`           | Handwritten ESM entry under `lib/` with `apply`             | `./lib/index.js`                                                   |
+| Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is compiled | `./lib/index.js`                                                   |
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
@@ -21,16 +21,36 @@ icon, README, changelog and any needed assets, detail pages and notices. Local l
 whole directory, so a successful linked run can hide an omission. Keep tests, developer notes and
 browser sources out of runtime dependencies.
 
-For a host-only plugin, omit `dsh.client`, `./client`, `src/`, the client scripts and `tsconfig.json`.
-[Skill creator](../plugins/skill-creator/package.json) includes its skill asset instead. A plugin
-whose behavior is entirely in the browser keeps a [minimal host entry](../plugins/composer-focus/lib/index.js).
+A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
+[Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
+lives in `src/host/`, `tsconfig.host.json` compiles it to `lib/index.js`, `tsconfig.json` references
+that project for editor TypeScript services, and it includes its skill asset instead. A plugin
+whose behavior is entirely in the browser keeps a minimal Host source such as
+[Composer focus](../plugins/composer-focus/src/host/index.ts).
+
+## TypeScript configuration
+
+[tsconfig.base.json](../tsconfig.base.json) holds the strict compiler policy shared by every
+plugin. It enables `strict`, `isolatedModules`, `verbatimModuleSyntax`, `noEmitOnError`,
+`noImplicitOverride`, `noImplicitReturns` and `noFallthroughCasesInSwitch`. It deliberately sets
+no `lib`, `types`, module resolution or emit options: each Host or browser config supplies only
+its own environment and output policy. Every compiler config extends the base directly.
+
+Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
+[Composer focus](../plugins/composer-focus/tsconfig.json) and
+[OS Notifications](../plugins/os-notify/tsconfig.json)—use `tsconfig.host.json` to compile `src/host/`
+to `lib/`, `tsconfig.client.json` to check the browser code, and a root `tsconfig.json` solution
+file containing only references to both so editors load either. [build-client.mjs](../scripts/build-client.mjs)
+explicitly prefers `tsconfig.client.json` when it exists. The starter uses `tsconfig.json` for its
+browser project. Skill creator uses `tsconfig.host.json` directly for its Host build and a root
+`tsconfig.json` solution file referencing it for editors.
 
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client.tsx` into `lib/client.js`.
 Keep the starter's `build`, `check:build` and `typecheck` scripts and TypeScript configuration.
-Commit the rebuilt client so Git installs work without compilation. Only generated clients are
-excluded from formatting within `lib/`. Never replace the entire directory.
+Commit the rebuilt client so Git installs work without compilation. Only generated runtime files
+are excluded from formatting within `lib/`. Never replace the entire directory.
 
 - Keep module-level initialization free of registrations. Export service names via `inject`
   and register effects in `apply`. Return disposers for subscriptions and event listeners.

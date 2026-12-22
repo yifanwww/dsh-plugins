@@ -1,19 +1,19 @@
 # Testing plugins
 
 Run commands from a [prepared checkout](development.md). The workspace delegates to scripts
-defined in each plugin's manifest. Five browser packages build and typecheck. All six packages
-run Node tests, including the host-only Skill creator.
+defined in each plugin's manifest. All six packages build and typecheck, including the
+TypeScript host-only Skill creator; five also build browser bundles. All six run Node tests.
 
 ## Workspace checks
 
-| Command             | What it checks                                                                                                                                                      | Limits and side effects                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                       | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated clients. |
-| `pnpm check`        | Runs `check:build` before `check:plugin`.                                                                                                                           | Stops if a client is stale. Rebuild only the affected package and review the change.                                              |
-| `pnpm check:build`  | [Rebuilds](../scripts/build-client.mjs) each participating client in memory and compares the exact output.                                                          | Does not write files or load the module in dsh.                                                                                   |
-| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package layouts, exports, ranges, patches, client IDs, icons, locales, detail images, runtime file coverage and JS syntax. | Errors fail the command. Warnings such as TODO translations still need review. It does not execute a Loader row.                  |
-| `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages.                                                                                                                      | Checks local TypeScript declarations. Cannot confirm that dsh provides matching services.                                         |
-| `pnpm test`         | Runs each package's `node --test` script.                                                                                                                           | Uses local fixtures and stand-ins. Does not launch dsh.                                                                           |
+| Command             | What it checks                                                                                                                                                      | Limits and side effects                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                       | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
+| `pnpm check`        | Runs `check:build` before `check:plugin`.                                                                                                                           | Stops if generated runtime code is stale. Rebuild only the affected package and review the change.                                      |
+| `pnpm check:build`  | Rebuilds each participating client in memory and each TypeScript Host in a temporary directory, then compares the exact output.                                     | Does not write runtime files or load the module in dsh.                                                                                 |
+| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package layouts, exports, ranges, patches, client IDs, icons, locales, detail images, runtime file coverage and JS syntax. | Errors fail the command. Warnings such as TODO translations still need review. It does not execute a Loader row.                        |
+| `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages.                                                                                                                      | Checks local TypeScript declarations and pinned DSH type packages where used. Does not confirm runtime availability.                    |
+| `pnpm test`         | Runs each package's `node --test` script.                                                                                                                           | Uses local fixtures and stand-ins. Does not launch dsh.                                                                                 |
 
 **For Markdown changes**, check relative links, heading fragments, images and package indexes,
 including template paths after substitution. Verify copied commands against manifests and tags.

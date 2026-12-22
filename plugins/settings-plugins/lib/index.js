@@ -6,5 +6,4 @@
  * row the client module system serves `lib/client.js` for; nothing runs here.
  */
 export const name = 'settings-plugins';
-
-export function apply() {}
+export function apply() { }

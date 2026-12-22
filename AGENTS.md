@@ -14,8 +14,8 @@ Start with the shared rules below, then follow the links for the package you are
   until a second plugin genuinely needs the same code (then use `packages/*` and `workspace:*`).
 - **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
   developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
-- **Keep generated clients in sync.** Edit `src/` and rebuild `lib/client.js`. Other files in
-  `lib/` include handwritten host code. Never clean the directory as a build step.
+- **Keep generated runtime files in sync.** Edit `src/`; the Host TypeScript in `src/host/` compiles
+  to `lib/`, and browser sources build `lib/client.js`. Never clean the directory as a build step.
 
 ## Source map
 
@@ -25,6 +25,7 @@ Start with the shared rules below, then follow the links for the package you are
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
 | [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
+| [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                              |
 | [.github/workflows/regular.yml](.github/workflows/regular.yml) | Push checks and path exclusions.                                                                                    |
 
 ## Shared documents
@@ -58,17 +59,17 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
 Run from the workspace root. Package-specific examples live in the linked guides.
 
-| Command                                         | Purpose                                                     | Agent access |
-| ----------------------------------------------- | ----------------------------------------------------------- | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter client.              | Safe         |
-| `pnpm build`                                    | Rewrite generated clients for packages with a build script. | Safe         |
-| `pnpm check`                                    | Run `check:build` then `check:plugin`.                      | Safe         |
-| `pnpm check:build`                              | Compare generated clients with an in-memory rebuild.        | Safe         |
-| `pnpm check:plugin`                             | Validate plugin structure, metadata, patches and syntax.    | Safe         |
-| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier.                      | Safe         |
-| `pnpm test`                                     | Run package test scripts.                                   | Safe         |
-| `pnpm typecheck`                                | Run package type checks where defined.                      | Safe         |
+| Command                                         | Purpose                                                    | Agent access |
+| ----------------------------------------------- | ---------------------------------------------------------- | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter client.             | Safe         |
+| `pnpm build`                                    | Rewrite generated runtime files for packages with a build. | Safe         |
+| `pnpm check`                                    | Run `check:build` then `check:plugin`.                     | Safe         |
+| `pnpm check:build`                              | Compare generated runtime files with a fresh build.        | Safe         |
+| `pnpm check:plugin`                             | Validate plugin structure, metadata, patches and syntax.   | Safe         |
+| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.               | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier.                     | Safe         |
+| `pnpm test`                                     | Run package test scripts.                                  | Safe         |
+| `pnpm typecheck`                                | Run package type checks where defined.                     | Safe         |
 
 ## Before finishing
 

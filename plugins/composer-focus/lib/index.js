@@ -9,5 +9,4 @@
  * empty.
  */
 export const name = 'composer-focus';
-
-export function apply() {}
+export function apply() { }

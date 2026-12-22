@@ -8,45 +8,24 @@
  * reaches the page or the plugin, and the routes only read Issues and Pull
  * requests.
  */
-
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-
-import {
-  GH_HOST,
-  GitHubError,
-  MAX_REPOSITORIES,
-  assertState,
-  createGhRunner,
-  createGitHubClient,
-  fetchItemDetail,
-  fetchItems,
-  fetchViewer,
-  firstGhDiagnostic,
-  normalizeRepository,
-  parseRepositories,
-  publicError,
-} from './github.js';
-
+import { GH_HOST, GitHubError, MAX_REPOSITORIES, assertState, createGhRunner, createGitHubClient, fetchItemDetail, fetchItems, fetchViewer, firstGhDiagnostic, normalizeRepository, parseRepositories, publicError, } from './github.js';
 export const name = 'github';
-
 /** The authenticated Fetch registry is the browser-to-Host channel. */
 export const inject = ['connection'];
-
 /** Browser-callable Host routes. */
 export const ROUTES = Object.freeze({
-  state: '/api/dsh-plugin-github/state',
-  settings: '/api/dsh-plugin-github/settings',
-  items: '/api/dsh-plugin-github/items',
-  detail: '/api/dsh-plugin-github/detail',
+    state: '/api/dsh-plugin-github/state',
+    settings: '/api/dsh-plugin-github/settings',
+    items: '/api/dsh-plugin-github/items',
+    detail: '/api/dsh-plugin-github/detail',
 });
-
 const STORAGE_NAMESPACE = 'dsh-plugin-github';
 const CONFIG_FILE = 'config.json';
 const ONE_NUMBER = /^[1-9][0-9]{0,9}$/;
-
 /**
  * Directory holding the plugin's non-secret settings.
  * @param env - Host environment, read for DSH_HOME.
@@ -54,10 +33,9 @@ const ONE_NUMBER = /^[1-9][0-9]{0,9}$/;
  * @returns the storage directory.
  */
 export function configDirectory(env = process.env, home = homedir()) {
-  const dshHome = typeof env?.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : join(home, '.dsh');
-  return join(dshHome, 'storages', STORAGE_NAMESPACE);
+    const dshHome = typeof env?.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : join(home, '.dsh');
+    return join(dshHome, 'storages', STORAGE_NAMESPACE);
 }
-
 /**
  * Read the configured repositories. Missing or malformed storage behaves like
  * an empty list so the setup form can replace it.
@@ -65,16 +43,18 @@ export function configDirectory(env = process.env, home = homedir()) {
  * @returns normalized repositories.
  */
 export async function readStoredRepositories(directory) {
-  try {
-    const raw = await readFile(join(directory, CONFIG_FILE), 'utf8');
-    const parsed = JSON.parse(raw);
-    const list = Array.isArray(parsed?.repositories) ? parsed.repositories : [];
-    return parseRepositories(list).repositories;
-  } catch {
-    return [];
-  }
+    try {
+        const raw = await readFile(join(directory, CONFIG_FILE), 'utf8');
+        const parsed = JSON.parse(raw);
+        const list = parsed !== null && typeof parsed === 'object' && 'repositories' in parsed && Array.isArray(parsed.repositories)
+            ? parsed.repositories
+            : [];
+        return parseRepositories(list).repositories;
+    }
+    catch {
+        return [];
+    }
 }
-
 /**
  * Persist the repository list atomically.
  * @param directory - directory from configDirectory().
@@ -82,28 +62,29 @@ export async function readStoredRepositories(directory) {
  * @returns the written list.
  */
 export async function writeStoredRepositories(directory, repositories) {
-  const normalized = parseRepositories(repositories).repositories;
-  const file = join(directory, CONFIG_FILE);
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
-  try {
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(temporary, `${JSON.stringify({ repositories: normalized }, null, 2)}\n`, { mode: 0o600 });
-    await rename(temporary, file);
-  } catch {
-    await unlink(temporary).catch(() => {});
-    throw new GitHubError('Could not write the GitHub plugin settings.', { code: 'storage-error' });
-  }
-  return normalized;
+    const normalized = parseRepositories(repositories).repositories;
+    const file = join(directory, CONFIG_FILE);
+    const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+        await mkdir(directory, { recursive: true, mode: 0o700 });
+        await writeFile(temporary, `${JSON.stringify({ repositories: normalized }, null, 2)}\n`, { mode: 0o600 });
+        await rename(temporary, file);
+    }
+    catch {
+        await unlink(temporary).catch(() => { });
+        throw new GitHubError('Could not write the GitHub plugin settings.', { code: 'storage-error' });
+    }
+    return normalized;
 }
-
 function getSubprocess(ctx) {
-  try {
-    return typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined;
-  } catch {
-    return undefined;
-  }
+    try {
+        const service = typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined;
+        return service;
+    }
+    catch {
+        return undefined;
+    }
 }
-
 /**
  * Probe the GitHub CLI sign-in for github.com.
  *
@@ -115,37 +96,38 @@ function getSubprocess(ctx) {
  * @returns the status, diagnostic, and sign-in command for the panel.
  */
 async function probeGh(ctx) {
-  let runner;
-  try {
-    runner = createGhRunner(getSubprocess(ctx));
-  } catch (error) {
-    return {
-      status: 'unavailable',
-      message: error instanceof GitHubError ? error.message : 'The DSH subprocess service is unavailable.',
-      signIn: null,
-    };
-  }
-
-  try {
-    const output = await runner(['auth', 'status', '--hostname', GH_HOST]);
-    if (output.exitCode === 0) return { status: 'ready', message: null, signIn: null };
-    return {
-      status: 'unauthenticated',
-      message: firstGhDiagnostic(output) ?? 'The GitHub CLI is not signed in.',
-      signIn: `gh auth login --hostname ${GH_HOST}`,
-    };
-  } catch (error) {
-    if (error instanceof GitHubError) {
-      return {
-        status: error.code === 'gh-missing' ? 'missing' : 'unavailable',
-        message: error.message,
-        signIn: null,
-      };
+    let runner;
+    try {
+        runner = createGhRunner(getSubprocess(ctx));
     }
-    return { status: 'unavailable', message: 'The GitHub CLI could not be started.', signIn: null };
-  }
+    catch (error) {
+        return {
+            status: 'unavailable',
+            message: error instanceof GitHubError ? error.message : 'The DSH subprocess service is unavailable.',
+            signIn: null,
+        };
+    }
+    try {
+        const output = await runner(['auth', 'status', '--hostname', GH_HOST]);
+        if (output.exitCode === 0)
+            return { status: 'ready', message: null, signIn: null };
+        return {
+            status: 'unauthenticated',
+            message: firstGhDiagnostic(output) ?? 'The GitHub CLI is not signed in.',
+            signIn: `gh auth login --hostname ${GH_HOST}`,
+        };
+    }
+    catch (error) {
+        if (error instanceof GitHubError) {
+            return {
+                status: error.code === 'gh-missing' ? 'missing' : 'unavailable',
+                message: error.message,
+                signIn: null,
+            };
+        }
+        return { status: 'unavailable', message: 'The GitHub CLI could not be started.', signIn: null };
+    }
 }
-
 /**
  * Create the GitHub client for one route call.
  * @param ctx - Host context carrying the subprocess service.
@@ -153,186 +135,169 @@ async function probeGh(ctx) {
  * @returns the client that runs `gh api` for each read.
  */
 function createGhClient(ctx, signal) {
-  return createGitHubClient(createGhRunner(getSubprocess(ctx)), { signal });
+    return createGitHubClient(createGhRunner(getSubprocess(ctx)), { signal });
 }
-
 async function statePayload(ctx, directory) {
-  const repositories = await readStoredRepositories(directory);
-  const gh = await probeGh(ctx);
-  return {
-    configured: gh.status === 'ready' && repositories.length > 0,
-    repositories,
-    gh,
-  };
+    const repositories = await readStoredRepositories(directory);
+    const gh = await probeGh(ctx);
+    return {
+        configured: gh.status === 'ready' && repositories.length > 0,
+        repositories,
+        gh,
+    };
 }
-
 function jsonResponse(status, payload) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
-function okResponse(payload = {}) {
-  return jsonResponse(200, { ok: true, ...payload });
-}
-
-function errorResponse(error) {
-  let status = 500;
-  if (error instanceof GitHubError) {
-    if (
-      [
-        'invalid-request',
-        'invalid-settings',
-        'invalid-repositories',
-        'invalid-repo',
-        'invalid-number',
-        'invalid-state',
-        'too-many-repositories',
-        'repositories-missing',
-      ].includes(error.code)
-    ) {
-      status = 400;
-    } else if (
-      [
-        'gh-missing',
-        'gh-unavailable',
-        'gh-unauthenticated',
-        'gh-timeout',
-        'gh-output-too-large',
-        'forbidden',
-        'not-found',
-        'rate-limited',
-        'github-error',
-      ].includes(error.code)
-    ) {
-      status = 502;
-    }
-  }
-  return jsonResponse(status, { ok: false, error: publicError(error) });
-}
-
-function guarded(ctx, label, handler) {
-  return async (request) => {
-    try {
-      return await handler(request);
-    } catch (error) {
-      if (!(error instanceof GitHubError)) {
-        const message = error instanceof Error ? error.message : String(error);
-        ctx.logger?.warn?.(`github: ${label} route failed: ${message}`);
-      }
-      return errorResponse(error);
-    }
-  };
-}
-
-function requestUrl(request) {
-  try {
-    return new URL(request.url, 'http://dsh.local');
-  } catch {
-    throw new GitHubError('The request URL is invalid.', { code: 'invalid-request' });
-  }
-}
-
-async function readJsonBody(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    throw new GitHubError('The request body must be JSON.', { code: 'invalid-request' });
-  }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    throw new GitHubError('The request body must be a JSON object.', { code: 'invalid-request' });
-  }
-  return body;
-}
-
-function parseSettingsRepositories(value) {
-  if (typeof value !== 'string' && !Array.isArray(value)) {
-    throw new GitHubError('The settings request needs a repositories value.', { code: 'invalid-settings' });
-  }
-  const parsed = parseRepositories(value);
-  if (parsed.invalid.length > 0) {
-    throw new GitHubError('Some repositories are not valid.', {
-      code: 'invalid-repositories',
-      invalid: parsed.invalid,
+    return new Response(JSON.stringify(payload), {
+        status,
+        headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+        },
     });
-  }
-  if (parsed.tooMany) {
-    throw new GitHubError(`At most ${MAX_REPOSITORIES} repositories are supported.`, { code: 'too-many-repositories' });
-  }
-  return parsed.repositories;
 }
-
-async function handleState(ctx, directory) {
-  return okResponse(await statePayload(ctx, directory));
+function okResponse(payload = {}) {
+    return jsonResponse(200, { ok: true, ...payload });
 }
-
-async function handleSettings(ctx, directory, request) {
-  const body = await readJsonBody(request);
-  const repositories = parseSettingsRepositories(body.repositories);
-  await writeStoredRepositories(directory, repositories);
-  const gh = await probeGh(ctx);
-  return okResponse({
-    configured: gh.status === 'ready' && repositories.length > 0,
-    repositories,
-    gh,
-  });
-}
-
-async function handleItems(ctx, directory, request) {
-  const url = requestUrl(request);
-  const state = url.searchParams.get('state') ?? 'open';
-  assertState(state);
-
-  let repositories = await readStoredRepositories(directory);
-  if (repositories.length === 0) {
-    throw new GitHubError('No repositories are configured.', { code: 'repositories-missing' });
-  }
-  const requestedText = url.searchParams.get('repo');
-  if (requestedText !== null) {
-    const requested = normalizeRepository(requestedText);
-    if (requested === undefined) {
-      throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
+function errorResponse(error) {
+    let status = 500;
+    if (error instanceof GitHubError) {
+        if ([
+            'invalid-request',
+            'invalid-settings',
+            'invalid-repositories',
+            'invalid-repo',
+            'invalid-number',
+            'invalid-state',
+            'too-many-repositories',
+            'repositories-missing',
+        ].includes(error.code)) {
+            status = 400;
+        }
+        else if ([
+            'gh-missing',
+            'gh-unavailable',
+            'gh-unauthenticated',
+            'gh-timeout',
+            'gh-output-too-large',
+            'forbidden',
+            'not-found',
+            'rate-limited',
+            'github-error',
+        ].includes(error.code)) {
+            status = 502;
+        }
     }
+    return jsonResponse(status, { ok: false, error: publicError(error) });
+}
+function guarded(ctx, label, handler) {
+    return async (request) => {
+        try {
+            return await handler(request);
+        }
+        catch (error) {
+            if (!(error instanceof GitHubError)) {
+                const message = error instanceof Error ? error.message : String(error);
+                ctx.logger?.warn?.(`github: ${label} route failed: ${message}`);
+            }
+            return errorResponse(error);
+        }
+    };
+}
+function requestUrl(request) {
+    try {
+        return new URL(request.url, 'http://dsh.local');
+    }
+    catch {
+        throw new GitHubError('The request URL is invalid.', { code: 'invalid-request' });
+    }
+}
+async function readJsonBody(request) {
+    let body;
+    try {
+        body = await request.json();
+    }
+    catch {
+        throw new GitHubError('The request body must be JSON.', { code: 'invalid-request' });
+    }
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+        throw new GitHubError('The request body must be a JSON object.', { code: 'invalid-request' });
+    }
+    return body;
+}
+function parseSettingsRepositories(value) {
+    if (typeof value !== 'string' && !Array.isArray(value)) {
+        throw new GitHubError('The settings request needs a repositories value.', { code: 'invalid-settings' });
+    }
+    const parsed = parseRepositories(value);
+    if (parsed.invalid.length > 0) {
+        throw new GitHubError('Some repositories are not valid.', {
+            code: 'invalid-repositories',
+            invalid: parsed.invalid,
+        });
+    }
+    if (parsed.tooMany) {
+        throw new GitHubError(`At most ${MAX_REPOSITORIES} repositories are supported.`, { code: 'too-many-repositories' });
+    }
+    return parsed.repositories;
+}
+async function handleState(ctx, directory) {
+    return okResponse(await statePayload(ctx, directory));
+}
+async function handleSettings(ctx, directory, request) {
+    const body = await readJsonBody(request);
+    const repositories = parseSettingsRepositories(body.repositories);
+    await writeStoredRepositories(directory, repositories);
+    const gh = await probeGh(ctx);
+    return okResponse({
+        configured: gh.status === 'ready' && repositories.length > 0,
+        repositories,
+        gh,
+    });
+}
+async function handleItems(ctx, directory, request) {
+    const url = requestUrl(request);
+    const state = url.searchParams.get('state') ?? 'open';
+    assertState(state);
+    let repositories = await readStoredRepositories(directory);
+    if (repositories.length === 0) {
+        throw new GitHubError('No repositories are configured.', { code: 'repositories-missing' });
+    }
+    const requestedText = url.searchParams.get('repo');
+    if (requestedText !== null) {
+        const requested = normalizeRepository(requestedText);
+        if (requested === undefined) {
+            throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
+        }
+        const configured = repositories.find((entry) => entry.toLowerCase() === requested.toLowerCase());
+        if (configured === undefined) {
+            throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
+        }
+        repositories = [configured];
+    }
+    const client = createGhClient(ctx, request.signal);
+    const viewer = await fetchViewer(client);
+    const list = await fetchItems(client, repositories, state, viewer);
+    return okResponse({ viewer: viewer?.login ?? null, ...list, fetchedAt: new Date().toISOString() });
+}
+async function handleDetail(ctx, directory, request) {
+    const url = requestUrl(request);
+    const requested = normalizeRepository(url.searchParams.get('repo') ?? '');
+    if (requested === undefined) {
+        throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
+    }
+    const numberText = url.searchParams.get('number') ?? '';
+    if (!ONE_NUMBER.test(numberText)) {
+        throw new GitHubError('The item number is not valid.', { code: 'invalid-number' });
+    }
+    const repositories = await readStoredRepositories(directory);
     const configured = repositories.find((entry) => entry.toLowerCase() === requested.toLowerCase());
     if (configured === undefined) {
-      throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
+        throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
     }
-    repositories = [configured];
-  }
-
-  const client = createGhClient(ctx, request.signal);
-  const viewer = await fetchViewer(client);
-  const list = await fetchItems(client, repositories, state, viewer);
-  return okResponse({ viewer: viewer?.login ?? null, ...list, fetchedAt: new Date().toISOString() });
+    const client = createGhClient(ctx, request.signal);
+    const detail = await fetchItemDetail(client, configured, Number(numberText));
+    return okResponse(detail);
 }
-
-async function handleDetail(ctx, directory, request) {
-  const url = requestUrl(request);
-  const requested = normalizeRepository(url.searchParams.get('repo') ?? '');
-  if (requested === undefined) {
-    throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
-  }
-  const numberText = url.searchParams.get('number') ?? '';
-  if (!ONE_NUMBER.test(numberText)) {
-    throw new GitHubError('The item number is not valid.', { code: 'invalid-number' });
-  }
-
-  const repositories = await readStoredRepositories(directory);
-  const configured = repositories.find((entry) => entry.toLowerCase() === requested.toLowerCase());
-  if (configured === undefined) {
-    throw new GitHubError('That repository is not configured.', { code: 'invalid-repo' });
-  }
-
-  const client = createGhClient(ctx, request.signal);
-  const detail = await fetchItemDetail(client, configured, Number(numberText));
-  return okResponse(detail);
-}
-
 /**
  * Register the Host routes. If the profile has no authenticated Fetch
  * registry, the row stays active but reports that the routes were not
@@ -340,40 +305,38 @@ async function handleDetail(ctx, directory, request) {
  * @param ctx - Host context.
  */
 export function apply(ctx) {
-  if (ctx.connection === undefined || typeof ctx.connection.fetch?.register !== 'function') {
-    ctx.logger?.warn?.('github: connection.fetch is unavailable; the GitHub routes were not registered');
-    return;
-  }
-
-  const directory = configDirectory();
-  const routes = [
-    {
-      path: ROUTES.state,
-      methods: ['GET'],
-      requestBody: 'buffered',
-      fetch: guarded(ctx, 'state', () => handleState(ctx, directory)),
-    },
-    {
-      path: ROUTES.settings,
-      methods: ['POST'],
-      requestBody: 'buffered',
-      fetch: guarded(ctx, 'settings', (request) => handleSettings(ctx, directory, request)),
-    },
-    {
-      path: ROUTES.items,
-      methods: ['GET'],
-      requestBody: 'buffered',
-      fetch: guarded(ctx, 'items', (request) => handleItems(ctx, directory, request)),
-    },
-    {
-      path: ROUTES.detail,
-      methods: ['GET'],
-      requestBody: 'buffered',
-      fetch: guarded(ctx, 'detail', (request) => handleDetail(ctx, directory, request)),
-    },
-  ];
-
-  for (const route of routes) {
-    ctx.effect(() => ctx.connection.fetch.register(route), `github: ${route.path}`);
-  }
+    if (ctx.connection === undefined || typeof ctx.connection.fetch?.register !== 'function') {
+        ctx.logger?.warn?.('github: connection.fetch is unavailable; the GitHub routes were not registered');
+        return;
+    }
+    const directory = configDirectory();
+    const routes = [
+        {
+            path: ROUTES.state,
+            methods: ['GET'],
+            requestBody: 'buffered',
+            fetch: guarded(ctx, 'state', () => handleState(ctx, directory)),
+        },
+        {
+            path: ROUTES.settings,
+            methods: ['POST'],
+            requestBody: 'buffered',
+            fetch: guarded(ctx, 'settings', (request) => handleSettings(ctx, directory, request)),
+        },
+        {
+            path: ROUTES.items,
+            methods: ['GET'],
+            requestBody: 'buffered',
+            fetch: guarded(ctx, 'items', (request) => handleItems(ctx, directory, request)),
+        },
+        {
+            path: ROUTES.detail,
+            methods: ['GET'],
+            requestBody: 'buffered',
+            fetch: guarded(ctx, 'detail', (request) => handleDetail(ctx, directory, request)),
+        },
+    ];
+    for (const route of routes) {
+        ctx.effect(() => ctx.connection.fetch.register(route), `github: ${route.path}`);
+    }
 }
