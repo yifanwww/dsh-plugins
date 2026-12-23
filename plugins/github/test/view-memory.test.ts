@@ -3,7 +3,7 @@
  * showed, kept in page memory across panel mounts.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import {
   forgetRepository,
   opensOnWelcomePage,

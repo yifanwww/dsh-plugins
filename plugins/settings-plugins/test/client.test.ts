@@ -11,7 +11,7 @@
  * downstream plugins rely on.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 interface SlotProps {
   t?: (key: string) => string;
@@ -85,7 +85,7 @@ interface Services {
   pluginSettings?: PluginSettingsService;
 }
 
-const testGlobals = globalThis as typeof globalThis & { window?: unknown };
+const testGlobals = globalThis as unknown as { window?: unknown };
 
 /** Distinguishes module instances; ESM caches a specifier after its first import. */
 let loads = 0;
@@ -147,7 +147,7 @@ async function loadPlugin(): Promise<PluginModule> {
     },
   };
   loads += 1;
-  await import(`../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, '@dshai/settings-plugins');
   assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');

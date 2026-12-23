@@ -73,8 +73,8 @@ Run from the workspace root. Package-specific examples live in the linked guides
 | `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.  | Safe         |
 | `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.             | Safe         |
 | `pnpm format`                                   | Rewrite supported files with Prettier.                   | Safe         |
-| `pnpm test`                                     | Run package test scripts.                                | Safe         |
-| `pnpm typecheck`                                | Run package type checks where defined.                   | Safe         |
+| `pnpm test`                                     | Run all Vitest projects.                                 | Safe         |
+| `pnpm typecheck`                                | Run root test-tooling and package type checks.           | Safe         |
 
 ## Before finishing
 

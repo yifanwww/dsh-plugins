@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { createElement, type ReactElement } from 'react';
@@ -54,7 +54,7 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   const tempRoot = path.join(repoRoot, '.tmp');
   await mkdir(tempRoot, { recursive: true });
   const dir = await mkdtemp(path.join(tempRoot, 'git-history-detail-'));
-  t.after(async () => {
+  t.onTestFinished(async () => {
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 

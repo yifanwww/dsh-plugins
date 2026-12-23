@@ -6,7 +6,7 @@
  * touches or enters the viewport does.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { isAtScrollEnd } from '../src/auto-load-more.ts';
 
 const viewport = { top: 100, bottom: 500 };

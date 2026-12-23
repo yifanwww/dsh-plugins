@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["test/**/*.ts"]
+  "include": ["vitest.config.ts", "test/**/*.ts"]
 }

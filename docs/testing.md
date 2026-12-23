@@ -1,19 +1,20 @@
 # Testing plugins
 
 Run commands from a [prepared checkout](development.md). Run `pnpm build` after installing or
-changing source: generated runtime files are not committed. The workspace delegates to scripts
-defined in each plugin's manifest. All six packages build and typecheck, including the TypeScript
-host-only Skill creator; five also build browser bundles. All six run Node tests.
+changing source: generated runtime files are not committed. All six packages build and typecheck,
+including the TypeScript host-only Skill creator; five also build browser bundles. All six run
+Vitest projects registered by the root [vitest.config.ts](../vitest.config.ts); each plugin owns a
+complete `vitest.config.ts`.
 
 ## Workspace checks
 
-| Command             | What it checks                                                                                                        | Limits and side effects                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                         | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
-| `pnpm check`        | Runs `check:plugin`.                                                                                                  | Requires built runtime files. Run `pnpm build` first.                                                                                   |
-| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax. | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
-| `pnpm typecheck`    | Runs `tsc --noEmit` in participating packages for host, browser, and test configs.                                    | Checks local TypeScript declarations and pinned DSH type packages where used. Does not confirm runtime availability.                    |
-| `pnpm test`         | Runs each package's `node --test` script.                                                                             | Requires built runtime files. Uses local fixtures and stand-ins; does not launch dsh.                                                   |
+| Command             | What it checks                                                                                                                       | Limits and side effects                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                        | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
+| `pnpm check`        | Runs `check:plugin`.                                                                                                                 | Requires built runtime files. Run `pnpm build` first.                                                                                   |
+| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
+| `pnpm typecheck`    | Runs the root [`tsconfig.vitest.json`](../tsconfig.vitest.json) check, then `tsc --noEmit` per package, including its Vitest config. | Covers shared test support, plugin configs, and host, browser, and test code. Does not confirm runtime availability.                    |
+| `pnpm test`         | Runs all six Vitest projects in one Vitest process.                                                                                  | Requires built runtime files for artifact-contract tests. Uses local fixtures and stand-ins; does not launch dsh.                       |
 
 **For Markdown changes**, check relative links, heading fragments, images and package indexes,
 including template paths after substitution. Verify copied commands against manifests and tags.
@@ -24,36 +25,59 @@ The [pre-commit hook](../.husky/pre-commit) runs [lint-staged](../.lintstagedrc.
 matching staged files. [Regular Jobs](../.github/workflows/regular.yml) runs on pushes except
 when all paths match its exclusions for Markdown, root docs and `LICENSE`. On Ubuntu with Node 26,
 the build job builds then typechecks. Separate check and test jobs each build from a fresh checkout
-before running, because runtime files are not committed. CI does not run the hook or the Git
-History browser demo as validation steps.
+before running, because runtime files are not committed. The test job runs the projects through
+`pnpm exec vitest run --coverage` and writes the report under `coverage/`; coverage has no local
+script and remains report-only, with no threshold. CI does not run the hook or the Git History
+browser demo as validation steps.
 
 ## Focused tests
 
-Place Node tests in `plugins/<slug>/test/*.test.ts`, following the existing `node:test` and
-`node:assert/strict` examples. Node 26 discovers and runs them with its built-in type stripping; it
-does not type-check them. Each package's `tsconfig.test.json` passes the tests through strict
-`tsc`, allows source imports with their `.ts` extension, and sets `erasableSyntaxOnly` so a test
-cannot use syntax Node cannot strip. Tests of built runtime artifacts still import `lib/*.js`. The
-package scripts use Node's default discovery. Rebuild first when testing a compiled client. This
-example runs the GitHub suite and then just its host tests.
+Place Vitest tests in `plugins/<slug>/test/*.test.ts` or `*.test.tsx`. The root
+[vitest.config.ts](../vitest.config.ts) registers `plugins/*/vitest.config.ts` as projects. Each
+plugin owns a `defineProject` config: its test glob, Node environment, and any UI-primitives test
+alias stay local to that package. Project names default to the package names, so root filtering
+uses `--project @dshai/github`. Coverage is
+root-level because project configs do not support it; the root config aggregates V8 coverage over
+`plugins/*/src`, and CI is the only place that runs it. Most tests run in Node. DOM tests start with
+`// @vitest-environment jsdom` and use React Testing Library with real React, components, and jsdom;
+[the shared primitives stand-in](../test-support/ui-primitives.tsx) replaces only what dsh supplies
+from its runtime module table. Each package's `tsconfig.test.json` includes its `vitest.config.ts`
+and tests, passes them through strict `tsc`, allows source imports with their `.ts` extension, and
+sets `erasableSyntaxOnly`. A filtered `pnpm --filter <package> typecheck` therefore checks that
+plugin's config too. The root [tsconfig.vitest.json](../tsconfig.vitest.json) checks the root
+Vitest config and test-support files as part of `pnpm typecheck`. Vitest transforms the tests, so
+TSX needs no extra test runner setup.
+Source-level tests import `src/**` directly. Artifact-contract tests import `lib/*.js` and
+therefore require a build. The workspace has no TypeScript path aliases, so the Vitest configs use
+Vite's relative resolution without `vite-tsconfig-paths`. This example runs the GitHub package
+suite, one file, and the GitHub project from the root.
 
 ```sh
 pnpm --filter @dshai/github build
 pnpm --filter @dshai/github test
-node --test plugins/github/test/host.test.ts
+pnpm --filter @dshai/github exec vitest run test/host.test.ts
+pnpm test --project @dshai/github
 ```
 
 - **Host routes.** Supply a temporary storage directory and remove it in cleanup. Restore changed
   environment variables. Capture registered handlers and fake the subprocess service to assert
-  arguments, failures and response bodies without using real sign-ins or repositories.
-  See [GitHub host tests](../plugins/github/test/host.test.ts).
+  arguments, failures and response bodies without using real sign-ins or repositories. These tests
+  import `src/host/` directly ([GitHub host tests](../plugins/github/test/host.test.ts)); the
+  small [built-host smoke](../plugins/github/test/built-host.test.ts) still imports `lib/` to pin
+  the compiled Loader exports.
 - **Browser contracts.** Load the generated script with a test module loader. Drive the observable
   event and assert effects, including disposal. [Composer focus](../plugins/composer-focus/test/client.test.ts)
-  checks whether focus was requested. Only a live editor can show where Chromium inserts text.
+  checks whether focus was requested; its [jsdom test](../plugins/composer-focus/test/focus-dom.test.ts)
+  dispatches real DOM keyboard events. Only a live editor can show where Chromium inserts text.
 - **State and rendering.** Use deterministic inputs for [graph geometry](../plugins/git-history/test/graph-layout.test.ts).
   [Static React rendering](../plugins/git-history/test/panel-memory.test.ts) checks the first
-  paint before effects. Use the [Chromium preview](../plugins/git-history/docs/history.md#browser-preview)
-  for measured layout and automatic pagination.
+  paint before effects. Real React/jsdom tests drive the
+  [OS Notifications card](../plugins/os-notify/test/settings-card.test.tsx),
+  [Git History settings](../plugins/git-history/test/settings-card.test.tsx),
+  [GitHub repositories](../plugins/github/test/repositories-home.test.tsx), and
+  [Plugins page](../plugins/settings-plugins/test/page.test.tsx). Use the
+  [Chromium preview](../plugins/git-history/docs/history.md#browser-preview) for measured layout and
+  automatic pagination.
 - **Skill content.** [Provider tests](../plugins/skill-creator/test/skill.test.ts) check the
   candidate, catalog limit and loaded body. They cannot predict whether a model selects it.
 

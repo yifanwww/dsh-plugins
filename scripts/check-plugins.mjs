@@ -381,7 +381,7 @@ function checkPlugin(directoryName, config) {
     }
   }
 
-  // Node's test runner parses test files. Demo scripts run outside the test suite.
+  // Demo scripts run outside Vitest; Node checks their syntax here.
   for (const rel of listFiles(join(dir, 'demo'))) {
     if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
     const problem = syntaxProblem(join(dir, 'demo', rel));

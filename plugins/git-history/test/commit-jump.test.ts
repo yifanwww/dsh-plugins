@@ -4,7 +4,7 @@
  * report a parent that the loaded history does not contain.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { nextCommitJumpAction, type CommitJumpInput } from '../src/commit-jump.ts';
 import type { Commit } from '../src/types.ts';
 

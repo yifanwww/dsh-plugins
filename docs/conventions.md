@@ -46,8 +46,15 @@ containing only references to all three so editors load the sources or tests.
 [build-client.mjs](../scripts/build-client.mjs) explicitly prefers `tsconfig.client.json` when it
 exists; the starter uses the same layout. Skill creator uses `tsconfig.host.json` and
 `tsconfig.test.json` directly for its Host build and test check, with a root `tsconfig.json`
-solution file referencing both for editors. Test configs allow `.ts` source imports and enable
-`erasableSyntaxOnly`; Node 26 strips, but does not type-check, the tests.
+solution file referencing both for editors. Test configs allow `.ts` and `.tsx` source imports and
+enable `erasableSyntaxOnly`; Vitest transforms the tests, while `tsc` type-checks them. DOM test
+configs also enable the DOM libraries and `react-jsx`.
+Each plugin owns a complete `defineProject` file, `vitest.config.ts`, so test environment and other
+project settings stay local to the package. The root [vitest.config.ts](../vitest.config.ts)
+registers every plugin as a project and owns the aggregated coverage settings run in CI. A plugin's
+`tsconfig.test.json` includes its config, so the package's typecheck covers it. The root
+[tsconfig.vitest.json](../tsconfig.vitest.json) includes the root Vitest config and test-support
+files, and runs as part of `pnpm typecheck`.
 
 ## Browser build
 
@@ -81,9 +88,9 @@ write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, C
 
 ## Dependencies
 
-Keep build tooling such as esbuild, TypeScript and React types in the root. Add a browser
-library bundled into the client to the plugin's `devDependencies`, as with `lucide-react` in
-[GitHub](../plugins/github/package.json). Host dependencies that must share dsh's instance belong
+Keep build and shared test tooling such as esbuild, TypeScript, React types, Vitest, jsdom and
+Testing Library in the root. Add a browser library bundled into the client to the plugin's
+`devDependencies`, as with `lucide-react` in [GitHub](../plugins/github/package.json). Host dependencies that must share dsh's instance belong
 in both `peerDependencies` and `devDependencies`. Independently loaded host libraries and stateless
 utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
 

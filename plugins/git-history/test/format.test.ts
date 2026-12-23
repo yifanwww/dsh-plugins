@@ -5,7 +5,7 @@
  * the clock assertions independent of the machine's zone.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { formatCommitDate, formatDateTime, shortCommitHash } from '../src/format.ts';
 
 test('commit dates use a 24-hour clock', () => {

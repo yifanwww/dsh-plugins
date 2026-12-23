@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import {
   DEFAULT_CONFIG,
@@ -11,7 +11,7 @@ import {
   normalizeConfig,
   readConfig,
   writeConfig,
-} from '../lib/index.js';
+} from '../src/host/index.ts';
 
 /** A throwaway directory that the cleanup callback removes. */
 async function withDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {

@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.host.json",
-    "test": "node --test",
+    "test": "vitest run",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
   "exports": {

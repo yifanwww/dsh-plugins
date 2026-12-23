@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { createElement } from 'react';
@@ -75,7 +75,7 @@ test('the panel paints remembered welcome data and history on its first render',
   const tempRoot = path.join(repoRoot, '.tmp');
   await mkdir(tempRoot, { recursive: true });
   const dir = await mkdtemp(path.join(tempRoot, 'git-history-memory-'));
-  t.after(async () => {
+  t.onTestFinished(async () => {
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
@@ -164,7 +164,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   const tempRoot = path.join(repoRoot, '.tmp');
   await mkdir(tempRoot, { recursive: true });
   const dir = await mkdtemp(path.join(tempRoot, 'git-history-welcome-'));
-  t.after(async () => {
+  t.onTestFinished(async () => {
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 

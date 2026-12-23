@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { ClientContext, PluginSettingsService, SlotRegistrationOptions } from '../src/types.ts';
 
 let loads = 0;
@@ -125,14 +125,14 @@ function installWindow(): { window: TestWindow } {
 
 test('client.js registers the Git History main panel, sidebar entry, and settings card', async (t) => {
   const originalWindow = testGlobals.window;
-  t.after(() => {
+  t.onTestFinished(() => {
     if (originalWindow === undefined) delete testGlobals.window;
     else testGlobals.window = originalWindow;
   });
 
   const { window } = installWindow();
   loads += 1;
-  await import(`../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
   const registration = window.registration;
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, '@dshai/git-history');

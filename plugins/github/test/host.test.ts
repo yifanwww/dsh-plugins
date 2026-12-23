@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import type {
@@ -23,8 +23,8 @@ import {
   fetchViewer,
   normalizeRepository,
   parseRepositories,
-} from '../lib/github.js';
-import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../lib/index.js';
+} from '../src/host/github.ts';
+import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../src/host/index.ts';
 import type {
   DetailData,
   FetchItemsResult,
@@ -700,7 +700,7 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
     globalThis.fetch = async () => {
       throw new Error('the Host must not call fetch directly');
     };
-    t.after(() => {
+    t.onTestFinished(() => {
       globalThis.fetch = originalFetch;
       if (originalDshHome === undefined) delete process.env.DSH_HOME;
       else process.env.DSH_HOME = originalDshHome;
@@ -809,7 +809,7 @@ test('the items route scopes a read to one configured repository', async (t) => 
   await withTemporaryDirectory(async (directory) => {
     const originalDshHome = process.env.DSH_HOME;
     process.env.DSH_HOME = directory;
-    t.after(() => {
+    t.onTestFinished(() => {
       if (originalDshHome === undefined) delete process.env.DSH_HOME;
       else process.env.DSH_HOME = originalDshHome;
     });
@@ -884,7 +884,7 @@ test('the Host reports an unsigned-in gh CLI and does not ask for a token', asyn
       return ghOutput({ exitCode: 1, stderr: 'To get started with GitHub CLI, please run:  gh auth login' });
     });
     process.env.DSH_HOME = directory;
-    t.after(() => {
+    t.onTestFinished(() => {
       if (originalDshHome === undefined) delete process.env.DSH_HOME;
       else process.env.DSH_HOME = originalDshHome;
     });
@@ -935,7 +935,7 @@ test('the Host reports a missing gh executable', async (t) => {
       },
     };
     process.env.DSH_HOME = directory;
-    t.after(() => {
+    t.onTestFinished(() => {
       if (originalDshHome === undefined) delete process.env.DSH_HOME;
       else process.env.DSH_HOME = originalDshHome;
     });

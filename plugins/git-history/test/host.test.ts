@@ -11,7 +11,7 @@ import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { promisify } from 'node:util';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
@@ -22,9 +22,9 @@ import type {
   SubprocessSpawnSpec,
 } from '@deepseek-ai/dsh-subprocess';
 
-import * as importedGit from '../lib/git.js';
-import * as importedIndex from '../lib/index.js';
-import * as importedSettings from '../lib/settings.js';
+import * as importedGit from '../src/host/git.ts';
+import * as importedIndex from '../src/host/index.ts';
+import * as importedSettings from '../src/host/settings.ts';
 import type { GitCommandOptions, GitRunner, GitRunOutput, RepositoryPage } from '../src/host/git.ts';
 import type { Settings } from '../src/host/settings.ts';
 
@@ -742,10 +742,10 @@ test('Host routes fail clearly when Git is missing and apply registers all three
 
 test(
   'probeWorkspace and readRepository run against real temporary repositories',
-  { skip: HAS_GIT ? false : 'git is not available' },
+  { skip: !HAS_GIT, timeout: 60_000 },
   async (t) => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-plugin-git-history-git-'));
-    t.after(async () => {
+    t.onTestFinished(async () => {
       await rm(root, { recursive: true, force: true, maxRetries: 3 });
     });
 

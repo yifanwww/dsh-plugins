@@ -3,6 +3,7 @@
 /.tmp
 /node_modules
 /out
+/coverage
 /plugins/*/node_modules
 /plugins/*/lib
 /plugins/git-history/demo/data

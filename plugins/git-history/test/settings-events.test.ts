@@ -3,7 +3,7 @@
  * History view in step with the Settings card.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { announceSettings, onSettingsChanged } from '../src/settings-events.ts';
 import type { Settings } from '../src/types.ts';
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { visibleRefCount } from '../src/refs-overflow.ts';
 
 test('visibleRefCount keeps every chip when the full row fits without an indicator', () => {

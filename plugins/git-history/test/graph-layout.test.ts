@@ -6,7 +6,7 @@
  * invariants across many branch and merge shapes.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import {
   GRAPH_MAX_WIDTH,
   GRAPH_PALETTE_SIZE,

@@ -9,7 +9,7 @@
  * guard.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 interface SessionBinding {
   key?: string;
@@ -102,7 +102,7 @@ interface TestOptions {
   forInput?: () => SessionInput | undefined;
 }
 
-const testGlobals = globalThis as typeof globalThis & { window?: unknown };
+const testGlobals = globalThis as unknown as { window?: unknown };
 
 /** Distinguishes module instances; ESM caches a specifier after its first import. */
 let loads = 0;
@@ -136,7 +136,7 @@ async function loadPlugin(options: TestOptions = {}): Promise<{ plugin: PluginMo
     },
   };
   loads += 1;
-  await import(`../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, '@dshai/composer-focus');
   return { plugin: registration.factory(), window };

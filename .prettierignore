@@ -1,4 +1,5 @@
 /pnpm-lock.yaml
+/coverage
 /plugins/*/lib
 /plugins/git-history/demo/data
 /plugins/git-history/demo/dist

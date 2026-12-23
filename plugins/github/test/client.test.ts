@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { ClientContext, SlotRegistrationOptions } from '../src/types.ts';
 
 let loads = 0;
@@ -50,7 +50,7 @@ interface TestWindow {
   registration?: ModuleRegistration;
 }
 
-const testGlobals = globalThis as typeof globalThis & { window?: unknown };
+const testGlobals = globalThis as unknown as { window?: unknown };
 
 function element(type: unknown, props: Record<string, unknown> | null = null): JsxElement {
   const { children, ...rest } = props ?? {};
@@ -109,14 +109,14 @@ function installWindow(): { window: TestWindow } {
 
 test('client.js registers the GitHub main panel and sidebar entry', async (t) => {
   const originalWindow = testGlobals.window;
-  t.after(() => {
+  t.onTestFinished(() => {
     if (originalWindow === undefined) delete testGlobals.window;
     else testGlobals.window = originalWindow;
   });
 
   const { window } = installWindow();
   loads += 1;
-  await import(`../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
   const registration = window.registration;
   assert.ok(registration, 'client.js must register a module');
   assert.equal(registration.id, '@dshai/github');
