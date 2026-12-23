@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { en } from '../src/locales.ts';
@@ -22,6 +22,27 @@ import type { GitHistoryWelcomeState } from '../src/welcome.tsx';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
+
+/** Stand in for the DSH icon sprite module when rendering the browser components under Node. */
+const primitivesStub: Plugin = {
+  name: 'dsh-ui-primitives-stub',
+  setup(build) {
+    build.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives$/ }, () => ({
+      path: 'dsh-ui-primitives',
+      namespace: 'dsh-ui-primitives-stub',
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'dsh-ui-primitives-stub' }, () => ({
+      contents: [
+        'export function IconFolderCloseRegular({ size = 16 }) {',
+        '  return <svg width={size} height={size} data-icon="dsw-icon-folder-close-regular" aria-hidden="true">',
+        '    <use href="#dsw-icon-folder-close-regular" />',
+        '  </svg>;',
+        '}',
+      ].join('\n'),
+      loader: 'jsx',
+    }));
+  },
+};
 
 const commit = (hash: string, subject: string): Commit => ({
   hash: hash.repeat(40),
@@ -73,6 +94,7 @@ test('the panel paints remembered welcome data and history on its first render',
     platform: 'node',
     jsx: 'automatic',
     external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/server'],
+    plugins: [primitivesStub],
     logLevel: 'silent',
   });
   const output = result.outputFiles?.[0];
@@ -102,6 +124,13 @@ test('the panel paints remembered welcome data and history on its first render',
   const cachedWelcome = render();
   assert.match(cachedWelcome, /Welcome to Git History/, 'the first render includes the remembered welcome page');
   assert.match(cachedWelcome, /Cached Repository/, 'the remembered workspace list is painted without a request');
+  assert.match(
+    cachedWelcome,
+    /data-icon="dsw-icon-folder-close-regular"/,
+    'workspace rows use the shared DSH folder icon',
+  );
+  assert.match(cachedWelcome, /class="lucide lucide-arrow-right"/, 'workspace rows use the Lucide arrow icon');
+  assert.doesNotMatch(cachedWelcome, /→/, 'the workspace hint no longer uses a text arrow');
   assert.doesNotMatch(
     cachedWelcome,
     /Loading workspaces…/,
@@ -151,6 +180,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
     platform: 'node',
     jsx: 'automatic',
     external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/server'],
+    plugins: [primitivesStub],
     logLevel: 'silent',
   });
   const output = result.outputFiles?.[0];
@@ -194,6 +224,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   const empty = render({ phase: 'ready', workspaces: [] });
   hero(empty);
   assert.match(empty, /No workspaces yet/, 'the empty workspace help is shown once the list is ready');
+  assert.match(empty, /data-icon="dsw-icon-folder-close-regular"/, 'the empty state uses the shared DSH folder icon');
   assert.match(empty, /Create a workspace in DSH, then come back to read its Git history\./);
   assert.doesNotMatch(empty, /Loading workspaces…|role="alert"/);
 });

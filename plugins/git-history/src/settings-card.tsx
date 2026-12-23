@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check as CheckIcon } from 'lucide-react';
+import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { apiRequest, normalizeSettings } from './api';
 import { C, DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants';
 import { asObject, describeError } from './errors';
-import { ChevronIcon } from './icons';
 import { en } from './locales';
 import { announceSettings } from './settings-events';
 import type { Settings, SlotProps, Translate } from './types';
@@ -211,7 +211,7 @@ export function GitHistorySettingsCard(props: SlotProps) {
       >
         <span className={C('card-title')}>{t('cardTitle')}</span>
         <span className={C('card-chevron')} aria-hidden="true">
-          <ChevronIcon open={open} />
+          {open ? <IconChevronDownOutlineRegular size={16} /> : <IconChevronRightOutlineRegular size={16} />}
         </span>
       </button>
       <div id={bodyId} className={C('card-body')} hidden={!open}>

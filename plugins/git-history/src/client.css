@@ -326,6 +326,8 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   overflow-wrap: anywhere;
 }
 .dsh-plugin-git-history-workspace-open-hint {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   color: var(--dsw-alias-label-secondary);
 }

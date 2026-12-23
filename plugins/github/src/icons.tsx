@@ -51,23 +51,3 @@ export function GitHubPanelIcon({ size }: { size?: number }) {
     </svg>
   );
 }
-
-export function RepositoryIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9H4.5A1.5 1.5 0 0 1 3 11.5v-9Z" />
-      <path d="M3 11.5A1.5 1.5 0 0 1 4.5 10H12" />
-    </svg>
-  );
-}

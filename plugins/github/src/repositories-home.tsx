@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Trash as TrashIcon } from 'lucide-react';
+import { ArrowRight, Book, Trash as TrashIcon } from 'lucide-react';
 import { C } from './constants';
 import { describeError } from './errors';
-import { GitHubPanelIcon, RepositoryIcon } from './icons';
+import { GitHubPanelIcon } from './icons';
 import type { PluginState, Translate } from './types';
 import { GhStatus } from './ui';
 
@@ -151,7 +151,7 @@ export function RepositoriesHome({
           {state.repositories.length === 0 ? (
             <div className={C('home-empty')}>
               <span className={C('home-empty-icon')} aria-hidden="true">
-                <RepositoryIcon size={22} />
+                <Book size={22} aria-hidden="true" focusable="false" />
               </span>
               <span className={C('empty-title')}>{t('noRepositoriesTitle')}</span>
               <p className={C('empty-text')}>{t('noRepositories')}</p>
@@ -167,11 +167,11 @@ export function RepositoriesHome({
                     onClick={() => onOpen(repository)}
                   >
                     <span className={C('repository-icon')} aria-hidden="true">
-                      <RepositoryIcon />
+                      <Book size={16} aria-hidden="true" focusable="false" />
                     </span>
                     <span className={C('repository-name')}>{repository}</span>
                     <span className={C('repository-open-hint')} aria-hidden="true">
-                      →
+                      <ArrowRight size={16} aria-hidden="true" focusable="false" />
                     </span>
                   </button>
                   <button

@@ -1,6 +1,8 @@
+import { ArrowRight } from 'lucide-react';
+import { IconFolderCloseRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { C } from './constants';
 import { describeError } from './errors';
-import { GitHistoryIcon, RepositoryIcon } from './icons';
+import { GitHistoryIcon } from './icons';
 import type { Translate, WorkspaceEntry } from './types';
 import { PageHeader } from './ui';
 
@@ -56,7 +58,7 @@ export function GitHistoryWelcome({
             ) : gitWorkspaces.length === 0 ? (
               <div className={C('home-empty')}>
                 <span className={C('home-empty-icon')} aria-hidden="true">
-                  <RepositoryIcon size={22} />
+                  <IconFolderCloseRegular size={22} />
                 </span>
                 <span className={C('empty-title')}>
                   {workspaces.length === 0 ? t('noWorkspacesTitle') : t('noGitWorkspacesTitle')}
@@ -69,14 +71,14 @@ export function GitHistoryWelcome({
                   <li key={workspace.id} className={C('workspace-row')}>
                     <button type="button" className={C('workspace-open')} onClick={() => onOpen(workspace.id)}>
                       <span className={C('workspace-icon')} aria-hidden="true">
-                        <RepositoryIcon />
+                        <IconFolderCloseRegular size={16} />
                       </span>
                       <span className={C('workspace-text')}>
                         <span className={C('workspace-name')}>{workspace.title || workspace.path}</span>
                         <span className={C('workspace-path')}>{workspace.path}</span>
                       </span>
                       <span className={C('workspace-open-hint')} aria-hidden="true">
-                        →
+                        <ArrowRight size={16} aria-hidden="true" focusable="false" />
                       </span>
                     </button>
                   </li>

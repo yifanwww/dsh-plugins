@@ -205,6 +205,13 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
   );
   assert.match(source, /name:\s*["']refresh-cw["']/, 'the refresh button uses the Lucide refresh icon');
   assert.match(source, /name:\s*["']loader-circle["']/, 'the loading state uses the Lucide loading icon');
+  assert.match(source, /name:\s*["']book["']/, 'the repository icon uses the Lucide book icon');
+  assert.match(source, /name:\s*["']arrow-right["']/, 'the repository open hint uses the Lucide arrow icon');
+  assert.match(
+    css,
+    /\.dsh-plugin-github-repository-open-hint\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;/,
+    'the repository open arrow stays vertically centered',
+  );
   assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
   const allowedVariables = new Set([
     '--dsw-alias-bg-base',

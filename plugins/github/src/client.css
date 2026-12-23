@@ -329,6 +329,8 @@ html[data-platform='darwin'] .dsh-plugin-github-header {
   overflow-wrap: anywhere;
 }
 .dsh-plugin-github-repository-open-hint {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   color: var(--dsw-alias-label-secondary);
 }

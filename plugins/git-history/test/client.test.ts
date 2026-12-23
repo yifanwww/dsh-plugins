@@ -99,6 +99,18 @@ const jsxRuntime = {
   jsxs: element,
 };
 
+const primitives = {
+  IconChevronDownOutlineRegular: function IconChevronDownOutlineRegular() {
+    return null;
+  },
+  IconChevronRightOutlineRegular: function IconChevronRightOutlineRegular() {
+    return null;
+  },
+  IconFolderCloseRegular: function IconFolderCloseRegular() {
+    return null;
+  },
+};
+
 function installWindow(): { window: TestWindow } {
   const window: TestWindow = {
     __ModuleLoader__: {
@@ -131,6 +143,7 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   const plugin = registration.factory((name) => {
     if (name === 'react') return React;
     if (name === 'react/jsx-runtime') return jsxRuntime;
+    if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives;
     throw new Error(`unexpected module request: ${name}`);
   });
   assert.deepEqual(plugin.inject, ['slots', 'locale']);
@@ -203,6 +216,19 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.equal(card.options.order, 20);
   assert.equal(card.options.label?.(), 'Git History');
   assert.equal(typeof card.component, 'function');
+  const settingsCard = (card.component as unknown as (props: { t: (key: string) => string }) => JsxElement)({
+    t: (key) => key,
+  });
+  const header = settingsCard.children[0];
+  assert.ok(isJsxElement(header), 'the settings card starts with its heading button');
+  assert.equal(header.type, 'button');
+  assert.equal(header.props['aria-expanded'], false);
+  const chevron = header.children[1];
+  assert.ok(isJsxElement(chevron), 'the settings card heading has its chevron slot');
+  const chevronIcon = chevron.children[0];
+  assert.ok(isJsxElement(chevronIcon), 'the settings card heading has its chevron icon');
+  assert.equal(chevronIcon.type, primitives.IconChevronRightOutlineRegular);
+  assert.match(source, /IconChevronDownOutlineRegular/, 'the expanded heading uses the shared down chevron');
   assert.deepEqual(injectNames, ['pluginSettings']);
   assert.equal(claims, 1, 'the plugin claims the Plugins settings page');
   assert.deepEqual(
@@ -277,6 +303,8 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   );
   assert.match(source, /name:\s*["']refresh-cw["']/, 'the refresh button uses the Lucide refresh icon');
   assert.match(source, /name:\s*["']loader-circle["']/, 'the loading state uses the Lucide loading icon');
+  assert.match(source, /IconFolderCloseRegular/, 'the repository icon uses the shared DSH folder icon');
+  assert.match(source, /name:\s*["']arrow-right["']/, 'the workspace hint uses the Lucide arrow icon');
   assert.doesNotMatch(
     css,
     /\.dsh-plugin-git-history-current-workspace-count\s*\{[^}]*--dsw-alias-label-tertiary/,
