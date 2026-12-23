@@ -2,11 +2,12 @@
 /**
  * Build the deterministic histories the Git History demo renders.
  *
- * All three fixtures are synthetic, so previews and metrics stay comparable
+ * All four fixtures are synthetic, so previews and metrics stay comparable
  * between runs and the demo needs neither network access nor another checkout.
  * `branchy` exercises parallel lanes, merges, ref chips, and pagination;
- * `linear` is a plain single-lane history; `wide` has twenty lanes at once to
- * exercise the rail cap and its fade.
+ * `linear` is a plain single-lane history; `tags` puts more tags on one commit
+ * than its summary can show; `wide` has twenty lanes at once to exercise the
+ * rail cap and its fade.
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -230,6 +231,43 @@ function makeWideFixture() {
   return fixture('wide', 'wide-graph-fixture', commits, refs, { initialLoadSize: 300, loadMoreSize: 300 });
 }
 
+function makeTagsFixture() {
+  const definitions = [
+    { id: 'tags-top', subject: 'Start the next release cycle', parents: ['tags-release'] },
+    { id: 'tags-release', subject: 'Release 2026.12.24', parents: ['tags-prepare'] },
+    { id: 'tags-prepare', subject: 'Prepare release metadata', parents: ['tags-root'] },
+    { id: 'tags-root', subject: 'Initial commit', parents: [] },
+  ];
+  const tagNames = [
+    'release-2026.12.24',
+    'release-2026.12.24-candidate.1',
+    'release-2026.12.24-candidate.2',
+    'release-2026.12.24-candidate.3',
+    'release-2026.12.24-candidate.4',
+    'release-2026.12.24-candidate.5',
+    'release-2026.12.24-candidate.6',
+    'release-2026.12.24-candidate.7',
+    'release-2026.12.24-candidate.8',
+    'release-2026.12.24-candidate.9',
+    'release-2026.12.24-candidate.10',
+    'release-2026.12.24-candidate.11',
+    'release-2026.12.24-candidate.12',
+    'release-2026.12.24-candidate.13',
+    'release-2026.12.24-candidate.14',
+    'release-2026.12.24-candidate.15',
+    'release-2026.12.24-candidate.16',
+    'v2026.12.24',
+  ];
+  const refs = {
+    head: 'main',
+    branches: [{ name: 'main', hash: hashFor('tags-top'), current: true }],
+    remotes: [{ name: 'origin/main', hash: hashFor('tags-top') }],
+    tags: tagNames.map((name) => ({ name, hash: hashFor('tags-release') })),
+  };
+  const commits = decorateCommits(buildCommits(definitions), refs);
+  return fixture('tags', 'many-tags-history', commits, refs, { initialLoadSize: 300, loadMoreSize: 300 });
+}
+
 const fixtures = {
   branchy: fixture(
     'branchy',
@@ -242,6 +280,7 @@ const fixtures = {
     },
   ),
   linear: makeLinearFixture(),
+  tags: makeTagsFixture(),
   wide: makeWideFixture(),
 };
 

@@ -145,6 +145,31 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   assert.deepEqual(labels(root), ['Commit', 'Author', 'Committer', 'Date']);
   assert.equal(parentButtons(root).length, 0);
 
+  const tagged = render({
+    refs: [
+      { kind: 'branch', name: 'main', current: true },
+      ...Array.from({ length: 12 }, (_, index) => ({
+        kind: 'tag' as const,
+        name: `release-2026-12-${String(index + 1).padStart(2, '0')}`,
+      })),
+    ],
+  });
+  assert.deepEqual(labels(tagged), ['Commit', 'References', 'Parents', 'Author', 'Committer', 'Date']);
+  const references = tagged.match(
+    /<dt>References<\/dt><dd><span class="dsh-plugin-git-history-commit-ref-list">(.*?)<\/span><\/dd>/,
+  )?.[1];
+  assert.ok(references, 'expanded commit details list references after the full hash');
+  const referenceNames = [...references.matchAll(/data-kind="[^"]+"[^>]*>([^<]+)<\/span>/g)].map((match) => match[1]);
+  assert.deepEqual(referenceNames, [
+    'main',
+    ...Array.from({ length: 12 }, (_, index) => `release-2026-12-${String(index + 1).padStart(2, '0')}`),
+  ]);
+  assert.match(
+    tagged,
+    /commit-ref-overflow-measure"[^>]*aria-hidden="true">\+13<\/span>/,
+    'the summary reserves space for the widest overflow count without relying on a browser measurement',
+  );
+
   const pending = render({}, { pendingParent: baseCommit.parents[0] });
   const pendingButtons = parentButtons(pending);
   assert.match(pendingButtons[0][0], /aria-busy="true"/, 'the requested parent announces that it is loading');

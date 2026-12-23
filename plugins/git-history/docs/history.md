@@ -23,10 +23,13 @@ offset. Resolve the working directory on the host.
 2. `log --date-order` reads all branch, remote and tag histories plus a valid `HEAD`. Preserve
    the ten NUL-separated fields and parent-after-child ordering. Request one extra commit to
    detect another page. Only offset zero runs `rev-list --count` for the total.
-3. [Graph layout](../src/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
+3. [Commit rows](../src/commit-row.tsx) keep the summary on one line. When references exceed its
+   width, [the overflow calculation](../src/refs-overflow.ts) reserves room for a `+N` indicator
+   using the rendered chips' widths, and expanding the row lists every reference.
+4. [Graph layout](../src/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
    continues a lane and additional parents can open others. Unloaded parents leave open ends.
    Recompute over all loaded commits after appending a page.
-4. [Commit graph](../src/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
+5. [Commit graph](../src/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
    expands and after resizing. At the 176 px cap the rail clips and fades, leaving room for text.
 
 ## Jumping to a parent
@@ -79,7 +82,8 @@ pnpm --filter @dshai/git-history demo:capture
 [Build](../demo/build.mjs) generates `demo/data/fixtures.json` and bundles the real
 `GitHistoryView` and CSS into `demo/dist/`. For manual inspection open [demo/index.html](../demo/index.html)
 after building. Append `?fixture=branchy&theme=dark` to try parallel branches and merges.
-Use `linear` for pagination and `wide` for twenty concurrent lanes.
+Use `linear` for pagination, `wide` for twenty concurrent lanes, and `tags` for a commit with
+more references than fit in its summary.
 
 [Capture](../demo/capture.mjs) launches headless Chromium. Set `CHROME_PATH` to the browser
 executable if discovery fails. Inspect `demo/shots/` and `demo/data/metrics.json` for expansion,
@@ -88,5 +92,5 @@ bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
 See also [host tests](../test/host.test.ts), [graph tests](../test/graph-layout.test.ts),
 [commit jump tests](../test/commit-jump.test.ts), [panel memory tests](../test/panel-memory.test.ts),
-[window-return tests](../test/window-return.test.ts) and
+[ref overflow tests](../test/refs-overflow.test.ts), [window-return tests](../test/window-return.test.ts) and
 [live checks](../../../docs/testing.md#live-check).

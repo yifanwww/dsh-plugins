@@ -223,6 +223,10 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   assert.equal(dictionaries[0].dicts.en.loadMoreFailed, 'Could not load more commits.');
   assert.equal(dictionaries[0].dicts.zh.loadMoreFailed, '无法加载更多提交。');
   assert.equal(dictionaries[0].dicts.en.refresh, 'Refresh');
+  assert.equal(dictionaries[0].dicts.en.references, 'References');
+  assert.equal(dictionaries[0].dicts.zh.references, '引用');
+  assert.match(dictionaries[0].dicts.en.refsOverflowHint, /\{count\}/);
+  assert.match(dictionaries[0].dicts.zh.refsOverflowHint, /\{count\}/);
   assert.equal(dictionaries[0].dicts.en.commitProgress, 'Loaded commits: {count} of {total}');
   assert.equal(dictionaries[0].dicts.zh.commitProgress, '已加载 {count} / {total} 个提交');
   assert.deepEqual(
@@ -336,6 +340,21 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
     css,
     /\.dsh-plugin-git-history-commit-ref\[data-current[^\]]*\]\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-active\)/,
     'the current commit ref needs a visible active fill in both themes',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit-ref-overflow-measure\s*\{[^}]*position:\s*absolute;[^}]*visibility:\s*hidden;/,
+    'the overflow indicator is measured without occupying the summary row',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit-ref\[data-overflow-hidden[^\]]*\]\s*\{[^}]*opacity:\s*0;/,
+    'chips behind the overflow indicator leave the layout width intact without being visible',
+  );
+  assert.match(
+    css,
+    /\.dsh-plugin-git-history-commit-ref-list\s*\{[^}]*flex-wrap:\s*wrap;/,
+    'expanded references wrap instead of clipping',
   );
   assert.doesNotMatch(css, /\.dsh-plugin-git-history-refs\b/);
 

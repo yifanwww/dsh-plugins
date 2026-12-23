@@ -1,9 +1,98 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { C } from './constants';
 import { formatCommitDate, shortCommitHash } from './format';
-import type { Commit, Translate } from './types';
+import { visibleRefCount } from './refs-overflow';
+import type { Commit, CommitRef, Translate } from './types';
 
 function formatPerson(name: string, email: string, unknown: string): string {
   return `${name || unknown}${email !== '' ? ` <${email}>` : ''}`;
+}
+
+function RefChip({ entry, concealed = false }: { entry: CommitRef; concealed?: boolean }) {
+  return (
+    <span
+      className={C('commit-ref')}
+      data-kind={entry.kind}
+      data-commit-ref={entry.kind}
+      data-current={entry.current ? 'true' : undefined}
+      data-overflow-hidden={concealed ? 'true' : undefined}
+    >
+      {entry.name}
+    </span>
+  );
+}
+
+function CommitRefSummary({ refs, t }: { refs: CommitRef[]; t: Translate }) {
+  const refsRef = useRef<HTMLSpanElement>(null);
+  const refsOverflowRef = useRef<HTMLSpanElement>(null);
+  const [hiddenRefCount, setHiddenRefCount] = useState(0);
+
+  // Keep the summary on one line. Measure the rendered chips so the "+N"
+  // indicator reserves enough room for itself instead of covering a chip.
+  useLayoutEffect(() => {
+    if (refs.length === 0) {
+      setHiddenRefCount(0);
+      return;
+    }
+    const container = refsRef.current;
+    const overflow = refsOverflowRef.current;
+    if (container === null || overflow === null) return;
+
+    const measure = (): void => {
+      const chips = [...container.querySelectorAll<HTMLElement>('[data-commit-ref]')];
+      if (chips.length !== refs.length) return;
+      const containerBox = container.getBoundingClientRect();
+      if (containerBox.width <= 0) return;
+      const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
+      let right = 0;
+      const chipRights = chips.map((chip, index) => {
+        if (index > 0) right += gap;
+        right += chip.getBoundingClientRect().width;
+        return right;
+      });
+      const visible = visibleRefCount(chipRights, containerBox.width, gap, overflow.getBoundingClientRect().width);
+      setHiddenRefCount(chips.length - visible);
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(overflow);
+    for (const chip of container.querySelectorAll('[data-commit-ref]')) observer.observe(chip);
+    return () => observer.disconnect();
+  }, [refs, hiddenRefCount]);
+
+  const visibleCount = refs.length - hiddenRefCount;
+  const overflowTitle =
+    hiddenRefCount === 0 ? undefined : t('refsOverflowHint').replace('{count}', String(hiddenRefCount));
+
+  return (
+    <span ref={refsRef} className={C('commit-refs')}>
+      {refs.slice(0, visibleCount).map((ref, index) => (
+        <RefChip key={`${ref.kind}:${ref.name}:${index}`} entry={ref} />
+      ))}
+      {hiddenRefCount > 0 ? (
+        <span
+          className={`${C('commit-ref')} ${C('commit-ref-overflow')}`}
+          title={overflowTitle}
+          aria-label={overflowTitle}
+        >
+          +{hiddenRefCount}
+        </span>
+      ) : null}
+      {refs.slice(visibleCount).map((ref, index) => (
+        <RefChip key={`${ref.kind}:${ref.name}:${visibleCount + index}`} entry={ref} concealed />
+      ))}
+      <span
+        ref={refsOverflowRef}
+        className={`${C('commit-ref')} ${C('commit-ref-overflow-measure')}`}
+        aria-hidden="true"
+      >
+        +{refs.length}
+      </span>
+    </span>
+  );
 }
 
 export function CommitRow({
@@ -44,20 +133,7 @@ export function CommitRow({
           <span className={C('commit-subject')} title={commit.subject || t('untitled')}>
             {commit.subject || t('untitled')}
           </span>
-          {commit.refs.length > 0 ? (
-            <span className={C('commit-refs')}>
-              {commit.refs.map((ref, index) => (
-                <span
-                  key={`${ref.kind}:${ref.name}:${index}`}
-                  className={C('commit-ref')}
-                  data-kind={ref.kind}
-                  data-current={ref.current ? 'true' : undefined}
-                >
-                  {ref.name}
-                </span>
-              ))}
-            </span>
-          ) : null}
+          {commit.refs.length > 0 ? <CommitRefSummary refs={commit.refs} t={t} /> : null}
         </span>
         <span className={C('commit-meta')}>
           <span className={C('commit-hash')}>{shortCommitHash(commit.hash)}</span>
@@ -73,6 +149,18 @@ export function CommitRow({
               <dt>{t('commit')}</dt>
               <dd className={C('mono')}>{commit.hash}</dd>
             </div>
+            {commit.refs.length > 0 ? (
+              <div className={C('commit-fact')}>
+                <dt>{t('references')}</dt>
+                <dd>
+                  <span className={C('commit-ref-list')}>
+                    {commit.refs.map((ref, index) => (
+                      <RefChip key={`${ref.kind}:${ref.name}:${index}`} entry={ref} />
+                    ))}
+                  </span>
+                </dd>
+              </div>
+            ) : null}
             {commit.parents.length > 0 ? (
               <div className={C('commit-fact')}>
                 <dt>{t('parents')}</dt>

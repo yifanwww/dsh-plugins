@@ -16,6 +16,11 @@
 - The package name has changed from `dsh-plugin-git-history` to `@dshai/git-history`.
   GitHub source installs are no longer supported.
 
+### Fixed
+
+- Commits with more tags or other references than fit in the summary now show a `+N` counter.
+  Expand the commit to see every reference.
+
 ## 0.1.0 (2026-12-21)
 
 ### Added

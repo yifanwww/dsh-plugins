@@ -455,6 +455,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   overflow-wrap: anywhere;
 }
 .dsh-plugin-git-history-commit-refs {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: nowrap;
@@ -463,6 +464,16 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   min-width: 0;
   max-width: 55%;
   overflow: hidden;
+}
+.dsh-plugin-git-history-commit-ref-overflow-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.dsh-plugin-git-history-commit-ref[data-overflow-hidden='true'] {
+  opacity: 0;
 }
 .dsh-plugin-git-history-commit-ref {
   display: inline-flex;
@@ -477,6 +488,8 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 4px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dsh-plugin-git-history-commit-ref[data-kind='branch'] {
   border-color: var(--dsw-alias-brand-primary);
@@ -490,6 +503,18 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-commit-ref[data-current='true'] {
   background: var(--dsw-alias-interactive-bg-active);
   font-weight: 600;
+}
+.dsh-plugin-git-history-commit-ref-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.dsh-plugin-git-history-commit-ref-list .dsh-plugin-git-history-commit-ref {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .dsh-plugin-git-history-commit-meta {
   display: flex;

@@ -37,6 +37,8 @@ if (!existsSync(path.join(here, 'dist', 'bundle.js'))) {
 const profile = await mkdtemp(path.join(tmpdir(), 'dsh-git-history-demo-'));
 const data = path.join(here, 'data');
 const shots = path.join(here, 'shots');
+const fixtures = JSON.parse(await readFile(path.join(data, 'fixtures.json'), 'utf8'));
+const expectedTags = fixtures.tags.refs.tags.map((tag) => tag.name);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 await mkdir(shots, { recursive: true });
 
@@ -185,6 +187,41 @@ try {
       }
       const content = document.querySelector('.dsh-plugin-git-history-content');
       const rows = [...document.querySelectorAll('.dsh-plugin-git-history-commit')];
+      const overflowIndicators = [
+        ...document.querySelectorAll('.dsh-plugin-git-history-commit-ref-overflow'),
+      ];
+      const refOverflowBalanced = overflowIndicators.every((indicator) => {
+        const container = indicator.closest('.dsh-plugin-git-history-commit-refs');
+        const chips = [...(container?.querySelectorAll('[data-commit-ref]') ?? [])];
+        const containerRight = container?.getBoundingClientRect().right ?? 0;
+        const visible = chips.filter(
+          (chip) =>
+            getComputedStyle(chip).opacity !== '0' && chip.getBoundingClientRect().right <= containerRight + 0.5,
+        ).length;
+        return Number(indicator.textContent.slice(1)) === chips.length - visible;
+      });
+      const refOverflowClear = overflowIndicators.every((indicator) => {
+        const container = indicator.closest('.dsh-plugin-git-history-commit-refs');
+        const indicatorLeft = indicator.getBoundingClientRect().left;
+        return [...(container?.querySelectorAll('[data-commit-ref]') ?? [])]
+          .filter(
+            (chip) =>
+              getComputedStyle(chip).opacity !== '0' &&
+              chip.getBoundingClientRect().right <= container.getBoundingClientRect().right + 0.5,
+          )
+          .every((chip) => chip.getBoundingClientRect().right <= indicatorLeft + 0.5);
+      });
+      const referenceList = document.querySelector('.dsh-plugin-git-history-commit-ref-list');
+      const referenceListBox = referenceList?.getBoundingClientRect();
+      const expandedReferences = [...(referenceList?.querySelectorAll('[data-commit-ref]') ?? [])].map(
+        (chip) => chip.textContent,
+      );
+      const expandedReferencesFit =
+        referenceListBox === undefined ||
+        [...(referenceList?.querySelectorAll('[data-commit-ref]') ?? [])].every((chip) => {
+          const box = chip.getBoundingClientRect();
+          return box.left >= referenceListBox.left - 0.5 && box.right <= referenceListBox.right + 0.5;
+        });
       const subjectWeight = (row) =>
         row ? getComputedStyle(row.querySelector('.dsh-plugin-git-history-commit-subject')).fontWeight : null;
       const currentRow = rows.find((row) => row.dataset.current === 'true');
@@ -223,6 +260,11 @@ try {
         allLoaded: document.querySelector('.dsh-plugin-git-history-list-note')?.textContent ?? null,
         requests: window.__graphHarness?.calls?.length ?? 0,
         clipped: svg?.getAttribute('data-clipped') ?? null,
+        refOverflow: overflowIndicators.map((indicator) => indicator.textContent),
+        refOverflowBalanced,
+        refOverflowClear,
+        expandedReferences,
+        expandedReferencesFit,
         width: innerWidth,
         height: innerHeight,
       };
@@ -235,6 +277,9 @@ try {
     { fixture: 'branchy', theme: 'light', width: 1280, height: 1000, autoFill: true },
     { fixture: 'branchy', theme: 'dark', width: 1280, height: 1000 },
     { fixture: 'linear', theme: 'light', width: 1280, height: 900, autoLoadPages: 1 },
+    { fixture: 'tags', theme: 'light', width: 1280, height: 900 },
+    { fixture: 'tags', theme: 'dark', width: 1280, height: 900 },
+    { fixture: 'tags', theme: 'light', width: 420, height: 900 },
     { fixture: 'wide', theme: 'light', width: 1280, height: 900 },
     { fixture: 'wide', theme: 'dark', width: 1280, height: 900 },
     { fixture: 'branchy', theme: 'light', width: 760, height: 900, autoLoadPages: 1 },
@@ -266,7 +311,38 @@ try {
     if (scenario.autoFill && (initial.allLoaded === null || initial.requests < 2)) {
       throw new Error(`${name}: the end of the first page did not automatically load the next page`);
     }
+    if (
+      fixture === 'tags' &&
+      (initial.refOverflow.length === 0 || !initial.refOverflowBalanced || !initial.refOverflowClear)
+    ) {
+      throw new Error(`${name}: the reference overflow indicator does not match the hidden chips`);
+    }
     await shot(name);
+
+    if (fixture === 'tags' && theme === 'light' && width === 1280) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: 420,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await settle();
+      const narrow = await metrics();
+      if (narrow.refOverflow.length === 0 || !narrow.refOverflowBalanced || !narrow.refOverflowClear) {
+        throw new Error(`${name}: narrowing the view does not update the reference overflow`);
+      }
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await settle();
+      const restored = await metrics();
+      if (
+        restored.refOverflow.length === 0 ||
+        !restored.refOverflowBalanced ||
+        !restored.refOverflowClear ||
+        JSON.stringify(restored.refOverflow) !== JSON.stringify(initial.refOverflow)
+      ) {
+        throw new Error(`${name}: widening the view does not restore the reference overflow`);
+      }
+    }
 
     if (fixture === 'branchy' && width === 1280) {
       // Show the part of the history where the parallel lanes and merges are visible.
@@ -285,6 +361,12 @@ try {
     await evaluate(`document.querySelectorAll('.dsh-plugin-git-history-commit-summary')[1]?.click()`);
     await settle();
     const expanded = await metrics();
+    if (
+      fixture === 'tags' &&
+      (JSON.stringify(expanded.expandedReferences) !== JSON.stringify(expectedTags) || !expanded.expandedReferencesFit)
+    ) {
+      throw new Error(`${name}: expanding the commit did not show every reference`);
+    }
     await shot(`${name}-expanded`);
     await evaluate(`document.querySelectorAll('.dsh-plugin-git-history-commit-summary')[1]?.click()`);
     await settle();
