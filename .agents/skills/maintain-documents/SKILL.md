@@ -21,7 +21,7 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 | `plugins/<slug>/README.md`               | Help a user install, try, configure and troubleshoot one plugin. This can appear in Plugin Manager.                                                                            |
 | `plugins/<slug>/docs/`                   | Keep implementation details, integration contracts and specialized verification with the owning plugin. See the [card guide](../../../plugins/settings-plugins/docs/cards.md). |
 | `plugins/<slug>/docs/DETAIL*.md`         | Supply Plugin Manager artwork when declared by the locale. Follow the [metadata rules](../../../docs/conventions.md#plugin-manager-metadata).                                  |
-| `plugins/<slug>/CHANGELOG.md`            | Record user-visible changes according to the [release conventions](../../../docs/conventions.md#releases).                                                                     |
+| `plugins/<slug>/CHANGELOG.md`            | Record user-visible changes when preparing a release, according to the [release conventions](../../../docs/conventions.md#releases).                                           |
 | [Template](../../../templates/plugin/)   | Keep the generated README and changelog usable after `pnpm new` substitutes the Markdown tokens.                                                                               |
 
 ## Writing and maintenance
@@ -37,7 +37,8 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
   to one package. Keep short implementation notes with the source if no guide is needed.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
-- Edit only `## Unreleased` when drafting changelog entries. Check that each bullet tells
-  users what changes for them and includes any required upgrade steps. Preserve published
-  entries when preparing a release.
+- Update the changelog only when preparing a new release. Changelogs record only released
+  versions. Summarize user-visible changes since the last release in a dated version section,
+  leave published entries unchanged, and check that each bullet tells users what changes for
+  them and includes any required upgrade steps.
 - Follow the [workspace checks](../../../docs/testing.md#workspace-checks) for Markdown changes.

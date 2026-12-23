@@ -80,8 +80,10 @@ Never recursively delete it. Report unexpected residue separately from the bundl
 - [Workspace checks](testing.md#workspace-checks) pass. Report warnings and verify a second
   formatting pass produces no further edits. Check links and indexes for documentation changes.
 - For a changed plugin, verify the install result, active row and affected behavior. Check both
-  locales, a real icon and any declared detail page. Record user-visible changes in the
-  [changelog](conventions.md#releases). Prose-only repository maintenance needs no profile changes.
+  locales, a real icon and any declared detail page. Changelogs list only released versions:
+  leave them untouched during feature and fix work, and summarize user-visible changes only
+  when [preparing a release](conventions.md#releases). Prose-only repository maintenance needs
+  no profile changes.
 - Report the affected paths, commands run, live observations and remaining gaps. If the dsh tools
   or page are unavailable, state which checks could not run.
 

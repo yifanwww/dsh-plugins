@@ -18,6 +18,9 @@ Start with the shared rules below, then follow the links for the package you are
   to `lib/`, and browser sources build `lib/client.js`. Generated `lib/` files are ignored by Git;
   run `pnpm build` before checks, tests, linking, or packing. Never clean the directory as a build
   step.
+- **Keep changelogs release-only.** Leave `CHANGELOG.md` unchanged outside release preparation.
+  Add release notes only when preparing a release, following the
+  [release conventions](docs/conventions.md#releases).
 
 ## Source map
 
