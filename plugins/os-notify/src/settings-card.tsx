@@ -7,6 +7,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { TOGGLES } from './constants';
 import { errorMessage } from './errors';
+import { focusWindowFromNotification } from './notifications';
 import type {
   ConfigKey,
   NotificationPermissionState,
@@ -84,11 +85,15 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
         return;
       }
       try {
-        new Notification(t('testTitle'), {
+        const notification = new Notification(t('testTitle'), {
           body: t('testBody'),
           silent: state.config.sound !== true,
           tag: `dsh-plugin-os-notify-test-${Date.now().toString(36)}`,
         });
+        notification.onclick = () => {
+          focusWindowFromNotification();
+          notification.close();
+        };
         setNote(t('testSent'));
       } catch (error) {
         setNote(errorMessage(error));

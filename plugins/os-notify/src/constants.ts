@@ -2,6 +2,7 @@ import type { NotificationConfig, ToggleDefinition } from './types';
 
 export const NS = 'os-notify';
 export const ROUTE = '/api/dsh-plugin-os-notify/config';
+export const FOCUS_ROUTE = '/api/dsh-plugin-os-notify/focus-window';
 /** The list of cards that the Plugins settings page (`@dshai/settings-plugins`) declares. */
 export const CARD_SLOT = 'settings.plugins.card';
 

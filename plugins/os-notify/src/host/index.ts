@@ -10,6 +10,8 @@
  * The route lives on `ctx.connection.fetch`, the authenticated registry: a
  * plain `webServer` route would answer unauthenticated callers.
  */
+import { spawn } from 'node:child_process';
+import type { SpawnOptions } from 'node:child_process';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +26,9 @@ export const inject = ['connection'];
 
 /** The route the browser half reads and writes. */
 export const ROUTE = '/api/dsh-plugin-os-notify/config';
+
+/** The route the browser half calls to wake a minimized or covered Desktop window. */
+export const FOCUS_ROUTE = '/api/dsh-plugin-os-notify/focus-window';
 
 const CONFIG_FILE = 'config.json';
 
@@ -161,6 +166,112 @@ function respond(status: number, payload: unknown): Response {
   });
 }
 
+/** The small part of a spawned process this module uses. */
+interface FocusProcess {
+  on(event: 'error', listener: () => void): unknown;
+  unref(): void;
+}
+
+type FocusSpawner = (command: string, args: readonly string[], options: SpawnOptions) => FocusProcess;
+
+/** The executable and environment for one Desktop single-instance handoff. */
+export interface DesktopFocusLaunch {
+  readonly executable: string;
+  readonly environment: NodeJS.ProcessEnv;
+}
+
+/**
+ * Build the second-instance launch used to surface the running Desktop window.
+ *
+ * DSH Desktop starts its Host as the Electron executable in Node mode, so the
+ * Host's `process.execPath` is the app executable. Removing
+ * `ELECTRON_RUN_AS_NODE` makes the relaunch a normal app instance instead of
+ * another windowless Host. It cannot acquire the running app's single-instance
+ * lock and exits; the primary instance then receives Electron's
+ * `second-instance` event and runs its existing focus-primary-window handler.
+ *
+ * Web and CLI Hosts must not launch anything. A development shell is also
+ * excluded because its private data directory may not share the primary lock.
+ *
+ * @param environment - the Host environment.
+ * @param executable - the executable to relaunch.
+ * @returns the launch, or undefined outside a packaged Desktop Host.
+ */
+export function desktopFocusLaunch(
+  environment: NodeJS.ProcessEnv = process.env,
+  executable: string = process.execPath,
+): DesktopFocusLaunch | undefined {
+  if (environment.ELECTRON_RUN_AS_NODE !== '1' || environment.DSH_DESKTOP_DEV_APP === '1') return undefined;
+  const next: NodeJS.ProcessEnv = { ...environment };
+  for (const key of Object.keys(next)) {
+    if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE') delete next[key];
+  }
+  return { executable, environment: next };
+}
+
+/**
+ * Start one detached second app instance without waiting for it.
+ *
+ * @param environment - the Host environment.
+ * @param executable - the executable to relaunch.
+ * @param spawnProcess - process launcher, injectable for tests.
+ * @returns whether the launch was started.
+ */
+export function requestDesktopFocus(
+  environment: NodeJS.ProcessEnv = process.env,
+  executable: string = process.execPath,
+  spawnProcess: FocusSpawner = spawn,
+): boolean {
+  const launch = desktopFocusLaunch(environment, executable);
+  if (launch === undefined) return false;
+  try {
+    const child = spawnProcess(launch.executable, [], {
+      env: launch.environment,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    // Spawn failures arrive asynchronously; without a listener they would take
+    // down the Host. Focus is best effort, so a failed launch stays silent.
+    child.on('error', () => {});
+    child.unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Create the authenticated endpoint that asks the Desktop shell to surface its
+ * main window. The browser half only calls it from Desktop after a notification
+ * click, while it is still unfocused.
+ *
+ * @param focus - the launch operation; injectable for tests.
+ * @returns the POST handler.
+ */
+export function createFocusHandler(
+  focus: () => boolean = requestDesktopFocus,
+): (request: Request) => Promise<Response> {
+  return async (request: Request): Promise<Response> => {
+    if (request.method !== 'POST') {
+      return respond(405, { ok: false, code: 'method-not-allowed', error: 'the focus route expects POST' });
+    }
+    try {
+      if (!focus()) {
+        return respond(503, {
+          ok: false,
+          code: 'desktop-unavailable',
+          error: 'window focus is only available from DSH Desktop',
+        });
+      }
+      return respond(202, { ok: true });
+    } catch (error) {
+      const message = String((error as { readonly message?: unknown } | null | undefined)?.message ?? error);
+      return respond(503, { ok: false, code: 'focus-failed', error: message });
+    }
+  };
+}
+
 /**
  * Register the settings route. A profile without the Connection service keeps
  * the row active but cannot serve settings, which the browser half reports as a
@@ -208,5 +319,16 @@ export function apply(ctx: Context): void {
         fetch: handle,
       }),
     'os-notify: settings route',
+  );
+
+  ctx.effect(
+    () =>
+      ctx.connection.fetch.register({
+        path: FOCUS_ROUTE,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: createFocusHandler(),
+      }),
+    'os-notify: window focus route',
   );
 }

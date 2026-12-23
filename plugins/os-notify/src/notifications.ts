@@ -1,3 +1,4 @@
+import { FOCUS_ROUTE } from './constants';
 import type { ClientContext, NotificationConfig, PendingInteraction, SettingsStore, Translate } from './types';
 
 /** `abcd1234` for a Session id whose title is missing. */
@@ -18,6 +19,55 @@ function isAway(): boolean {
   const document = window.document;
   if (document.visibilityState === 'hidden') return true;
   return typeof document.hasFocus === 'function' && !document.hasFocus();
+}
+
+/**
+ * Ask the plugin Host to wake DSH Desktop after the page-level `window.focus()`
+ * could not do it.
+ *
+ * Desktop's Host runs the app executable in Node mode. It can start the same
+ * executable as a normal second app instance; Electron's single-instance
+ * handoff makes the running app restore and focus its main window. Only Desktop
+ * pages expose the `dshDesktop` bridge, so ordinary browser notifications keep
+ * using the browser's own focus behavior. The request is fire-and-forget:
+ * changing to the right Session must not wait for the window to come forward.
+ */
+function requestDesktopWindowFocus(): void {
+  const desktop = (window as Window & { dshDesktop?: unknown }).dshDesktop;
+  if (desktop === undefined || desktop === null) return;
+  try {
+    void fetch(FOCUS_ROUTE, {
+      method: 'POST',
+      cache: 'no-store',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    }).catch(() => {
+      // A browser or an older Host may not serve this route. Navigation still runs.
+    });
+  } catch {
+    // Window activation is best effort; the Session still opens below.
+  }
+}
+
+/**
+ * Bring the DSH window forward after the user clicks a notification.
+ *
+ * The browser request stays best effort; DSH Desktop needs the Host relaunch
+ * when the page was already away, because its renderer cannot restore the
+ * native window itself.
+ */
+export function focusWindowFromNotification(): void {
+  const wasAway = isAway();
+  try {
+    window.focus();
+  } catch {
+    // A window hidden to the tray may refuse focus; navigation still runs.
+  }
+  // Desktop's page-level focus request above cannot restore a minimized or
+  // hidden BrowserWindow. Its Host can use the app's existing single-instance
+  // activation path instead. Skip the extra process when the page was focused.
+  if (wasAway) requestDesktopWindowFocus();
 }
 
 /**
@@ -47,12 +97,7 @@ function showNotification(
     return;
   }
   notification.onclick = () => {
-    try {
-      window.focus();
-    } catch {
-      // A window hidden to the tray may refuse focus; the notification
-      // still opened the Session below.
-    }
+    focusWindowFromNotification();
     if (typeof sessionId === 'string' && sessionId !== '') {
       try {
         ctx.uiWorkspace?.openSession?.(sessionId);

@@ -106,10 +106,13 @@ interface ModuleRegistration {
 }
 
 interface TestWindow {
+  dshDesktop?: unknown;
   document: {
     visibilityState: string;
     hasFocus(): boolean;
   };
+  focus(): void;
+  focusCalls: number;
   listeners: Map<string, () => void>;
   addEventListener(type: string, listener: () => void): void;
   removeEventListener(type: string, listener: () => void): void;
@@ -122,11 +125,13 @@ interface ShownNotification {
   title: string;
   body: string | undefined;
   silent: boolean | undefined;
+  click(): void;
 }
 
 interface WindowOptions {
   visibility?: string;
   hasFocus?: boolean;
+  desktop?: boolean;
   config?: Record<string, unknown>;
   notifications?: ShownNotification[];
   permission?: NotificationPermissionValue;
@@ -151,6 +156,18 @@ let setters: unknown[] = [];
 
 /** The settings file the stubbed route reports. */
 const SETTINGS_FILE = '/home/user/.dsh/storages/dsh-plugin-os-notify/config.json';
+
+/** The Host route the Desktop click handler asks to surface the main window. */
+const FOCUS_ROUTE = '/api/dsh-plugin-os-notify/focus-window';
+
+interface FetchRecord {
+  url: string;
+  method: string;
+  keepalive: boolean;
+}
+
+/** Requests made by the most recently loaded client bundle. */
+let fetchRecords: FetchRecord[] = [];
 
 /** The automatic JSX runtime's element shape: React drops hidden children. */
 function jsxElement(type: unknown, props: Record<string, unknown> | null = null): RenderedElement {
@@ -216,10 +233,18 @@ function installNotifications(record: ShownNotification[], permission: Notificat
     static permission: NotificationPermissionValue = permission;
     static requestPermission = async (): Promise<NotificationPermissionValue> =>
       RecordingNotification.permission === 'default' ? 'granted' : RecordingNotification.permission;
+    onclick: (() => void) | null = null;
     close = () => {};
 
     constructor(title: string, init?: { body?: string; silent?: boolean }) {
-      record.push({ title, body: init?.body, silent: init?.silent });
+      record.push({
+        title,
+        body: init?.body,
+        silent: init?.silent,
+        click: () => {
+          this.onclick?.();
+        },
+      });
     }
   }
   testGlobals.Notification = RecordingNotification;
@@ -237,15 +262,23 @@ function installNotifications(record: ShownNotification[], permission: Notificat
 function installWindow({
   visibility = 'visible',
   hasFocus = true,
+  desktop = false,
   config = {},
   notifications = [],
   permission = 'granted',
 }: WindowOptions = {}): TestWindow {
   const listeners = new Map<string, () => void>();
+  let focused = hasFocus;
   const window: TestWindow = {
+    ...(desktop ? { dshDesktop: { protocolVersion: 1 } } : {}),
     document: {
       visibilityState: visibility,
-      hasFocus: () => hasFocus,
+      hasFocus: () => focused,
+    },
+    focusCalls: 0,
+    focus() {
+      this.focusCalls += 1;
+      focused = true;
     },
     addEventListener(type, listener) {
       listeners.set(type, listener);
@@ -257,11 +290,13 @@ function installWindow({
   };
   testGlobals.window = window;
   installNotifications(notifications, permission);
-  testGlobals.fetch = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ ok: true, config, file: SETTINGS_FILE }),
-  });
+  fetchRecords = [];
+  testGlobals.fetch = async (input: unknown, init?: { method?: string; keepalive?: boolean }) => {
+    const url = String(input);
+    fetchRecords.push({ url, method: init?.method ?? 'GET', keepalive: init?.keepalive === true });
+    if (url === FOCUS_ROUTE) return { ok: true, status: 202, json: async () => ({ ok: true }) };
+    return { ok: true, status: 200, json: async () => ({ ok: true, config, file: SETTINGS_FILE }) };
+  };
   return window;
 }
 
@@ -548,6 +583,37 @@ test('clears the permission prompt after notification permission is granted', as
   assert.deepEqual(setters.slice(-2), ['granted', ''], 'granting permission clears the stale instruction');
 });
 
+test('clicking the test notification requests Desktop focus too', async () => {
+  const notifications: ShownNotification[] = [];
+  const { registrations } = await start({ window: { hasFocus: false, desktop: true, notifications } });
+  const card = registrationOf(registrations, 'settings.plugins.card');
+  const element = card.component({ t: (key) => key });
+  const body = element.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-cardBody');
+  const settings = body.children[0].type(body.children[0].props);
+  const rows = settings.children.filter(
+    (node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-row',
+  );
+  const testRow = rows.find((row: RenderedElement) =>
+    row.children.some((node: RenderedElement) => node.type === primitives.Button),
+  );
+  const button = testRow.children.find((node: RenderedElement) => node.type === primitives.Button);
+
+  button.props.onClick();
+  assert.equal(notifications.length, 1);
+  assert.equal(
+    fetchRecords.some((entry) => entry.url === FOCUS_ROUTE),
+    false,
+    'sending the test notification does not request focus yet',
+  );
+
+  notifications[0].click();
+
+  assert.deepEqual(
+    fetchRecords.filter((entry) => entry.url === FOCUS_ROUTE),
+    [{ url: FOCUS_ROUTE, method: 'POST', keepalive: true }],
+  );
+});
+
 test('stays silent for a finished turn while the window is focused by default', async () => {
   const notifications: ShownNotification[] = [];
   const engine = createEngineHarness();
@@ -566,7 +632,10 @@ test('notifies for a finished turn while the window is focused when the toggle i
   });
   engine.turn(true);
   engine.turn(false);
-  assert.deepEqual(notifications, [{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }]);
+  assert.deepEqual(
+    notifications.map(({ title, body, silent }) => ({ title, body, silent })),
+    [{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }],
+  );
 });
 
 test('notifies for a finished turn while the window is unfocused, even with the toggle off', async () => {
@@ -589,4 +658,85 @@ test('honors a settings reply from a Host that still serves the retired switch',
   engine.turn(true);
   engine.turn(false);
   assert.equal(notifications.length, 1, 'the old "off" means notify while focused');
+});
+
+test('clicking a Desktop notification asks the Host to surface the window and opens its session', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, desktop: true, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+  assert.equal(notifications.length, 1);
+
+  notifications[0].click();
+
+  assert.deepEqual(opened, ['s1']);
+  assert.equal((testGlobals.window as TestWindow).focusCalls, 1);
+  assert.deepEqual(
+    fetchRecords.filter((entry) => entry.url === FOCUS_ROUTE),
+    [{ url: FOCUS_ROUTE, method: 'POST', keepalive: true }],
+  );
+});
+
+test('clicking a browser notification focuses the page without calling the Desktop focus route', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+
+  notifications[0].click();
+
+  assert.deepEqual(opened, ['s1']);
+  assert.equal((testGlobals.window as TestWindow).focusCalls, 1);
+  assert.equal(
+    fetchRecords.some((entry) => entry.url === FOCUS_ROUTE),
+    false,
+  );
+});
+
+test('clicking a notification while Desktop is already focused does not launch another instance', async () => {
+  const notifications: ShownNotification[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: true, desktop: true, config: { whenFocused: true }, notifications },
+    context: engine.context,
+  });
+  engine.turn(true);
+  engine.turn(false);
+
+  notifications[0].click();
+
+  assert.equal(
+    fetchRecords.some((entry) => entry.url === FOCUS_ROUTE),
+    false,
+  );
+});
+
+test('a failed Desktop focus request does not prevent the notification from opening its session', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, desktop: true, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+  testGlobals.fetch = async () => {
+    throw new Error('offline');
+  };
+
+  notifications[0].click();
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  assert.deepEqual(opened, ['s1']);
 });

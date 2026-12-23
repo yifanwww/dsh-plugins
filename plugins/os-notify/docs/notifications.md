@@ -22,8 +22,33 @@ or an unfocused window counts as away. One subscription covers all sessions and 
 returns its unsubscribe function.
 
 The page constructs a `Notification` with the session title or a shortened ID and a unique tag.
-A click requests window focus, tries to open the session through `uiWorkspace` and closes the
-notification. A removed session or a window hidden to the tray can prevent navigation.
+A click requests page focus, opens the session through `uiWorkspace` and closes the notification.
+When the page was away at the time of the click, a Desktop page also sends an authenticated,
+fire-and-forget `POST` to `/api/dsh-plugin-os-notify/focus-window`. Opening the session stays local
+and synchronous, so a missing `uiWorkspace` or a removed session behaves as before even if focus
+cannot be restored.
+
+## Desktop window focus
+
+A renderer's `window.focus()` cannot restore a minimized or tray-hidden `BrowserWindow` or reliably
+get past OS foreground rules. The plugin therefore wakes DSH Desktop through the shell's own
+single-instance path:
+
+- The Desktop Host runs the app executable in Electron's Node mode
+  (`ELECTRON_RUN_AS_NODE=1`). `desktopFocusLaunch` copies the environment, removes that variable
+  and launches one detached, ignored-stdio second instance of `process.execPath`.
+- The second instance cannot acquire the running app's single-instance lock and exits. The primary
+  process receives Electron's `second-instance` event and runs its `focusPrimaryWindow()` path,
+  which restores a minimized window, shows the main window and focuses it.
+- Non-Desktop Hosts, and `DSH_DESKTOP_DEV_APP=1` development shells, return `503` instead of
+  launching anything. The route accepts `POST` only, ignores its body, and is registered on
+  `ctx.connection.fetch`, so the existing authenticated transport gates it.
+- `202` means the relaunch started. It does not prove that the OS actually focused the window; a
+  foreground lock or window manager may still refuse it. The session navigation is independent of
+  this request.
+
+The workaround has only been tested on Windows. A future Desktop focus API can replace the relaunch
+without changing the notification click path.
 
 ## Preference lifecycle
 
@@ -47,4 +72,5 @@ The writer requests mode `0600` for its temporary sibling, then renames it into 
 See also [storage tests](../test/host.test.ts) and [client tests](../test/client.test.ts).
 For a [live check](../../../docs/testing.md#live-check), use **Send** to check permission and
 display, then verify a real background turn and click-through separately. The test button
-bypasses session transitions.
+bypasses session transitions; its notification uses the same focus request without a Session to
+open.
