@@ -8,6 +8,7 @@
  */
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
+import { ROUTES } from '../constants.js';
 import { apply, inject } from '../index.js';
 import type { ClientContext, PluginSettingsService, SlotRegistrationOptions } from '../types.js';
 
@@ -153,4 +154,11 @@ test('registers matching English and Chinese dictionaries', () => {
   expect(en.commitProgress).toBe('Loaded commits: {count} of {total}');
   expect(zh.commitProgress).toBe('已加载 {count} / {total} 个提交');
   expect(Object.keys(en).sort(), 'both locale dictionaries define the same keys').toStrictEqual(Object.keys(zh).sort());
+});
+
+test('browser requests stay relative to the page', () => {
+  for (const [name, route] of Object.entries(ROUTES)) {
+    expect(route.startsWith('/'), `${name} must not be root-relative`).toBe(false);
+    expect(route, `${name} must address this plugin`).toMatch(/^api\/dsh-plugin-git-history\//);
+  }
 });

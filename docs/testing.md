@@ -96,7 +96,10 @@ script: pnpm appends those arguments to the final command only.
 - **Browser contracts.** Artifact tests in `test/`, such as the
   [GitHub client artifact test](../plugins/github/test/client-artifact.test.ts), load the generated script
   with a test module loader and check the module id, module-table dependencies, and bundled
-  stylesheet metadata. Behavior tests under `src/client/__tests__/` import source directly: the
+  stylesheet metadata. Keep these assertions to that loader contract: the bundle loads and registers,
+  its module-table requests match, and `meta()` exposes non-empty `client.css` text. Exercise routes,
+  icons and CSS declarations in source-level or browser tests instead of searching generated
+  JavaScript or stylesheet text. Behavior tests under `src/client/__tests__/` import source directly: the
   [Composer focus keydown tests](../plugins/composer-focus/src/client/__tests__/client-behavior.test.ts)
   drive the listener against stubbed Client services, and its
   [jsdom test](../plugins/composer-focus/src/client/__tests__/focus-dom.test.ts) dispatches real DOM

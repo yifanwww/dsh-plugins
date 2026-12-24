@@ -8,6 +8,7 @@
  */
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
+import { ROUTES } from '../constants.js';
 import { apply, inject } from '../index.js';
 import type { ClientContext, SlotRegistrationOptions } from '../types.js';
 
@@ -92,4 +93,11 @@ test('registers matching English and Chinese dictionaries', () => {
   expect(Object.keys(dictionaries[0].dicts.en).sort(), 'both locale dictionaries define the same keys').toStrictEqual(
     Object.keys(dictionaries[0].dicts.zh).sort(),
   );
+});
+
+test('browser requests stay relative to the page', () => {
+  for (const [name, route] of Object.entries(ROUTES)) {
+    expect(route.startsWith('/'), `${name} must not be root-relative`).toBe(false);
+    expect(route, `${name} must address this plugin`).toMatch(/^api\/dsh-plugin-github\//);
+  }
 });
