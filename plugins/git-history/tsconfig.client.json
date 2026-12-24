@@ -8,6 +8,8 @@
   },
   "include": [
     "vitest.config.ts",
+    "test/**/*.ts",
+    "test/**/*.tsx",
     "src/client/**/*.ts",
     "src/client/**/*.tsx",
     "src/shared/**/*.ts",

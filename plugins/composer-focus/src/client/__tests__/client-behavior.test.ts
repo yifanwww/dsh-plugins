@@ -1,15 +1,15 @@
 /**
- * Unit tests for the browser half.
+ * Source-level tests for the browser half's typing guards.
  *
- * The page loads `lib/client.js` as a classic script; these tests install the
- * same `window.__ModuleLoader__` facade, materialize the factory, and drive the
- * keydown listener against stubbed Client services. They cannot prove that
- * Chromium delivers the first character to the newly focused editor — only a
- * running app can — but they do cover the registration shape and every typing
- * guard.
+ * They drive the keydown listener registered by the source module against
+ * stubbed Client services. They cannot prove that Chromium delivers the first
+ * character to the newly focused editor — only a running app can — but they do
+ * cover every typing guard. The artifact test in `test/` covers the compiled
+ * classic-script wrapper.
  */
 import { expect, test } from 'vitest';
 import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { apply, inject } from '../index.js';
 
 interface SessionBinding {
   key?: string;
@@ -79,19 +79,6 @@ interface TestWindow {
   };
   addEventListener(type: string, listener: KeydownListener): void;
   removeEventListener(type: string, listener: KeydownListener): void;
-  __ModuleLoader__?: {
-    load(value: ModuleRegistration): void;
-  };
-}
-
-interface PluginModule {
-  inject: Iterable<string>;
-  apply(ctx: ClientContext): void;
-}
-
-interface ModuleRegistration {
-  id: string;
-  factory(): PluginModule;
 }
 
 interface TestOptions {
@@ -103,9 +90,6 @@ interface TestOptions {
 }
 
 const testGlobals = globalThis as unknown as { window?: unknown };
-
-/** Distinguishes module instances; ESM caches a specifier after its first import. */
-let loads = 0;
 
 /** Install and return the page globals the browser half uses. */
 function installWindow({ modal }: TestOptions = {}): TestWindow {
@@ -124,22 +108,6 @@ function installWindow({ modal }: TestOptions = {}): TestWindow {
   };
   testGlobals.window = window;
   return window;
-}
-
-/** Load the browser bundle and return the plugin object its factory builds. */
-async function loadPlugin(options: TestOptions = {}): Promise<{ plugin: PluginModule; window: TestWindow }> {
-  let registration: ModuleRegistration | undefined;
-  const window = installWindow(options);
-  window.__ModuleLoader__ = {
-    load(value) {
-      registration = value;
-    },
-  };
-  loads += 1;
-  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
-  expectTruthy(registration, 'client.js must register a module');
-  expect(registration.id).toBe('@dshai/composer-focus');
-  return { plugin: registration.factory(), window };
 }
 
 /**
@@ -173,11 +141,11 @@ function makeContext({
   return { ctx, effects };
 }
 
-/** Load, apply, and return everything a test drives. */
-async function start(options: TestOptions = {}) {
-  const { plugin, window } = await loadPlugin(options);
+/** Install the window, apply, and return everything a test drives. */
+function start(options: TestOptions = {}) {
+  const window = installWindow(options);
   const context = makeContext(options);
-  plugin.apply(context.ctx);
+  apply(context.ctx);
   return { ...context, window };
 }
 
@@ -220,11 +188,11 @@ function quietly(body: () => void): void {
   }
 }
 
-test('registers one typing effect with only the services it uses', async () => {
-  const { plugin } = await loadPlugin();
-  expect([...plugin.inject]).toStrictEqual(['conversation', 'uiSession']);
+test('registers one typing effect with only the services it uses', () => {
+  expect([...inject]).toStrictEqual(['conversation', 'uiSession']);
+  installWindow();
   const { ctx, effects } = makeContext();
-  plugin.apply(ctx);
+  apply(ctx);
   expect(effects.length).toBe(1);
   expect(effects[0].label).toBe('composer-focus: type to focus');
   expect(typeof effects[0].dispose).toBe('function');
@@ -232,7 +200,7 @@ test('registers one typing effect with only the services it uses', async () => {
 
 test('focuses the session input when a printable key starts typing', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -243,7 +211,7 @@ test('focuses the session input when a printable key starts typing', async () =>
 
 test('keeps Shift available for uppercase and symbol characters', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -254,7 +222,7 @@ test('keeps Shift available for uppercase and symbol characters', async () => {
 
 test('leaves shortcut combinations alone', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -267,7 +235,7 @@ test('leaves shortcut combinations alone', async () => {
 
 test('ignores non-character keys', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -281,7 +249,7 @@ test('ignores non-character keys', async () => {
 
 test('ignores consumed keys, repeats, and compositions', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -294,7 +262,7 @@ test('ignores consumed keys, repeats, and compositions', async () => {
 
 test('focuses before an input-method composition starts', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -306,7 +274,7 @@ test('focuses before an input-method composition starts', async () => {
 
 test('ignores keys typed into another input or typeahead surface', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       focused += 1;
     },
@@ -329,7 +297,7 @@ test('ignores keys typed into another input or typeahead surface', async () => {
 
 test('declines while a modal layer is open', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     modal: {},
     focus: () => {
       focused += 1;
@@ -341,7 +309,7 @@ test('declines while a modal layer is open', async () => {
 
 test('declines while a global main panel replaces the conversation', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     panel: 'settings',
     focus: () => {
       focused += 1;
@@ -353,7 +321,7 @@ test('declines while a global main panel replaces the conversation', async () =>
 
 test('declines without a retained session', async () => {
   let focused = 0;
-  const { window } = await start({
+  const { window } = start({
     binding: { key: undefined },
     focus: () => {
       focused += 1;
@@ -364,7 +332,7 @@ test('declines without a retained session', async () => {
 });
 
 test('declines when the session input cannot be resolved', async () => {
-  const { window } = await start({
+  const { window } = start({
     forInput: () => {
       throw new Error('session generation ended');
     },
@@ -375,7 +343,7 @@ test('declines when the session input cannot be resolved', async () => {
 });
 
 test('a failing focus does not escape the keydown listener', async () => {
-  const { window } = await start({
+  const { window } = start({
     focus: () => {
       throw new Error('editor disposed');
     },
@@ -386,7 +354,7 @@ test('a failing focus does not escape the keydown listener', async () => {
 });
 
 test('removes the keydown listener when the effect is disposed', async () => {
-  const { window, effects } = await start();
+  const { window, effects } = start();
   const effect = effects.find((entry) => entry.label === 'composer-focus: type to focus');
   expectTruthy(effect, 'the typing listener is owned by an effect');
   effect.dispose();

@@ -44,7 +44,7 @@ The writer requests mode `0600` for its temporary sibling, then renames it into 
   retired key from a host still running the previous code.
 - A save writes only the current file. Keep host and browser defaults aligned when adding a toggle.
 
-See also [storage tests](../src/host/__tests__/host.test.ts) and [client tests](../src/client/__tests__/client.test.ts).
+See also [storage tests](../src/host/__tests__/host.test.ts) and [client tests](../src/client/__tests__/client-behavior.test.ts).
 For a [live check](../../../docs/testing.md#live-check), use **Send** to check permission and
 display, then verify a real background turn and click-through separately. The test button
 bypasses session transitions.

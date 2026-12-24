@@ -1,57 +1,21 @@
 /**
- * Unit tests for the browser half's module and slot registration.
+ * Artifact tests for the browser half's classic-script module contract.
  *
- * These load the classic script through the page's module-loader facade with a
- * minimal React stand-in, then apply the returned plugin to a Client context
- * stand-in. They pin the package id, the main panel, the sidebar entry, the
- * settings card, and the locale dictionaries; painting the panel is left to
- * a running app.
+ * The page loads `lib/client.js` as a classic script; these tests install the
+ * same `window.__ModuleLoader__` facade, supply the page's module table, and
+ * check the compiled registration plus its bundled stylesheet and source
+ * invariants. Registration behavior is covered by source-level tests in
+ * `src/client/__tests__/`.
  */
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
-import type { ClientContext, PluginSettingsService, SlotRegistrationOptions } from '../types.js';
-
-let loads = 0;
+import { expectTruthy } from '../../../test-support/assertions.js';
 
 interface JsxElement {
   type: unknown;
   props: Record<string, unknown>;
   children: unknown[];
 }
-
-function isJsxElement(value: unknown): value is JsxElement {
-  return typeof value === 'object' && value !== null && 'props' in value && 'children' in value;
-}
-
-type TestComponent = (props: { size?: number }) => JsxElement;
-
-interface RegisteredSlot {
-  options: SlotRegistrationOptions;
-  component: TestComponent;
-}
-
-interface PluginModule {
-  inject: string[];
-  apply(ctx: ClientContext): void;
-}
-
-interface ModuleRegistration {
-  id: string;
-  meta(): {
-    stylesheets: Record<string, { text(): string }>;
-  };
-  factory(requireModule: (name: string) => unknown): PluginModule;
-}
-
-interface TestWindow {
-  __ModuleLoader__: {
-    load(value: ModuleRegistration): void;
-  };
-  registration?: ModuleRegistration;
-}
-
-const testGlobals = globalThis as unknown as { window?: unknown };
 
 function element(type: unknown, props: Record<string, unknown> | null = null): JsxElement {
   const { children, ...rest } = props ?? {};
@@ -111,6 +75,28 @@ const primitives = {
   },
 };
 
+interface PluginModule {
+  inject: string[];
+  apply(ctx: unknown): void;
+}
+
+interface ModuleRegistration {
+  id: string;
+  meta(): {
+    stylesheets: Record<string, { text(): string }>;
+  };
+  factory(requireModule: (name: string) => unknown): PluginModule;
+}
+
+interface TestWindow {
+  __ModuleLoader__: {
+    load(value: ModuleRegistration): void;
+  };
+  registration?: ModuleRegistration;
+}
+
+const testGlobals = globalThis as unknown as { window?: unknown };
+
 function installWindow(): { window: TestWindow } {
   const window: TestWindow = {
     __ModuleLoader__: {
@@ -123,7 +109,7 @@ function installWindow(): { window: TestWindow } {
   return { window };
 }
 
-test('client.js registers the Git History main panel, sidebar entry, and settings card', async (t) => {
+test('client.js registers the Git History module with its bundled styles', async (t) => {
   const originalWindow = testGlobals.window;
   t.onTestFinished(() => {
     if (originalWindow === undefined) delete testGlobals.window;
@@ -131,12 +117,11 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
   });
 
   const { window } = installWindow();
-  loads += 1;
-  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ '../lib/client.js');
   const registration = window.registration;
   expectTruthy(registration, 'client.js must register a module');
   expect(registration.id).toBe('@dshai/git-history');
-  const source = readFileSync(new URL('../../../lib/client.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
   expect(source).toMatch(/state:\s*['"]api\/dsh-plugin-git-history\/state['"]/);
   expect(source).not.toMatch(/['"]\/api\/dsh-plugin-git-history\//);
 
@@ -147,117 +132,7 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
     throw new Error(`unexpected module request: ${name}`);
   });
   expect(plugin.inject).toStrictEqual(['slots', 'locale']);
-
-  const registrations: RegisteredSlot[] = [];
-  const dictionaries: Array<{ namespace: string; dicts: Record<string, Record<string, string>> }> = [];
-  const owners: string[] = [];
-  let injectNames: string[] | undefined;
-  let claims = 0;
-  let labels: ((key: string) => string) | undefined;
-  const ctx: ClientContext = {
-    effect(callback) {
-      const dispose = callback();
-      return typeof dispose === 'function' ? dispose : () => {};
-    },
-    inject(names, callback) {
-      injectNames = [...names];
-      callback({
-        ...ctx,
-        pluginSettings: {
-          contribute() {
-            claims += 1;
-            return () => {
-              claims -= 1;
-            };
-          },
-        } satisfies PluginSettingsService,
-      });
-      return () => {};
-    },
-    locale: {
-      register(namespace, dicts) {
-        dictionaries.push({ namespace, dicts });
-        return () => {};
-      },
-      bind() {
-        labels = (key) => dictionaries[0].dicts.en[key] ?? key;
-        return labels;
-      },
-    },
-    slots: {
-      inject(owner, callback) {
-        owners.push(owner);
-        callback();
-        return () => {};
-      },
-      register(options, component) {
-        registrations.push({ options, component: component as unknown as TestComponent });
-        return () => {};
-      },
-    },
-  };
-
-  plugin.apply(ctx);
-  expect(registrations.length).toBe(3);
-  const main = registrations.find((entry) => entry.options.name === 'main');
-  const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
-  const card = registrations.find((entry) => entry.options.name === 'settings.plugins.card');
-  expectTruthy(main, 'one main panel registration');
-  expect(main.options.key).toBe('git-history');
-  expect(main.options.locale).toBe('dsh-plugin-git-history');
-  expect(typeof main.component).toBe('function');
-  expectTruthy(sidebar, 'one sidebar entry registration');
-  expect(sidebar.options.id).toBe('git-history');
-  expect(sidebar.options.order).toBe(30);
-  expect(sidebar.options.label?.()).toBe('Git History');
-  expect(typeof sidebar.component).toBe('function');
-  expectTruthy(card, 'one settings card registration');
-  expect(card.options.id).toBe('git-history');
-  expect(card.options.order).toBe(20);
-  expect(card.options.label?.()).toBe('Git History');
-  expect(typeof card.component).toBe('function');
-  const settingsCard = (card.component as unknown as (props: { t: (key: string) => string }) => JsxElement)({
-    t: (key) => key,
-  });
-  const header = settingsCard.children[0];
-  expectTruthy(isJsxElement(header), 'the settings card starts with its heading button');
-  expect(header.type).toBe('button');
-  expect(header.props['aria-expanded']).toBe(false);
-  const chevron = header.children[1];
-  expectTruthy(isJsxElement(chevron), 'the settings card heading has its chevron slot');
-  const chevronIcon = chevron.children[0];
-  expectTruthy(isJsxElement(chevronIcon), 'the settings card heading has its chevron icon');
-  expect(chevronIcon.type).toBe(primitives.IconChevronRightOutlineRegular);
-  expect(source, 'the expanded heading uses the shared down chevron').toMatch(/IconChevronDownOutlineRegular/);
-  expect(injectNames).toStrictEqual(['pluginSettings']);
-  expect(claims, 'the plugin claims the Plugins settings page').toBe(1);
-  expect([...owners].sort(), 'the main slot, sidebar list, and card slot are injected').toStrictEqual([
-    'main',
-    'settings.plugins.card',
-    'sidebar.panellist',
-  ]);
-
-  expect(dictionaries.length).toBe(1);
-  expect(dictionaries[0].namespace).toBe('dsh-plugin-git-history');
-  expect(dictionaries[0].dicts.en.title).toBe('Git History');
-  expect(dictionaries[0].dicts.zh.homeTitle).toBe('欢迎使用 Git 历史');
-  expect(dictionaries[0].dicts.en.initialLoadSizeLabel).toBe('Initial load');
-  expect(dictionaries[0].dicts.en.loadMoreSizeLabel).toBe('Load more');
-  expect(dictionaries[0].dicts.zh.initialLoadSizeLabel).toBe('首次加载');
-  expect(dictionaries[0].dicts.zh.loadMoreSizeLabel).toBe('加载更多');
-  expect('loadMore' in dictionaries[0].dicts.en, 'the manual load-more label is gone').toBe(false);
-  expect(dictionaries[0].dicts.en.loadMoreFailed).toBe('Could not load more commits.');
-  expect(dictionaries[0].dicts.zh.loadMoreFailed).toBe('无法加载更多提交。');
-  expect(dictionaries[0].dicts.en.refresh).toBe('Refresh');
-  expect(dictionaries[0].dicts.en.references).toBe('References');
-  expect(dictionaries[0].dicts.zh.references).toBe('引用');
-  expect(dictionaries[0].dicts.en.refsOverflowHint).toMatch(/\{count\}/);
-  expect(dictionaries[0].dicts.zh.refsOverflowHint).toMatch(/\{count\}/);
-  expect(dictionaries[0].dicts.en.commitProgress).toBe('Loaded commits: {count} of {total}');
-  expect(dictionaries[0].dicts.zh.commitProgress).toBe('已加载 {count} / {total} 个提交');
-  expect(Object.keys(dictionaries[0].dicts.en).sort(), 'both locale dictionaries define the same keys').toStrictEqual(
-    Object.keys(dictionaries[0].dicts.zh).sort(),
-  );
+  expect(typeof plugin.apply, 'client.js must export apply').toBe('function');
 
   expect(typeof registration.meta, 'client.js must register stylesheet metadata').toBe('function');
   const stylesheets = registration.meta().stylesheets;
@@ -359,14 +234,4 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
     /\.dsh-plugin-git-history-commit-ref-list\s*\{[^}]*flex-wrap:\s*wrap;/,
   );
   expect(css).not.toMatch(/\.dsh-plugin-git-history-refs\b/);
-
-  const mark = sidebar.component({ size: 16 });
-  expect(mark.type).toBe('svg');
-  expect(mark.props.width).toBe(16);
-  expect(mark.props.height).toBe(16);
-  expect(mark.props.stroke).toBe('currentColor');
-  expect(mark.children.length).toBe(5);
-  const [first] = mark.children;
-  expectTruthy(isJsxElement(first));
-  expect(first.type).toBe('circle');
 });

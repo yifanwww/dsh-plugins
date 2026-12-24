@@ -52,10 +52,12 @@ separate compilation from type checking. `tsconfig.host.build.json` compiles `sr
 build's compiler options and covers `src/client/` and `src/shared/` without tests;
 [build-client.mjs](../scripts/build-client.mjs) explicitly prefers it.
 `tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects: the Host
-project includes `src/host/` and `src/shared/`, the client project includes `src/client/` and
-`src/shared/`, and both include `vitest.config.ts` and their tests under `__tests__`. A root
-`tsconfig.json` solution file contains only references to the type-check projects so editors load
-the sources and tests. Skill creator, the host-only example, has just the
+project includes `src/host/` and `src/shared/`, while the client project includes `src/client/`
+and `src/shared/`. Both include `vitest.config.ts` and their tests under `__tests__`; the client
+project also includes the package's `test/` directory for artifact tests that need built output.
+Source tests under `src/` import the source modules directly. A root `tsconfig.json` solution
+file contains only references to the type-check projects so editors load the sources and tests.
+Skill creator, the host-only example, has just the
 `tsconfig.host.build.json` and `tsconfig.host.json` pair; the starter uses the dual-face layout.
 
 The client type-check config extends the client build config and adds Node types, `allowJs` and

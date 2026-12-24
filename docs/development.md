@@ -32,8 +32,10 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    catalog and [agent map](../AGENTS.md#plugin-documents). Add a `vitest.config.ts`, register it in
    the [root projects](../vitest.config.ts), add a test script, and focused Vitest tests under
    `src/host/__tests__/`, `src/client/__tests__/` or `src/shared/__tests__/` for the behavior you
-   introduce. The starter has no test script; its type-check projects already include
-   `vitest.config.ts` and any tests under those folders.
+   introduce. Tests inside `src/` import the source directly; put tests that need compiled output,
+   such as `lib/client.js`, in the plugin's `test/` directory and include it in the client
+   type-check project and Vitest config. The starter has no test script; its type-check projects
+   already include `vitest.config.ts` and any tests under those source folders.
 4. Rebuild after source changes and run the [workspace checks](testing.md#workspace-checks). Do not
    commit the generated files under `lib/`; the release workflow builds them for npm.
 

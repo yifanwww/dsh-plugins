@@ -98,6 +98,23 @@ test('expands the card and saves a changed switch through the store', async () =
   await waitFor(() => expect(sound.checked).toBe(false));
 });
 
+test('renders the five notification toggles with their stored defaults', () => {
+  installNotification('granted');
+  const { store } = makeStore();
+  const Card = createSettingsCard(store, t);
+  render(<Card />);
+  fireEvent.click(screen.getByRole('button', { name: 'OS Notifications' }));
+
+  const switches = screen.getAllByRole('switch') as HTMLInputElement[];
+  expect(switches.map((control) => [control.getAttribute('aria-label'), control.checked])).toStrictEqual([
+    ['Enable Turn completion notifications', true],
+    ['Waiting for you', true],
+    ['Notify when window is focused', false],
+    ['Include subagent Sessions', false],
+    ['Play the system sound', true],
+  ]);
+});
+
 test('requests permission and removes the prompt when the browser grants it', async () => {
   const { requestPermission } = installNotification('default', 'granted');
   const { store } = makeStore();

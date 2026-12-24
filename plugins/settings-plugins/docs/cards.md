@@ -47,7 +47,7 @@ If the page is missing, inspect the service and claim first. If the page is pres
 is missing, check the child slot, ID and component. A card with no claim of its own can appear
 while another plugin holds the page open, then vanish when that plugin unloads.
 
-See also [provider tests](../src/client/__tests__/client.test.ts) and the
-[contributor tests](../../os-notify/src/client/__tests__/client.test.ts). In a test profile, check one
+See also [provider tests](../src/client/__tests__/client-behavior.test.ts) and the
+[contributor tests](../../os-notify/src/client/__tests__/client-behavior.test.ts). In a test profile, check one
 contributor alone, both together and withdrawal of the last claim. Confirm that the page
 disappears after the last withdrawal and the contributing features work without the provider.
