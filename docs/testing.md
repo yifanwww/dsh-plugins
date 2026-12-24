@@ -58,8 +58,8 @@ Vitest config and test-support files as part of `pnpm typecheck`. Vitest transfo
 TSX needs no extra test runner setup. Use Vitest's `test` and `expect` APIs throughout; tests do
 not import `node:assert`. The shared [`expectTruthy` helper](../test-support/assertions.ts) keeps
 TypeScript narrowing when a truthy check guards later access. Source-level tests import sibling
-source modules directly. Artifact-contract tests import generated `lib/host/*.js` or
-`lib/client.js` and therefore require a build.
+source modules directly. Artifact-contract tests import generated `lib/client.js` and therefore
+require a build.
 The workspace has no TypeScript path aliases, so the Vitest configs use Vite's relative resolution
 without `vite-tsconfig-paths`. This example runs the GitHub package suite, one file, and the GitHub
 project from the root.
@@ -75,8 +75,8 @@ pnpm test --project @dshai/github
   environment variables. Capture registered handlers and fake the subprocess service to assert
   arguments, failures and response bodies without using real sign-ins or repositories. These tests
   import Host source directly ([GitHub host tests](../plugins/github/src/host/__tests__/host.test.ts));
-  the small [built-host smoke](../plugins/github/src/host/__tests__/built-host.test.ts) still imports
-  `lib/` to pin the compiled Loader exports.
+  the small [Host exports test](../plugins/github/src/host/__tests__/exports.test.ts) and its sibling
+  [metadata test](../plugins/github/src/host/__tests__/metadata.test.ts) also import source directly.
 - **Browser contracts.** Load the generated script with a test module loader. Drive the observable
   event and assert effects, including disposal.
   [Composer focus](../plugins/composer-focus/src/client/__tests__/client.test.ts) checks whether focus was

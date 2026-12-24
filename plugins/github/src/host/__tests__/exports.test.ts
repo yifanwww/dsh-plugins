@@ -1,10 +1,8 @@
 import { expect, test } from 'vitest';
-import * as host from '../../../lib/host/index.js';
-import * as github from '../../../lib/host/github.js';
+import * as host from '../index.js';
+import * as github from '../github.js';
 
-test('built Host entry and helper module keep their published exports', () => {
-  expect(host.name).toBe('github');
-  expect(host.inject).toEqual(['connection']);
+test('Host entry and helper module keep their published exports', () => {
   expect(host.ROUTES).toEqual({
     state: '/api/dsh-plugin-github/state',
     settings: '/api/dsh-plugin-github/settings',
