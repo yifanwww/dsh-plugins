@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.vitest.json",
+  "files": [],
+  "include": ["vitest.source.config.ts", "vitest.artifact.config.ts", "test/**/*.ts", "test/**/*.tsx"]
+}

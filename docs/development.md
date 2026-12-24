@@ -36,11 +36,11 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    `src/shared/__tests__/` for the behavior you introduce. Tests inside `src/` import the source
    directly. For tests that need compiled output, such as `lib/client.js`, add a
    `vitest.artifact.config.ts` for the plugin's `test/` directory, register it in the
-   [root artifact projects](../vitest.artifact.config.ts), add a `test:artifact` script that builds
-   before running it, and include `test/` in the client type-check project. Set `test` to run
-   `test:source` then `test:artifact` when both exist, or only `test:source` otherwise. The starter
-   has no test scripts; its type-check projects already include `vitest.source.config.ts` and any
-   tests under those source folders.
+   [root artifact projects](../vitest.artifact.config.ts), and add a `test:artifact` script that
+   builds before running it. Set `test` to run `test:source` then `test:artifact` when both exist,
+   or only `test:source` otherwise. The starter has no test scripts; its `tsconfig.vitest.json`
+   already includes the standard Vitest config and `test/` paths, and its source type-check
+   projects include any tests under those source folders.
 4. Use `pnpm test:source` while editing, then run the
    [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
    files under `lib/`; the release workflow builds them for npm.

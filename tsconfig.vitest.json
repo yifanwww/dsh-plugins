@@ -7,6 +7,7 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "types": ["node"],
+    "allowJs": true,
     "erasableSyntaxOnly": true
   },
   "include": ["vitest.source.config.ts", "vitest.artifact.config.ts", "test-support/**/*.ts", "test-support/**/*.tsx"]

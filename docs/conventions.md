@@ -26,10 +26,10 @@ dependencies.
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
 lives in `src/host/`, `tsconfig.host.build.json` compiles it to `lib/host/index.js`, `tsconfig.host.json`
-type-checks the Host source and tests with no emit, and `tsconfig.json` references that project for
-editor TypeScript services. It includes its skill asset instead. A plugin whose behavior is entirely
-in the browser keeps a minimal Host source such as
-[Composer focus](../plugins/composer-focus/src/host/index.ts).
+type-checks the Host source and tests with no emit, `tsconfig.vitest.json` checks its Vitest config,
+and `tsconfig.json` references both type-check projects for editor TypeScript services. It includes
+its skill asset instead. A plugin whose behavior is entirely in the browser keeps a minimal Host
+source such as [Composer focus](../plugins/composer-focus/src/host/index.ts).
 
 Runtime source lives under `src/host/` for the Host, `src/client/` for the browser, and
 `src/shared/` for code both halves need. The Host build uses `rootDir: "src"` and `outDir: "lib"`,
@@ -53,18 +53,23 @@ build's compiler options and covers `src/client/` and `src/shared/` without test
 [build-client.mjs](../scripts/build-client.mjs) explicitly prefers it.
 `tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects: the Host
 project includes `src/host/` and `src/shared/`, while the client project includes `src/client/`
-and `src/shared/`. The Host project includes `vitest.source.config.ts` and the source tests under
-`__tests__`; browser plugins' client projects also include `vitest.artifact.config.ts` and their
-`test/` directory for artifact tests that need built output. Source-level tests under `src/` import
-the source modules directly. A root `tsconfig.json` solution
-file contains only references to the type-check projects so editors load the sources and tests.
-Skill creator, the host-only example, has just the
-`tsconfig.host.build.json` and `tsconfig.host.json` pair; the starter uses the dual-face layout.
+and `src/shared/`. They also cover the source tests colocated under their `__tests__` directories.
+Each plugin's `tsconfig.vitest.json` type-checks its test-runner files: `vitest.source.config.ts`
+for every plugin, plus, in browser plugins, `vitest.artifact.config.ts` and the `test/` directory
+for artifact tests that need built output. It extends the root
+[tsconfig.vitest.json](../tsconfig.vitest.json), so plugin Vitest files share the root Vitest
+configs' compiler options, including `allowJs` for artifact tests that import generated JavaScript.
+Source-level tests under `src/` import the source modules directly.
+The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
+editors load the sources and tests. Skill creator, the host-only example, has the
+`tsconfig.host.build.json`, `tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client
+project; the starter uses the dual-face layout and sets `files: []` in its `tsconfig.vitest.json`
+because it has no Vitest files yet.
 
-The client type-check config extends the client build config and adds Node types, `allowJs` and
-`erasableSyntaxOnly`. The Host type-check config enables the same test options with NodeNext module
-resolution as a direct extension of the base. DOM type-check configs also enable the DOM libraries
-and `react-jsx`. Relative imports between TypeScript modules use `.js` specifiers, which
+The client type-check config extends the client build config and adds Node types and
+`erasableSyntaxOnly`. The Host type-check config is a direct extension of the base with NodeNext
+module resolution and the same options. DOM type-check configs also enable the DOM libraries and
+`react-jsx`. Relative imports between TypeScript modules use `.js` specifiers, which
 TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no project enables
 `allowImportingTsExtensions`. The client build config is also type-checked without emit, so the
 Node types enabled for tests do not leak into browser source. Vitest transforms the tests, while
@@ -76,8 +81,8 @@ settings stay local to the package. The root
 [vitest.source.config.ts](../vitest.source.config.ts) and
 [vitest.artifact.config.ts](../vitest.artifact.config.ts) register those configs as projects.
 Coverage belongs to the root source config and is run in CI with
-`pnpm run test:source --coverage`. A plugin's type-check config includes its Vitest configs, so the
-package's typecheck covers them. The root
+`pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest configs,
+and the plugin's `typecheck` script checks that project. The root
 [tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs and test-support
 files, and runs as part of `pnpm typecheck`.
 
