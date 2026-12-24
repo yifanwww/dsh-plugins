@@ -359,7 +359,7 @@ function checkPlugin(directoryName, config) {
   }
 
   const mainRel = exportTarget(manifest.exports, '.');
-  if (mainRel === undefined) error(where, 'exports must map "." to the Host entry, for example "./lib/index.js"');
+  if (mainRel === undefined) error(where, 'exports must map "." to the Host entry, for example "./lib/host/index.js"');
   else if (!isRuntimePath(mainRel)) error(where, `exports["."] must point under ./lib/; found ${mainRel}`);
   else if (!isFile(join(dir, mainRel))) error(where, `exports["."] points at ${mainRel}, which does not exist`);
 

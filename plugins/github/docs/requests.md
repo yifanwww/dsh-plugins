@@ -5,7 +5,7 @@ replaces the list of repositories. Actions that change GitHub content happen on 
 
 ## Route contract
 
-Keep [host routes](../src/host/index.ts) and [client paths](../src/constants.ts) aligned under
+Keep [host routes](../src/host/index.ts) and [client paths](../src/client/constants.ts) aligned under
 `/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
 
 | Request         | Inputs and result                                                                                                                                                                      |
@@ -17,7 +17,7 @@ Keep [host routes](../src/host/index.ts) and [client paths](../src/constants.ts)
 
 `$DSH_HOME/storages/dsh-plugin-github/config.json` contains the repository list. An unreadable
 or malformed file yields an empty list. Writes use a temporary sibling and rename.
-[View memory](../src/view-memory.ts) holds the chosen repository and welcome-page flag across
+[View memory](../src/client/view-memory.ts) holds the chosen repository and welcome-page flag across
 panel mounts. A page reload drops the selection.
 
 ## Reading GitHub
@@ -34,17 +34,17 @@ the detail view leaves the issue readable.
 
 ## Rendering and stale responses
 
-[The panel](../src/github-panel.tsx) keeps separate request counters for state, list and detail.
+[The panel](../src/client/github-panel.tsx) keeps separate request counters for state, list and detail.
 Switching repository or state invalidates older list requests and clears selection. A refresh
 also reloads an open detail. Scope, item type and text filters operate on loaded results.
 Check narrow layouts for focus moving to the detail heading and back to the selected row.
 
-GitHub supplies rendered descriptions and comments. [RichText](../src/ui.tsx) passes HTML
-through [sanitizeGitHubHtml](../src/format.ts) before inserting it. The filter removes blocked
+GitHub supplies rendered descriptions and comments. [RichText](../src/client/ui.tsx) passes HTML
+through [sanitizeGitHubHtml](../src/client/format.ts) before inserting it. The filter removes blocked
 elements, limits attributes and restricts resolved links and image sources to HTTP(S). It can
 still display remote images. Plain text is the fallback when cleaned HTML is unavailable.
 
-See also [host fixtures](../src/host/__tests__/host.test.ts), [client registration](../src/__tests__/client.test.ts)
-and [view memory tests](../src/__tests__/view-memory.test.ts). For a [live check](../../../docs/testing.md#live-check)
+See also [host fixtures](../src/host/__tests__/host.test.ts), [client registration](../src/client/__tests__/client.test.ts)
+and [view memory tests](../src/client/__tests__/view-memory.test.ts). For a [live check](../../../docs/testing.md#live-check)
 use a repository the host account can already read. Verify the list, one item and a return to
 the list without changing the remote repository.

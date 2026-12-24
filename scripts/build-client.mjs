@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build one plugin's browser half from src/client.tsx into lib/client.js and
+ * Build one plugin's browser half from src/client/index.tsx into lib/client.js and
  * its linked lib/client.js.map. The wrapper is part of the esbuild build so the
  * source map includes its line and column offsets.
  *
@@ -117,7 +117,8 @@ function scopeCssModules(builder) {
 }
 
 const options = {
-  entryPoints: [path.join(root, 'src', 'client.tsx')],
+  entryPoints: [path.join(root, 'src', 'client', 'index.tsx')],
+  entryNames: 'client',
   bundle: true,
   write: false,
   outdir: outDir,

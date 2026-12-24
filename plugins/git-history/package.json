@@ -13,7 +13,7 @@
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.build.json --noEmit && tsc -p tsconfig.client.json --noEmit"
   },
   "exports": {
-    ".": "./lib/index.js",
+    ".": "./lib/host/index.js",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",

@@ -6,7 +6,7 @@ The workspace registry determines which directories can be queried.
 ## From workspace to commit page
 
 [Host routes](../src/host/index.ts) use the prefix `/api/dsh-plugin-git-history/`. The
-[client paths](../src/constants.ts) omit the leading slash so they follow the page's base URL.
+[client paths](../src/client/constants.ts) omit the leading slash so they follow the page's base URL.
 
 | Request                              | Host behavior                                                                                                                                                     |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,19 +23,19 @@ offset. Resolve the working directory on the host.
 2. `log --date-order` reads all branch, remote and tag histories plus a valid `HEAD`. Preserve
    the ten NUL-separated fields and parent-after-child ordering. Request one extra commit to
    detect another page. Only offset zero runs `rev-list --count` for the total.
-3. [Commit rows](../src/commit-row.tsx) keep the summary on one line. When references exceed its
-   width, [the overflow calculation](../src/refs-overflow.ts) reserves room for a `+N` indicator
+3. [Commit rows](../src/client/commit-row.tsx) keep the summary on one line. When references exceed its
+   width, [the overflow calculation](../src/client/refs-overflow.ts) reserves room for a `+N` indicator
    using the rendered chips' widths, and expanding the row lists every reference.
-4. [Graph layout](../src/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
+4. [Graph layout](../src/client/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
    continues a lane and additional parents can open others. Unloaded parents leave open ends.
    Recompute over all loaded commits after appending a page.
-5. [Commit graph](../src/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
+5. [Commit graph](../src/client/commit-graph.tsx) maps row geometry to SVG. Check alignment after a row
    expands and after resizing. At the 176 px cap the rail clips and fades, leaving room for text.
 
 ## Jumping to a parent
 
-[Commit row](../src/commit-row.tsx) renders every parent hash as a button.
-[The history view](../src/history-view.tsx) asks [the jump decision](../src/commit-jump.ts) what
+[Commit row](../src/client/commit-row.tsx) renders every parent hash as a button.
+[The history view](../src/client/history-view.tsx) asks [the jump decision](../src/client/commit-jump.ts) what
 to do with the clicked hash: a loaded commit expands and scrolls into view with focus on its
 summary; otherwise the view requests older pages one at a time until the parent arrives. When
 the history runs out the view reports the missing parent. A failed page request waits for
@@ -44,16 +44,16 @@ the history runs out the view reports the missing parent. A failed page request 
 
 ## Refresh and memory
 
-[The panel](../src/git-history-panel.tsx) paints the welcome content immediately on a cold
-start. [View memory](../src/view-memory.ts) keeps the workspace list and settings across mounts.
+[The panel](../src/client/git-history-panel.tsx) paints the welcome content immediately on a cold
+start. [View memory](../src/client/view-memory.ts) keeps the workspace list and settings across mounts.
 Switching to the welcome page or losing the selected repository drops its cached commits and
 scroll position. Page reload clears all this memory.
 
-[The history view](../src/history-view.tsx) paints remembered rows, restores scroll position
+[The history view](../src/client/history-view.tsx) paints remembered rows, restores scroll position
 and refreshes from offset zero until it covers the previous range or reaches the end. Request
 IDs guard against stale responses. A failed refresh leaves the old rows visible.
 
-[The window-return listener](../src/window-return.ts) refreshes the view after the page becomes
+[The window-return listener](../src/client/window-return.ts) refreshes the view after the page becomes
 visible and focused again. `window` `focus` and `document` `visibilitychange` both run the same
 check for a visible page with `document.hasFocus()` set. Returning from a terminal triggers
 `focus`; minimizing the window or switching browser tabs triggers `visibilitychange`. Like the
@@ -66,8 +66,8 @@ still shift a page boundary.
 
 Settings live in `$DSH_HOME/storages/dsh-plugin-git-history/config.json`. The old `pageSize`
 can supply both counts. Keep the host limits in sync with the client constants.
-[The card](../src/settings-card.tsx) validates both fields, queues edits during a save and
-[announces](../src/settings-events.ts) successful saves. A changed initial size reloads the
+[The card](../src/client/settings-card.tsx) validates both fields, queues edits during a save and
+[announces](../src/client/settings-events.ts) successful saves. A changed initial size reloads the
 first page. A changed load-more size applies to subsequent requests.
 
 ## Browser preview
@@ -90,7 +90,7 @@ executable if discovery fails. Inspect `demo/shots/` and `demo/data/metrics.json
 automatic loading, light and dark themes, and widths of 1280, 760 and 420 px. Generated data,
 bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
-See also [host tests](../src/host/__tests__/host.test.ts), [graph tests](../src/__tests__/graph-layout.test.ts),
-[commit jump tests](../src/__tests__/commit-jump.test.ts), [panel memory tests](../src/__tests__/panel-memory.test.ts),
-[ref overflow tests](../src/__tests__/refs-overflow.test.ts), [window-return tests](../src/__tests__/window-return.test.ts) and
+See also [host tests](../src/host/__tests__/host.test.ts), [graph tests](../src/client/__tests__/graph-layout.test.ts),
+[commit jump tests](../src/client/__tests__/commit-jump.test.ts), [panel memory tests](../src/client/__tests__/panel-memory.test.ts),
+[ref overflow tests](../src/client/__tests__/refs-overflow.test.ts), [window-return tests](../src/client/__tests__/window-return.test.ts) and
 [live checks](../../../docs/testing.md#live-check).

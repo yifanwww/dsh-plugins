@@ -20,15 +20,16 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    or slot. Keep the Loader row. Use `config` on the row only with an exported `Config` schema.
 2. Implement the Host in TypeScript under `src/host/`, as
    [Skill creator](../plugins/skill-creator/src/host/index.ts) does; `pnpm build` compiles it to
-   `lib/index.js`. The starter uses the same TypeScript layout. For UI work edit `src/client.tsx`
-   and its imports. For a host-only plugin follow the
+   `lib/host/index.js`. The starter uses the same TypeScript layout. For UI work edit
+   `src/client/index.tsx` and its imports; put code used by both halves under `src/shared/`. For a
+   host-only plugin follow the
    [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
    catalog and [agent map](../AGENTS.md#plugin-documents). Add a `vitest.config.ts`, register it in
    the [root projects](../vitest.config.ts), add a test script, and focused Vitest tests under
-   `src/__tests__/` or `src/host/__tests__/` for the behavior you introduce. The starter has no
-   test script; its type-check projects already include `vitest.config.ts` and any tests under
-   those folders.
+   `src/host/__tests__/`, `src/client/__tests__/` or `src/shared/__tests__/` for the behavior you
+   introduce. The starter has no test script; its type-check projects already include
+   `vitest.config.ts` and any tests under those folders.
 4. Rebuild after source changes and run the [workspace checks](testing.md#workspace-checks). Do not
    commit the generated files under `lib/`; the release workflow builds them for npm.
 
@@ -65,7 +66,7 @@ before changing anything. Follow the [live check](testing.md#live-check) for the
 | Changed file in a linked package | How the running app sees it                                                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `src/` or imported CSS           | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                          |
-| Host TypeScript in `src/host/`   | Run the package build, then restart the app or trigger profile recomposition. Automatic watching requires an `hmr` watch root. |
+| Host or shared TypeScript        | Run the package build, then restart the app or trigger profile recomposition. Automatic watching requires an `hmr` watch root. |
 | `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                            |
 | `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                       |
 

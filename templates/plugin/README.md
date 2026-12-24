@@ -33,7 +33,7 @@ The badge appears only while the conversation composer is mounted.
 
 ## Development
 
-Follow the [workspace setup](../../docs/development.md) and edit `src/client.tsx`.
+Follow the [workspace setup](../../docs/development.md) and edit `src/client/index.tsx`.
 Run these commands from the repository root.
 
 ```sh

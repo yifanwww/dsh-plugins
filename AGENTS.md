@@ -14,10 +14,10 @@ Start with the shared rules below, then follow the links for the package you are
   until a second plugin genuinely needs the same code (then use `packages/*` and `workspace:*`).
 - **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
   developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
-- **Build before testing or packing.** Edit only `src/`; the Host TypeScript in `src/host/` compiles
-  to `lib/`, and browser sources build `lib/client.js`. Generated `lib/` files are ignored by Git;
-  run `pnpm build` before checks, tests, linking, or packing. Never clean the directory as a build
-  step.
+- **Build before testing or packing.** Edit only `src/`; `src/host/` and `src/shared/` compile to
+  `lib/host/` and `lib/shared/`, while `src/client/` bundles to `lib/client.js`. Generated `lib/`
+  files are ignored by Git; run `pnpm build` before checks, tests, linking, or packing. Never clean
+  the directory as a build step.
 - **Keep changelogs release-only.** Leave `CHANGELOG.md` unchanged outside release preparation.
   Add release notes only when preparing a release, following the
   [release conventions](docs/conventions.md#releases).

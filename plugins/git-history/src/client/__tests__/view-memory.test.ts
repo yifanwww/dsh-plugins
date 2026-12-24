@@ -5,7 +5,7 @@
  * only while a workspace stays selected.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 import {
   forgetWorkspace,
   opensOnWelcomePage,

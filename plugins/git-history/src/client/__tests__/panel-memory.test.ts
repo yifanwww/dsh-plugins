@@ -10,7 +10,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { createElement } from 'react';
@@ -20,7 +20,7 @@ import type { Commit } from '../types.js';
 import type { GitHistoryWelcomeState } from '../welcome.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const pluginRoot = path.resolve(here, '..', '..');
+const pluginRoot = path.resolve(here, '..', '..', '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
 
 /** Stand in for the DSH icon sprite module when rendering the browser components under Node. */
@@ -82,8 +82,8 @@ test('the panel paints remembered welcome data and history on its first render',
   const result = await build({
     stdin: {
       contents: [
-        "export { GitHistoryPanel } from './src/git-history-panel.js';",
-        "export * from './src/view-memory.js';",
+        "export { GitHistoryPanel } from './src/client/git-history-panel.js';",
+        "export * from './src/client/view-memory.js';",
       ].join('\n'),
       resolveDir: pluginRoot,
       loader: 'ts',
@@ -164,7 +164,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
 
   const result = await build({
     stdin: {
-      contents: "export { GitHistoryWelcome } from './src/welcome.js';",
+      contents: "export { GitHistoryWelcome } from './src/client/welcome.js';",
       resolveDir: pluginRoot,
       loader: 'ts',
     },

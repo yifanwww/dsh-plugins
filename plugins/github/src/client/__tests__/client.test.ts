@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 import type { ClientContext, SlotRegistrationOptions } from '../types.js';
 
 let loads = 0;
@@ -116,11 +116,11 @@ test('client.js registers the GitHub main panel and sidebar entry', async (t) =>
 
   const { window } = installWindow();
   loads += 1;
-  await import(/* @vite-ignore */ `../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
   const registration = window.registration;
   expectTruthy(registration, 'client.js must register a module');
   expect(registration.id).toBe('@dshai/github');
-  const source = readFileSync(new URL('../../lib/client.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../lib/client.js', import.meta.url), 'utf8');
   expect(source).toMatch(/state:\s*['"]api\/dsh-plugin-github\/state['"]/);
   expect(source).not.toMatch(/['"]\/api\/dsh-plugin-github\//);
 

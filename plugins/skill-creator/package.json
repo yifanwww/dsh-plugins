@@ -19,7 +19,7 @@
     "typecheck": "tsc -p tsconfig.host.json --noEmit"
   },
   "exports": {
-    ".": "./lib/index.js",
+    ".": "./lib/host/index.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"

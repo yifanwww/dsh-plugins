@@ -19,10 +19,10 @@ const SKILL_NAME = 'skill-creator';
 // same-name skill on disk intentionally wins over this one.
 const BUNDLED_SKILL_RANK = 600;
 
-const SKILL_URL = new URL('../assets/skill/skill-creator.md', import.meta.url);
+const SKILL_URL = new URL('../../assets/skill/skill-creator.md', import.meta.url);
 const RESOURCE_BASE: SkillResourceBase = {
   kind: 'directory',
-  path: fileURLToPath(new URL('../assets/skill/', import.meta.url)),
+  path: fileURLToPath(new URL('../../assets/skill/', import.meta.url)),
 };
 
 // Mirrors the skill catalog entry; keep it under 500 characters because the

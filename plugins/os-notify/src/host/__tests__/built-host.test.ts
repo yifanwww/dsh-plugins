@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import * as host from '../../../lib/index.js';
+import * as host from '../../../lib/host/index.js';
 
 test('built Host entry keeps its Loader exports and shared settings surface', () => {
   expect(host.name).toBe('os-notify');

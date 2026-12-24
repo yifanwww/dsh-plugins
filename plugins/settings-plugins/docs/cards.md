@@ -33,13 +33,13 @@ ctx.slots.inject('settings.plugins.card', () =>
   callback so it starts even when the provider is missing.
 - Return the claim disposer from the effect and the registration disposer from the slot callback.
   Use a stable, unique ID. Duplicate entries at the same priority can conflict.
-- Order cards with `order`. [OS Notifications](../../os-notify/src/client.tsx) uses 10 and
-  [Git History](../../git-history/src/client.tsx) uses 20. Keep expansion controls, label text
+- Order cards with `order`. [OS Notifications](../../os-notify/src/client/index.tsx) uses 10 and
+  [Git History](../../git-history/src/client/index.tsx) uses 20. Keep expansion controls, label text
   and error feedback inside the contributing plugin.
 
 ## Lifetime and diagnosis
 
-[The provider](../src/client.tsx) counts active claims. The first claim registers the section
+[The provider](../src/client/index.tsx) counts active claims. The first claim registers the section
 and declares its root-scoped list slot. Each disposer withdraws its claim once. The last withdrawal
 removes the section and its slot. The icon can stay registered while its section is absent.
 
@@ -47,7 +47,7 @@ If the page is missing, inspect the service and claim first. If the page is pres
 is missing, check the child slot, ID and component. A card with no claim of its own can appear
 while another plugin holds the page open, then vanish when that plugin unloads.
 
-See also [provider tests](../src/__tests__/client.test.ts) and the
-[contributor tests](../../os-notify/src/__tests__/client.test.ts). In a test profile, check one
+See also [provider tests](../src/client/__tests__/client.test.ts) and the
+[contributor tests](../../os-notify/src/client/__tests__/client.test.ts). In a test profile, check one
 contributor alone, both together and withdrawal of the last claim. Confirm that the page
 disappears after the last withdrawal and the contributing features work without the provider.

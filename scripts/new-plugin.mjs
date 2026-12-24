@@ -10,8 +10,8 @@
  * so a generated plugin already satisfies `pnpm check`.
  *
  * Both halves are authored in TypeScript: `src/host/index.ts` and
- * `src/client.tsx` are built once into the ignored `lib/` directory during
- * scaffolding.
+ * `src/client/index.tsx` are built once into the ignored `lib/` directory
+ * during scaffolding.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -163,7 +163,7 @@ for (const rel of created) console.log(`  plugins/${slug}/${rel}`);
 
 console.log(`
 Next:
-  1. Implement src/host/index.ts (Host) and src/client.tsx (browser).
+  1. Implement src/host/index.ts (Host) and src/client/index.tsx (browser).
      Rebuild both with "pnpm --filter ${packageName} build".
   2. Run "pnpm check" from the repo root.
   3. Install it into a profile by absolute path (it becomes a linked checkout):

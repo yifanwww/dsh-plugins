@@ -8,7 +8,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { createElement, type ReactElement } from 'react';
@@ -18,7 +18,7 @@ import { en } from '../locales.js';
 import type { Commit } from '../types.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const pluginRoot = path.resolve(here, '..', '..');
+const pluginRoot = path.resolve(here, '..', '..', '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
 
 const baseCommit: Commit = {
@@ -60,7 +60,7 @@ test('expanded commit details group fields and show full hashes', async (t) => {
 
   const result = await build({
     stdin: {
-      contents: "export { CommitRow } from './src/commit-row.js';",
+      contents: "export { CommitRow } from './src/client/commit-row.js';",
       resolveDir: pluginRoot,
       loader: 'ts',
     },

@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decorateCommits } from '../lib/git.js';
+import { decorateCommits } from '../lib/host/git.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const data = path.join(here, 'data');

@@ -8,7 +8,7 @@ packages and their build tools. No workspace process needs to run alongside dsh.
 flowchart TB
     profile["Profile selects bundles"] --> patch["Cordis patch layers"]
     patch --> row["Enabled Loader row"]
-    row --> host["Host entry · lib/index.js"]
+    row --> host["Host entry · lib/host/index.js"]
     row -->|dsh.client + ./client| loader["dsh client module loader"]
     loader --> client["Browser module · lib/client.js"]
     client -->|registers| slots["Page slots and effects"]
@@ -55,13 +55,13 @@ browser computes the graph. The checkout remains the source of truth for Git his
 
 ## Choosing a plugin boundary
 
-| Need                                      | Implementation to follow                                                                                                                |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.             |
-| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client.tsx) scopes a window listener to the plugin and focuses the current session's input. |
-| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                       |
-| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.               |
-| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.   |
+| Need                                      | Implementation to follow                                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                   |
+| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) scopes a window listener to the plugin and focuses the current session's input. |
+| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                             |
+| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                     |
+| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.         |
 
 The settings integration is optional at runtime. The two contributors can run independently of
 the page provider. Shared build tooling lives in [scripts/](scripts/). Introduce a shared runtime

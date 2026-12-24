@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ComponentType, ReactNode } from 'react';
-import { apply } from '../client.js';
+import { apply } from '../index.js';
 
 interface SlotProps {
   t?: (key: string) => string;

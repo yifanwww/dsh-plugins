@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
-import { apply } from '../client.js';
+import { apply } from '../index.js';
 
 const stops: Array<() => void> = [];
 

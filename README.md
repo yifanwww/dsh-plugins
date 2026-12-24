@@ -47,7 +47,7 @@ pnpm check
 ```
 
 To try it locally, give **Plugins → Add plugin** the absolute path to `plugins/composer-badge`.
-This links the checkout. Edit `src/client.tsx` inside the plugin and run
+This links the checkout. Edit `src/client/index.tsx` inside the plugin and run
 `pnpm --filter @dshai/composer-badge build` to refresh the badge.
 
 See the [development guide](docs/development.md) for the full workflow,

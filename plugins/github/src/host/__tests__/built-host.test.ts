@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import * as host from '../../../lib/index.js';
-import * as github from '../../../lib/github.js';
+import * as host from '../../../lib/host/index.js';
+import * as github from '../../../lib/host/github.js';
 
 test('built Host entry and helper module keep their published exports', () => {
   expect(host.name).toBe('github');

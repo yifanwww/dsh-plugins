@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { expectTruthy } from '../../../../../test-support/assertions.js';
 import type { SkillCandidate, SkillProvider, SkillProviderControl } from '@deepseek-ai/dsh-skill';
-import { apply } from '../../../lib/index.js';
+import { apply } from '../../../lib/host/index.js';
 
 /** Run `apply` against a minimal registry stand-in and return the provider. */
 function registeredProvider(): SkillProvider {

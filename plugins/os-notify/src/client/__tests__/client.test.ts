@@ -9,7 +9,7 @@
  * — but they pin the slot contract, the shared controls, and the element trees.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 
 type Translate = (key: string) => string;
 type NotificationPermissionValue = 'default' | 'denied' | 'granted';
@@ -275,7 +275,7 @@ async function loadPlugin(windowOptions?: WindowOptions): Promise<PluginModule> 
     },
   };
   loads += 1;
-  await import(/* @vite-ignore */ `../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
   expectTruthy(registration, 'client.js must register a module');
   const registered = registration;
   expect(registered.id).toBe('@dshai/os-notify');

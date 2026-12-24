@@ -4,10 +4,10 @@
     "lib": ["ES2022"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "rootDir": "src/host",
+    "rootDir": "src",
     "outDir": "lib",
     "types": ["node"]
   },
-  "include": ["src/host/**/*.ts"],
+  "include": ["src/host/**/*.ts", "src/shared/**/*.ts"],
   "exclude": ["src/**/__tests__"]
 }

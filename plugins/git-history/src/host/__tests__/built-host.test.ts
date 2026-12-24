@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import * as host from '../../../lib/index.js';
-import * as git from '../../../lib/git.js';
-import * as settings from '../../../lib/settings.js';
+import * as host from '../../../lib/host/index.js';
+import * as git from '../../../lib/host/git.js';
+import * as settings from '../../../lib/host/settings.js';
 
 test('built Host entry and helper modules keep their published exports', () => {
   expect(host.name).toBe('git-history');

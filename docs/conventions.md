@@ -10,7 +10,7 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Workspace directory       | `plugins/<slug>`                                            | `plugins/composer-focus`                                           |
 | Package name              | [Configured scope](../dsh-plugins.config.json) plus slug    | `@dshai/composer-focus`                                            |
 | `cordis.patch.yml`        | Unique row `id` equal to slug, `name` equal to package name | [Composer focus patch](../plugins/composer-focus/cordis.patch.yml) |
-| Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is compiled | `./lib/index.js`                                                   |
+| Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is compiled | `./lib/host/index.js`                                              |
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
@@ -25,11 +25,17 @@ dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
-lives in `src/host/`, `tsconfig.host.build.json` compiles it to `lib/index.js`, `tsconfig.host.json`
+lives in `src/host/`, `tsconfig.host.build.json` compiles it to `lib/host/index.js`, `tsconfig.host.json`
 type-checks the Host source and tests with no emit, and `tsconfig.json` references that project for
 editor TypeScript services. It includes its skill asset instead. A plugin whose behavior is entirely
 in the browser keeps a minimal Host source such as
 [Composer focus](../plugins/composer-focus/src/host/index.ts).
+
+Runtime source lives under `src/host/` for the Host, `src/client/` for the browser, and
+`src/shared/` for code both halves need. The Host build uses `rootDir: "src"` and `outDir: "lib"`,
+so `src/host/` and `src/shared/` keep their paths under `lib/`. Code that reads resources relative
+to `import.meta.url` can therefore use the same path from source and output. The browser build
+instead bundles `src/client/` and the browser's `src/shared/` imports into one `lib/client.js`.
 
 ## TypeScript configuration
 
@@ -41,11 +47,13 @@ its own environment and output policy. Every compiler config inherits the base p
 
 Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
 [Composer focus](../plugins/composer-focus/tsconfig.json) and [OS Notifications](../plugins/os-notify/tsconfig.json)—use
-separate compilation from type checking. `tsconfig.host.build.json` compiles `src/host/` to `lib/`
-with tests excluded. `tsconfig.client.build.json` supplies the browser build's compiler options
-and excludes `src/host` and `__tests__`; [build-client.mjs](../scripts/build-client.mjs) explicitly
-prefers it. `tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects:
-each includes that face's source, its tests under `__tests__`, and `vitest.config.ts`. A root
+separate compilation from type checking. `tsconfig.host.build.json` compiles `src/host/` and
+`src/shared/` to `lib/` with tests excluded. `tsconfig.client.build.json` supplies the browser
+build's compiler options and covers `src/client/` and `src/shared/` without tests;
+[build-client.mjs](../scripts/build-client.mjs) explicitly prefers it.
+`tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects: the Host
+project includes `src/host/` and `src/shared/`, the client project includes `src/client/` and
+`src/shared/`, and both include `vitest.config.ts` and their tests under `__tests__`. A root
 `tsconfig.json` solution file contains only references to the type-check projects so editors load
 the sources and tests. Skill creator, the host-only example, has just the
 `tsconfig.host.build.json` and `tsconfig.host.json` pair; the starter uses the dual-face layout.
@@ -68,9 +76,9 @@ files, and runs as part of `pnpm typecheck`.
 
 ## Browser build
 
-[build-client.mjs](../scripts/build-client.mjs) bundles `src/client.tsx` into `lib/client.js`.
+[build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
 Keep the starter's `build` and `typecheck` scripts and TypeScript configuration.
-Host code is compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
+Host and shared code are compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before checks, tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.
 
@@ -91,7 +99,7 @@ write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, C
   and `@tanstack/react-virtual`. List other runtime module-table requests in
   `dsh.client.external`. Confirm the page supplies each one. For shared UI primitives follow the
   [OS Notifications manifest](../plugins/os-notify/package.json) and
-  [local declarations](../plugins/os-notify/src/ui-primitives.d.ts).
+  [local declarations](../plugins/os-notify/src/client/ui-primitives.d.ts).
 - Plain `.css` imports are global. Scope selectors to the plugin or import `.module.css` for
   per-plugin, per-file hashed class names. CSS is embedded in `meta().stylesheets`. Supported
   images and fonts become data URLs because the client loader serves a single script.

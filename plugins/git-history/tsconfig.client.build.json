@@ -8,6 +8,6 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "exclude": ["src/host", "src/**/__tests__"]
+  "include": ["src/client/**/*.ts", "src/client/**/*.tsx", "src/shared/**/*.ts", "src/shared/**/*.tsx"],
+  "exclude": ["src/**/__tests__"]
 }

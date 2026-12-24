@@ -9,7 +9,7 @@
  * guard.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 
 interface SessionBinding {
   key?: string;
@@ -136,7 +136,7 @@ async function loadPlugin(options: TestOptions = {}): Promise<{ plugin: PluginMo
     },
   };
   loads += 1;
-  await import(/* @vite-ignore */ `../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
   expectTruthy(registration, 'client.js must register a module');
   expect(registration.id).toBe('@dshai/composer-focus');
   return { plugin: registration.factory(), window };

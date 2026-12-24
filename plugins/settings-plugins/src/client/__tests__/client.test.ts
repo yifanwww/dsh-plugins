@@ -11,7 +11,7 @@
  * downstream plugins rely on.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 
 interface SlotProps {
   t?: (key: string) => string;
@@ -147,7 +147,7 @@ async function loadPlugin(): Promise<PluginModule> {
     },
   };
   loads += 1;
-  await import(/* @vite-ignore */ `../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
   expectTruthy(registration, 'client.js must register a module');
   expect(registration.id).toBe('@dshai/settings-plugins');
   expect(typeof registration.meta, 'client.js must register stylesheet metadata').toBe('function');

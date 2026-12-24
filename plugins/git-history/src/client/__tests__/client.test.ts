@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../test-support/assertions.js';
+import { expectTruthy } from '../../../../../test-support/assertions.js';
 import type { ClientContext, PluginSettingsService, SlotRegistrationOptions } from '../types.js';
 
 let loads = 0;
@@ -132,11 +132,11 @@ test('client.js registers the Git History main panel, sidebar entry, and setting
 
   const { window } = installWindow();
   loads += 1;
-  await import(/* @vite-ignore */ `../../lib/client.js?case=${loads}`);
+  await import(/* @vite-ignore */ `../../../lib/client.js?case=${loads}`);
   const registration = window.registration;
   expectTruthy(registration, 'client.js must register a module');
   expect(registration.id).toBe('@dshai/git-history');
-  const source = readFileSync(new URL('../../lib/client.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../lib/client.js', import.meta.url), 'utf8');
   expect(source).toMatch(/state:\s*['"]api\/dsh-plugin-git-history\/state['"]/);
   expect(source).not.toMatch(/['"]\/api\/dsh-plugin-git-history\//);
 

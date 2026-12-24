@@ -32,8 +32,9 @@ browser demo as validation steps.
 
 ## Focused tests
 
-Place Vitest tests beside the source they cover, in `plugins/<slug>/src/__tests__/` for browser
-code and `plugins/<slug>/src/host/__tests__/` for Host code. Test files use the `.test.ts` or
+Place Vitest tests beside the source they cover, in `plugins/<slug>/src/client/__tests__/` for
+browser code, `plugins/<slug>/src/shared/__tests__/` for shared code and
+`plugins/<slug>/src/host/__tests__/` for Host code. Test files use the `.test.ts` or
 `.test.tsx` suffix. The root [vitest.config.ts](../vitest.config.ts) registers
 `plugins/*/vitest.config.ts` as projects. Each plugin owns a `defineProject` config: its test glob,
 Node environment, and any UI-primitives test alias stay local to that package. Project names default
@@ -44,8 +45,9 @@ Node. DOM tests start with
 `// @vitest-environment jsdom` and use React Testing Library with real React, components, and jsdom;
 [the shared primitives stand-in](../test-support/ui-primitives.tsx) replaces only what dsh supplies
 from its runtime module table. Host and client build configs exclude `__tests__`. Each package's
-Host type-check project covers Host source, its tests and `vitest.config.ts`; browser plugins add
-the corresponding client project for browser source and tests. Both emit nothing, pass the tests
+Host type-check project covers `src/host/`, `src/shared/`, their tests and `vitest.config.ts`;
+browser plugins add the corresponding client project for `src/client/`, shared source and client
+tests. Both emit nothing, pass the tests
 through strict `tsc`, import source through `.js` specifiers, and set `erasableSyntaxOnly`.
 Browser plugins also type-check their client build config, which keeps browser source free of the
 Node types tests need. A filtered
@@ -55,7 +57,8 @@ Vitest config and test-support files as part of `pnpm typecheck`. Vitest transfo
 TSX needs no extra test runner setup. Use Vitest's `test` and `expect` APIs throughout; tests do
 not import `node:assert`. The shared [`expectTruthy` helper](../test-support/assertions.ts) keeps
 TypeScript narrowing when a truthy check guards later access. Source-level tests import sibling
-source modules directly. Artifact-contract tests import `lib/*.js` and therefore require a build.
+source modules directly. Artifact-contract tests import generated `lib/host/*.js` or
+`lib/client.js` and therefore require a build.
 The workspace has no TypeScript path aliases, so the Vitest configs use Vite's relative resolution
 without `vite-tsconfig-paths`. This example runs the GitHub package suite, one file, and the GitHub
 project from the root.
@@ -75,17 +78,17 @@ pnpm test --project @dshai/github
   `lib/` to pin the compiled Loader exports.
 - **Browser contracts.** Load the generated script with a test module loader. Drive the observable
   event and assert effects, including disposal.
-  [Composer focus](../plugins/composer-focus/src/__tests__/client.test.ts) checks whether focus was
-  requested; its [jsdom test](../plugins/composer-focus/src/__tests__/focus-dom.test.ts)
+  [Composer focus](../plugins/composer-focus/src/client/__tests__/client.test.ts) checks whether focus was
+  requested; its [jsdom test](../plugins/composer-focus/src/client/__tests__/focus-dom.test.ts)
   dispatches real DOM keyboard events. Only a live editor can show where Chromium inserts text.
 - **State and rendering.** Use deterministic inputs for
-  [graph geometry](../plugins/git-history/src/__tests__/graph-layout.test.ts).
-  [Static React rendering](../plugins/git-history/src/__tests__/panel-memory.test.ts) checks the first
+  [graph geometry](../plugins/git-history/src/client/__tests__/graph-layout.test.ts).
+  [Static React rendering](../plugins/git-history/src/client/__tests__/panel-memory.test.ts) checks the first
   paint before effects. Real React/jsdom tests drive the
-  [OS Notifications card](../plugins/os-notify/src/__tests__/settings-card.test.tsx),
-  [Git History settings](../plugins/git-history/src/__tests__/settings-card.test.tsx),
-  [GitHub repositories](../plugins/github/src/__tests__/repositories-home.test.tsx), and
-  [Plugins page](../plugins/settings-plugins/src/__tests__/page.test.tsx). Use the
+  [OS Notifications card](../plugins/os-notify/src/client/__tests__/settings-card.test.tsx),
+  [Git History settings](../plugins/git-history/src/client/__tests__/settings-card.test.tsx),
+  [GitHub repositories](../plugins/github/src/client/__tests__/repositories-home.test.tsx), and
+  [Plugins page](../plugins/settings-plugins/src/client/__tests__/page.test.tsx). Use the
   [Chromium preview](../plugins/git-history/docs/history.md#browser-preview) for measured layout and
   automatic pagination.
 - **Skill content.** [Provider tests](../plugins/skill-creator/src/host/__tests__/skill.test.ts) check
