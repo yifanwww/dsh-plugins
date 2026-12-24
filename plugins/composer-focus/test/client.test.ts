@@ -8,8 +8,8 @@
  * running app can — but they do cover the registration shape and every typing
  * guard.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 
 interface SessionBinding {
   key?: string;
@@ -137,8 +137,8 @@ async function loadPlugin(options: TestOptions = {}): Promise<{ plugin: PluginMo
   };
   loads += 1;
   await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
-  assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, '@dshai/composer-focus');
+  expectTruthy(registration, 'client.js must register a module');
+  expect(registration.id).toBe('@dshai/composer-focus');
   return { plugin: registration.factory(), window };
 }
 
@@ -204,7 +204,7 @@ function press(window: TestWindow, overrides: Partial<TestKeyEvent> = {}): TestK
     ...rest,
   };
   const listener = window.listeners.get('keydown');
-  assert.ok(listener, 'apply must install a keydown listener');
+  expectTruthy(listener, 'apply must install a keydown listener');
   listener(event);
   return event;
 }
@@ -222,12 +222,12 @@ function quietly(body: () => void): void {
 
 test('registers one typing effect with only the services it uses', async () => {
   const { plugin } = await loadPlugin();
-  assert.deepEqual([...plugin.inject], ['conversation', 'uiSession']);
+  expect([...plugin.inject]).toStrictEqual(['conversation', 'uiSession']);
   const { ctx, effects } = makeContext();
   plugin.apply(ctx);
-  assert.equal(effects.length, 1);
-  assert.equal(effects[0].label, 'composer-focus: type to focus');
-  assert.equal(typeof effects[0].dispose, 'function');
+  expect(effects.length).toBe(1);
+  expect(effects[0].label).toBe('composer-focus: type to focus');
+  expect(typeof effects[0].dispose).toBe('function');
 });
 
 test('focuses the session input when a printable key starts typing', async () => {
@@ -238,7 +238,7 @@ test('focuses the session input when a printable key starts typing', async () =>
     },
   });
   press(window, { key: 'h', keyCode: 72 });
-  assert.equal(focused, 1);
+  expect(focused).toBe(1);
 });
 
 test('keeps Shift available for uppercase and symbol characters', async () => {
@@ -249,7 +249,7 @@ test('keeps Shift available for uppercase and symbol characters', async () => {
     },
   });
   press(window, { key: 'A', keyCode: 65, shiftKey: true });
-  assert.equal(focused, 1);
+  expect(focused).toBe(1);
 });
 
 test('leaves shortcut combinations alone', async () => {
@@ -262,7 +262,7 @@ test('leaves shortcut combinations alone', async () => {
   press(window, { ctrlKey: true });
   press(window, { metaKey: true });
   press(window, { altKey: true });
-  assert.equal(focused, 0);
+  expect(focused).toBe(0);
 });
 
 test('ignores non-character keys', async () => {
@@ -276,7 +276,7 @@ test('ignores non-character keys', async () => {
     press(window, { key, keyCode: 0 });
   }
   press(window, { key: ' ', keyCode: 32 });
-  assert.equal(focused, 0, 'navigation, activation, and Space keep their page behavior');
+  expect(focused, 'navigation, activation, and Space keep their page behavior').toBe(0);
 });
 
 test('ignores consumed keys, repeats, and compositions', async () => {
@@ -289,7 +289,7 @@ test('ignores consumed keys, repeats, and compositions', async () => {
   press(window, { defaultPrevented: true });
   press(window, { repeat: true });
   press(window, { isComposing: true });
-  assert.equal(focused, 0);
+  expect(focused).toBe(0);
 });
 
 test('focuses before an input-method composition starts', async () => {
@@ -301,7 +301,7 @@ test('focuses before an input-method composition starts', async () => {
   });
   press(window, { key: 'Process', keyCode: 229 });
   press(window, { key: 'Unidentified', keyCode: 229 });
-  assert.equal(focused, 2);
+  expect(focused).toBe(2);
 });
 
 test('ignores keys typed into another input or typeahead surface', async () => {
@@ -320,11 +320,11 @@ test('ignores keys typed into another input or typeahead surface', async () => {
       },
     },
   });
-  assert.equal(focused, 0);
-  assert.ok(selectors.length > 0);
-  assert.match(selectors[0], /\.xterm/, 'the terminal is part of the owned surfaces');
-  assert.match(selectors[0], /input/);
-  assert.match(selectors[0], /\[role="menu"\]/);
+  expect(focused).toBe(0);
+  expectTruthy(selectors.length > 0);
+  expect(selectors[0], 'the terminal is part of the owned surfaces').toMatch(/\.xterm/);
+  expect(selectors[0]).toMatch(/input/);
+  expect(selectors[0]).toMatch(/\[role="menu"\]/);
 });
 
 test('declines while a modal layer is open', async () => {
@@ -336,7 +336,7 @@ test('declines while a modal layer is open', async () => {
     },
   });
   press(window);
-  assert.equal(focused, 0);
+  expect(focused).toBe(0);
 });
 
 test('declines while a global main panel replaces the conversation', async () => {
@@ -348,7 +348,7 @@ test('declines while a global main panel replaces the conversation', async () =>
     },
   });
   press(window);
-  assert.equal(focused, 0);
+  expect(focused).toBe(0);
 });
 
 test('declines without a retained session', async () => {
@@ -360,7 +360,7 @@ test('declines without a retained session', async () => {
     },
   });
   press(window);
-  assert.equal(focused, 0);
+  expect(focused).toBe(0);
 });
 
 test('declines when the session input cannot be resolved', async () => {
@@ -370,7 +370,7 @@ test('declines when the session input cannot be resolved', async () => {
     },
   });
   quietly(() => {
-    assert.doesNotThrow(() => press(window));
+    expect(() => press(window)).not.toThrow();
   });
 });
 
@@ -381,14 +381,14 @@ test('a failing focus does not escape the keydown listener', async () => {
     },
   });
   quietly(() => {
-    assert.doesNotThrow(() => press(window));
+    expect(() => press(window)).not.toThrow();
   });
 });
 
 test('removes the keydown listener when the effect is disposed', async () => {
   const { window, effects } = await start();
   const effect = effects.find((entry) => entry.label === 'composer-focus: type to focus');
-  assert.ok(effect, 'the typing listener is owned by an effect');
+  expectTruthy(effect, 'the typing listener is owned by an effect');
   effect.dispose();
-  assert.equal(window.listeners.has('keydown'), false);
+  expect(window.listeners.has('keydown')).toBe(false);
 });

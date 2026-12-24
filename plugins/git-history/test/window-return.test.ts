@@ -2,8 +2,7 @@
  * Unit tests for the return-to-window trigger that refreshes Git History when
  * the user comes back from a terminal or another application.
  */
-import assert from 'node:assert/strict';
-import { test, type TestContext } from 'vitest';
+import { expect, test, type TestContext } from 'vitest';
 import { onWindowReturn } from '../src/window-return.ts';
 
 const testGlobals = globalThis as unknown as { window?: Window; document?: Document };
@@ -42,13 +41,13 @@ test('focus and visibility changes on the active page trigger a return refresh u
     returns += 1;
   });
   window.dispatchEvent(new Event('focus'));
-  assert.equal(returns, 1, 'window focus refreshes the visible page');
+  expect(returns, 'window focus refreshes the visible page').toBe(1);
   document.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(returns, 2, 'becoming visible refreshes the focused page');
+  expect(returns, 'becoming visible refreshes the focused page').toBe(2);
   stop();
   window.dispatchEvent(new Event('focus'));
   document.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(returns, 2, 'disposal removes both listeners');
+  expect(returns, 'disposal removes both listeners').toBe(2);
 });
 
 test('hidden or unfocused pages do not refresh on window events', (t) => {
@@ -60,14 +59,14 @@ test('hidden or unfocused pages do not refresh on window events', (t) => {
   window.dispatchEvent(new Event('focus'));
   window.dispatchEvent(new Event('blur'));
   document.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(returns, 0, 'leaving or arriving hidden does not refresh');
+  expect(returns, 'leaving or arriving hidden does not refresh').toBe(0);
   document.visibilityState = 'visible';
   document.focused = true;
   document.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(returns, 1, 'returning to a visible, focused page refreshes');
+  expect(returns, 'returning to a visible, focused page refreshes').toBe(1);
   document.focused = false;
   window.dispatchEvent(new Event('focus'));
-  assert.equal(returns, 1, 'focus without document focus is ignored');
+  expect(returns, 'focus without document focus is ignored').toBe(1);
   stop();
 });
 
@@ -80,7 +79,9 @@ test('the helper is a no-op without a browser window or document', (t) => {
     if (originalWindow !== undefined) testGlobals.window = originalWindow;
     if (originalDocument !== undefined) testGlobals.document = originalDocument;
   });
-  const stop = onWindowReturn(() => assert.fail('there is no page to return to'));
-  assert.equal(typeof stop, 'function');
+  const stop = onWindowReturn(() => {
+    throw new Error('there is no page to return to');
+  });
+  expect(typeof stop).toBe('function');
   stop();
 });

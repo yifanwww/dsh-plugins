@@ -10,8 +10,8 @@
  * paints the page — only a running app can — but they pin the contract
  * downstream plugins rely on.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 
 interface SlotProps {
   t?: (key: string) => string;
@@ -148,16 +148,16 @@ async function loadPlugin(): Promise<PluginModule> {
   };
   loads += 1;
   await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
-  assert.ok(registration, 'client.js must register a module');
-  assert.equal(registration.id, '@dshai/settings-plugins');
-  assert.equal(typeof registration.meta, 'function', 'client.js must register stylesheet metadata');
+  expectTruthy(registration, 'client.js must register a module');
+  expect(registration.id).toBe('@dshai/settings-plugins');
+  expect(typeof registration.meta, 'client.js must register stylesheet metadata').toBe('function');
   const stylesheets = registration.meta().stylesheets;
-  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  expect(Object.keys(stylesheets)).toStrictEqual(['client.css']);
   const css = stylesheets['client.css'].text();
-  assert.match(css, /\.dsh-plugin-settings-plugins-section\s*\{/);
-  assert.match(css, /\.dsh-plugin-settings-plugins-pageTitle\s*\{/);
-  assert.match(css, /\.dsh-plugin-settings-plugins-cards\s*\{/);
-  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
+  expect(css).toMatch(/\.dsh-plugin-settings-plugins-section\s*\{/);
+  expect(css).toMatch(/\.dsh-plugin-settings-plugins-pageTitle\s*\{/);
+  expect(css).toMatch(/\.dsh-plugin-settings-plugins-cards\s*\{/);
+  expect((css.match(/\{/g) ?? []).length, 'styles have balanced braces').toBe((css.match(/\}/g) ?? []).length);
   return registration.factory(requireModule);
 }
 
@@ -218,46 +218,45 @@ async function start() {
 
 test('provides the claim service and keeps the page hidden until claimed', async () => {
   const { effects, injections, registrations, services } = await start();
-  assert.deepEqual(
+  expect(
     effects.map((effect) => effect.label),
-    ['settings-plugins: dictionaries'],
     'styles travel in the bundle metadata instead of an effect that injects a style element',
-  );
-  assert.deepEqual(injections, ['settings.section.icon'], 'no claim, no section');
-  assert.equal(registrations.length, 1, 'only the navigation icon is registered');
+  ).toStrictEqual(['settings-plugins: dictionaries']);
+  expect(injections, 'no claim, no section').toStrictEqual(['settings.section.icon']);
+  expect(registrations.length, 'only the navigation icon is registered').toBe(1);
   const pluginSettings = services.pluginSettings;
-  assert.ok(pluginSettings);
-  assert.equal(typeof pluginSettings.contribute, 'function');
+  expectTruthy(pluginSettings);
+  expect(typeof pluginSettings.contribute).toBe('function');
 
   const withdraw = pluginSettings.contribute();
-  assert.deepEqual(injections, ['settings.section.icon', 'settings.section']);
+  expect(injections).toStrictEqual(['settings.section.icon', 'settings.section']);
   const section = registrations.find((entry) => entry.options.name === 'settings.section');
-  assert.ok(section, 'no settings.section registration');
-  assert.equal(section.active, true);
-  assert.equal(section.options.id, 'plugin-settings');
-  assert.equal(section.options.order, 30);
-  assert.equal(section.options.locale, 'settings-plugins');
-  assert.equal(section.options.label?.(), 'nav');
-  assert.deepEqual(section.options.children, {
+  expectTruthy(section, 'no settings.section registration');
+  expect(section.active).toBe(true);
+  expect(section.options.id).toBe('plugin-settings');
+  expect(section.options.order).toBe(30);
+  expect(section.options.locale).toBe('settings-plugins');
+  expect(section.options.label?.()).toBe('nav');
+  expect(section.options.children).toStrictEqual({
     'settings.plugins.card': { kind: 'list', scope: 'root' },
   });
 
   withdraw();
-  assert.equal(section.active, false, 'the last claim withdraws the page');
+  expect(section.active, 'the last claim withdraws the page').toBe(false);
 
   const withdrawAgain = pluginSettings.contribute();
   const claimed = registrations.filter((entry) => entry.options.name === 'settings.section' && entry.active);
-  assert.equal(claimed.length, 1, 'the page comes back for a new claim');
+  expect(claimed.length, 'the page comes back for a new claim').toBe(1);
   withdrawAgain();
 });
 
 test('renders the page title and the card outlet', async () => {
   const { registrations, services } = await start();
   const pluginSettings = services.pluginSettings;
-  assert.ok(pluginSettings);
+  expectTruthy(pluginSettings);
   pluginSettings.contribute();
   const section = registrations.find((entry) => entry.options.name === 'settings.section' && entry.active);
-  assert.ok(section, 'no claimed settings.section registration');
+  expectTruthy(section, 'no claimed settings.section registration');
   const rendered: Array<{ name: string; props: Record<string, unknown> }> = [];
   const page = section.component({
     t: (key) => key,
@@ -267,10 +266,10 @@ test('renders the page title and the card outlet', async () => {
     },
   });
   const [title, cards] = page.children;
-  assert.ok(isJsxElement(title));
-  assert.ok(isJsxElement(cards));
-  assert.equal(title.type, 'h2');
-  assert.deepEqual(title.children, ['nav']);
-  assert.equal(cards.props.className, 'dsh-plugin-settings-plugins-cards');
-  assert.deepEqual(rendered, [{ name: 'settings.plugins.card', props: {} }]);
+  expectTruthy(isJsxElement(title));
+  expectTruthy(isJsxElement(cards));
+  expect(title.type).toBe('h2');
+  expect(title.children).toStrictEqual(['nav']);
+  expect(cards.props.className).toBe('dsh-plugin-settings-plugins-cards');
+  expect(rendered).toStrictEqual([{ name: 'settings.plugins.card', props: {} }]);
 });

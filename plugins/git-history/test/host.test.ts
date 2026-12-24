@@ -6,12 +6,12 @@
  * group runs the same readers against temporary Git repositories on this
  * machine when Git is available.
  */
-import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import { promisify } from 'node:util';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
@@ -279,50 +279,50 @@ async function readJson<T>(response: Response): Promise<{ status: number; body: 
 
 function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): ConnectionFetchRoute {
   const route = routes.get(path);
-  assert.ok(route, `missing route ${path}`);
+  expectTruthy(route, `missing route ${path}`);
   return route;
 }
 
 function defined<T>(value: T | undefined, message: string): T {
-  assert.ok(value, message);
+  expectTruthy(value, message);
   return value;
 }
 
 test('settings normalize, validate, and persist atomically', async () => {
-  assert.deepEqual(DEFAULT_SETTINGS, { initialLoadSize: 300, loadMoreSize: 300 });
-  assert.deepEqual(normalizeStoredSettings(undefined), DEFAULT_SETTINGS);
-  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 0, loadMoreSize: 0 }), DEFAULT_SETTINGS);
-  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 120, fetchIntervalMinutes: 0 }), {
+  expect(DEFAULT_SETTINGS).toStrictEqual({ initialLoadSize: 300, loadMoreSize: 300 });
+  expect(normalizeStoredSettings(undefined)).toStrictEqual(DEFAULT_SETTINGS);
+  expect(normalizeStoredSettings({ initialLoadSize: 0, loadMoreSize: 0 })).toStrictEqual(DEFAULT_SETTINGS);
+  expect(normalizeStoredSettings({ initialLoadSize: 120, fetchIntervalMinutes: 0 })).toStrictEqual({
     initialLoadSize: 120,
     loadMoreSize: 300,
   });
-  assert.deepEqual(normalizeStoredSettings({ initialLoadSize: 120, loadMoreSize: 40 }), {
+  expect(normalizeStoredSettings({ initialLoadSize: 120, loadMoreSize: 40 })).toStrictEqual({
     initialLoadSize: 120,
     loadMoreSize: 40,
   });
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, fetchIntervalMinutes: 0 }), {
+  expect(normalizeStoredSettings({ pageSize: 120, fetchIntervalMinutes: 0 })).toStrictEqual({
     initialLoadSize: 120,
     loadMoreSize: 120,
   });
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, initialLoadSize: 50 }), {
+  expect(normalizeStoredSettings({ pageSize: 120, initialLoadSize: 50 })).toStrictEqual({
     initialLoadSize: 50,
     loadMoreSize: 120,
   });
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 120, loadMoreSize: 0 }), {
+  expect(normalizeStoredSettings({ pageSize: 120, loadMoreSize: 0 })).toStrictEqual({
     initialLoadSize: 120,
     loadMoreSize: 300,
   });
-  assert.deepEqual(normalizeStoredSettings({ pageSize: 6000 }), DEFAULT_SETTINGS);
+  expect(normalizeStoredSettings({ pageSize: 6000 })).toStrictEqual(DEFAULT_SETTINGS);
 
-  assert.deepEqual(validateSettingsPatch({ initialLoadSize: 50 }, DEFAULT_SETTINGS), {
+  expect(validateSettingsPatch({ initialLoadSize: 50 }, DEFAULT_SETTINGS)).toStrictEqual({
     initialLoadSize: 50,
     loadMoreSize: 300,
   });
-  assert.deepEqual(validateSettingsPatch({ loadMoreSize: 25, pageSize: 50 }, DEFAULT_SETTINGS), {
+  expect(validateSettingsPatch({ loadMoreSize: 25, pageSize: 50 }, DEFAULT_SETTINGS)).toStrictEqual({
     initialLoadSize: 300,
     loadMoreSize: 25,
   });
-  assert.deepEqual(validateSettingsPatch({ fetchIntervalMinutes: 0 }, DEFAULT_SETTINGS), DEFAULT_SETTINGS);
+  expect(validateSettingsPatch({ fetchIntervalMinutes: 0 }, DEFAULT_SETTINGS)).toStrictEqual(DEFAULT_SETTINGS);
   for (const bad of [
     { initialLoadSize: 0 },
     { initialLoadSize: 1.5 },
@@ -333,54 +333,50 @@ test('settings normalize, validate, and persist atomically', async () => {
     { loadMoreSize: '100' },
     { loadMoreSize: 5001 },
   ]) {
-    assert.throws(
-      () => validateSettingsPatch(bad, DEFAULT_SETTINGS),
-      (error) => error instanceof GitError && error.code === 'invalid-settings',
+    expect(() => validateSettingsPatch(bad, DEFAULT_SETTINGS)).toThrow(
+      expect.toSatisfy((error) => error instanceof GitError && error.code === 'invalid-settings'),
     );
   }
-  assert.throws(
-    () => validateSettingsPatch(null, DEFAULT_SETTINGS),
-    (error) => error instanceof GitError && error.code === 'invalid-settings',
+  expect(() => validateSettingsPatch(null, DEFAULT_SETTINGS)).toThrow(
+    expect.toSatisfy((error) => error instanceof GitError && error.code === 'invalid-settings'),
   );
 
   await withTemporaryDirectory(async (directory) => {
-    assert.deepEqual(await readSettings(directory), DEFAULT_SETTINGS);
+    expect(await readSettings(directory)).toStrictEqual(DEFAULT_SETTINGS);
     await writeFile(join(directory, 'config.json'), JSON.stringify({ pageSize: 120 }));
-    assert.deepEqual(await readSettings(directory), { initialLoadSize: 120, loadMoreSize: 120 });
+    expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 120, loadMoreSize: 120 });
     const saved = await updateSettings(directory, { initialLoadSize: 25 });
-    assert.deepEqual(saved, { initialLoadSize: 25, loadMoreSize: 120 });
-    assert.deepEqual(JSON.parse(await readFile(join(directory, 'config.json'), 'utf8')), saved);
-    assert.deepEqual(await readSettings(directory), saved);
+    expect(saved).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 120 });
+    expect(JSON.parse(await readFile(join(directory, 'config.json'), 'utf8'))).toStrictEqual(saved);
+    expect(await readSettings(directory)).toStrictEqual(saved);
     const updated = await updateSettings(directory, { loadMoreSize: 40 });
-    assert.deepEqual(updated, { initialLoadSize: 25, loadMoreSize: 40 });
-    await assert.rejects(
-      () => updateSettings(directory, { loadMoreSize: 6000 }),
+    expect(updated).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 40 });
+    await expect(() => updateSettings(directory, { loadMoreSize: 6000 })).rejects.toSatisfy(
       (error) => error instanceof GitError && error.code === 'invalid-settings',
     );
-    assert.deepEqual(await readSettings(directory), updated, 'an invalid patch does not overwrite stored settings');
+    expect(await readSettings(directory), 'an invalid patch does not overwrite stored settings').toStrictEqual(updated);
   });
 
-  assert.match(settingsDirectory({ DSH_HOME: '/custom/dsh' }, '/home/user'), /dsh-plugin-git-history$/);
-  assert.equal(
-    settingsDirectory({ DSH_HOME: '  ' }, '/home/user'),
+  expect(settingsDirectory({ DSH_HOME: '/custom/dsh' }, '/home/user')).toMatch(/dsh-plugin-git-history$/);
+  expect(settingsDirectory({ DSH_HOME: '  ' }, '/home/user')).toBe(
     join('/home/user', '.dsh', 'storages', 'dsh-plugin-git-history'),
   );
 });
 
 test('parseRefs separates branches, remote branches, and tags and skips symbolic refs', () => {
   const refs = parseRefs(REFS_OUTPUT);
-  assert.equal(refs.head, 'main');
-  assert.deepEqual(refs.branches, [
+  expect(refs.head).toBe('main');
+  expect(refs.branches).toStrictEqual([
     { name: 'main', hash: HASH_A, current: true },
     { name: 'feature', hash: HASH_B, current: false },
   ]);
-  assert.deepEqual(refs.remotes, [{ name: 'origin/main', hash: HASH_A }]);
-  assert.deepEqual(refs.tags, [
+  expect(refs.remotes).toStrictEqual([{ name: 'origin/main', hash: HASH_A }]);
+  expect(refs.tags).toStrictEqual([
     { name: 'v1.0', hash: HASH_C, annotated: false },
     { name: 'v2.0', hash: HASH_E, annotated: true },
   ]);
-  assert.deepEqual(parseRefs(''), { head: null, branches: [], remotes: [], tags: [] });
-  assert.equal(parseRefs(`${refLine({ name: 'refs/heads/crlf', hash: HASH_F })}\r\n`).branches[0].name, 'crlf');
+  expect(parseRefs('')).toStrictEqual({ head: null, branches: [], remotes: [], tags: [] });
+  expect(parseRefs(`${refLine({ name: 'refs/heads/crlf', hash: HASH_F })}\r\n`).branches[0].name).toBe('crlf');
 });
 
 test('parseLog reads ten NUL-separated fields per commit', () => {
@@ -393,70 +389,67 @@ test('parseLog reads ten NUL-separated fields per commit', () => {
   });
   const second = commitRecord({ hash: HASH_B, subject: 'Root', body: '' });
   const commits = parseLog(logOutput([first, second]));
-  assert.equal(commits.length, 2);
-  assert.deepEqual(commits[0].parents, [HASH_B, HASH_C]);
-  assert.equal(commits[0].hash, HASH_A);
-  assert.equal(commits[0].authorName, 'Alice A');
-  assert.equal(commits[0].authorEmail, 'alice@example.com');
-  assert.equal(commits[0].authorDate, 1700000001);
-  assert.equal(commits[0].subject, 'Merge feature');
-  assert.equal(commits[0].body, 'Line one\nLine two');
-  assert.deepEqual(commits[1].parents, []);
-  assert.equal(commits[1].body, '');
-  assert.deepEqual(parseLog(''), []);
+  expect(commits.length).toBe(2);
+  expect(commits[0].parents).toStrictEqual([HASH_B, HASH_C]);
+  expect(commits[0].hash).toBe(HASH_A);
+  expect(commits[0].authorName).toBe('Alice A');
+  expect(commits[0].authorEmail).toBe('alice@example.com');
+  expect(commits[0].authorDate).toBe(1700000001);
+  expect(commits[0].subject).toBe('Merge feature');
+  expect(commits[0].body).toBe('Line one\nLine two');
+  expect(commits[1].parents).toStrictEqual([]);
+  expect(commits[1].body).toBe('');
+  expect(parseLog('')).toStrictEqual([]);
 });
 
 test('decorateCommits attaches refs and marks the HEAD commit as current', () => {
   const refs = parseRefs(REFS_OUTPUT);
   const [commit, feature, tagged] = decorateCommits([{ hash: HASH_A }, { hash: HASH_B }, { hash: HASH_E }], refs);
-  assert.deepEqual(commit.refs, [
+  expect(commit.refs).toStrictEqual([
     { kind: 'branch', name: 'main', current: true },
     { kind: 'remote', name: 'origin/main' },
   ]);
-  assert.deepEqual(feature.refs, [{ kind: 'branch', name: 'feature' }]);
-  assert.deepEqual(tagged.refs, [{ kind: 'tag', name: 'v2.0' }]);
-  assert.equal(commit.current, true);
-  assert.equal(feature.current, undefined);
-  assert.equal(tagged.current, undefined);
+  expect(feature.refs).toStrictEqual([{ kind: 'branch', name: 'feature' }]);
+  expect(tagged.refs).toStrictEqual([{ kind: 'tag', name: 'v2.0' }]);
+  expect(commit.current).toBe(true);
+  expect(feature.current).toBe(undefined);
+  expect(tagged.current).toBe(undefined);
   const [other, head] = decorateCommits([{ hash: HASH_A }, { hash: HASH_B }], refs, HASH_B);
-  assert.equal(head.current, true, 'an explicit HEAD hash wins over the checked-out branch tip');
-  assert.equal(other.current, undefined);
+  expect(head.current, 'an explicit HEAD hash wins over the checked-out branch tip').toBe(true);
+  expect(other.current).toBe(undefined);
   const empty = decorateCommits([{ hash: HASH_F }], refs);
-  assert.deepEqual(empty[0].refs, []);
-  assert.equal(empty[0].current, undefined);
+  expect(empty[0].refs).toStrictEqual([]);
+  expect(empty[0].current).toBe(undefined);
 });
 
 test('createGitRunner runs Git through the subprocess service with prompts disabled', async () => {
   const { subprocess, calls } = fakeSubprocess(() => ({ stdout: 'ok\n' }));
   const runner = createGitRunner(subprocess);
   const output = await runner(['status', '--short'], { cwd: 'C:\\work\\repo' });
-  assert.deepEqual(output, { exitCode: 0, stdout: 'ok\n', stderr: '' });
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].argv, ['git.exe', '-C', 'C:\\work\\repo', 'status', '--short']);
-  assert.equal(calls[0].cwd, homedir());
-  assert.equal(calls[0].stdio.stdin, 'ignore');
+  expect(output).toStrictEqual({ exitCode: 0, stdout: 'ok\n', stderr: '' });
+  expect(calls.length).toBe(1);
+  expect(calls[0].argv).toStrictEqual(['git.exe', '-C', 'C:\\work\\repo', 'status', '--short']);
+  expect(calls[0].cwd).toBe(homedir());
+  expect(calls[0].stdio.stdin).toBe('ignore');
   const env = calls[0].env;
-  assert.ok(env);
-  assert.equal(env.GIT_TERMINAL_PROMPT, '0');
-  assert.equal(env.GCM_INTERACTIVE, 'never');
-  assert.equal(env.GIT_OPTIONAL_LOCKS, '0');
+  expectTruthy(env);
+  expect(env.GIT_TERMINAL_PROMPT).toBe('0');
+  expect(env.GCM_INTERACTIVE).toBe('never');
+  expect(env.GIT_OPTIONAL_LOCKS).toBe('0');
   const stdout = calls[0].stdio.stdout;
-  assert.ok(typeof stdout === 'object');
-  assert.ok(stdout.maxBytes >= 1024 * 1024);
-  assert.ok(calls[0].signal instanceof AbortSignal);
+  expectTruthy(typeof stdout === 'object');
+  expectTruthy(stdout.maxBytes >= 1024 * 1024);
+  expectTruthy(calls[0].signal instanceof AbortSignal);
 
-  assert.throws(
-    () => createGitRunner(undefined),
-    (error) => error instanceof GitError && error.code === 'git-unavailable',
+  expect(() => createGitRunner(undefined)).toThrow(
+    expect.toSatisfy((error) => error instanceof GitError && error.code === 'git-unavailable'),
   );
-  await assert.rejects(
-    () =>
-      createGitRunner({
-        resolveExecutable: async () => 'git.exe',
-        spawn: () => undefined as unknown as SubprocessHandle,
-      })(['status']),
-    (error) => error instanceof GitError && error.code === 'git-unavailable',
-  );
+  await expect(() =>
+    createGitRunner({
+      resolveExecutable: async () => 'git.exe',
+      spawn: () => undefined as unknown as SubprocessHandle,
+    })(['status']),
+  ).rejects.toSatisfy((error) => error instanceof GitError && error.code === 'git-unavailable');
   const missing = {
     resolveExecutable: async () => {
       throw Object.assign(new Error('missing'), { code: 'ENOENT' });
@@ -465,19 +458,18 @@ test('createGitRunner runs Git through the subprocess service with prompts disab
       throw new Error('must not spawn');
     },
   };
-  await assert.rejects(
-    () => createGitRunner(missing)(['status']),
+  await expect(() => createGitRunner(missing)(['status'])).rejects.toSatisfy(
     (error) => error instanceof GitError && error.code === 'git-missing',
   );
 });
 
 test('cleanDiagnostic removes URL credentials and caps long text', () => {
   const text = cleanDiagnostic("fatal: unable to access 'https://alice:secret@example.com/repo.git/': timeout");
-  assert.ok(!text.includes('secret'));
-  assert.ok(!text.includes('alice:'));
-  assert.match(text, /https:\/\/\*\*\*@example\.com/);
-  assert.equal(cleanDiagnostic('x'.repeat(500)).length, 400);
-  assert.equal(cleanDiagnostic('  a \n b  '), 'a b');
+  expectTruthy(!text.includes('secret'));
+  expectTruthy(!text.includes('alice:'));
+  expect(text).toMatch(/https:\/\/\*\*\*@example\.com/);
+  expect(cleanDiagnostic('x'.repeat(500)).length).toBe(400);
+  expect(cleanDiagnostic('  a \n b  ')).toBe('a b');
 });
 
 test('probeWorkspace uses rev-parse and recognizes work trees', async () => {
@@ -486,14 +478,14 @@ test('probeWorkspace uses rev-parse and recognizes work trees', async () => {
     calls.push({ args, options });
     return { exitCode: 0, stdout: 'true\nC:/work/repo\n', stderr: '' };
   };
-  assert.deepEqual(await probeWorkspace(runner, 'C:\\work\\repo'), { isGitRepo: true, root: 'C:/work/repo' });
-  assert.deepEqual(calls[0].args, ['rev-parse', '--is-inside-work-tree', '--show-toplevel']);
-  assert.equal(calls[0].options?.cwd, 'C:\\work\\repo');
+  expect(await probeWorkspace(runner, 'C:\\work\\repo')).toStrictEqual({ isGitRepo: true, root: 'C:/work/repo' });
+  expect(calls[0].args).toStrictEqual(['rev-parse', '--is-inside-work-tree', '--show-toplevel']);
+  expect(calls[0].options?.cwd).toBe('C:\\work\\repo');
 
   const notRepo = async () => ({ exitCode: 128, stdout: '', stderr: 'fatal: not a git repository' });
-  assert.deepEqual(await probeWorkspace(notRepo, 'C:\\work\\plain'), { isGitRepo: false });
+  expect(await probeWorkspace(notRepo, 'C:\\work\\plain')).toStrictEqual({ isGitRepo: false });
   const bare = async () => ({ exitCode: 0, stdout: 'false\n', stderr: '' });
-  assert.deepEqual(await probeWorkspace(bare, 'C:\\work\\bare.git'), { isGitRepo: false });
+  expect(await probeWorkspace(bare, 'C:\\work\\bare.git')).toStrictEqual({ isGitRepo: false });
 });
 
 test('readRepository counts the total on the first page and skips counting on later pages', async () => {
@@ -523,45 +515,42 @@ test('readRepository counts the total on the first page and skips counting on la
   };
   const page = await readRepository(runner, 'C:/repo', { offset: 0, limit: 2 });
   const logged = defined(logArgs, 'git log was called');
-  assert.deepEqual(headArgs, ['rev-parse', '--verify', '--quiet', 'HEAD']);
-  assert.ok(logged.includes('--max-count=3'));
-  assert.ok(logged.includes('--skip=0'));
-  assert.ok(logged.includes('--date-order'), 'parents must follow all of their children');
-  assert.ok(logged.includes('--branches'));
-  assert.ok(logged.includes('--tags'));
-  assert.ok(logged.includes('--remotes'));
-  assert.ok(logged.includes('HEAD'));
-  assert.equal(logged.includes('--all'), false);
-  assert.equal(countCalls.length, 1);
-  assert.ok(countCalls[0].includes('--count'));
-  assert.ok(countCalls[0].includes('--branches'));
-  assert.ok(countCalls[0].includes('--tags'));
-  assert.ok(countCalls[0].includes('--remotes'));
-  assert.ok(countCalls[0].includes('HEAD'));
-  assert.equal(countCalls[0].includes('--all'), false);
-  assert.equal(page.hasMore, true);
-  assert.equal(page.total, 7);
-  assert.equal(page.commits.length, 2);
-  assert.equal(page.commits[0].hash, HASH_A);
-  assert.equal(page.commits[0].current, true);
-  assert.deepEqual(page.commits[0].refs, [
+  expect(headArgs).toStrictEqual(['rev-parse', '--verify', '--quiet', 'HEAD']);
+  expectTruthy(logged.includes('--max-count=3'));
+  expectTruthy(logged.includes('--skip=0'));
+  expectTruthy(logged.includes('--date-order'), 'parents must follow all of their children');
+  expectTruthy(logged.includes('--branches'));
+  expectTruthy(logged.includes('--tags'));
+  expectTruthy(logged.includes('--remotes'));
+  expectTruthy(logged.includes('HEAD'));
+  expect(logged.includes('--all')).toBe(false);
+  expect(countCalls.length).toBe(1);
+  expectTruthy(countCalls[0].includes('--count'));
+  expectTruthy(countCalls[0].includes('--branches'));
+  expectTruthy(countCalls[0].includes('--tags'));
+  expectTruthy(countCalls[0].includes('--remotes'));
+  expectTruthy(countCalls[0].includes('HEAD'));
+  expect(countCalls[0].includes('--all')).toBe(false);
+  expect(page.hasMore).toBe(true);
+  expect(page.total).toBe(7);
+  expect(page.commits.length).toBe(2);
+  expect(page.commits[0].hash).toBe(HASH_A);
+  expect(page.commits[0].current).toBe(true);
+  expect(page.commits[0].refs).toStrictEqual([
     { kind: 'branch', name: 'main', current: true },
     { kind: 'remote', name: 'origin/main' },
   ]);
-  assert.equal(page.commits[1].hash, HASH_B);
-  assert.equal(page.commits[1].current, undefined);
-  assert.deepEqual(page.commits[1].refs, [{ kind: 'branch', name: 'feature' }]);
-  assert.deepEqual(
-    page.refs.branches.map((branch) => branch.name),
-    ['main', 'feature'],
-  );
+  expect(page.commits[1].hash).toBe(HASH_B);
+  expect(page.commits[1].current).toBe(undefined);
+  expect(page.commits[1].refs).toStrictEqual([{ kind: 'branch', name: 'feature' }]);
+  expect(page.refs.branches.map((branch) => branch.name)).toStrictEqual(['main', 'feature']);
 
   const later = await readRepository(runner, 'C:/repo', { offset: 2, limit: 2 });
-  assert.ok(defined(logArgs, 'git log was called again').includes('--skip=2'));
-  assert.equal(countCalls.length, 1, 'later pages do not repeat the full-history count');
-  assert.equal(later.total, null);
-  assert.equal(later.hasMore, true);
-  assert.equal(later.commits.length, 2);
+  expectTruthy(defined(logArgs, 'git log was called again').includes('--skip=2'));
+  expect(countCalls.length, 'later pages do not repeat the full-history count').toBe(1);
+  expect(later.total).toBe(null);
+  expect(later.hasMore).toBe(true);
+  expect(later.commits.length).toBe(2);
 });
 
 test('readRepository handles a repository without HEAD or refs', async () => {
@@ -581,20 +570,18 @@ test('readRepository handles a repository without HEAD or refs', async () => {
     throw new Error(`unexpected ${args.join(' ')}`);
   };
   const page = await readRepository(runner, 'C:/empty', { offset: 0, limit: 300 });
-  assert.equal(
+  expect(
     defined(logArgs, 'git log was called').includes('HEAD'),
-    false,
     'an unborn branch must not be passed to git log',
-  );
-  assert.equal(
+  ).toBe(false);
+  expect(
     defined(countArgs, 'git rev-list was called').includes('HEAD'),
-    false,
     'an unborn branch must not be passed to git rev-list',
-  );
-  assert.deepEqual(page.commits, []);
-  assert.equal(page.hasMore, false);
-  assert.equal(page.total, 0);
-  assert.deepEqual(page.refs, { head: null, branches: [], remotes: [], tags: [] });
+  ).toBe(false);
+  expect(page.commits).toStrictEqual([]);
+  expect(page.hasMore).toBe(false);
+  expect(page.total).toBe(0);
+  expect(page.refs).toStrictEqual({ head: null, branches: [], remotes: [], tags: [] });
 });
 
 function fixtureCommits() {
@@ -621,16 +608,16 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
     const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
 
     const state = await readJson<StateBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
-    assert.equal(state.status, 200);
-    assert.equal(state.body.ok, true);
-    assert.deepEqual(state.body.settings, DEFAULT_SETTINGS);
-    assert.deepEqual(state.body.workspaces, [
+    expect(state.status).toBe(200);
+    expect(state.body.ok).toBe(true);
+    expect(state.body.settings).toStrictEqual(DEFAULT_SETTINGS);
+    expect(state.body.workspaces).toStrictEqual([
       { id: 'ws-git', title: 'Repo', path: workspacePath, isGitRepo: true, root: workspacePath.replaceAll('\\', '/') },
       { id: 'ws-plain', title: 'Plain folder', path: plainPath, isGitRepo: false },
     ]);
 
     const loaded = await readJson<SettingsBody>(await routeOf(routes, ROUTES.settings).fetch(request(ROUTES.settings)));
-    assert.deepEqual(loaded.body.settings, DEFAULT_SETTINGS);
+    expect(loaded.body.settings).toStrictEqual(DEFAULT_SETTINGS);
 
     const saved = await readJson<SettingsBody>(
       await routeOf(routes, ROUTES.settings).fetch(
@@ -641,10 +628,10 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
         }),
       ),
     );
-    assert.equal(saved.status, 200);
-    assert.deepEqual(saved.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
-    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
-    assert.equal(warnings.length, 0);
+    expect(saved.status).toBe(200);
+    expect(saved.body.settings).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
+    expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
+    expect(warnings.length).toBe(0);
 
     const invalid = await readJson<ErrorBody>(
       await routeOf(routes, ROUTES.settings).fetch(
@@ -655,9 +642,9 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
         }),
       ),
     );
-    assert.equal(invalid.status, 400);
-    assert.equal(invalid.body.error.code, 'invalid-settings');
-    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe('invalid-settings');
+    expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
 
     const invalidMore = await readJson<ErrorBody>(
       await routeOf(routes, ROUTES.settings).fetch(
@@ -668,53 +655,53 @@ test('Host routes: state, settings, and commits against a fake Git', async () =>
         }),
       ),
     );
-    assert.equal(invalidMore.status, 400);
-    assert.equal(invalidMore.body.error.code, 'invalid-settings');
-    assert.deepEqual(await readSettings(directory), { initialLoadSize: 2, loadMoreSize: 1 });
+    expect(invalidMore.status).toBe(400);
+    expect(invalidMore.body.error.code).toBe('invalid-settings');
+    expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
 
     const first = await readJson<CommitsBody>(
       await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=0`)),
     );
-    assert.equal(first.status, 200);
-    assert.equal(first.body.offset, 0);
-    assert.equal(first.body.limit, 2);
-    assert.equal(first.body.hasMore, true);
-    assert.equal(first.body.total, 3);
-    assert.equal(first.body.commits.length, 2);
-    assert.equal(first.body.commits[0].subject, 'Newest commit');
-    assert.equal(first.body.workspace.id, 'ws-git');
-    assert.equal(first.body.root, workspacePath.replaceAll('\\', '/'));
-    assert.deepEqual(first.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
+    expect(first.status).toBe(200);
+    expect(first.body.offset).toBe(0);
+    expect(first.body.limit).toBe(2);
+    expect(first.body.hasMore).toBe(true);
+    expect(first.body.total).toBe(3);
+    expect(first.body.commits.length).toBe(2);
+    expect(first.body.commits[0].subject).toBe('Newest commit');
+    expect(first.body.workspace.id).toBe('ws-git');
+    expect(first.body.root).toBe(workspacePath.replaceAll('\\', '/'));
+    expect(first.body.settings).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
 
     const second = await readJson<CommitsBody>(
       await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=2`)),
     );
-    assert.equal(second.status, 200);
-    assert.equal(second.body.offset, 2);
-    assert.equal(second.body.limit, 1);
-    assert.deepEqual(second.body.settings, { initialLoadSize: 2, loadMoreSize: 1 });
-    assert.equal(second.body.hasMore, false);
-    assert.equal(second.body.total, null);
-    assert.equal(second.body.commits.length, 1);
-    assert.equal(second.body.commits[0].subject, 'First commit');
+    expect(second.status).toBe(200);
+    expect(second.body.offset).toBe(2);
+    expect(second.body.limit).toBe(1);
+    expect(second.body.settings).toStrictEqual({ initialLoadSize: 2, loadMoreSize: 1 });
+    expect(second.body.hasMore).toBe(false);
+    expect(second.body.total).toBe(null);
+    expect(second.body.commits.length).toBe(1);
+    expect(second.body.commits[0].subject).toBe('First commit');
 
     const badOffset = await readJson<ErrorBody>(
       await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-git&offset=-1`)),
     );
-    assert.equal(badOffset.status, 400);
-    assert.equal(badOffset.body.error.code, 'invalid-offset');
+    expect(badOffset.status).toBe(400);
+    expect(badOffset.body.error.code).toBe('invalid-offset');
 
     const missing = await readJson<ErrorBody>(
       await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=missing`)),
     );
-    assert.equal(missing.status, 404);
-    assert.equal(missing.body.error.code, 'workspace-not-found');
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('workspace-not-found');
 
     const plain = await readJson<ErrorBody>(
       await routeOf(routes, ROUTES.commits).fetch(request(`${ROUTES.commits}?workspaceId=ws-plain`)),
     );
-    assert.equal(plain.status, 400);
-    assert.equal(plain.body.error.code, 'not-a-repository');
+    expect(plain.status).toBe(400);
+    expect(plain.body.error.code).toBe('not-a-repository');
   });
 });
 
@@ -727,17 +714,17 @@ test('Host routes fail clearly when Git is missing and apply registers all three
     const { ctx, warnings } = routeContext(subprocess, [{ id: 'ws-git', title: 'Repo', path: 'C:\\work\\repo' }]);
     const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
     const state = await readJson<ErrorBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
-    assert.equal(state.status, 502);
-    assert.equal(state.body.error.code, 'git-missing');
-    assert.equal(warnings.length, 0);
+    expect(state.status).toBe(502);
+    expect(state.body.error.code).toBe('git-missing');
+    expect(warnings.length).toBe(0);
   });
 
   const { subprocess: okSubprocess } = fakeSubprocess(makeFakeRepo('C:\\work\\repo', { commits: fixtureCommits() }));
   const { ctx, registered } = routeContext(okSubprocess, []);
   apply(ctx);
-  assert.deepEqual([...registered.keys()].sort(), Object.values(ROUTES).sort());
-  assert.deepEqual(routeOf(registered, ROUTES.commits).methods, ['GET']);
-  assert.deepEqual(routeOf(registered, ROUTES.settings).methods, ['GET', 'POST']);
+  expect([...registered.keys()].sort()).toStrictEqual(Object.values(ROUTES).sort());
+  expect(routeOf(registered, ROUTES.commits).methods).toStrictEqual(['GET']);
+  expect(routeOf(registered, ROUTES.settings).methods).toStrictEqual(['GET', 'POST']);
 });
 
 test(
@@ -817,80 +804,79 @@ test(
     };
 
     const probe = await probeWorkspace(runner, repo);
-    assert.equal(probe.isGitRepo, true);
-    assert.equal(resolve(probe.root), resolve(repo));
+    expectTruthy(probe.isGitRepo);
+    expect(resolve(probe.root)).toBe(resolve(repo));
 
     const plain = join(root, 'plain');
     await mkdir(plain);
-    assert.deepEqual(await probeWorkspace(runner, plain), { isGitRepo: false });
+    expect(await probeWorkspace(runner, plain)).toStrictEqual({ isGitRepo: false });
 
     const empty = join(root, 'empty');
     await mkdir(empty);
     git(empty, ['init', '-b', 'main']);
-    assert.equal((await probeWorkspace(runner, empty)).isGitRepo, true);
+    expect((await probeWorkspace(runner, empty)).isGitRepo).toBe(true);
     const emptyPage = await readRepository(runner, empty, { offset: 0, limit: 300 });
-    assert.deepEqual(emptyPage.commits, []);
-    assert.equal(emptyPage.hasMore, false);
-    assert.equal(emptyPage.total, 0);
-    assert.deepEqual(emptyPage.refs.branches, []);
+    expect(emptyPage.commits).toStrictEqual([]);
+    expect(emptyPage.hasMore).toBe(false);
+    expect(emptyPage.total).toBe(0);
+    expect(emptyPage.refs.branches).toStrictEqual([]);
 
     const all = await readRepository(runner, repo, { offset: 0, limit: 50 });
-    assert.equal(all.hasMore, false);
-    assert.equal(all.total, 4);
-    assert.equal(all.refs.head, 'main');
-    assert.deepEqual(all.refs.branches.map((branch) => branch.name).sort(), ['feature', 'main']);
-    assert.deepEqual(all.refs.remotes.map((entry) => entry.name).sort(), ['origin/feature', 'origin/main']);
+    expect(all.hasMore).toBe(false);
+    expect(all.total).toBe(4);
+    expect(all.refs.head).toBe('main');
+    expect(all.refs.branches.map((branch) => branch.name).sort()).toStrictEqual(['feature', 'main']);
+    expect(all.refs.remotes.map((entry) => entry.name).sort()).toStrictEqual(['origin/feature', 'origin/main']);
     const tags = new Map(all.refs.tags.map((tag) => [tag.name, tag]));
     const tagOf = (name: string) => defined(tags.get(name), `tag ${name} exists`);
-    assert.equal(tagOf('v1.0').hash, c1);
-    assert.equal(tagOf('v1.0').annotated, false);
-    assert.equal(tagOf('v2.0').hash, c3);
-    assert.equal(tagOf('v2.0').annotated, true);
+    expect(tagOf('v1.0').hash).toBe(c1);
+    expect(tagOf('v1.0').annotated).toBe(false);
+    expect(tagOf('v2.0').hash).toBe(c3);
+    expect(tagOf('v2.0').annotated).toBe(true);
 
-    assert.equal(all.commits.length, 4);
+    expect(all.commits.length).toBe(4);
     const byHash = new Map(all.commits.map((commit) => [commit.hash, commit]));
     const commitOf = (hash: string) => defined(byHash.get(hash), `commit ${hash} exists`);
-    assert.deepEqual([...byHash.keys()].sort(), [c1, c2, c3, c4].sort());
-    assert.equal(commitOf(c1).subject, 'first commit');
-    assert.equal(commitOf(c1).body, 'Body line 1.\nBody line 2.');
-    assert.deepEqual(commitOf(c1).parents, []);
-    assert.equal(commitOf(c1).authorName, 'Alice A');
-    assert.equal(commitOf(c1).authorEmail, 'alice@example.com');
-    assert.ok(commitOf(c1).authorDate > 0);
-    assert.deepEqual(commitOf(c1).refs, [{ kind: 'tag', name: 'v1.0' }]);
-    assert.deepEqual(commitOf(c4).parents, [c2]);
+    expect([...byHash.keys()].sort()).toStrictEqual([c1, c2, c3, c4].sort());
+    expect(commitOf(c1).subject).toBe('first commit');
+    expect(commitOf(c1).body).toBe('Body line 1.\nBody line 2.');
+    expect(commitOf(c1).parents).toStrictEqual([]);
+    expect(commitOf(c1).authorName).toBe('Alice A');
+    expect(commitOf(c1).authorEmail).toBe('alice@example.com');
+    expectTruthy(commitOf(c1).authorDate > 0);
+    expect(commitOf(c1).refs).toStrictEqual([{ kind: 'tag', name: 'v1.0' }]);
+    expect(commitOf(c4).parents).toStrictEqual([c2]);
 
     const featureRefs = commitOf(c3).refs;
-    assert.ok(featureRefs.some((ref) => ref.kind === 'branch' && ref.name === 'feature'));
-    assert.ok(featureRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/feature'));
-    assert.ok(featureRefs.some((ref) => ref.kind === 'tag' && ref.name === 'v2.0'));
+    expectTruthy(featureRefs.some((ref) => ref.kind === 'branch' && ref.name === 'feature'));
+    expectTruthy(featureRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/feature'));
+    expectTruthy(featureRefs.some((ref) => ref.kind === 'tag' && ref.name === 'v2.0'));
     const mainRefs = commitOf(c4).refs;
-    assert.ok(mainRefs.some((ref) => ref.kind === 'branch' && ref.name === 'main' && ref.current === true));
-    assert.ok(mainRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/main'));
-    assert.equal(commitOf(c4).current, true);
-    for (const hash of [c1, c2, c3]) assert.equal(commitOf(hash).current, undefined);
+    expectTruthy(mainRefs.some((ref) => ref.kind === 'branch' && ref.name === 'main' && ref.current === true));
+    expectTruthy(mainRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/main'));
+    expect(commitOf(c4).current).toBe(true);
+    for (const hash of [c1, c2, c3]) expect(commitOf(hash).current).toBe(undefined);
 
     const page1 = await readRepository(runner, repo, { offset: 0, limit: 2 });
     const page2 = await readRepository(runner, repo, { offset: 2, limit: 2 });
     const page3 = await readRepository(runner, repo, { offset: 4, limit: 2 });
-    assert.equal(page1.hasMore, true);
-    assert.equal(page1.total, 4);
-    assert.equal(page1.commits.length, 2);
-    assert.equal(page2.hasMore, false);
-    assert.equal(page2.total, null);
-    assert.equal(page2.commits.length, 2);
-    assert.equal(page3.hasMore, false);
-    assert.equal(page3.total, null);
-    assert.equal(page3.commits.length, 0);
-    assert.deepEqual(
-      [...page1.commits, ...page2.commits].map((commit) => commit.hash),
+    expect(page1.hasMore).toBe(true);
+    expect(page1.total).toBe(4);
+    expect(page1.commits.length).toBe(2);
+    expect(page2.hasMore).toBe(false);
+    expect(page2.total).toBe(null);
+    expect(page2.commits.length).toBe(2);
+    expect(page3.hasMore).toBe(false);
+    expect(page3.total).toBe(null);
+    expect(page3.commits.length).toBe(0);
+    expect([...page1.commits, ...page2.commits].map((commit) => commit.hash)).toStrictEqual(
       all.commits.map((commit) => commit.hash),
     );
 
     const indexByHash = new Map(all.commits.map((commit, index) => [commit.hash, index]));
     for (const commit of all.commits) {
       for (const parent of commit.parents) {
-        assert.ok(
+        expectTruthy(
           (indexByHash.get(parent) ?? -1) > (indexByHash.get(commit.hash) ?? -1),
           'date order keeps every parent after its children',
         );
@@ -900,27 +886,23 @@ test(
     git(repo, ['checkout', '--detach', c2]);
     const detached = await readRepository(runner, repo, { offset: 0, limit: 50 });
     const detachedByHash = new Map(detached.commits.map((commit) => [commit.hash, commit]));
-    assert.equal(
-      detached.refs.branches.some((branch) => branch.current),
-      false,
-    );
-    assert.equal(
+    expect(detached.refs.branches.some((branch) => branch.current)).toBe(false);
+    expect(
       defined(detachedByHash.get(c2), 'the detached HEAD commit exists').current,
-      true,
       'a detached HEAD still names the current commit',
-    );
+    ).toBe(true);
     for (const hash of [c1, c3, c4]) {
-      assert.equal(defined(detachedByHash.get(hash), `commit ${hash} exists`).current, undefined);
+      expect(defined(detachedByHash.get(hash), `commit ${hash} exists`).current).toBe(undefined);
     }
-    assert.equal(detached.total, 4);
+    expect(detached.total).toBe(4);
 
     await writeFile(join(repo, 'e.txt'), 'five\n');
     git(repo, ['add', 'e.txt']);
     git(repo, ['commit', '-m', 'detached commit']);
     const c5 = git(repo, ['rev-parse', 'HEAD']);
     const detachedWithCommit = await readRepository(runner, repo, { offset: 0, limit: 50 });
-    assert.equal(detachedWithCommit.total, 5, 'commits reachable only from a detached HEAD count too');
-    assert.equal(detachedWithCommit.hasMore, false);
-    assert.deepEqual(detachedWithCommit.commits.map((commit) => commit.hash).sort(), [c1, c2, c3, c4, c5].sort());
+    expect(detachedWithCommit.total, 'commits reachable only from a detached HEAD count too').toBe(5);
+    expect(detachedWithCommit.hasMore).toBe(false);
+    expect(detachedWithCommit.commits.map((commit) => commit.hash).sort()).toStrictEqual([c1, c2, c3, c4, c5].sort());
   },
 );

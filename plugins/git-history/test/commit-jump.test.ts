@@ -3,8 +3,7 @@
  * already loaded commit, request another page, wait for work in flight, or
  * report a parent that the loaded history does not contain.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import { nextCommitJumpAction, type CommitJumpInput } from '../src/commit-jump.ts';
 import type { Commit } from '../src/types.ts';
 
@@ -26,35 +25,31 @@ const commits = [commit('a'), commit('b')];
 const base: CommitJumpInput = { commits, target: 'b', ready: true, busy: false, hasMore: true, loadFailed: false };
 
 test('a loaded parent opens at once, even while another page is loading', () => {
-  assert.equal(nextCommitJumpAction(base), 'open');
-  assert.equal(
+  expect(nextCommitJumpAction(base)).toBe('open');
+  expect(
     nextCommitJumpAction({ ...base, busy: true, hasMore: false, loadFailed: true }),
-    'open',
     'an already loaded target does not wait for unrelated work',
-  );
-  assert.equal(
+  ).toBe('open');
+  expect(
     nextCommitJumpAction({ ...base, ready: false }),
-    'wait',
     'the list must be rendered before a target can be opened and scrolled into view',
-  );
+  ).toBe('wait');
 });
 
 test('an unloaded parent requests older pages one at a time', () => {
-  assert.equal(nextCommitJumpAction({ ...base, target: 'missing' }), 'load');
-  assert.equal(nextCommitJumpAction({ ...base, target: 'missing', ready: false }), 'wait');
-  assert.equal(nextCommitJumpAction({ ...base, target: 'missing', busy: true }), 'wait');
-  assert.equal(
+  expect(nextCommitJumpAction({ ...base, target: 'missing' })).toBe('load');
+  expect(nextCommitJumpAction({ ...base, target: 'missing', ready: false })).toBe('wait');
+  expect(nextCommitJumpAction({ ...base, target: 'missing', busy: true })).toBe('wait');
+  expect(
     nextCommitJumpAction({ ...base, target: 'missing', loadFailed: true }),
-    'wait',
     'a failed page waits for Retry instead of requesting again immediately',
-  );
+  ).toBe('wait');
 });
 
 test('an unloaded parent is missing once the loaded history runs out', () => {
-  assert.equal(nextCommitJumpAction({ ...base, target: 'missing', hasMore: false }), 'missing');
-  assert.equal(
+  expect(nextCommitJumpAction({ ...base, target: 'missing', hasMore: false })).toBe('missing');
+  expect(
     nextCommitJumpAction({ ...base, target: 'missing', hasMore: false, busy: true }),
-    'wait',
     'the last page must settle before deciding that the parent is missing',
-  );
+  ).toBe('wait');
 });

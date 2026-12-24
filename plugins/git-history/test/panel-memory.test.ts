@@ -7,10 +7,10 @@
  * remembered workspace list and history are part of the initial render
  * itself rather than something that appears after a fetch.
  */
-import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { createElement } from 'react';
@@ -98,7 +98,7 @@ test('the panel paints remembered welcome data and history on its first render',
     logLevel: 'silent',
   });
   const output = result.outputFiles?.[0];
-  assert.ok(output, 'esbuild produced the panel test bundle');
+  expectTruthy(output, 'esbuild produced the panel test bundle');
   const modulePath = path.join(dir, 'panel.mjs');
   await writeFile(modulePath, output.text);
   const memory = await import(pathToFileURL(modulePath).href);
@@ -108,56 +108,50 @@ test('the panel paints remembered welcome data and history on its first render',
 
   memory.rememberWelcomePage();
   const cold = render();
-  assert.match(cold, /class="dsh-plugin-git-history-home-mark"/, 'a cold start shows the welcome icon');
-  assert.match(cold, /width="48"/, 'the welcome icon uses its 48px size');
-  assert.match(cold, /Welcome to Git History/, 'a cold start shows the welcome title');
-  assert.match(
-    cold,
+  expect(cold, 'a cold start shows the welcome icon').toMatch(/class="dsh-plugin-git-history-home-mark"/);
+  expect(cold, 'the welcome icon uses its 48px size').toMatch(/width="48"/);
+  expect(cold, 'a cold start shows the welcome title').toMatch(/Welcome to Git History/);
+  expect(cold, 'a cold start shows the welcome intro').toMatch(
     /Choose a Git workspace to browse its branches, tags, and commits\./,
-    'a cold start shows the welcome intro',
   );
-  assert.match(cold, /role="status">Loading workspaces…/, 'only the workspace list shows the loading status');
-  assert.doesNotMatch(cold, /Loading Git History…/, 'the whole welcome page no longer waits behind a loading page');
-  assert.doesNotMatch(cold, /Cached commit subject/);
+  expect(cold, 'only the workspace list shows the loading status').toMatch(/role="status">Loading workspaces…/);
+  expect(cold, 'the whole welcome page no longer waits behind a loading page').not.toMatch(/Loading Git History…/);
+  expect(cold).not.toMatch(/Cached commit subject/);
 
   memory.rememberPluginState(state);
   const cachedWelcome = render();
-  assert.match(cachedWelcome, /Welcome to Git History/, 'the first render includes the remembered welcome page');
-  assert.match(cachedWelcome, /Cached Repository/, 'the remembered workspace list is painted without a request');
-  assert.match(
-    cachedWelcome,
+  expect(cachedWelcome, 'the first render includes the remembered welcome page').toMatch(/Welcome to Git History/);
+  expect(cachedWelcome, 'the remembered workspace list is painted without a request').toMatch(/Cached Repository/);
+  expect(cachedWelcome, 'workspace rows use the shared DSH folder icon').toMatch(
     /data-icon="dsw-icon-folder-close-regular"/,
-    'workspace rows use the shared DSH folder icon',
   );
-  assert.match(cachedWelcome, /class="lucide lucide-arrow-right"/, 'workspace rows use the Lucide arrow icon');
-  assert.doesNotMatch(cachedWelcome, /→/, 'the workspace hint no longer uses a text arrow');
-  assert.doesNotMatch(
-    cachedWelcome,
+  expect(cachedWelcome, 'workspace rows use the Lucide arrow icon').toMatch(/class="lucide lucide-arrow-right"/);
+  expect(cachedWelcome, 'the workspace hint no longer uses a text arrow').not.toMatch(/→/);
+  expect(cachedWelcome, 'the loading page is skipped when welcome data is remembered').not.toMatch(
     /Loading workspaces…/,
-    'the loading page is skipped when welcome data is remembered',
   );
-  assert.doesNotMatch(cachedWelcome, /Loading commits…/);
+  expect(cachedWelcome).not.toMatch(/Loading commits…/);
 
   memory.rememberWorkspace('workspace-1');
-  assert.match(render(), /Loading commits…/, 'a selected workspace without history waits for its first request');
+  expect(render(), 'a selected workspace without history waits for its first request').toMatch(/Loading commits…/);
 
   memory.rememberHistory(loadedHistory);
   const cached = render();
-  assert.match(cached, /Cached Repository/, 'the first render includes the remembered workspace header');
-  assert.match(cached, /Cached commit subject/, 'the first render includes the remembered commits');
-  assert.match(cached, /Second loaded commit subject/, 'the first render includes every remembered commit');
-  assert.match(cached, /2 \/ 2/, 'the first render includes the remembered loaded and total counts');
-  assert.doesNotMatch(cached, /Loading Git History…/, 'the loading page is skipped when history is remembered');
-  assert.doesNotMatch(cached, /Loading commits…/, 'the commits loading state is skipped when history is remembered');
+  expect(cached, 'the first render includes the remembered workspace header').toMatch(/Cached Repository/);
+  expect(cached, 'the first render includes the remembered commits').toMatch(/Cached commit subject/);
+  expect(cached, 'the first render includes every remembered commit').toMatch(/Second loaded commit subject/);
+  expect(cached, 'the first render includes the remembered loaded and total counts').toMatch(/2 \/ 2/);
+  expect(cached, 'the loading page is skipped when history is remembered').not.toMatch(/Loading Git History…/);
+  expect(cached, 'the commits loading state is skipped when history is remembered').not.toMatch(/Loading commits…/);
 
   memory.rememberWelcomePage();
   const welcome = render();
-  assert.match(welcome, /Welcome to Git History/, 'returning to the welcome page keeps the remembered welcome page');
-  assert.match(welcome, /Cached Repository/, 'returning to the welcome page keeps the remembered workspaces');
-  assert.doesNotMatch(welcome, /Loading Git History…/, 'the welcome page does not fall back to loading');
-  assert.doesNotMatch(welcome, /Cached commit subject/);
-  assert.equal(memory.viewMemory.state, state);
-  assert.equal(memory.viewMemory.history, null, 'returning to the welcome page clears the history data');
+  expect(welcome, 'returning to the welcome page keeps the remembered welcome page').toMatch(/Welcome to Git History/);
+  expect(welcome, 'returning to the welcome page keeps the remembered workspaces').toMatch(/Cached Repository/);
+  expect(welcome, 'the welcome page does not fall back to loading').not.toMatch(/Loading Git History…/);
+  expect(welcome).not.toMatch(/Cached commit subject/);
+  expect(memory.viewMemory.state).toBe(state);
+  expect(memory.viewMemory.history, 'returning to the welcome page clears the history data').toBe(null);
 });
 
 test('the welcome page keeps its icon, title, and help text while the workspace list loads or fails', async (t) => {
@@ -184,7 +178,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
     logLevel: 'silent',
   });
   const output = result.outputFiles?.[0];
-  assert.ok(output, 'esbuild produced the welcome test bundle');
+  expectTruthy(output, 'esbuild produced the welcome test bundle');
   const modulePath = path.join(dir, 'welcome.mjs');
   await writeFile(modulePath, output.text);
   const { GitHistoryWelcome } = await import(pathToFileURL(modulePath).href);
@@ -193,38 +187,34 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   const render = (state: GitHistoryWelcomeState) =>
     renderToStaticMarkup(createElement(GitHistoryWelcome, { t: translate, state, onOpen: () => {} }));
   const hero = (markup: string): void => {
-    assert.match(markup, /class="dsh-plugin-git-history-home-mark"/, 'the welcome icon is visible');
-    assert.match(markup, /width="48"/, 'the welcome icon uses its 48px size');
-    assert.match(markup, /Welcome to Git History/, 'the welcome title is visible');
-    assert.match(
-      markup,
+    expect(markup, 'the welcome icon is visible').toMatch(/class="dsh-plugin-git-history-home-mark"/);
+    expect(markup, 'the welcome icon uses its 48px size').toMatch(/width="48"/);
+    expect(markup, 'the welcome title is visible').toMatch(/Welcome to Git History/);
+    expect(markup, 'the welcome intro is visible').toMatch(
       /Choose a Git workspace to browse its branches, tags, and commits\./,
-      'the welcome intro is visible',
     );
-    assert.match(markup, /Git workspaces/, 'the workspace section heading is visible');
+    expect(markup, 'the workspace section heading is visible').toMatch(/Git workspaces/);
   };
 
   const loading = render({ phase: 'loading' });
   hero(loading);
-  assert.match(loading, /role="status">Loading workspaces…/, 'loading is announced in the workspace section');
-  assert.match(loading, /class="dsh-plugin-git-history-home-loading"/, 'the loading status has its own area');
-  assert.doesNotMatch(
-    loading,
+  expect(loading, 'loading is announced in the workspace section').toMatch(/role="status">Loading workspaces…/);
+  expect(loading, 'the loading status has its own area').toMatch(/class="dsh-plugin-git-history-home-loading"/);
+  expect(loading, 'the loading area does not use the bordered state card').not.toMatch(
     /dsh-plugin-git-history-home-state/,
-    'the loading area does not use the bordered state card',
   );
 
   const failed = render({ phase: 'error', error: new Error('State unavailable'), onRetry: () => {} });
   hero(failed);
-  assert.match(failed, /class="dsh-plugin-git-history-home-state"/, 'the error keeps the bordered state card');
-  assert.match(failed, /role="alert">State unavailable/, 'the error replaces the loading status in the section');
-  assert.match(failed, /<button[^>]*>Retry<\/button>/, 'a failed load offers Retry');
-  assert.doesNotMatch(failed, /Loading workspaces…/);
+  expect(failed, 'the error keeps the bordered state card').toMatch(/class="dsh-plugin-git-history-home-state"/);
+  expect(failed, 'the error replaces the loading status in the section').toMatch(/role="alert">State unavailable/);
+  expect(failed, 'a failed load offers Retry').toMatch(/<button[^>]*>Retry<\/button>/);
+  expect(failed).not.toMatch(/Loading workspaces…/);
 
   const empty = render({ phase: 'ready', workspaces: [] });
   hero(empty);
-  assert.match(empty, /No workspaces yet/, 'the empty workspace help is shown once the list is ready');
-  assert.match(empty, /data-icon="dsw-icon-folder-close-regular"/, 'the empty state uses the shared DSH folder icon');
-  assert.match(empty, /Create a workspace in DSH, then come back to read its Git history\./);
-  assert.doesNotMatch(empty, /Loading workspaces…|role="alert"/);
+  expect(empty, 'the empty workspace help is shown once the list is ready').toMatch(/No workspaces yet/);
+  expect(empty, 'the empty state uses the shared DSH folder icon').toMatch(/data-icon="dsw-icon-folder-close-regular"/);
+  expect(empty).toMatch(/Create a workspace in DSH, then come back to read its Git history\./);
+  expect(empty).not.toMatch(/Loading workspaces…|role="alert"/);
 });

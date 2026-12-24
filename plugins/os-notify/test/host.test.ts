@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 
 import {
   DEFAULT_CONFIG,
@@ -24,65 +24,67 @@ async function withDirectory<T>(run: (directory: string) => Promise<T>): Promise
 }
 
 test('configDirectory puts the settings under $DSH_HOME/storages', () => {
-  assert.equal(configDirectory('C:/home/.dsh'), join('C:/home/.dsh', 'storages', 'dsh-plugin-os-notify'));
+  expect(configDirectory('C:/home/.dsh')).toBe(join('C:/home/.dsh', 'storages', 'dsh-plugin-os-notify'));
 });
 
 test('legacyConfigDirectories names the pre-rename directory', () => {
-  assert.deepEqual(legacyConfigDirectories('C:/home/.dsh'), [join('C:/home/.dsh', 'storages', 'dsh-plugin-notify')]);
+  expect(legacyConfigDirectories('C:/home/.dsh')).toStrictEqual([
+    join('C:/home/.dsh', 'storages', 'dsh-plugin-notify'),
+  ]);
 });
 
 test('normalizeConfig fills every default from nothing', () => {
-  assert.deepEqual(normalizeConfig(undefined), DEFAULT_CONFIG);
-  assert.deepEqual(normalizeConfig(null), DEFAULT_CONFIG);
-  assert.deepEqual(normalizeConfig('nonsense'), DEFAULT_CONFIG);
+  expect(normalizeConfig(undefined)).toStrictEqual(DEFAULT_CONFIG);
+  expect(normalizeConfig(null)).toStrictEqual(DEFAULT_CONFIG);
+  expect(normalizeConfig('nonsense')).toStrictEqual(DEFAULT_CONFIG);
 });
 
 test('normalizeConfig keeps boolean values and ignores other types', () => {
   const config = normalizeConfig({ turnEnd: false, approval: 'yes', sound: false, extra: true });
-  assert.deepEqual(config, { ...DEFAULT_CONFIG, turnEnd: false, sound: false });
+  expect(config).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, sound: false });
 });
 
 test('normalizeConfig carries over the third-party triggers', () => {
   const config = normalizeConfig({ triggers: { turnEnd: false, approval: false }, browser: { native: true } });
-  assert.deepEqual(config, { ...DEFAULT_CONFIG, turnEnd: false, approval: false });
+  expect(config).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
 });
 
 test('normalizeConfig prefers an explicit key over the legacy trigger', () => {
   const config = normalizeConfig({ turnEnd: true, triggers: { turnEnd: false } });
-  assert.equal(config.turnEnd, true);
+  expect(config.turnEnd).toBe(true);
 });
 
 test('normalizeConfig inverts the retired "only when unfocused" switch', () => {
-  assert.equal(normalizeConfig({ onlyWhenUnfocused: true }).whenFocused, false);
-  assert.equal(normalizeConfig({ onlyWhenUnfocused: false }).whenFocused, true);
-  assert.equal(normalizeConfig({ onlyWhenUnfocused: true, whenFocused: true }).whenFocused, true);
-  assert.deepEqual(Object.keys(normalizeConfig({ onlyWhenUnfocused: false })), Object.keys(DEFAULT_CONFIG));
+  expect(normalizeConfig({ onlyWhenUnfocused: true }).whenFocused).toBe(false);
+  expect(normalizeConfig({ onlyWhenUnfocused: false }).whenFocused).toBe(true);
+  expect(normalizeConfig({ onlyWhenUnfocused: true, whenFocused: true }).whenFocused).toBe(true);
+  expect(Object.keys(normalizeConfig({ onlyWhenUnfocused: false }))).toStrictEqual(Object.keys(DEFAULT_CONFIG));
 });
 
 test('readConfig carries a saved "only when unfocused" choice into the focused switch', async () => {
   await withDirectory(async (directory) => {
     await writeFile(join(directory, 'config.json'), JSON.stringify({ onlyWhenUnfocused: false }));
-    assert.deepEqual(await readConfig(directory), { ...DEFAULT_CONFIG, whenFocused: true });
+    expect(await readConfig(directory)).toStrictEqual({ ...DEFAULT_CONFIG, whenFocused: true });
   });
 });
 
 test('readConfig returns the defaults when the file is missing or broken', async () => {
   await withDirectory(async (directory) => {
-    assert.deepEqual(await readConfig(directory), DEFAULT_CONFIG);
+    expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
     await writeFile(join(directory, 'config.json'), '{ not json');
-    assert.deepEqual(await readConfig(directory), DEFAULT_CONFIG);
+    expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
   });
 });
 
 test('writeConfig persists normalized settings that readConfig returns', async () => {
   await withDirectory(async (directory) => {
     const written = await writeConfig(directory, { turnEnd: false, includeSubagents: true, webhooks: { feishu: {} } });
-    assert.deepEqual(written, { ...DEFAULT_CONFIG, turnEnd: false, includeSubagents: true });
-    assert.deepEqual(await readConfig(directory), written);
+    expect(written).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, includeSubagents: true });
+    expect(await readConfig(directory)).toStrictEqual(written);
     const raw = await readFile(join(directory, 'config.json'), 'utf8');
-    assert.match(raw, /"turnEnd": false/);
-    assert.doesNotMatch(raw, /webhooks/);
-    assert.ok(raw.endsWith('\n'));
+    expect(raw).toMatch(/"turnEnd": false/);
+    expect(raw).not.toMatch(/webhooks/);
+    expectTruthy(raw.endsWith('\n'));
   });
 });
 
@@ -90,7 +92,7 @@ test('writeConfig replaces an existing file atomically', async () => {
   await withDirectory(async (directory) => {
     await writeConfig(directory, { turnEnd: true });
     await writeConfig(directory, { turnEnd: false });
-    assert.equal((await readConfig(directory)).turnEnd, false);
+    expect((await readConfig(directory)).turnEnd).toBe(false);
   });
 });
 
@@ -101,12 +103,12 @@ test('readConfig falls back to the pre-rename file until this plugin saves', asy
     await mkdir(legacy, { recursive: true });
     await writeFile(join(legacy, 'config.json'), JSON.stringify({ triggers: { turnEnd: false, approval: false } }));
     const imported = await readConfig(configDirectory(home), legacyConfigDirectories(home));
-    assert.deepEqual(imported, { ...DEFAULT_CONFIG, turnEnd: false, approval: false });
+    expect(imported).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
 
     await writeConfig(configDirectory(home), { turnEnd: true });
     const own = await readConfig(configDirectory(home), legacyConfigDirectories(home));
-    assert.equal(own.turnEnd, true);
-    assert.equal(own.approval, true);
+    expect(own.turnEnd).toBe(true);
+    expect(own.approval).toBe(true);
   } finally {
     await rm(home, { recursive: true, force: true });
   }

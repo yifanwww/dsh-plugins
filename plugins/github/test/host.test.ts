@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import type {
@@ -93,7 +93,7 @@ async function readJson<T>(response: Response): Promise<T> {
 
 function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): ConnectionFetchRoute {
   const route = routes.get(path);
-  assert.ok(route, `missing route ${path}`);
+  expectTruthy(route, `missing route ${path}`);
   return route;
 }
 
@@ -156,7 +156,7 @@ function fakeProcessSubprocess(handler: FakeSubprocessHandler): {
 
 function endpointOf(spec: SubprocessSpawnSpec): string {
   const endpoint = spec.argv.at(-1);
-  assert.ok(endpoint !== undefined, 'the spawned command has an endpoint argument');
+  expectTruthy(endpoint !== undefined, 'the spawned command has an endpoint argument');
   return endpoint;
 }
 
@@ -197,39 +197,39 @@ function fakeClient(handler: (path: string, options: GitHubRequestOptions | unde
 }
 
 test('normalizeRepository accepts plain, HTTPS, SSH, and .git forms', () => {
-  assert.equal(normalizeRepository(' octo/demo '), 'octo/demo');
-  assert.equal(normalizeRepository('octo/demo.git'), 'octo/demo');
-  assert.equal(normalizeRepository('octo/demo/'), 'octo/demo');
-  assert.equal(normalizeRepository('https://github.com/octo/demo'), 'octo/demo');
-  assert.equal(normalizeRepository('https://github.com/octo/demo/'), 'octo/demo');
-  assert.equal(normalizeRepository('https://github.com/octo/demo.git'), 'octo/demo');
-  assert.equal(normalizeRepository('git@github.com:octo/demo.git'), 'octo/demo');
+  expect(normalizeRepository(' octo/demo ')).toBe('octo/demo');
+  expect(normalizeRepository('octo/demo.git')).toBe('octo/demo');
+  expect(normalizeRepository('octo/demo/')).toBe('octo/demo');
+  expect(normalizeRepository('https://github.com/octo/demo')).toBe('octo/demo');
+  expect(normalizeRepository('https://github.com/octo/demo/')).toBe('octo/demo');
+  expect(normalizeRepository('https://github.com/octo/demo.git')).toBe('octo/demo');
+  expect(normalizeRepository('git@github.com:octo/demo.git')).toBe('octo/demo');
 });
 
 test('normalizeRepository rejects other hosts, deeper URLs, and malformed names', () => {
-  assert.equal(normalizeRepository(''), undefined);
-  assert.equal(normalizeRepository(undefined), undefined);
-  assert.equal(normalizeRepository('octo'), undefined);
-  assert.equal(normalizeRepository('octo/demo/issues/1'), undefined);
-  assert.equal(normalizeRepository('https://github.com/octo/demo/issues/1'), undefined);
-  assert.equal(normalizeRepository('https://gitlab.com/octo/demo'), undefined);
-  assert.equal(normalizeRepository('https://github.com/octo'), undefined);
-  assert.equal(normalizeRepository('../etc/passwd'), undefined);
-  assert.equal(normalizeRepository('octo/..'), undefined);
+  expect(normalizeRepository('')).toBe(undefined);
+  expect(normalizeRepository(undefined)).toBe(undefined);
+  expect(normalizeRepository('octo')).toBe(undefined);
+  expect(normalizeRepository('octo/demo/issues/1')).toBe(undefined);
+  expect(normalizeRepository('https://github.com/octo/demo/issues/1')).toBe(undefined);
+  expect(normalizeRepository('https://gitlab.com/octo/demo')).toBe(undefined);
+  expect(normalizeRepository('https://github.com/octo')).toBe(undefined);
+  expect(normalizeRepository('../etc/passwd')).toBe(undefined);
+  expect(normalizeRepository('octo/..')).toBe(undefined);
 });
 
 test('parseRepositories splits text, dedupes case-insensitively, and reports invalid entries', () => {
   const parsed = parseRepositories(
     'octo/demo, https://github.com/Octo/Demo\nnot-a-repo, octo/demo.git; github.com/other/demo',
   );
-  assert.deepEqual(parsed.repositories, ['octo/demo', 'other/demo']);
-  assert.deepEqual(parsed.invalid, ['not-a-repo']);
-  assert.equal(parsed.tooMany, false);
+  expect(parsed.repositories).toStrictEqual(['octo/demo', 'other/demo']);
+  expect(parsed.invalid).toStrictEqual(['not-a-repo']);
+  expect(parsed.tooMany).toBe(false);
 
   const many = Array.from({ length: 21 }, (_, index) => `octo/repo-${index}`).join('\n');
   const capped = parseRepositories(many);
-  assert.equal(capped.repositories.length, 20);
-  assert.equal(capped.tooMany, true);
+  expect(capped.repositories.length).toBe(20);
+  expect(capped.tooMany).toBe(true);
 });
 
 test('createGhRunner runs gh through the subprocess service with a non-interactive environment', async () => {
@@ -240,28 +240,28 @@ test('createGhRunner runs gh through the subprocess service with a non-interacti
   const runner = createGhRunner(subprocess);
 
   const result = await runner(['api', '--hostname', GH_HOST, 'user'], undefined);
-  assert.deepEqual(result, { exitCode: 0, stdout: '{"login":"viewer"}\n', stderr: '' });
-  assert.deepEqual(resolved, ['gh']);
-  assert.equal(spawned.length, 1);
+  expect(result).toStrictEqual({ exitCode: 0, stdout: '{"login":"viewer"}\n', stderr: '' });
+  expect(resolved).toStrictEqual(['gh']);
+  expect(spawned.length).toBe(1);
   const spec = spawned[0];
-  assert.deepEqual(spec.argv, ['gh.exe', 'api', '--hostname', GH_HOST, 'user']);
-  assert.equal(spec.cwd, homedir());
-  assert.equal(spec.stdio.stdin, 'ignore');
-  assert.deepEqual(spec.stdio.stdout, { maxBytes: GH_MAX_OUTPUT_BYTES });
-  assert.ok(spec.env);
-  assert.equal(spec.env.GH_PROMPT_DISABLED, '1');
-  assert.equal(spec.env.GH_NO_UPDATE_NOTIFIER, '1');
-  assert.equal(spec.env.GH_PAGER, '');
-  assert.equal(spec.env.NO_COLOR, '1');
-  assert.equal(spec.env.CLICOLOR, '0');
-  assert.equal(spec.env.GH_TOKEN, undefined);
-  assert.equal(spec.env.GITHUB_TOKEN, undefined);
-  assert.ok(spec.signal instanceof AbortSignal);
-  assert.ok(spec.graceMs > 0);
+  expect(spec.argv).toStrictEqual(['gh.exe', 'api', '--hostname', GH_HOST, 'user']);
+  expect(spec.cwd).toBe(homedir());
+  expect(spec.stdio.stdin).toBe('ignore');
+  expect(spec.stdio.stdout).toStrictEqual({ maxBytes: GH_MAX_OUTPUT_BYTES });
+  expectTruthy(spec.env);
+  expect(spec.env.GH_PROMPT_DISABLED).toBe('1');
+  expect(spec.env.GH_NO_UPDATE_NOTIFIER).toBe('1');
+  expect(spec.env.GH_PAGER).toBe('');
+  expect(spec.env.NO_COLOR).toBe('1');
+  expect(spec.env.CLICOLOR).toBe('0');
+  expect(spec.env.GH_TOKEN).toBe(undefined);
+  expect(spec.env.GITHUB_TOKEN).toBe(undefined);
+  expectTruthy(spec.signal instanceof AbortSignal);
+  expectTruthy(spec.graceMs > 0);
 
   const withInput = createGhRunner(subprocess);
   await withInput(['api', 'graphql', '--input', '-'], undefined, '{"query":"x"}');
-  assert.deepEqual(spawned[1].stdio.stdin, { data: '{"query":"x"}' });
+  expect(spawned[1].stdio.stdin).toStrictEqual({ data: '{"query":"x"}' });
 });
 
 test('createGhRunner reports a missing executable and a missing subprocess service', async () => {
@@ -274,8 +274,7 @@ test('createGhRunner reports a missing executable and a missing subprocess servi
     },
   };
   const runner = createGhRunner(subprocess);
-  await assert.rejects(
-    () => runner(['auth', 'status'], undefined),
+  await expect(() => runner(['auth', 'status'], undefined)).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-missing',
   );
   const unavailable = createGhRunner({
@@ -286,13 +285,11 @@ test('createGhRunner reports a missing executable and a missing subprocess servi
       throw new Error('must not spawn');
     },
   });
-  await assert.rejects(
-    () => unavailable(['auth', 'status'], undefined),
+  await expect(() => unavailable(['auth', 'status'], undefined)).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-unavailable',
   );
-  assert.throws(
-    () => createGhRunner(undefined),
-    (error) => error instanceof GitHubError && error.code === 'gh-unavailable',
+  expect(() => createGhRunner(undefined)).toThrow(
+    expect.toSatisfy((error) => error instanceof GitHubError && error.code === 'gh-unavailable'),
   );
 });
 
@@ -303,7 +300,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
     },
     spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
       const signal = spec.signal;
-      assert.ok(signal);
+      expectTruthy(signal);
       return {
         collected: {
           stdout: { readFrom: () => ({ text: '', nextOffset: 0, lossy: false }) },
@@ -318,8 +315,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
   };
 
   const timed = createGhRunner(pendingSubprocess, { timeoutMs: 10 });
-  await assert.rejects(
-    () => timed(['auth', 'status'], undefined),
+  await expect(() => timed(['auth', 'status'], undefined)).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-timeout',
   );
 
@@ -328,10 +324,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
   const pending = cancelled(['auth', 'status'], controller.signal);
   await new Promise((resolve) => setTimeout(resolve, 0));
   controller.abort();
-  await assert.rejects(
-    () => pending,
-    (error) => error instanceof GitHubError && error.code === 'cancelled',
-  );
+  await expect(() => pending).rejects.toSatisfy((error) => error instanceof GitHubError && error.code === 'cancelled');
 
   const oversized = createGhRunner({
     async resolveExecutable() {
@@ -348,8 +341,7 @@ test('createGhRunner classifies timeout, cancellation, and an oversized response
       } as unknown as SubprocessHandle;
     },
   });
-  await assert.rejects(
-    () => oversized(['api', 'user'], undefined),
+  await expect(() => oversized(['api', 'user'], undefined)).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-output-too-large',
   );
 });
@@ -364,14 +356,23 @@ test('createGitHubClient runs gh api with the host and maps exit failures', asyn
   };
   const controller = new AbortController();
   const client = createGitHubClient(runner, { signal: controller.signal });
-  assert.deepEqual(await client.request('/user'), { login: 'viewer' });
-  assert.deepEqual(calls[0].args, ['api', '--hostname', GH_HOST, '-H', 'Accept: application/vnd.github+json', 'user']);
-  assert.equal(calls[0].signal, controller.signal);
+  expect(await client.request('/user')).toStrictEqual({ login: 'viewer' });
+  expect(calls[0].args).toStrictEqual([
+    'api',
+    '--hostname',
+    GH_HOST,
+    '-H',
+    'Accept: application/vnd.github+json',
+    'user',
+  ]);
+  expect(calls[0].signal).toBe(controller.signal);
 
-  assert.deepEqual(await client.request('/repos/octo/demo/issues/1', { accept: 'application/vnd.github.html+json' }), {
+  expect(
+    await client.request('/repos/octo/demo/issues/1', { accept: 'application/vnd.github.html+json' }),
+  ).toStrictEqual({
     number: 1,
   });
-  assert.deepEqual(calls[1].args, [
+  expect(calls[1].args).toStrictEqual([
     'api',
     '--hostname',
     GH_HOST,
@@ -385,60 +386,52 @@ test('createGitHubClient runs gh api with the host and maps exit failures', asyn
     try {
       await failed.request('/user');
     } catch (error) {
-      assert.ok(error instanceof GitHubError);
+      expectTruthy(error instanceof GitHubError);
       return error;
     }
     throw new Error('expected a failure');
   };
-  assert.equal((await failure('gh: Bad credentials (HTTP 401)')).code, 'gh-unauthenticated');
-  assert.equal((await failure('gh: API rate limit exceeded for user ID 1. (HTTP 403)')).code, 'rate-limited');
-  assert.equal((await failure('gh: Resource not accessible by integration (HTTP 403)')).code, 'forbidden');
-  assert.equal((await failure('gh: Not Found (HTTP 404)')).code, 'not-found');
+  expect((await failure('gh: Bad credentials (HTTP 401)')).code).toBe('gh-unauthenticated');
+  expect((await failure('gh: API rate limit exceeded for user ID 1. (HTTP 403)')).code).toBe('rate-limited');
+  expect((await failure('gh: Resource not accessible by integration (HTTP 403)')).code).toBe('forbidden');
+  expect((await failure('gh: Not Found (HTTP 404)')).code).toBe('not-found');
   const server = await failure('gh: Server Error (HTTP 500)');
-  assert.equal(server.code, 'github-error');
-  assert.equal(server.status, 500);
-  assert.equal(
-    (await failure('To get started with GitHub CLI, please run:  gh auth login')).code,
-    'gh-unauthenticated',
-  );
+  expect(server.code).toBe('github-error');
+  expect(server.status).toBe(500);
+  expect((await failure('To get started with GitHub CLI, please run:  gh auth login')).code).toBe('gh-unauthenticated');
 
   const malformed = createGitHubClient(async () => ghOutput({ stdout: 'not json' }));
-  await assert.rejects(
-    () => malformed.request('/user'),
+  await expect(() => malformed.request('/user')).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'github-error',
   );
 
   const cancelledClient = createGitHubClient(async () => {
     throw new GitHubError('The request was cancelled.', { code: 'cancelled' });
   });
-  await assert.rejects(
-    () => cancelledClient.request('/user'),
+  await expect(() => cancelledClient.request('/user')).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'cancelled',
   );
 });
 
 test('fetchViewer returns the login and rethrows CLI failures', async () => {
-  assert.deepEqual(await fetchViewer(fakeClient(() => ({ login: 'viewer' }))), { login: 'viewer' });
-  assert.equal(await fetchViewer(fakeClient(() => ({ message: 'no login' }))), undefined);
+  expect(await fetchViewer(fakeClient(() => ({ login: 'viewer' })))).toStrictEqual({ login: 'viewer' });
+  expect(await fetchViewer(fakeClient(() => ({ message: 'no login' })))).toBe(undefined);
 
-  await assert.rejects(
-    () =>
-      fetchViewer(
-        fakeClient(() => {
-          throw new GitHubError('nope', { code: 'gh-unauthenticated', status: 401 });
-        }),
-      ),
-    (error) => error instanceof GitHubError && error.code === 'gh-unauthenticated',
-  );
+  await expect(() =>
+    fetchViewer(
+      fakeClient(() => {
+        throw new GitHubError('nope', { code: 'gh-unauthenticated', status: 401 });
+      }),
+    ),
+  ).rejects.toSatisfy((error) => error instanceof GitHubError && error.code === 'gh-unauthenticated');
 
-  assert.equal(
+  expect(
     await fetchViewer(
       fakeClient(() => {
         throw new GitHubError('no access', { code: 'forbidden', status: 403 });
       }),
     ),
-    undefined,
-  );
+  ).toBe(undefined);
 });
 
 test('fetchItems merges issues and pull requests, marks needs-me reasons, and sorts by update time', async () => {
@@ -479,25 +472,19 @@ test('fetchItems merges issues and pull requests, marks needs-me reasons, and so
   });
 
   const result: FetchItemsResult = await fetchItems(client, ['octo/demo'], 'open', { login: 'viewer' });
-  assert.equal(result.errors.length, 0);
-  assert.equal(result.warnings.length, 0);
-  assert.equal(result.truncated, false);
-  assert.deepEqual(
-    result.items.map((item) => item.number),
-    [2, 1, 3],
-  );
+  expect(result.errors.length).toBe(0);
+  expect(result.warnings.length).toBe(0);
+  expect(result.truncated).toBe(false);
+  expect(result.items.map((item) => item.number)).toStrictEqual([2, 1, 3]);
   const pull = result.items[0];
-  assert.equal(pull.kind, 'pull');
-  assert.equal(pull.draft, true);
-  assert.deepEqual(pull.needsMe, ['review']);
+  expect(pull.kind).toBe('pull');
+  expect(pull.draft).toBe(true);
+  expect(pull.needsMe).toStrictEqual(['review']);
   const assigned = result.items[1];
-  assert.equal(assigned.kind, 'issue');
-  assert.deepEqual(assigned.needsMe, ['assigned']);
-  assert.deepEqual(
-    assigned.labels.map((label) => label.name),
-    ['bug', 'priority'],
-  );
-  assert.ok(paths.some((path) => path.includes('/pulls?state=open&per_page=100')));
+  expect(assigned.kind).toBe('issue');
+  expect(assigned.needsMe).toStrictEqual(['assigned']);
+  expect(assigned.labels.map((label) => label.name)).toStrictEqual(['bug', 'priority']);
+  expectTruthy(paths.some((path) => path.includes('/pulls?state=open&per_page=100')));
 });
 
 test('fetchItems keeps a usable repository when another fails and warns when pull metadata is missing', async () => {
@@ -525,29 +512,27 @@ test('fetchItems keeps a usable repository when another fails and warns when pul
   });
 
   const result: FetchItemsResult = await fetchItems(client, ['octo/fail', 'octo/demo'], 'open');
-  assert.equal(result.errors.length, 1);
-  assert.equal(result.errors[0].repo, 'octo/fail');
-  assert.equal(result.errors[0].code, 'not-found');
-  assert.equal(result.warnings.length, 1);
-  assert.equal(result.warnings[0].repo, 'octo/demo');
-  assert.equal(result.items.length, 1);
-  assert.equal(result.items[0].kind, 'pull');
+  expect(result.errors.length).toBe(1);
+  expect(result.errors[0].repo).toBe('octo/fail');
+  expect(result.errors[0].code).toBe('not-found');
+  expect(result.warnings.length).toBe(1);
+  expect(result.warnings[0].repo).toBe('octo/demo');
+  expect(result.items.length).toBe(1);
+  expect(result.items[0].kind).toBe('pull');
 });
 
 test('fetchItems aborts the read on authentication, missing CLI, and rate-limit failures', async () => {
   const unauthorized = fakeClient(() => {
     throw new GitHubError('Bad credentials', { code: 'gh-unauthenticated', status: 401 });
   });
-  await assert.rejects(
-    () => fetchItems(unauthorized, ['octo/demo'], 'open'),
+  await expect(() => fetchItems(unauthorized, ['octo/demo'], 'open')).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-unauthenticated',
   );
 
   const missingCli = fakeClient(() => {
     throw new GitHubError('gh was not found', { code: 'gh-missing' });
   });
-  await assert.rejects(
-    () => fetchItems(missingCli, ['octo/demo'], 'open'),
+  await expect(() => fetchItems(missingCli, ['octo/demo'], 'open')).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'gh-missing',
   );
 
@@ -569,8 +554,7 @@ test('fetchItems aborts the read on authentication, missing CLI, and rate-limit 
     }
     throw new Error(`unexpected path ${path}`);
   });
-  await assert.rejects(
-    () => fetchItems(limitedPull, ['octo/demo'], 'open'),
+  await expect(() => fetchItems(limitedPull, ['octo/demo'], 'open')).rejects.toSatisfy(
     (error) => error instanceof GitHubError && error.code === 'rate-limited',
   );
 });
@@ -609,13 +593,13 @@ test('fetchItemDetail includes rendered bodies, comments, and pull-request facts
   });
 
   const detail = (await fetchItemDetail(client, 'octo/demo', 5)) as DetailData;
-  assert.equal(detail.issue.kind, 'issue');
-  assert.equal(detail.issue.bodyHtml, '<p>Hello <strong>world</strong></p>');
-  assert.equal(detail.comments.length, 1);
-  assert.equal(detail.comments[0].bodyHtml, '<p>Looks good</p>');
-  assert.equal(detail.pull, null);
-  assert.equal(detail.commentsTruncated, false);
-  assert.equal(detail.warnings.length, 0);
+  expect(detail.issue.kind).toBe('issue');
+  expect(detail.issue.bodyHtml).toBe('<p>Hello <strong>world</strong></p>');
+  expect(detail.comments.length).toBe(1);
+  expect(detail.comments[0].bodyHtml).toBe('<p>Looks good</p>');
+  expect(detail.pull).toBe(null);
+  expect(detail.commentsTruncated).toBe(false);
+  expect(detail.warnings.length).toBe(0);
 
   const pullIssue = {
     ...issue,
@@ -645,25 +629,25 @@ test('fetchItemDetail includes rendered bodies, comments, and pull-request facts
   });
 
   const pullDetail = (await fetchItemDetail(pullClient, 'octo/demo', 6)) as DetailData;
-  assert.equal(pullDetail.issue.kind, 'pull');
-  assert.equal(pullDetail.issue.state, 'merged');
-  assert.ok(pullDetail.pull);
-  assert.equal(pullDetail.pull.additions, 12);
-  assert.equal(pullDetail.pull.baseRef, 'main');
-  assert.equal(pullDetail.pull.headRef, 'feature');
-  assert.equal(pullDetail.comments.length, 0);
+  expect(pullDetail.issue.kind).toBe('pull');
+  expect(pullDetail.issue.state).toBe('merged');
+  expectTruthy(pullDetail.pull);
+  expect(pullDetail.pull.additions).toBe(12);
+  expect(pullDetail.pull.baseRef).toBe('main');
+  expect(pullDetail.pull.headRef).toBe('feature');
+  expect(pullDetail.comments.length).toBe(0);
 });
 
 test('stored repositories normalize and round-trip', async () => {
   await withTemporaryDirectory(async (directory) => {
     const storage = configDirectory({ DSH_HOME: directory }, 'C:/fallback');
-    assert.equal(storage, join(directory, 'storages', 'dsh-plugin-github'));
-    assert.deepEqual(await readStoredRepositories(storage), []);
+    expect(storage).toBe(join(directory, 'storages', 'dsh-plugin-github'));
+    expect(await readStoredRepositories(storage)).toStrictEqual([]);
 
     await writeStoredRepositories(storage, ['Octo/Demo', 'octo/demo', 'https://github.com/octo/demo']);
-    assert.deepEqual(await readStoredRepositories(storage), ['Octo/Demo']);
+    expect(await readStoredRepositories(storage)).toStrictEqual(['Octo/Demo']);
     const raw = JSON.parse(await readFile(join(storage, 'config.json'), 'utf8'));
-    assert.deepEqual(raw, { repositories: ['Octo/Demo'] });
+    expect(raw).toStrictEqual({ repositories: ['Octo/Demo'] });
   });
 });
 
@@ -708,18 +692,18 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
 
     const { ctx, routes } = routeHarness(subprocess);
     apply(ctx);
-    assert.deepEqual([...routes.keys()].sort(), Object.values(ROUTES).sort());
-    assert.ok([...routes.values()].every((route) => route.requestBody === 'buffered'));
+    expect([...routes.keys()].sort()).toStrictEqual(Object.values(ROUTES).sort());
+    expectTruthy([...routes.values()].every((route) => route.requestBody === 'buffered'));
 
     const stateRoute = routeOf(routes, ROUTES.state);
     const initial = await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`));
     const initialBody = await readJson<StateBody>(initial);
-    assert.equal(initialBody.ok, true);
-    assert.equal(initialBody.configured, false);
-    assert.equal(initialBody.gh.status, 'ready');
-    assert.equal(initialBody.gh.message, null);
-    assert.equal(initialBody.gh.signIn, null);
-    assert.equal('token' in initialBody, false);
+    expect(initialBody.ok).toBe(true);
+    expect(initialBody.configured).toBe(false);
+    expect(initialBody.gh.status).toBe('ready');
+    expect(initialBody.gh.message).toBe(null);
+    expect(initialBody.gh.signIn).toBe(null);
+    expect('token' in initialBody).toBe(false);
 
     const settingsRoute = routeOf(routes, ROUTES.settings);
     const saved = await settingsRoute.fetch(
@@ -730,15 +714,14 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
       }),
     );
     const savedBody = await readJson<StateBody>(saved);
-    assert.equal(savedBody.ok, true);
-    assert.equal(savedBody.configured, true);
-    assert.equal(savedBody.repositories[0], 'octo/demo');
-    assert.equal(savedBody.gh.status, 'ready');
-    assert.equal('token' in savedBody, false);
-    assert.deepEqual(
+    expect(savedBody.ok).toBe(true);
+    expect(savedBody.configured).toBe(true);
+    expect(savedBody.repositories[0]).toBe('octo/demo');
+    expect(savedBody.gh.status).toBe('ready');
+    expect('token' in savedBody).toBe(false);
+    expect(
       JSON.parse(await readFile(join(directory, 'storages', 'dsh-plugin-github', 'config.json'), 'utf8')),
-      { repositories: ['octo/demo'] },
-    );
+    ).toStrictEqual({ repositories: ['octo/demo'] });
 
     const invalid = await settingsRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.settings}`, {
@@ -747,53 +730,53 @@ test('the Host routes save repositories and serve items through the gh CLI', asy
         body: JSON.stringify({ repositories: 'not a repository' }),
       }),
     );
-    assert.equal(invalid.status, 400);
+    expect(invalid.status).toBe(400);
     const invalidBody = await readJson<ErrorBody>(invalid);
-    assert.equal(invalidBody.ok, false);
-    assert.equal(invalidBody.error.code, 'invalid-repositories');
-    assert.deepEqual(invalidBody.error.invalid, ['not', 'a', 'repository']);
+    expect(invalidBody.ok).toBe(false);
+    expect(invalidBody.error.code).toBe('invalid-repositories');
+    expect(invalidBody.error.invalid).toStrictEqual(['not', 'a', 'repository']);
 
     const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
     const itemsBody = await readJson<ItemsBody>(items);
-    assert.equal(itemsBody.ok, true);
-    assert.equal(itemsBody.viewer, 'viewer');
-    assert.equal(itemsBody.items.length, 1);
-    assert.equal(itemsBody.items[0].title, 'Read-only first');
-    assert.deepEqual(itemsBody.items[0].needsMe, ['assigned']);
+    expect(itemsBody.ok).toBe(true);
+    expect(itemsBody.viewer).toBe('viewer');
+    expect(itemsBody.items.length).toBe(1);
+    expect(itemsBody.items[0].title).toBe('Read-only first');
+    expect(itemsBody.items[0].needsMe).toStrictEqual(['assigned']);
 
     const detailRoute = routeOf(routes, ROUTES.detail);
     const detail = await detailRoute.fetch(new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/demo&number=1`));
-    assert.equal(detail.status, 200);
+    expect(detail.status).toBe(200);
     const detailBody = await readJson<DetailBody>(detail);
-    assert.equal(detailBody.ok, true);
-    assert.equal(detailBody.issue.kind, 'issue');
-    assert.equal(detailBody.commentsLoaded, true);
-    assert.equal(detailBody.issue.bodyHtml, '<p>Read-only first</p>');
+    expect(detailBody.ok).toBe(true);
+    expect(detailBody.issue.kind).toBe('issue');
+    expect(detailBody.commentsLoaded).toBe(true);
+    expect(detailBody.issue.bodyHtml).toBe('<p>Read-only first</p>');
 
     const unconfigured = await detailRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/other&number=1`),
     );
-    assert.equal(unconfigured.status, 400);
+    expect(unconfigured.status).toBe(400);
     const unconfiguredBody = await readJson<ErrorBody>(unconfigured);
-    assert.equal(unconfiguredBody.error.code, 'invalid-repo');
+    expect(unconfiguredBody.error.code).toBe('invalid-repo');
 
     const invalidNumber = await detailRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/demo&number=0`),
     );
-    assert.equal(invalidNumber.status, 400);
+    expect(invalidNumber.status).toBe(400);
     const invalidNumberBody = await readJson<ErrorBody>(invalidNumber);
-    assert.equal(invalidNumberBody.error.code, 'invalid-number');
+    expect(invalidNumberBody.error.code).toBe('invalid-number');
 
-    assert.ok(spawned.length > 0);
-    assert.ok(spawned.every((spec) => spec.env?.GH_PROMPT_DISABLED === '1'));
-    assert.ok(spawned.every((spec) => spec.env?.GH_TOKEN === undefined && spec.env?.GITHUB_TOKEN === undefined));
-    assert.ok(
+    expectTruthy(spawned.length > 0);
+    expectTruthy(spawned.every((spec) => spec.env?.GH_PROMPT_DISABLED === '1'));
+    expectTruthy(spawned.every((spec) => spec.env?.GH_TOKEN === undefined && spec.env?.GITHUB_TOKEN === undefined));
+    expectTruthy(
       spawned.some((spec) => spec.argv.includes('auth') && spec.argv.includes('status') && spec.argv.includes(GH_HOST)),
     );
     const userCall = spawned.find((spec) => endpointOf(spec) === 'user');
-    assert.ok(userCall);
-    assert.deepEqual(userCall.argv, [
+    expectTruthy(userCall);
+    expect(userCall.argv).toStrictEqual([
       'gh.exe',
       'api',
       '--hostname',
@@ -843,31 +826,27 @@ test('the items route scopes a read to one configured repository', async (t) => 
     const one = await readJson<ItemsBody>(
       await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/one`)),
     );
-    assert.equal(one.ok, true);
-    assert.deepEqual(
-      one.items.map((item) => item.key),
-      ['octo/one#1'],
-    );
-    assert.deepEqual(
-      spawned.map(endpointOf).filter((endpoint) => endpoint.includes('/issues?')),
-      ['repos/octo/one/issues?state=open&per_page=100&sort=updated&direction=desc'],
-    );
+    expect(one.ok).toBe(true);
+    expect(one.items.map((item) => item.key)).toStrictEqual(['octo/one#1']);
+    expect(spawned.map(endpointOf).filter((endpoint) => endpoint.includes('/issues?'))).toStrictEqual([
+      'repos/octo/one/issues?state=open&per_page=100&sort=updated&direction=desc',
+    ]);
 
     const all = await readJson<ItemsBody>(
       await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`)),
     );
-    assert.equal(all.ok, true);
-    assert.deepEqual(all.items.map((item) => item.key).sort(), ['octo/one#1', 'octo/two#2']);
+    expect(all.ok).toBe(true);
+    expect(all.items.map((item) => item.key).sort()).toStrictEqual(['octo/one#1', 'octo/two#2']);
 
     const unconfigured = await itemsRoute.fetch(
       new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=octo/three`),
     );
-    assert.equal(unconfigured.status, 400);
-    assert.equal((await readJson<ErrorBody>(unconfigured)).error.code, 'invalid-repo');
+    expect(unconfigured.status).toBe(400);
+    expect((await readJson<ErrorBody>(unconfigured)).error.code).toBe('invalid-repo');
 
     const malformed = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open&repo=not-a-repo`));
-    assert.equal(malformed.status, 400);
-    assert.equal((await readJson<ErrorBody>(malformed)).error.code, 'invalid-repo');
+    expect(malformed.status).toBe(400);
+    expect((await readJson<ErrorBody>(malformed)).error.code).toBe('invalid-repo');
   });
 });
 
@@ -894,12 +873,12 @@ test('the Host reports an unsigned-in gh CLI and does not ask for a token', asyn
 
     const stateRoute = routeOf(routes, ROUTES.state);
     const stateBody = await readJson<StateBody>(await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`)));
-    assert.equal(stateBody.ok, true);
-    assert.equal(stateBody.configured, false);
-    assert.equal(stateBody.gh.status, 'unauthenticated');
-    assert.equal(stateBody.gh.signIn, `gh auth login --hostname ${GH_HOST}`);
-    assert.match(stateBody.gh.message ?? '', /not logged into any GitHub hosts/i);
-    assert.equal('token' in stateBody, false);
+    expect(stateBody.ok).toBe(true);
+    expect(stateBody.configured).toBe(false);
+    expect(stateBody.gh.status).toBe('unauthenticated');
+    expect(stateBody.gh.signIn).toBe(`gh auth login --hostname ${GH_HOST}`);
+    expect(stateBody.gh.message ?? '').toMatch(/not logged into any GitHub hosts/i);
+    expect('token' in stateBody).toBe(false);
 
     const settingsRoute = routeOf(routes, ROUTES.settings);
     const saved = await settingsRoute.fetch(
@@ -910,16 +889,16 @@ test('the Host reports an unsigned-in gh CLI and does not ask for a token', asyn
       }),
     );
     const savedBody = await readJson<StateBody>(saved);
-    assert.equal(savedBody.ok, true);
-    assert.equal(savedBody.configured, false);
-    assert.equal(savedBody.gh.status, 'unauthenticated');
+    expect(savedBody.ok).toBe(true);
+    expect(savedBody.configured).toBe(false);
+    expect(savedBody.gh.status).toBe('unauthenticated');
 
     const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
-    assert.equal(items.status, 502);
+    expect(items.status).toBe(502);
     const itemsBody = await readJson<ErrorBody>(items);
-    assert.equal(itemsBody.ok, false);
-    assert.equal(itemsBody.error.code, 'gh-unauthenticated');
+    expect(itemsBody.ok).toBe(false);
+    expect(itemsBody.error.code).toBe('gh-unauthenticated');
   });
 });
 
@@ -945,8 +924,8 @@ test('the Host reports a missing gh executable', async (t) => {
 
     const stateRoute = routeOf(routes, ROUTES.state);
     const stateBody = await readJson<StateBody>(await stateRoute.fetch(new Request(`http://127.0.0.1${ROUTES.state}`)));
-    assert.equal(stateBody.gh.status, 'missing');
-    assert.equal(stateBody.configured, false);
+    expect(stateBody.gh.status).toBe('missing');
+    expect(stateBody.configured).toBe(false);
 
     const settingsRoute = routeOf(routes, ROUTES.settings);
     await settingsRoute.fetch(
@@ -959,9 +938,9 @@ test('the Host reports a missing gh executable', async (t) => {
 
     const itemsRoute = routeOf(routes, ROUTES.items);
     const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
-    assert.equal(items.status, 502);
+    expect(items.status).toBe(502);
     const itemsBody = await readJson<ErrorBody>(items);
-    assert.equal(itemsBody.ok, false);
-    assert.equal(itemsBody.error.code, 'gh-missing');
+    expect(itemsBody.ok).toBe(false);
+    expect(itemsBody.error.code).toBe('gh-missing');
   });
 });

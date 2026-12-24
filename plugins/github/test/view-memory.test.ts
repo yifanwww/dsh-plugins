@@ -2,8 +2,7 @@
  * Unit tests for the browser half's view memory: what the GitHub panel last
  * showed, kept in page memory across panel mounts.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import {
   forgetRepository,
   opensOnWelcomePage,
@@ -13,21 +12,21 @@ import {
 } from '../src/view-memory.ts';
 
 test('the view memory keeps the welcome page and the chosen repository across mounts', () => {
-  assert.equal(opensOnWelcomePage(), true, 'a fresh module starts on the welcome page');
-  assert.equal(viewMemory.repository, null);
+  expect(opensOnWelcomePage(), 'a fresh module starts on the welcome page').toBe(true);
+  expect(viewMemory.repository).toBe(null);
 
   rememberRepository('octocat/hello-world');
-  assert.equal(viewMemory.repository, 'octocat/hello-world');
-  assert.equal(opensOnWelcomePage(), false, 'an opened repository is shown on the next mount');
+  expect(viewMemory.repository).toBe('octocat/hello-world');
+  expect(opensOnWelcomePage(), 'an opened repository is shown on the next mount').toBe(false);
 
   rememberWelcomePage();
-  assert.equal(viewMemory.repository, 'octocat/hello-world', 'switching back keeps the repository remembered');
-  assert.equal(opensOnWelcomePage(), true, 'the welcome page stays open on the next mount');
+  expect(viewMemory.repository, 'switching back keeps the repository remembered').toBe('octocat/hello-world');
+  expect(opensOnWelcomePage(), 'the welcome page stays open on the next mount').toBe(true);
 
   rememberRepository('octocat/hello-world');
-  assert.equal(opensOnWelcomePage(), false, 'choosing a repository leaves the welcome page again');
+  expect(opensOnWelcomePage(), 'choosing a repository leaves the welcome page again').toBe(false);
 
   forgetRepository();
-  assert.equal(viewMemory.repository, null);
-  assert.equal(opensOnWelcomePage(), true, 'a removed repository returns to the welcome page');
+  expect(viewMemory.repository).toBe(null);
+  expect(opensOnWelcomePage(), 'a removed repository returns to the welcome page').toBe(true);
 });

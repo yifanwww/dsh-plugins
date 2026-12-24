@@ -46,7 +46,9 @@ and tests, passes them through strict `tsc`, allows source imports with their `.
 sets `erasableSyntaxOnly`. A filtered `pnpm --filter <package> typecheck` therefore checks that
 plugin's config too. The root [tsconfig.vitest.json](../tsconfig.vitest.json) checks the root
 Vitest config and test-support files as part of `pnpm typecheck`. Vitest transforms the tests, so
-TSX needs no extra test runner setup.
+TSX needs no extra test runner setup. Use Vitest's `test` and `expect` APIs throughout; tests do
+not import `node:assert`. The shared [`expectTruthy` helper](../test-support/assertions.ts) keeps
+TypeScript narrowing when a truthy check guards later access.
 Source-level tests import `src/**` directly. Artifact-contract tests import `lib/*.js` and
 therefore require a build. The workspace has no TypeScript path aliases, so the Vitest configs use
 Vite's relative resolution without `vite-tsconfig-paths`. This example runs the GitHub package

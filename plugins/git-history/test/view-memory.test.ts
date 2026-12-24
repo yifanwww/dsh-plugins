@@ -4,8 +4,8 @@
  * plugin state remembered for both pages, and the history data remembered
  * only while a workspace stays selected.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import {
   forgetWorkspace,
   opensOnWelcomePage,
@@ -62,44 +62,44 @@ function resetMemory() {
 
 test('the view memory keeps the chosen workspace or the welcome page across mounts', () => {
   resetMemory();
-  assert.equal(opensOnWelcomePage(), true, 'a fresh module starts on the welcome page');
-  assert.equal(viewMemory.workspaceId, null);
+  expect(opensOnWelcomePage(), 'a fresh module starts on the welcome page').toBe(true);
+  expect(viewMemory.workspaceId).toBe(null);
 
   rememberWorkspace('workspace-1');
-  assert.equal(viewMemory.workspaceId, 'workspace-1');
-  assert.equal(opensOnWelcomePage(), false, 'the opened workspace is shown on the next mount');
+  expect(viewMemory.workspaceId).toBe('workspace-1');
+  expect(opensOnWelcomePage(), 'the opened workspace is shown on the next mount').toBe(false);
 
   rememberWelcomePage();
-  assert.equal(viewMemory.workspaceId, null);
-  assert.equal(opensOnWelcomePage(), true, 'no workspace selected stays the welcome page');
+  expect(viewMemory.workspaceId).toBe(null);
+  expect(opensOnWelcomePage(), 'no workspace selected stays the welcome page').toBe(true);
 
   rememberWorkspace('workspace-2');
   forgetWorkspace('workspace-1');
-  assert.equal(viewMemory.workspaceId, 'workspace-2', 'forgetting another workspace keeps the selection');
+  expect(viewMemory.workspaceId, 'forgetting another workspace keeps the selection').toBe('workspace-2');
 
   forgetWorkspace('workspace-2');
-  assert.equal(viewMemory.workspaceId, null);
-  assert.equal(opensOnWelcomePage(), true, 'a workspace that is gone returns to the welcome page');
+  expect(viewMemory.workspaceId).toBe(null);
+  expect(opensOnWelcomePage(), 'a workspace that is gone returns to the welcome page').toBe(true);
 });
 
 test('the welcome page remembers the plugin state but never history data', () => {
   resetMemory();
   rememberWelcomePage();
   rememberPluginState(state);
-  assert.equal(viewMemory.state, state, 'the workspace list and settings are remembered on the welcome page');
+  expect(viewMemory.state, 'the workspace list and settings are remembered on the welcome page').toBe(state);
 
   rememberHistory(history('workspace-1'));
   rememberScrollTop('workspace-1', 240);
-  assert.equal(viewMemory.history, null, 'the loaded history is not remembered on the welcome page');
-  assert.equal(viewMemory.scrollTop, 0, 'the scroll position is not remembered on the welcome page');
-  assert.equal(recallHistory('workspace-1'), null);
-  assert.equal(recallScrollTop('workspace-1'), 0);
+  expect(viewMemory.history, 'the loaded history is not remembered on the welcome page').toBe(null);
+  expect(viewMemory.scrollTop, 'the scroll position is not remembered on the welcome page').toBe(0);
+  expect(recallHistory('workspace-1')).toBe(null);
+  expect(recallScrollTop('workspace-1')).toBe(0);
 
   const refreshedState = { ...state, settings: { initialLoadSize: 100, loadMoreSize: 50 } };
   rememberPluginState(refreshedState);
-  assert.equal(viewMemory.state, refreshedState, 'a refreshed workspace list replaces the remembered state');
+  expect(viewMemory.state, 'a refreshed workspace list replaces the remembered state').toBe(refreshedState);
   rememberWelcomePage();
-  assert.equal(viewMemory.state, refreshedState, 'returning to the welcome page keeps its remembered data');
+  expect(viewMemory.state, 'returning to the welcome page keeps its remembered data').toBe(refreshedState);
 });
 
 test('a selected workspace remembers its state, all loaded commits, and scroll position', () => {
@@ -107,49 +107,49 @@ test('a selected workspace remembers its state, all loaded commits, and scroll p
   rememberWelcomePage();
   rememberWorkspace('workspace-1');
   rememberPluginState(state);
-  assert.equal(viewMemory.state, state, 'the plugin state is remembered for the selected workspace');
+  expect(viewMemory.state, 'the plugin state is remembered for the selected workspace').toBe(state);
 
   const loaded = history('workspace-1');
   rememberHistory(loaded);
-  assert.equal(recallHistory('workspace-1'), loaded);
+  expect(recallHistory('workspace-1')).toBe(loaded);
   const recalled = recallHistory('workspace-1');
-  assert.ok(recalled);
-  assert.equal(recalled.commits.length, 3, 'every loaded commit is remembered, not only one page');
-  assert.equal(recallHistory('workspace-2'), null, 'another workspace cannot recall the history');
+  expectTruthy(recalled);
+  expect(recalled.commits.length, 'every loaded commit is remembered, not only one page').toBe(3);
+  expect(recallHistory('workspace-2'), 'another workspace cannot recall the history').toBe(null);
 
   rememberScrollTop('workspace-1', 640);
-  assert.equal(recallScrollTop('workspace-1'), 640, 'the scroll position is remembered for the selected workspace');
-  assert.equal(recallScrollTop('workspace-2'), 0, 'another workspace cannot recall the scroll position');
+  expect(recallScrollTop('workspace-1'), 'the scroll position is remembered for the selected workspace').toBe(640);
+  expect(recallScrollTop('workspace-2'), 'another workspace cannot recall the scroll position').toBe(0);
   rememberScrollTop('workspace-2', 10);
-  assert.equal(recallScrollTop('workspace-1'), 640, 'a scroll position for another workspace is ignored');
+  expect(recallScrollTop('workspace-1'), 'a scroll position for another workspace is ignored').toBe(640);
   rememberScrollTop('workspace-1', -20);
-  assert.equal(recallScrollTop('workspace-1'), 0, 'a negative scroll position is stored as the top');
+  expect(recallScrollTop('workspace-1'), 'a negative scroll position is stored as the top').toBe(0);
   rememberScrollTop('workspace-1', 640);
 
   rememberHistory(history('workspace-2'));
-  assert.equal(recallHistory('workspace-1'), loaded, 'history for another workspace is ignored');
+  expect(recallHistory('workspace-1'), 'history for another workspace is ignored').toBe(loaded);
 
   rememberWorkspace('workspace-2');
-  assert.equal(viewMemory.workspaceId, 'workspace-2');
-  assert.equal(viewMemory.state, state, 'switching workspaces keeps the welcome page state');
-  assert.equal(viewMemory.history, null, 'switching workspaces forgets the previous loaded history');
-  assert.equal(viewMemory.scrollTop, 0, 'switching workspaces forgets the previous scroll position');
-  assert.equal(recallHistory('workspace-1'), null);
-  assert.equal(recallScrollTop('workspace-1'), 0);
+  expect(viewMemory.workspaceId).toBe('workspace-2');
+  expect(viewMemory.state, 'switching workspaces keeps the welcome page state').toBe(state);
+  expect(viewMemory.history, 'switching workspaces forgets the previous loaded history').toBe(null);
+  expect(viewMemory.scrollTop, 'switching workspaces forgets the previous scroll position').toBe(0);
+  expect(recallHistory('workspace-1')).toBe(null);
+  expect(recallScrollTop('workspace-1')).toBe(0);
 
   rememberHistory(history('workspace-2'));
   rememberScrollTop('workspace-2', 120);
   forgetWorkspace('workspace-1');
-  assert.equal(viewMemory.workspaceId, 'workspace-2', 'forgetting another workspace keeps the selection');
-  assert.equal(viewMemory.state, state, 'forgetting another workspace keeps the plugin state');
-  assert.notEqual(viewMemory.history, null, 'forgetting another workspace keeps its loaded history');
-  assert.equal(viewMemory.scrollTop, 120, 'forgetting another workspace keeps its scroll position');
+  expect(viewMemory.workspaceId, 'forgetting another workspace keeps the selection').toBe('workspace-2');
+  expect(viewMemory.state, 'forgetting another workspace keeps the plugin state').toBe(state);
+  expect(viewMemory.history, 'forgetting another workspace keeps its loaded history').not.toBe(null);
+  expect(viewMemory.scrollTop, 'forgetting another workspace keeps its scroll position').toBe(120);
 
   forgetWorkspace('workspace-2');
-  assert.equal(viewMemory.workspaceId, null);
-  assert.equal(viewMemory.state, state, 'forgetting the selected workspace keeps the welcome page state');
-  assert.equal(viewMemory.history, null, 'forgetting the selected workspace clears its loaded history');
-  assert.equal(viewMemory.scrollTop, 0, 'forgetting the selected workspace clears its scroll position');
+  expect(viewMemory.workspaceId).toBe(null);
+  expect(viewMemory.state, 'forgetting the selected workspace keeps the welcome page state').toBe(state);
+  expect(viewMemory.history, 'forgetting the selected workspace clears its loaded history').toBe(null);
+  expect(viewMemory.scrollTop, 'forgetting the selected workspace clears its scroll position').toBe(0);
 });
 
 test('the welcome page forgets the selected workspace history and keeps its state', () => {
@@ -158,14 +158,14 @@ test('the welcome page forgets the selected workspace history and keeps its stat
   rememberPluginState(state);
   rememberHistory(history('workspace-1'));
   rememberScrollTop('workspace-1', 300);
-  assert.notEqual(viewMemory.history, null);
-  assert.equal(viewMemory.scrollTop, 300);
+  expect(viewMemory.history).not.toBe(null);
+  expect(viewMemory.scrollTop).toBe(300);
 
   rememberWelcomePage();
-  assert.equal(viewMemory.workspaceId, null);
-  assert.equal(viewMemory.state, state, 'the remembered welcome data stays when the history is cleared');
-  assert.equal(viewMemory.history, null);
-  assert.equal(viewMemory.scrollTop, 0);
-  assert.equal(recallHistory('workspace-1'), null);
-  assert.equal(recallScrollTop('workspace-1'), 0);
+  expect(viewMemory.workspaceId).toBe(null);
+  expect(viewMemory.state, 'the remembered welcome data stays when the history is cleared').toBe(state);
+  expect(viewMemory.history).toBe(null);
+  expect(viewMemory.scrollTop).toBe(0);
+  expect(recallHistory('workspace-1')).toBe(null);
+  expect(recallScrollTop('workspace-1')).toBe(0);
 });

@@ -8,8 +8,8 @@
  * cannot prove how the Settings panel paints the page — only a running app can
  * — but they pin the slot contract, the shared controls, and the element trees.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 
 type Translate = (key: string) => string;
 type NotificationPermissionValue = 'default' | 'denied' | 'granted';
@@ -276,20 +276,18 @@ async function loadPlugin(windowOptions?: WindowOptions): Promise<PluginModule> 
   };
   loads += 1;
   await import(/* @vite-ignore */ `../lib/client.js?case=${loads}`);
-  assert.ok(registration, 'client.js must register a module');
+  expectTruthy(registration, 'client.js must register a module');
   const registered = registration;
-  assert.equal(registered.id, '@dshai/os-notify');
-  assert.equal(typeof registered.meta, 'function', 'client.js must register stylesheet metadata');
+  expect(registered.id).toBe('@dshai/os-notify');
+  expect(typeof registered.meta, 'client.js must register stylesheet metadata').toBe('function');
   const stylesheets = registered.meta().stylesheets;
-  assert.deepEqual(Object.keys(stylesheets), ['client.css']);
+  expect(Object.keys(stylesheets)).toStrictEqual(['client.css']);
   const css = stylesheets['client.css'].text();
-  assert.match(css, /\.dsh-plugin-os-notify-card\s*\{/);
-  assert.equal((css.match(/\{/g) ?? []).length, (css.match(/\}/g) ?? []).length, 'styles have balanced braces');
+  expect(css).toMatch(/\.dsh-plugin-os-notify-card\s*\{/);
+  expect((css.match(/\{/g) ?? []).length, 'styles have balanced braces').toBe((css.match(/\}/g) ?? []).length);
   for (const [, selector, body] of css.matchAll(/([^{}]+:hover[^{}]*)\{([^{}]*)\}/g)) {
-    assert.doesNotMatch(
-      body,
+    expect(body, `${selector.trim()} must use an interaction color instead of a background layer`).not.toMatch(
       /var\(--dsw-alias-bg-layer-\d+\)/,
-      `${selector.trim()} must use an interaction color instead of a background layer`,
     );
   }
   return registered.factory(requireModule);
@@ -400,45 +398,43 @@ function createEngineHarness(): {
 /** Find one registration by slot name. */
 function registrationOf(registrations: SlotRegistration[], name: string): SlotRegistration {
   const registration = registrations.find((entry) => entry.options.name === name);
-  assert.ok(registration, `no ${name} registration`);
+  expectTruthy(registration, `no ${name} registration`);
   return registration;
 }
 
 test('claims the Plugins settings page and contributes one card', async () => {
   const { injections, registrations, contributions } = await start();
-  assert.deepEqual(contributions, ['contribute'], 'the page exists while this plugin is enabled');
-  assert.deepEqual(injections, ['settings.plugins.card'], 'the card waits for the hub slot');
+  expect(contributions, 'the page exists while this plugin is enabled').toStrictEqual(['contribute']);
+  expect(injections, 'the card waits for the hub slot').toStrictEqual(['settings.plugins.card']);
   const card = registrationOf(registrations, 'settings.plugins.card');
-  assert.equal(card.options.id, 'os-notify');
-  assert.equal(card.options.order, 10);
-  assert.equal(card.options.locale, 'os-notify');
-  assert.equal(card.options.label?.(), 'cardTitle');
-  assert.equal(registrations.length, 1, 'the page itself belongs to @dshai/settings-plugins');
+  expect(card.options.id).toBe('os-notify');
+  expect(card.options.order).toBe(10);
+  expect(card.options.locale).toBe('os-notify');
+  expect(card.options.label?.()).toBe('cardTitle');
+  expect(registrations.length, 'the page itself belongs to @dshai/settings-plugins').toBe(1);
 });
 
 test('registers matching English and Chinese dictionaries with the setting copy', async () => {
   const { dictionaries } = await start();
-  assert.equal(dictionaries.length, 1);
+  expect(dictionaries.length).toBe(1);
   const { namespace, dicts } = dictionaries[0];
-  assert.equal(namespace, 'os-notify');
-  assert.equal(dicts.en.turnEndLabel, 'Enable Turn completion notifications');
-  assert.equal(dicts.zh.turnEndLabel, '启用回合完成通知');
-  assert.equal(dicts.en.focusedLabel, 'Notify when window is focused');
-  assert.equal(dicts.zh.focusedLabel, '窗口聚焦时提醒');
-  assert.equal(dicts.en.focusedHint, 'When on, notifications appear while you are looking at the app.');
-  assert.equal(dicts.zh.focusedHint, '开启时，正在查看应用时仍会提醒。');
-  assert.equal(dicts.en.testLabel, 'Test notification');
-  assert.equal(dicts.en.testHint, 'Send one now to check that your system shows it.');
-  assert.equal(dicts.en.test, 'Send');
-  assert.equal(dicts.zh.testLabel, '测试通知');
-  assert.equal(dicts.zh.testHint, '立即发送一条，确认系统能够显示。');
-  assert.equal(dicts.zh.test, '发送');
-  assert.equal(dicts.en.fileLabel, undefined, 'the settings file label is gone');
-  assert.equal(dicts.zh.fileLabel, undefined, 'the settings file label is gone');
-  assert.deepEqual(
-    Object.keys(dicts.en).sort(),
+  expect(namespace).toBe('os-notify');
+  expect(dicts.en.turnEndLabel).toBe('Enable Turn completion notifications');
+  expect(dicts.zh.turnEndLabel).toBe('启用回合完成通知');
+  expect(dicts.en.focusedLabel).toBe('Notify when window is focused');
+  expect(dicts.zh.focusedLabel).toBe('窗口聚焦时提醒');
+  expect(dicts.en.focusedHint).toBe('When on, notifications appear while you are looking at the app.');
+  expect(dicts.zh.focusedHint).toBe('开启时，正在查看应用时仍会提醒。');
+  expect(dicts.en.testLabel).toBe('Test notification');
+  expect(dicts.en.testHint).toBe('Send one now to check that your system shows it.');
+  expect(dicts.en.test).toBe('Send');
+  expect(dicts.zh.testLabel).toBe('测试通知');
+  expect(dicts.zh.testHint).toBe('立即发送一条，确认系统能够显示。');
+  expect(dicts.zh.test).toBe('发送');
+  expect(dicts.en.fileLabel, 'the settings file label is gone').toBe(undefined);
+  expect(dicts.zh.fileLabel, 'the settings file label is gone').toBe(undefined);
+  expect(Object.keys(dicts.en).sort(), 'both locale dictionaries define the same keys').toStrictEqual(
     Object.keys(dicts.zh).sort(),
-    'both locale dictionaries define the same keys',
   );
 });
 
@@ -448,51 +444,51 @@ test('folds the card and renders the five shared switches', async () => {
   const element = card.component({ t: (key) => key });
 
   const header = element.children.find((node) => node.type === 'button');
-  assert.equal(header.props['aria-expanded'], false);
-  assert.equal(header.props['aria-controls'], 'os-notify-body');
-  assert.deepEqual(
-    header.children.map((node: RenderedElement) => node.props?.className),
-    ['dsh-plugin-os-notify-cardTitle', 'dsh-plugin-os-notify-chevron'],
-  );
-  assert.equal(
-    header.children[1].children[0].type,
+  expect(header.props['aria-expanded']).toBe(false);
+  expect(header.props['aria-controls']).toBe('os-notify-body');
+  expect(header.children.map((node: RenderedElement) => node.props?.className)).toStrictEqual([
+    'dsh-plugin-os-notify-cardTitle',
+    'dsh-plugin-os-notify-chevron',
+  ]);
+  expect(header.children[1].children[0].type, 'the folded heading draws the shared right chevron').toBe(
     primitives.IconChevronRightOutlineRegular,
-    'the folded heading draws the shared right chevron',
   );
 
   const body = element.children.find((node) => node.props?.className === 'dsh-plugin-os-notify-cardBody');
-  assert.equal(body.props.hidden, true, 'the settings stay folded until the heading is pressed');
+  expect(body.props.hidden, 'the settings stay folded until the heading is pressed').toBe(true);
 
   header.props.onClick();
-  assert.equal(setters.length, 1);
-  assert.equal(typeof setters[0], 'function');
+  expect(setters.length).toBe(1);
+  expect(typeof setters[0]).toBe('function');
   const toggle = setters[0] as (value: boolean) => boolean;
-  assert.equal(toggle(false), true);
-  assert.equal(toggle(true), false);
+  expect(toggle(false)).toBe(true);
+  expect(toggle(true)).toBe(false);
 
   // The body stays mounted while folded; render it directly to inspect the settings.
   const settings = body.children[0].type(body.children[0].props);
   const toggleRows = settings.children.filter((node: RenderedElement) => typeof node.type === 'function');
-  assert.equal(toggleRows.length, 5, 'one row per stored flag');
-  assert.deepEqual(
-    toggleRows.map((row: RenderedElement) => row.props.label),
-    ['turnEndLabel', 'approvalLabel', 'focusedLabel', 'subagentsLabel', 'soundLabel'],
-  );
-  assert.deepEqual(
+  expect(toggleRows.length, 'one row per stored flag').toBe(5);
+  expect(toggleRows.map((row: RenderedElement) => row.props.label)).toStrictEqual([
+    'turnEndLabel',
+    'approvalLabel',
+    'focusedLabel',
+    'subagentsLabel',
+    'soundLabel',
+  ]);
+  expect(
     toggleRows.map(
       (row: RenderedElement) =>
         row.type(row.props).children.find((node: RenderedElement) => node.type === primitives.Switch).props.checked,
     ),
-    [true, true, false, false, true],
     'the focused-window notification is opt-in',
-  );
+  ).toStrictEqual([true, true, false, false, true]);
   for (const row of toggleRows) {
     const rendered = row.type(row.props);
-    assert.equal(rendered.props.className, 'dsh-plugin-os-notify-row');
+    expect(rendered.props.className).toBe('dsh-plugin-os-notify-row');
     const control = rendered.children.find((node: RenderedElement) => node.type === primitives.Switch);
-    assert.ok(control, 'each row uses the shared switch');
-    assert.equal(typeof control.props.checked, 'boolean');
-    assert.equal(control.props.label, row.props.label);
+    expectTruthy(control, 'each row uses the shared switch');
+    expect(typeof control.props.checked).toBe('boolean');
+    expect(control.props.label).toBe(row.props.label);
   }
 
   const actionRows = settings.children.filter(
@@ -501,27 +497,23 @@ test('folds the card and renders the five shared switches', async () => {
   const testRow = actionRows.find((row: RenderedElement) =>
     row.children.some((node: RenderedElement) => node.type === primitives.Button),
   );
-  assert.ok(testRow, 'the test notification has its own row');
+  expectTruthy(testRow, 'the test notification has its own row');
   const testText = testRow.children.find(
     (node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-rowText',
   );
-  assert.ok(testText, 'the test notification row has a title and description');
-  assert.deepEqual(
-    testText.children.map((node: RenderedElement) => [node.props.className, node.children]),
-    [
-      ['dsh-plugin-os-notify-labelText', ['testLabel']],
-      ['dsh-plugin-os-notify-hint', ['testHint']],
-    ],
-  );
+  expectTruthy(testText, 'the test notification row has a title and description');
+  expect(testText.children.map((node: RenderedElement) => [node.props.className, node.children])).toStrictEqual([
+    ['dsh-plugin-os-notify-labelText', ['testLabel']],
+    ['dsh-plugin-os-notify-hint', ['testHint']],
+  ]);
   const button = testRow.children.find((node: RenderedElement) => node.type === primitives.Button);
-  assert.deepEqual(button.children, ['test']);
+  expect(button.children).toStrictEqual(['test']);
 
-  assert.equal(
+  expect(
     settings.children.some((node: RenderedElement) => node.props?.className === 'dsh-plugin-os-notify-footer'),
-    false,
     'the settings file path is not shown',
-  );
-  assert.equal(JSON.stringify(settings).includes(SETTINGS_FILE), false);
+  ).toBe(false);
+  expect(JSON.stringify(settings).includes(SETTINGS_FILE)).toBe(false);
 });
 
 test('clears the permission prompt after notification permission is granted', async () => {
@@ -537,15 +529,15 @@ test('clears the permission prompt after notification permission is granted', as
     row?.children.find((node: RenderedElement) => node.type === primitives.Button && node.children[0] === label);
   const testRow = rows.find((row: RenderedElement) => buttonIn(row, 'test'));
   const permissionRow = rows.find((row: RenderedElement) => buttonIn(row, 'requestPermission'));
-  assert.ok(testRow, 'the test notification row is shown');
-  assert.ok(permissionRow, 'the permission row is shown while permission is undecided');
+  expectTruthy(testRow, 'the test notification row is shown');
+  expectTruthy(permissionRow, 'the permission row is shown while permission is undecided');
 
   buttonIn(testRow, 'test').props.onClick();
-  assert.equal(setters.at(-1), 'permissionNeeded');
+  expect(setters.at(-1)).toBe('permissionNeeded');
 
   buttonIn(permissionRow, 'requestPermission').props.onClick();
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(setters.slice(-2), ['granted', ''], 'granting permission clears the stale instruction');
+  expect(setters.slice(-2), 'granting permission clears the stale instruction').toStrictEqual(['granted', '']);
 });
 
 test('stays silent for a finished turn while the window is focused by default', async () => {
@@ -554,7 +546,7 @@ test('stays silent for a finished turn while the window is focused by default', 
   await start({ window: { hasFocus: true, notifications }, context: engine.context });
   engine.turn(true);
   engine.turn(false);
-  assert.deepEqual(notifications, [], 'the default settings keep the focused window quiet');
+  expect(notifications, 'the default settings keep the focused window quiet').toStrictEqual([]);
 });
 
 test('notifies for a finished turn while the window is focused when the toggle is on', async () => {
@@ -566,7 +558,7 @@ test('notifies for a finished turn while the window is focused when the toggle i
   });
   engine.turn(true);
   engine.turn(false);
-  assert.deepEqual(notifications, [{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }]);
+  expect(notifications).toStrictEqual([{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }]);
 });
 
 test('notifies for a finished turn while the window is unfocused, even with the toggle off', async () => {
@@ -575,8 +567,8 @@ test('notifies for a finished turn while the window is unfocused, even with the 
   await start({ window: { hasFocus: false, notifications }, context: engine.context });
   engine.turn(true);
   engine.turn(false);
-  assert.equal(notifications.length, 1);
-  assert.equal(notifications[0].body, 'turnEndBody');
+  expect(notifications.length).toBe(1);
+  expect(notifications[0].body).toBe('turnEndBody');
 });
 
 test('honors a settings reply from a Host that still serves the retired switch', async () => {
@@ -588,5 +580,5 @@ test('honors a settings reply from a Host that still serves the retired switch',
   });
   engine.turn(true);
   engine.turn(false);
-  assert.equal(notifications.length, 1, 'the old "off" means notify while focused');
+  expect(notifications.length, 'the old "off" means notify while focused').toBe(1);
 });

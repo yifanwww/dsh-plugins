@@ -5,8 +5,8 @@
  * merging without needing a DOM. A deterministic random DAG checks structural
  * invariants across many branch and merge shapes.
  */
-import assert from 'node:assert/strict';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import {
   GRAPH_MAX_WIDTH,
   GRAPH_PALETTE_SIZE,
@@ -35,16 +35,16 @@ const MERGE = [
 
 test('a linear history stays in one lane and becomes one vertical SVG path', () => {
   const layout = layoutCommitGraph(LINEAR);
-  assert.equal(layout.laneCount, 1);
-  assert.deepEqual(layout.vertices, [
+  expect(layout.laneCount).toBe(1);
+  expect(layout.vertices).toStrictEqual([
     { x: 0, colour: 0 },
     { x: 0, colour: 0 },
     { x: 0, colour: 0 },
     { x: 0, colour: 0 },
   ]);
-  assert.equal(layout.edges.length, 3);
+  expect(layout.edges.length).toBe(3);
   for (let row = 0; row < 3; row += 1) {
-    assert.deepEqual(layout.edges[row], {
+    expect(layout.edges[row]).toStrictEqual({
       colour: 0,
       from: { x: 0, row },
       to: { x: 0, row: row + 1 },
@@ -52,23 +52,17 @@ test('a linear history stays in one lane and becomes one vertical SVG path', () 
   }
 
   const rail = graphRail(layout.laneCount);
-  assert.deepEqual(rail, { laneGap: 16, offsetX: 14, width: 28, clipped: false });
-  assert.deepEqual(buildGraphPaths(layout, [20, 44, 68, 92], 120, rail), [{ colour: 0, d: 'M14 20L14 92' }]);
-  assert.deepEqual(layoutCommitGraph([]), { laneCount: 0, vertices: [], edges: [] });
+  expect(rail).toStrictEqual({ laneGap: 16, offsetX: 14, width: 28, clipped: false });
+  expect(buildGraphPaths(layout, [20, 44, 68, 92], 120, rail)).toStrictEqual([{ colour: 0, d: 'M14 20L14 92' }]);
+  expect(layoutCommitGraph([])).toStrictEqual({ laneCount: 0, vertices: [], edges: [] });
 });
 
 test('a branch and merge use separate lanes and converge at the shared root', () => {
   const layout = layoutCommitGraph(MERGE);
-  assert.equal(layout.laneCount, 2);
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.x),
-    [0, 0, 0, 1, 0],
-  );
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.colour),
-    [0, 0, 0, 1, 0],
-  );
-  assert.deepEqual(layout.edges, [
+  expect(layout.laneCount).toBe(2);
+  expect(layout.vertices.map((vertex) => vertex.x)).toStrictEqual([0, 0, 0, 1, 0]);
+  expect(layout.vertices.map((vertex) => vertex.colour)).toStrictEqual([0, 0, 0, 1, 0]);
+  expect(layout.edges).toStrictEqual([
     { colour: 0, from: { x: 0, row: 0 }, to: { x: 0, row: 1 } },
     { colour: 1, from: { x: 0, row: 0 }, to: { x: 1, row: 1 } },
     { colour: 0, from: { x: 0, row: 1 }, to: { x: 0, row: 2 } },
@@ -80,19 +74,17 @@ test('a branch and merge use separate lanes and converge at the shared root', ()
   ]);
 
   const rail = graphRail(layout.laneCount);
-  assert.deepEqual(rail, { laneGap: 16, offsetX: 14, width: 44, clipped: false });
+  expect(rail).toStrictEqual({ laneGap: 16, offsetX: 14, width: 44, clipped: false });
   const paths = buildGraphPaths(layout, [20, 44, 68, 92, 116], 140, rail);
-  assert.equal(paths.length, 4, 'two vertical runs and two diagonal transitions');
-  assert.deepEqual(
+  expect(paths.length, 'two vertical runs and two diagonal transitions').toBe(4);
+  expect(
     paths.filter((path) => path.colour === 0).map((path) => path.d),
-    ['M14 20L14 116'],
     'the primary lane is one unbroken vertical path',
-  );
-  assert.deepEqual(
+  ).toStrictEqual(['M14 20L14 116']);
+  expect(
     paths.filter((path) => path.colour === 1).map((path) => path.d),
-    ['M14 20C14 38 30 26 30 44', 'M30 92C30 110 14 98 14 116', 'M30 44L30 92'],
     'the branch curves out of the merge and back into the shared root',
-  );
+  ).toStrictEqual(['M14 20C14 38 30 26 30 44', 'M30 92C30 110 14 98 14 116', 'M30 44L30 92']);
 });
 
 test('disjoint histories close a lane at their root without drawing a connector', () => {
@@ -102,16 +94,13 @@ test('disjoint histories close a lane at their root without drawing a connector'
     { hash: 'c', parents: ['d'] },
     { hash: 'd', parents: [] },
   ]);
-  assert.equal(layout.laneCount, 1);
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.x),
-    [0, 0, 0, 0],
-  );
-  assert.deepEqual(layout.edges, [
+  expect(layout.laneCount).toBe(1);
+  expect(layout.vertices.map((vertex) => vertex.x)).toStrictEqual([0, 0, 0, 0]);
+  expect(layout.edges).toStrictEqual([
     { colour: 0, from: { x: 0, row: 0 }, to: { x: 0, row: 1 } },
     { colour: 0, from: { x: 0, row: 2 }, to: { x: 0, row: 3 } },
   ]);
-  assert.deepEqual(buildGraphPaths(layout, [20, 44, 68, 92], 120, graphRail(1)), [
+  expect(buildGraphPaths(layout, [20, 44, 68, 92], 120, graphRail(1))).toStrictEqual([
     { colour: 0, d: 'M14 20L14 44' },
     { colour: 0, d: 'M14 68L14 92' },
   ]);
@@ -124,16 +113,10 @@ test('a second branch head takes the next free lane alongside an active branch',
     { hash: 'c', parents: [] },
     { hash: 'd', parents: [] },
   ]);
-  assert.equal(layout.laneCount, 2);
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.x),
-    [0, 1, 0, 1],
-  );
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.colour),
-    [0, 1, 0, 1],
-  );
-  assert.deepEqual(layout.edges, [
+  expect(layout.laneCount).toBe(2);
+  expect(layout.vertices.map((vertex) => vertex.x)).toStrictEqual([0, 1, 0, 1]);
+  expect(layout.vertices.map((vertex) => vertex.colour)).toStrictEqual([0, 1, 0, 1]);
+  expect(layout.edges).toStrictEqual([
     { colour: 0, from: { x: 0, row: 0 }, to: { x: 0, row: 1 } },
     { colour: 0, from: { x: 0, row: 1 }, to: { x: 0, row: 2 } },
     { colour: 1, from: { x: 1, row: 1 }, to: { x: 1, row: 2 } },
@@ -146,13 +129,13 @@ test('parents beyond the loaded page leave open tails and recomputing with more 
     { hash: 'b', parents: ['a'] },
     { hash: 'a', parents: ['missing'] },
   ]);
-  assert.equal(page.laneCount, 1);
-  assert.deepEqual(page.edges[page.edges.length - 1], {
+  expect(page.laneCount).toBe(1);
+  expect(page.edges[page.edges.length - 1]).toStrictEqual({
     colour: 0,
     from: { x: 0, row: 1 },
     to: { x: 0, row: 2 },
   });
-  assert.deepEqual(buildGraphPaths(page, [20, 44], 90, graphRail(1)), [{ colour: 0, d: 'M14 20L14 90' }]);
+  expect(buildGraphPaths(page, [20, 44], 90, graphRail(1))).toStrictEqual([{ colour: 0, d: 'M14 20L14 90' }]);
 
   const firstPage = layoutCommitGraph([
     { hash: 'child', parents: ['parent'] },
@@ -163,10 +146,10 @@ test('parents beyond the loaded page leave open tails and recomputing with more 
     { hash: 'parent', parents: ['root'] },
     { hash: 'root', parents: [] },
   ]);
-  assert.deepEqual(firstPage.vertices, extended.vertices.slice(0, 2));
-  assert.equal(firstPage.edges[firstPage.edges.length - 1].to.row, 2);
-  assert.equal(extended.edges[extended.edges.length - 1].to.row, 2);
-  assert.ok(!extended.edges.some((edge) => edge.to.row === 3), 'a complete root has no tail');
+  expect(firstPage.vertices).toStrictEqual(extended.vertices.slice(0, 2));
+  expect(firstPage.edges[firstPage.edges.length - 1].to.row).toBe(2);
+  expect(extended.edges[extended.edges.length - 1].to.row).toBe(2);
+  expectTruthy(!extended.edges.some((edge) => edge.to.row === 3), 'a complete root has no tail');
 });
 
 test('merge commits keep the primary lane for their first parent and open lanes for the rest', () => {
@@ -177,33 +160,30 @@ test('merge commits keep the primary lane for their first parent and open lanes 
     { hash: 'c', parents: ['root'] },
     { hash: 'root', parents: [] },
   ]);
-  assert.equal(layout.laneCount, 3);
-  assert.deepEqual(
-    layout.vertices.map((vertex) => vertex.x),
-    [0, 0, 1, 2, 0],
-  );
-  assert.equal(new Set(layout.vertices.slice(0, 4).map((vertex) => vertex.colour)).size, 3);
-  assert.equal(layout.vertices[4].colour, 0, 'the shared root adopts the leftmost lane');
+  expect(layout.laneCount).toBe(3);
+  expect(layout.vertices.map((vertex) => vertex.x)).toStrictEqual([0, 0, 1, 2, 0]);
+  expect(new Set(layout.vertices.slice(0, 4).map((vertex) => vertex.colour)).size).toBe(3);
+  expect(layout.vertices[4].colour, 'the shared root adopts the leftmost lane').toBe(0);
 
   const outgoing = layout.edges.filter((edge) => edge.from.row === 0 && edge.from.x === 0);
-  assert.equal(outgoing.length, 3, 'one line leaves the octopus merge for each parent');
+  expect(outgoing.length, 'one line leaves the octopus merge for each parent').toBe(3);
   for (const edge of layout.edges) {
-    assert.equal(edge.to.row, edge.from.row + 1);
-    assert.ok(edge.colour >= 0 && edge.colour < GRAPH_PALETTE_SIZE);
+    expect(edge.to.row).toBe(edge.from.row + 1);
+    expectTruthy(edge.colour >= 0 && edge.colour < GRAPH_PALETTE_SIZE);
   }
 });
 
 test('graphRail tightens lanes for wide graphs and clips at the maximum', () => {
-  assert.deepEqual(graphRail(1), { laneGap: 16, offsetX: 14, width: 28, clipped: false });
-  assert.deepEqual(graphRail(8), { laneGap: 16, offsetX: 14, width: 140, clipped: false });
-  assert.deepEqual(graphRail(9), { laneGap: 12, offsetX: 14, width: 124, clipped: false });
-  assert.deepEqual(graphRail(15), { laneGap: 9, offsetX: 14, width: 154, clipped: false });
+  expect(graphRail(1)).toStrictEqual({ laneGap: 16, offsetX: 14, width: 28, clipped: false });
+  expect(graphRail(8)).toStrictEqual({ laneGap: 16, offsetX: 14, width: 140, clipped: false });
+  expect(graphRail(9)).toStrictEqual({ laneGap: 12, offsetX: 14, width: 124, clipped: false });
+  expect(graphRail(15)).toStrictEqual({ laneGap: 9, offsetX: 14, width: 154, clipped: false });
   const wide = graphRail(20);
-  assert.equal(wide.width, GRAPH_MAX_WIDTH);
-  assert.equal(wide.clipped, true);
+  expect(wide.width).toBe(GRAPH_MAX_WIDTH);
+  expect(wide.clipped).toBe(true);
   const extreme = graphRail(500);
-  assert.equal(extreme.width, GRAPH_MAX_WIDTH);
-  assert.equal(extreme.clipped, true);
+  expect(extreme.width).toBe(GRAPH_MAX_WIDTH);
+  expect(extreme.clipped).toBe(true);
 });
 
 test('diagonal transitions keep their curve near the row centres when a row is tall', () => {
@@ -216,14 +196,14 @@ test('diagonal transitions keep their curve near the row centres when a row is t
     edges: [{ colour: 1, from: { x: 0, row: 0 }, to: { x: 1, row: 1 } }],
   };
   const paths = buildGraphPaths(layout, [20, 320], 360, graphRail(2));
-  assert.deepEqual(paths, [{ colour: 1, d: 'M14 20C14 38 30 302 30 320' }]);
+  expect(paths).toStrictEqual([{ colour: 1, d: 'M14 20C14 38 30 302 30 320' }]);
 
   const tail = {
     laneCount: 1,
     vertices: [{ x: 0, colour: 0 }],
     edges: [{ colour: 0, from: { x: 0, row: 0 }, to: { x: 0, row: 1 } }],
   };
-  assert.deepEqual(buildGraphPaths(tail, [20], 80, graphRail(1)), [{ colour: 0, d: 'M14 20L14 80' }]);
+  expect(buildGraphPaths(tail, [20], 80, graphRail(1))).toStrictEqual([{ colour: 0, d: 'M14 20L14 80' }]);
 });
 
 test('generated DAGs keep every lane and edge structurally sound', () => {
@@ -254,40 +234,38 @@ test('generated DAGs keep every lane and edge structurally sound', () => {
     }
 
     const layout = layoutCommitGraph(commits);
-    assert.equal(layout.vertices.length, count);
-    assert.equal(new Set(layout.vertices.map((vertex) => vertex.colour)).size <= GRAPH_PALETTE_SIZE, true);
+    expect(layout.vertices.length).toBe(count);
+    expect(new Set(layout.vertices.map((vertex) => vertex.colour)).size <= GRAPH_PALETTE_SIZE).toBe(true);
 
     for (let row = 0; row < count; row += 1) {
       const vertex = layout.vertices[row];
-      assert.ok(vertex.x >= 0 && vertex.x < layout.laneCount);
-      assert.ok(vertex.colour >= 0 && vertex.colour < GRAPH_PALETTE_SIZE);
+      expectTruthy(vertex.x >= 0 && vertex.x < layout.laneCount);
+      expectTruthy(vertex.colour >= 0 && vertex.colour < GRAPH_PALETTE_SIZE);
 
       const edges = layout.edges.filter((edge) => edge.from.row === row);
       const outgoing = edges.filter((edge) => edge.from.x === vertex.x);
-      assert.equal(
-        outgoing.length,
+      expect(outgoing.length, `row ${row} of round ${round} starts one line per parent`).toBe(
         commits[row].parents.length,
-        `row ${row} of round ${round} starts one line per parent`,
       );
-      for (const edge of edges) assert.equal(edge.to.row, row + 1);
+      for (const edge of edges) expect(edge.to.row).toBe(row + 1);
 
       const hasChild = commits.some(
         (candidate, candidateRow) => candidateRow < row && candidate.parents.includes(commits[row].hash),
       );
       const incoming = layout.edges.filter((edge) => edge.to.row === row && edge.to.x === vertex.x);
-      assert.equal(incoming.length > 0, hasChild, `row ${row} of round ${round} has a line from its children only`);
+      expect(incoming.length > 0, `row ${row} of round ${round} has a line from its children only`).toBe(hasChild);
     }
 
     for (const edge of layout.edges) {
-      assert.ok(edge.colour >= 0 && edge.colour < GRAPH_PALETTE_SIZE);
-      assert.ok(edge.from.x >= 0 && edge.from.x < layout.laneCount);
-      assert.ok(edge.to.x >= 0 && edge.to.x < layout.laneCount);
-      assert.ok(edge.to.row === edge.from.row + 1);
+      expectTruthy(edge.colour >= 0 && edge.colour < GRAPH_PALETTE_SIZE);
+      expectTruthy(edge.from.x >= 0 && edge.from.x < layout.laneCount);
+      expectTruthy(edge.to.x >= 0 && edge.to.x < layout.laneCount);
+      expectTruthy(edge.to.row === edge.from.row + 1);
     }
     const tail = layout.edges.filter((edge) => edge.to.row === count);
-    assert.ok(tail.every((edge) => edge.from.row === count - 1));
+    expectTruthy(tail.every((edge) => edge.from.row === count - 1));
     if (commits[count - 1].parents.length === 0) {
-      assert.equal(tail.filter((edge) => edge.from.x === layout.vertices[count - 1].x).length, 0);
+      expect(tail.filter((edge) => edge.from.x === layout.vertices[count - 1].x).length).toBe(0);
     }
   }
 });

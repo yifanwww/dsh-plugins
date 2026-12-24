@@ -5,10 +5,10 @@
  * The browser half is TSX, so this bundles the row with esbuild and renders it
  * with React's server renderer. That checks the markup without a running app.
  */
-import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
+import { expectTruthy } from '../../../test-support/assertions.ts';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { createElement, type ReactElement } from 'react';
@@ -73,7 +73,7 @@ test('expanded commit details group fields and show full hashes', async (t) => {
     logLevel: 'silent',
   });
   const output = result.outputFiles?.[0];
-  assert.ok(output, 'esbuild produced the commit row test bundle');
+  expectTruthy(output, 'esbuild produced the commit row test bundle');
   const modulePath = path.join(dir, 'commit-row.mjs');
   await writeFile(modulePath, output.text);
   const { CommitRow } = (await import(pathToFileURL(modulePath).href)) as { CommitRow: CommitRowComponent };
@@ -97,53 +97,53 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   ];
 
   const matchingDates = render();
-  assert.deepEqual(labels(matchingDates), ['Commit', 'Parents', 'Author', 'Committer', 'Date']);
-  assert.ok(
+  expect(labels(matchingDates)).toStrictEqual(['Commit', 'Parents', 'Author', 'Committer', 'Date']);
+  expectTruthy(
     matchingDates.indexOf('Detailed commit body.') < matchingDates.indexOf('<dt>Commit</dt>'),
     'the body stays before the fact rows',
   );
-  assert.match(
-    matchingDates,
+  expect(matchingDates, 'Commit shows the full hash').toMatch(
     new RegExp(`<dd class="dsh-plugin-git-history-mono">${baseCommit.hash}</dd>`),
-    'Commit shows the full hash',
   );
   const parentButtonMatches = parentButtons(matchingDates);
-  assert.deepEqual(
+  expect(
     parentButtonMatches.map((match) => match[1]),
-    baseCommit.parents,
     'Parents is second and shows every full parent hash as a button',
-  );
+  ).toStrictEqual(baseCommit.parents);
   for (const [index, match] of parentButtonMatches.entries()) {
     const parent = baseCommit.parents[index];
-    assert.match(match[0], /type="button"/);
-    assert.match(match[0], new RegExp(`aria-label="Jump to parent commit ${parent}"`));
-    assert.doesNotMatch(match[0], /aria-busy|disabled/);
+    expect(match[0]).toMatch(/type="button"/);
+    expect(match[0]).toMatch(new RegExp(`aria-label="Jump to parent commit ${parent}"`));
+    expect(match[0]).not.toMatch(/aria-busy|disabled/);
   }
-  assert.ok(matchingDates.includes('<dd>Ada Lovelace &lt;ada@example.com&gt;</dd>'), 'Author shows the name and email');
-  assert.ok(
+  expectTruthy(
+    matchingDates.includes('<dd>Ada Lovelace &lt;ada@example.com&gt;</dd>'),
+    'Author shows the name and email',
+  );
+  expectTruthy(
     matchingDates.includes('<dd>Grace Hopper &lt;grace@example.com&gt;</dd>'),
     'Committer uses the same name-and-email format',
   );
-  assert.ok(
+  expectTruthy(
     matchingDates.includes(`<dd>${formatCommitDate(baseCommit.authorDate)}</dd>`),
     'matching timestamps collapse into one Date row',
   );
 
   const differentDates = render({ commitDate: baseCommit.commitDate + 86_400 });
-  assert.deepEqual(labels(differentDates), ['Commit', 'Parents', 'Author', 'Authored', 'Committer', 'Committed']);
-  assert.ok(
+  expect(labels(differentDates)).toStrictEqual(['Commit', 'Parents', 'Author', 'Authored', 'Committer', 'Committed']);
+  expectTruthy(
     differentDates.includes(`<dd>${formatCommitDate(baseCommit.authorDate)}</dd>`),
     'Authored follows Author when the timestamps differ',
   );
-  assert.ok(
+  expectTruthy(
     differentDates.includes(`<dd>${formatCommitDate(baseCommit.commitDate + 86_400)}</dd>`),
     'Committed follows Committer when the timestamps differ',
   );
-  assert.equal(differentDates.includes('<dt>Date</dt>'), false);
+  expect(differentDates.includes('<dt>Date</dt>')).toBe(false);
 
   const root = render({ parents: [] });
-  assert.deepEqual(labels(root), ['Commit', 'Author', 'Committer', 'Date']);
-  assert.equal(parentButtons(root).length, 0);
+  expect(labels(root)).toStrictEqual(['Commit', 'Author', 'Committer', 'Date']);
+  expect(parentButtons(root).length).toBe(0);
 
   const tagged = render({
     refs: [
@@ -154,28 +154,27 @@ test('expanded commit details group fields and show full hashes', async (t) => {
       })),
     ],
   });
-  assert.deepEqual(labels(tagged), ['Commit', 'References', 'Parents', 'Author', 'Committer', 'Date']);
+  expect(labels(tagged)).toStrictEqual(['Commit', 'References', 'Parents', 'Author', 'Committer', 'Date']);
   const references = tagged.match(
     /<dt>References<\/dt><dd><span class="dsh-plugin-git-history-commit-ref-list">(.*?)<\/span><\/dd>/,
   )?.[1];
-  assert.ok(references, 'expanded commit details list references after the full hash');
+  expectTruthy(references, 'expanded commit details list references after the full hash');
   const referenceNames = [...references.matchAll(/data-kind="[^"]+"[^>]*>([^<]+)<\/span>/g)].map((match) => match[1]);
-  assert.deepEqual(referenceNames, [
+  expect(referenceNames).toStrictEqual([
     'main',
     ...Array.from({ length: 12 }, (_, index) => `release-2026-12-${String(index + 1).padStart(2, '0')}`),
   ]);
-  assert.match(
+  expect(
     tagged,
-    /commit-ref-overflow-measure"[^>]*aria-hidden="true">\+13<\/span>/,
     'the summary reserves space for the widest overflow count without relying on a browser measurement',
-  );
+  ).toMatch(/commit-ref-overflow-measure"[^>]*aria-hidden="true">\+13<\/span>/);
 
   const pending = render({}, { pendingParent: baseCommit.parents[0] });
   const pendingButtons = parentButtons(pending);
-  assert.match(pendingButtons[0][0], /aria-busy="true"/, 'the requested parent announces that it is loading');
-  assert.match(pendingButtons[0][0], /disabled=""/, 'the requested parent cannot be clicked again while loading');
-  assert.doesNotMatch(pendingButtons[1][0], /aria-busy|disabled/);
-  assert.match(pending, /role="status">Loading commit…<\/span>/, 'the parent row shows the loading status');
+  expect(pendingButtons[0][0], 'the requested parent announces that it is loading').toMatch(/aria-busy="true"/);
+  expect(pendingButtons[0][0], 'the requested parent cannot be clicked again while loading').toMatch(/disabled=""/);
+  expect(pendingButtons[1][0]).not.toMatch(/aria-busy|disabled/);
+  expect(pending, 'the parent row shows the loading status').toMatch(/role="status">Loading commit…<\/span>/);
 
   const failed = render(
     {},
@@ -185,9 +184,9 @@ test('expanded commit details group fields and show full hashes', async (t) => {
       onParentRetry: () => {},
     },
   );
-  assert.match(failed, /role="alert">Could not load more commits\. Synthetic page failure <button/);
-  assert.match(failed, /class="dsh-plugin-git-history-commit-parents-retry"[^>]*>Retry<\/button>/);
-  assert.doesNotMatch(failed, /role="status">Loading commit…/, 'the error replaces the loading status');
+  expect(failed).toMatch(/role="alert">Could not load more commits\. Synthetic page failure <button/);
+  expect(failed).toMatch(/class="dsh-plugin-git-history-commit-parents-retry"[^>]*>Retry<\/button>/);
+  expect(failed, 'the error replaces the loading status').not.toMatch(/role="status">Loading commit…/);
 
   const clicked: string[] = [];
   const tree = CommitRow({
@@ -225,11 +224,11 @@ test('expanded commit details group fields and show full hashes', async (t) => {
   const clickableParents = elements.filter(
     (element) => element.props.className === 'dsh-plugin-git-history-commit-parent',
   );
-  assert.equal(clickableParents.length, baseCommit.parents.length);
+  expect(clickableParents.length).toBe(baseCommit.parents.length);
   for (const button of clickableParents) {
     const onClick = button.props.onClick;
-    assert.ok(onClick);
+    expectTruthy(onClick);
     onClick();
   }
-  assert.deepEqual(clicked, baseCommit.parents, 'each parent button passes its own hash to the jump handler');
+  expect(clicked, 'each parent button passes its own hash to the jump handler').toStrictEqual(baseCommit.parents);
 });
