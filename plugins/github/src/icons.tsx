@@ -1,4 +1,4 @@
-import type { ItemKind } from './types';
+import type { ItemKind } from './types.js';
 
 // GitHub mark from GitHub Octicons (MIT); see THIRD_PARTY_NOTICES.md.
 const GITHUB_MARK_PATH =

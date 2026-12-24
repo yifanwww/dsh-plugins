@@ -22,12 +22,12 @@
  * React and the shared UI primitives come from the page's module table; the
  * build keeps them external so they stay `require()` calls.
  */
-import { CARD_SLOT, NS } from './constants';
-import { en, zh } from './locales';
-import { createEngine } from './notifications';
-import { createSettingsCard } from './settings-card';
-import { createStore } from './settings';
-import type { ClientContext } from './types';
+import { CARD_SLOT, NS } from './constants.js';
+import { en, zh } from './locales.js';
+import { createEngine } from './notifications.js';
+import { createSettingsCard } from './settings-card.js';
+import { createStore } from './settings.js';
+import type { ClientContext } from './types.js';
 import './client.css';
 
 /** Services this module needs before it is applied. */

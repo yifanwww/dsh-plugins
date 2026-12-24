@@ -1,5 +1,5 @@
-import { en } from './locales';
-import type { Translate } from './types';
+import { en } from './locales.js';
+import type { Translate } from './types.js';
 
 export interface ErrorPayload {
   code?: string;

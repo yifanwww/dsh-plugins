@@ -5,7 +5,7 @@ export default defineConfig({
     projects: ['plugins/*/vitest.config.ts'],
     coverage: {
       include: ['plugins/*/src/**/*.{ts,tsx}'],
-      exclude: ['**/*.d.ts', '**/types.ts'],
+      exclude: ['**/*.d.ts', '**/types.ts', '**/__tests__/**'],
       reporter: ['text', 'html'],
     },
   },

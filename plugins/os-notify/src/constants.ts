@@ -1,4 +1,4 @@
-import type { NotificationConfig, ToggleDefinition } from './types';
+import type { NotificationConfig, ToggleDefinition } from './types.js';
 
 export const NS = 'os-notify';
 export const ROUTE = '/api/dsh-plugin-os-notify/config';

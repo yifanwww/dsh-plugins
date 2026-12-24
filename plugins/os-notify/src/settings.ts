@@ -1,6 +1,6 @@
-import { DEFAULT_CONFIG, ROUTE } from './constants';
-import { errorMessage } from './errors';
-import type { NotificationConfig, SettingsPatch, SettingsState, SettingsStore } from './types';
+import { DEFAULT_CONFIG, ROUTE } from './constants.js';
+import { errorMessage } from './errors.js';
+import type { NotificationConfig, SettingsPatch, SettingsState, SettingsStore } from './types.js';
 
 /** Coerce one stored or loaded value into complete settings. */
 function normalizeConfig(value: unknown): NotificationConfig {

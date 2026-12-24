@@ -44,7 +44,7 @@ through [sanitizeGitHubHtml](../src/format.ts) before inserting it. The filter r
 elements, limits attributes and restricts resolved links and image sources to HTTP(S). It can
 still display remote images. Plain text is the fallback when cleaned HTML is unavailable.
 
-See also [host fixtures](../test/host.test.ts), [client registration](../test/client.test.ts)
-and [view memory tests](../test/view-memory.test.ts). For a [live check](../../../docs/testing.md#live-check)
+See also [host fixtures](../src/host/__tests__/host.test.ts), [client registration](../src/__tests__/client.test.ts)
+and [view memory tests](../src/__tests__/view-memory.test.ts). For a [live check](../../../docs/testing.md#live-check)
 use a repository the host account can already read. Verify the list, one item and a return to
 the list without changing the remote repository.

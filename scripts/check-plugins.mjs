@@ -7,10 +7,10 @@
  *
  * Errors are things installation or activation would reject, or that produce a
  * visibly broken plugin (missing entry file, empty locale text, oversized
- * icon), plus violations of the runtime layout: entries live under `lib/`, and
- * `src/` holds only sources that need compiling. The browser builder owns the
- * generated module wrapper and source map, so their output contract is checked
- * by `pnpm build`, not here.
+ * icon), plus violations of the runtime layout: runtime entries live under
+ * `lib/`, and `src/` holds TypeScript sources and tests, not runtime JavaScript.
+ * The browser builder owns the generated module wrapper and source map, so
+ * their output contract is checked by `pnpm build`, not here.
  * Warnings are quality or packaging problems that still install. Exit code is 1
  * when any error is reported.
  */

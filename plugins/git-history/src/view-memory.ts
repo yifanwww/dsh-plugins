@@ -1,4 +1,4 @@
-import type { Commit, PluginState } from './types';
+import type { Commit, PluginState } from './types.js';
 
 /**
  * The commits and pagination state last shown for the selected workspace,

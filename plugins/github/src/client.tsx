@@ -1,8 +1,8 @@
-import { GitHubPanel } from './github-panel';
-import { GitHubPanelIcon } from './icons';
-import { PANEL_ID, NS } from './constants';
-import { en, zh } from './locales';
-import type { ClientContext } from './types';
+import { GitHubPanel } from './github-panel.js';
+import { GitHubPanelIcon } from './icons.js';
+import { PANEL_ID, NS } from './constants.js';
+import { en, zh } from './locales.js';
+import type { ClientContext } from './types.js';
 import './client.css';
 
 export const inject = ['slots', 'locale'];

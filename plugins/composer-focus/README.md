@@ -38,7 +38,7 @@ conversation remains visible. There is no shortcut to configure.
 
 [The keyboard listener](src/client.tsx) leaves text insertion to the browser.
 After [linking a checkout](../../docs/development.md#link-a-checkout), rebuild and run the
-[focus tests](test/client.test.ts) from the repository root.
+[focus tests](src/__tests__/client.test.ts) from the repository root.
 
 ```sh
 pnpm --filter @dshai/composer-focus build

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { C } from './constants';
-import { formatDateTime, formatShortDate } from './format';
-import { KindIcon } from './icons';
-import type { ItemSummary, Translate } from './types';
-import { StateBadge } from './ui';
+import { C } from './constants.js';
+import { formatDateTime, formatShortDate } from './format.js';
+import { KindIcon } from './icons.js';
+import type { ItemSummary, Translate } from './types.js';
+import { StateBadge } from './ui.js';
 
 export function ItemRow({
   t,

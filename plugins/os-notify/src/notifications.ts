@@ -1,4 +1,4 @@
-import type { ClientContext, NotificationConfig, PendingInteraction, SettingsStore, Translate } from './types';
+import type { ClientContext, NotificationConfig, PendingInteraction, SettingsStore, Translate } from './types.js';
 
 /** `abcd1234` for a Session id whose title is missing. */
 function shortId(sessionId: string): string {

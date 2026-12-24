@@ -1,4 +1,4 @@
-import type { Settings } from './types';
+import type { Settings } from './types.js';
 
 const SETTINGS_CHANGED_EVENT = 'dsh-plugin-git-history:settings-changed';
 

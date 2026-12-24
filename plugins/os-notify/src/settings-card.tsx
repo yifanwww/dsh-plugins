@@ -5,8 +5,8 @@ import {
   IconChevronRightOutlineRegular,
   Switch,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { TOGGLES } from './constants';
-import { errorMessage } from './errors';
+import { TOGGLES } from './constants.js';
+import { errorMessage } from './errors.js';
 import type {
   ConfigKey,
   NotificationPermissionState,
@@ -14,7 +14,7 @@ import type {
   SettingsStore,
   SlotProps,
   Translate,
-} from './types';
+} from './types.js';
 
 /** One row of the settings list. */
 function ToggleRow(props: {

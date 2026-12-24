@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { apiRequest, normalizeCommitPage } from './api';
-import { useAutoLoadMore } from './auto-load-more';
-import { nextCommitJumpAction } from './commit-jump';
-import { CommitRow } from './commit-row';
-import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph';
-import { C, ROUTES } from './constants';
-import { describeError, RequestError } from './errors';
-import { graphRail, layoutCommitGraph } from './graph-layout';
-import type { Commit, Settings, Translate, WorkspaceEntry } from './types';
-import { PageHeader, PageState } from './ui';
-import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory';
-import { onWindowReturn } from './window-return';
+import { apiRequest, normalizeCommitPage } from './api.js';
+import { useAutoLoadMore } from './auto-load-more.js';
+import { nextCommitJumpAction } from './commit-jump.js';
+import { CommitRow } from './commit-row.js';
+import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph.js';
+import { C, ROUTES } from './constants.js';
+import { describeError, RequestError } from './errors.js';
+import { graphRail, layoutCommitGraph } from './graph-layout.js';
+import type { Commit, Settings, Translate, WorkspaceEntry } from './types.js';
+import { PageHeader, PageState } from './ui.js';
+import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory.js';
+import { onWindowReturn } from './window-return.js';
 
 export function GitHistoryView({
   t,

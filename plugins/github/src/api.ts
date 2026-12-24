@@ -1,5 +1,5 @@
-import { asObject } from './errors';
-import type { PluginState } from './types';
+import { asObject } from './errors.js';
+import type { PluginState } from './types.js';
 
 export function normalizeState(body: unknown): PluginState {
   const record = asObject(body);

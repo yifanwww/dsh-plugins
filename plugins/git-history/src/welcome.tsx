@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { IconFolderCloseRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { C } from './constants';
-import { describeError } from './errors';
-import { GitHistoryIcon } from './icons';
-import type { Translate, WorkspaceEntry } from './types';
-import { PageHeader } from './ui';
+import { C } from './constants.js';
+import { describeError } from './errors.js';
+import { GitHistoryIcon } from './icons.js';
+import type { Translate, WorkspaceEntry } from './types.js';
+import { PageHeader } from './ui.js';
 
 export type GitHistoryWelcomeState =
   | { phase: 'loading' }

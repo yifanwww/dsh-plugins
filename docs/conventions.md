@@ -25,9 +25,10 @@ dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
-lives in `src/host/`, `tsconfig.host.json` compiles it to `lib/index.js`, `tsconfig.json` references
-that project for editor TypeScript services, and it includes its skill asset instead. A plugin
-whose behavior is entirely in the browser keeps a minimal Host source such as
+lives in `src/host/`, `tsconfig.host.build.json` compiles it to `lib/index.js`, `tsconfig.host.json`
+type-checks the Host source and tests with no emit, and `tsconfig.json` references that project for
+editor TypeScript services. It includes its skill asset instead. A plugin whose behavior is entirely
+in the browser keeps a minimal Host source such as
 [Composer focus](../plugins/composer-focus/src/host/index.ts).
 
 ## TypeScript configuration
@@ -36,23 +37,32 @@ whose behavior is entirely in the browser keeps a minimal Host source such as
 plugin. It enables `strict`, `isolatedModules`, `verbatimModuleSyntax`, `noEmitOnError`,
 `noImplicitOverride`, `noImplicitReturns` and `noFallthroughCasesInSwitch`. It deliberately sets
 no `lib`, `types`, module resolution or emit options: each Host or browser config supplies only
-its own environment and output policy. Every compiler config extends the base directly.
+its own environment and output policy. Every compiler config inherits the base policy.
 
 Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
 [Composer focus](../plugins/composer-focus/tsconfig.json) and [OS Notifications](../plugins/os-notify/tsconfig.json)—use
-`tsconfig.host.json` to compile `src/host/` to `lib/`, `tsconfig.client.json` to check the browser
-code, `tsconfig.test.json` to check `test/` with no emit, and a root `tsconfig.json` solution file
-containing only references to all three so editors load the sources or tests.
-[build-client.mjs](../scripts/build-client.mjs) explicitly prefers `tsconfig.client.json` when it
-exists; the starter uses the same layout. Skill creator uses `tsconfig.host.json` and
-`tsconfig.test.json` directly for its Host build and test check, with a root `tsconfig.json`
-solution file referencing both for editors. Test configs allow `.ts` and `.tsx` source imports and
-enable `erasableSyntaxOnly`; Vitest transforms the tests, while `tsc` type-checks them. DOM test
-configs also enable the DOM libraries and `react-jsx`.
+separate compilation from type checking. `tsconfig.host.build.json` compiles `src/host/` to `lib/`
+with tests excluded. `tsconfig.client.build.json` supplies the browser build's compiler options
+and excludes `src/host` and `__tests__`; [build-client.mjs](../scripts/build-client.mjs) explicitly
+prefers it. `tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects:
+each includes that face's source, its tests under `__tests__`, and `vitest.config.ts`. A root
+`tsconfig.json` solution file contains only references to the type-check projects so editors load
+the sources and tests. Skill creator, the host-only example, has just the
+`tsconfig.host.build.json` and `tsconfig.host.json` pair; the starter uses the dual-face layout.
+
+The client type-check config extends the client build config and adds Node types, `allowJs` and
+`erasableSyntaxOnly`. The Host type-check config enables the same test options with NodeNext module
+resolution as a direct extension of the base. DOM type-check configs also enable the DOM libraries
+and `react-jsx`. Relative imports between TypeScript modules use `.js` specifiers, which
+TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no project enables
+`allowImportingTsExtensions`. The client build config is also type-checked without emit, so the
+Node types enabled for tests do not leak into browser source. Vitest transforms the tests, while
+`tsc` type-checks them.
+
 Each plugin owns a complete `defineProject` file, `vitest.config.ts`, so test environment and other
 project settings stay local to the package. The root [vitest.config.ts](../vitest.config.ts)
 registers every plugin as a project and owns the aggregated coverage settings run in CI. A plugin's
-`tsconfig.test.json` includes its config, so the package's typecheck covers it. The root
+type-check config includes its config, so the package's typecheck covers it. The root
 [tsconfig.vitest.json](../tsconfig.vitest.json) includes the root Vitest config and test-support
 files, and runs as part of `pnpm typecheck`.
 

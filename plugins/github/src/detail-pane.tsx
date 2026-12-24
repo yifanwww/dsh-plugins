@@ -1,9 +1,9 @@
 import type { ReactNode, RefObject } from 'react';
-import { C } from './constants';
-import { errorNotice } from './errors';
-import { formatDateTime } from './format';
-import type { DetailState, ItemSummary, Translate } from './types';
-import { Notices, RichText, StateBadge } from './ui';
+import { C } from './constants.js';
+import { errorNotice } from './errors.js';
+import { formatDateTime } from './format.js';
+import type { DetailState, ItemSummary, Translate } from './types.js';
+import { Notices, RichText, StateBadge } from './ui.js';
 
 export function DetailPane({
   t,

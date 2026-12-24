@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { createRoot } from 'react-dom/client';
-import { GitHistoryView } from '../src/history-view';
-import { en } from '../src/locales';
+import { GitHistoryView } from '../src/history-view.js';
+import { en } from '../src/locales.js';
 import '../src/client.css';
 import fixtures from './data/fixtures.json';
 

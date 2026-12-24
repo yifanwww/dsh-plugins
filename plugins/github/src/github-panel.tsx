@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { apiRequest, normalizeState } from './api';
-import { C, ROUTES } from './constants';
-import { DetailPane } from './detail-pane';
-import { describeError, errorNotice } from './errors';
-import { formatDateTime } from './format';
-import { ItemRow } from './item-row';
-import { en } from './locales';
-import { RepositoriesHome } from './repositories-home';
+import { apiRequest, normalizeState } from './api.js';
+import { C, ROUTES } from './constants.js';
+import { DetailPane } from './detail-pane.js';
+import { describeError, errorNotice } from './errors.js';
+import { formatDateTime } from './format.js';
+import { ItemRow } from './item-row.js';
+import { en } from './locales.js';
+import { RepositoriesHome } from './repositories-home.js';
 import type {
   DetailData,
   DetailState,
@@ -20,15 +20,15 @@ import type {
   RepositoriesPayload,
   Scope,
   Translate,
-} from './types';
-import { Notices, PageHeader } from './ui';
+} from './types.js';
+import { Notices, PageHeader } from './ui.js';
 import {
   forgetRepository,
   opensOnWelcomePage,
   rememberRepository,
   rememberWelcomePage,
   viewMemory,
-} from './view-memory';
+} from './view-memory.js';
 
 function useNarrowLayout(): boolean {
   const query = '(max-width: 900px)';

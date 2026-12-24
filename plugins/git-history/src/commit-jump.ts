@@ -1,4 +1,4 @@
-import type { Commit } from './types';
+import type { Commit } from './types.js';
 
 /** What the history view should do next for the commit the user asked to reach. */
 export type CommitJumpAction = 'open' | 'load' | 'wait' | 'missing';

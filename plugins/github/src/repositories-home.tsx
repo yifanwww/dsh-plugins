@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Book, Trash as TrashIcon } from 'lucide-react';
-import { C } from './constants';
-import { describeError } from './errors';
-import { GitHubPanelIcon } from './icons';
-import type { PluginState, Translate } from './types';
-import { GhStatus } from './ui';
+import { C } from './constants.js';
+import { describeError } from './errors.js';
+import { GitHubPanelIcon } from './icons.js';
+import type { PluginState, Translate } from './types.js';
+import { GhStatus } from './ui.js';
 
 export function RepositoriesHome({
   t,

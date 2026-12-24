@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { C } from './constants';
-import { formatCommitDate, shortCommitHash } from './format';
-import { visibleRefCount } from './refs-overflow';
-import type { Commit, CommitRef, Translate } from './types';
+import { C } from './constants.js';
+import { formatCommitDate, shortCommitHash } from './format.js';
+import { visibleRefCount } from './refs-overflow.js';
+import type { Commit, CommitRef, Translate } from './types.js';
 
 function formatPerson(name: string, email: string, unknown: string): string {
   return `${name || unknown}${email !== '' ? ` <${email}>` : ''}`;

@@ -126,7 +126,7 @@ function substitute(text) {
 /** Build the scaffolded Host and browser halves into the ignored lib/ directory. */
 function buildPlugin(dir) {
   try {
-    execFileSync(process.execPath, [tsc, '-p', 'tsconfig.host.json'], {
+    execFileSync(process.execPath, [tsc, '-p', 'tsconfig.host.build.json'], {
       cwd: dir,
       encoding: 'utf8',
     });

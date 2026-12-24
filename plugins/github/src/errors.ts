@@ -1,6 +1,6 @@
-import { formatDateTime } from './format';
-import { en } from './locales';
-import type { ErrorPayload, Notice, Translate } from './types';
+import { formatDateTime } from './format.js';
+import { en } from './locales.js';
+import type { ErrorPayload, Notice, Translate } from './types.js';
 
 export function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};

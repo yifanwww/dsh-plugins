@@ -1,0 +1,26 @@
+/**
+ * Unit tests for the settings-change announcement that keeps an open Git
+ * History view in step with the Settings card.
+ */
+import { expect, test } from 'vitest';
+import { announceSettings, onSettingsChanged } from '../settings-events.js';
+import type { Settings } from '../types.js';
+
+const testGlobals = globalThis as unknown as { window?: Window };
+
+test('saved settings are announced to subscribers and stop after disposal', () => {
+  const originalWindow = testGlobals.window;
+  try {
+    testGlobals.window = new EventTarget() as unknown as Window;
+    const heard: Settings[] = [];
+    const stop = onSettingsChanged((settings) => heard.push(settings));
+    announceSettings({ initialLoadSize: 300, loadMoreSize: 100 });
+    expect(heard).toStrictEqual([{ initialLoadSize: 300, loadMoreSize: 100 }]);
+    stop();
+    announceSettings({ initialLoadSize: 300, loadMoreSize: 300 });
+    expect(heard.length).toBe(1);
+  } finally {
+    if (originalWindow === undefined) delete testGlobals.window;
+    else testGlobals.window = originalWindow;
+  }
+});

@@ -25,9 +25,10 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
    catalog and [agent map](../AGENTS.md#plugin-documents). Add a `vitest.config.ts`, register it in
-   the [root projects](../vitest.config.ts), add a test script, a `tsconfig.test.json` that
-   includes the config, and focused Vitest tests for the behavior you introduce. The starter has
-   no test script.
+   the [root projects](../vitest.config.ts), add a test script, and focused Vitest tests under
+   `src/__tests__/` or `src/host/__tests__/` for the behavior you introduce. The starter has no
+   test script; its type-check projects already include `vitest.config.ts` and any tests under
+   those folders.
 4. Rebuild after source changes and run the [workspace checks](testing.md#workspace-checks). Do not
    commit the generated files under `lib/`; the release workflow builds them for npm.
 

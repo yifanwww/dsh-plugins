@@ -1,6 +1,15 @@
-import { DEFAULT_SETTINGS, SETTINGS_LIMITS } from './constants';
-import { asObject, RequestError } from './errors';
-import type { Commit, CommitPage, CommitRef, PluginState, RefsData, RefEntry, Settings, WorkspaceEntry } from './types';
+import { DEFAULT_SETTINGS, SETTINGS_LIMITS } from './constants.js';
+import { asObject, RequestError } from './errors.js';
+import type {
+  Commit,
+  CommitPage,
+  CommitRef,
+  PluginState,
+  RefsData,
+  RefEntry,
+  Settings,
+  WorkspaceEntry,
+} from './types.js';
 
 const TIMEOUT_AVAILABLE = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function';
 

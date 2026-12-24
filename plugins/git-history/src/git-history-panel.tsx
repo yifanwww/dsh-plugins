@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiRequest, normalizeSettings, normalizeState } from './api';
-import { C, ROUTES } from './constants';
-import { describeError } from './errors';
-import { GitHistoryView } from './history-view';
-import { en } from './locales';
-import type { PluginState, Translate } from './types';
-import { PageHeader, PageState } from './ui';
+import { apiRequest, normalizeSettings, normalizeState } from './api.js';
+import { C, ROUTES } from './constants.js';
+import { describeError } from './errors.js';
+import { GitHistoryView } from './history-view.js';
+import { en } from './locales.js';
+import type { PluginState, Translate } from './types.js';
+import { PageHeader, PageState } from './ui.js';
 import {
   forgetWorkspace,
   rememberPluginState,
   rememberWelcomePage,
   rememberWorkspace,
   viewMemory,
-} from './view-memory';
-import { GitHistoryWelcome } from './welcome';
-import { onSettingsChanged } from './settings-events';
+} from './view-memory.js';
+import { GitHistoryWelcome } from './welcome.js';
+import { onSettingsChanged } from './settings-events.js';
 
 export function GitHistoryPanel({ t }: { t?: Translate }) {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;

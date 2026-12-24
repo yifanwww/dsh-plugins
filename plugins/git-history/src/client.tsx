@@ -1,9 +1,9 @@
-import { CARD_SLOT, NS, PANEL_ID } from './constants';
-import { GitHistoryPanel } from './git-history-panel';
-import { GitHistoryIcon } from './icons';
-import { en, zh } from './locales';
-import { GitHistorySettingsCard } from './settings-card';
-import type { ClientContext } from './types';
+import { CARD_SLOT, NS, PANEL_ID } from './constants.js';
+import { GitHistoryPanel } from './git-history-panel.js';
+import { GitHistoryIcon } from './icons.js';
+import { en, zh } from './locales.js';
+import { GitHistorySettingsCard } from './settings-card.js';
+import type { ClientContext } from './types.js';
 import './client.css';
 
 export const inject = ['slots', 'locale'];

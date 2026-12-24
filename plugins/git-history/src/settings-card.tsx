@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check as CheckIcon } from 'lucide-react';
 import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { apiRequest, normalizeSettings } from './api';
-import { C, DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants';
-import { asObject, describeError } from './errors';
-import { en } from './locales';
-import { announceSettings } from './settings-events';
-import type { Settings, SlotProps, Translate } from './types';
+import { apiRequest, normalizeSettings } from './api.js';
+import { C, DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants.js';
+import { asObject, describeError } from './errors.js';
+import { en } from './locales.js';
+import { announceSettings } from './settings-events.js';
+import type { Settings, SlotProps, Translate } from './types.js';
 
 type CountSettingKey = 'initialLoadSize' | 'loadMoreSize';
 type Confirmations = Record<CountSettingKey, boolean>;

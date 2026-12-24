@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
-import { C } from './constants';
-import { describeError } from './errors';
-import { sanitizeGitHubHtml } from './format';
-import type { GhState, ItemState, Notice, Translate } from './types';
+import { C } from './constants.js';
+import { describeError } from './errors.js';
+import { sanitizeGitHubHtml } from './format.js';
+import type { GhState, ItemState, Notice, Translate } from './types.js';
 
 export function PageHeader({
   t,

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
-import { C } from './constants';
-import type { Translate, WorkspaceEntry } from './types';
+import { C } from './constants.js';
+import type { Translate, WorkspaceEntry } from './types.js';
 
 export function PageHeader({
   t,

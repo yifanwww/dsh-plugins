@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
-import { C } from './constants';
-import { GRAPH_PALETTE_SIZE, buildGraphPaths } from './graph-layout';
-import type { CommitGraphLayout, GraphRail } from './graph-layout';
+import { C } from './constants.js';
+import { GRAPH_PALETTE_SIZE, buildGraphPaths } from './graph-layout.js';
+import type { CommitGraphLayout, GraphRail } from './graph-layout.js';
 
 /** Width of the graph rail, read by the commit row CSS. */
 export const GRAPH_GUTTER_VARIABLE = '--dsh-plugin-git-history-gutter';
