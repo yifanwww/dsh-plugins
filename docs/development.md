@@ -7,7 +7,7 @@ the dsh profile.
 
 Run `pnpm clean` to remove the root coverage report and each plugin's `coverage/` and generated
 `lib/` directories. It leaves dependencies, demo outputs and icon previews intact; run
-`pnpm build` again before checks, tests or linking.
+`pnpm build` again before checks, artifact tests or linking.
 
 ## Start a plugin
 
@@ -29,15 +29,21 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    host-only plugin follow the
    [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
-   catalog and [agent map](../AGENTS.md#plugin-documents). Add a `vitest.config.ts`, register it in
-   the [root projects](../vitest.config.ts), add a test script, and focused Vitest tests under
-   `src/host/__tests__/`, `src/client/__tests__/` or `src/shared/__tests__/` for the behavior you
-   introduce. Tests inside `src/` import the source directly; put tests that need compiled output,
-   such as `lib/client.js`, in the plugin's `test/` directory and include it in the client
-   type-check project and Vitest config. The starter has no test script; its type-check projects
-   already include `vitest.config.ts` and any tests under those source folders.
-4. Rebuild after source changes and run the [workspace checks](testing.md#workspace-checks). Do not
-   commit the generated files under `lib/`; the release workflow builds them for npm.
+   catalog and [agent map](../AGENTS.md#plugin-documents). Add a `vitest.source.config.ts` with the
+   source-level include glob and register it in the
+   [root source projects](../vitest.source.config.ts); add a `test:source` script using it. Add
+   focused Vitest tests under `src/host/__tests__/`, `src/client/__tests__/` or
+   `src/shared/__tests__/` for the behavior you introduce. Tests inside `src/` import the source
+   directly. For tests that need compiled output, such as `lib/client.js`, add a
+   `vitest.artifact.config.ts` for the plugin's `test/` directory, register it in the
+   [root artifact projects](../vitest.artifact.config.ts), add a `test:artifact` script that builds
+   before running it, and include `test/` in the client type-check project. Set `test` to run
+   `test:source` then `test:artifact` when both exist, or only `test:source` otherwise. The starter
+   has no test scripts; its type-check projects already include `vitest.source.config.ts` and any
+   tests under those source folders.
+4. Use `pnpm test:source` while editing, then run the
+   [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
+   files under `lib/`; the release workflow builds them for npm.
 
 ```sh
 pnpm --filter @dshai/composer-badge build

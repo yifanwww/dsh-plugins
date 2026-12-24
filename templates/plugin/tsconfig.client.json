@@ -7,7 +7,8 @@
     "erasableSyntaxOnly": true
   },
   "include": [
-    "vitest.config.ts",
+    "vitest.source.config.ts",
+    "vitest.artifact.config.ts",
     "src/client/**/*.ts",
     "src/client/**/*.tsx",
     "src/shared/**/*.ts",

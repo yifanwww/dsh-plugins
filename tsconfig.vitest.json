@@ -9,5 +9,5 @@
     "types": ["node"],
     "erasableSyntaxOnly": true
   },
-  "include": ["vitest.config.ts", "test-support/**/*.ts", "test-support/**/*.tsx"]
+  "include": ["vitest.source.config.ts", "vitest.artifact.config.ts", "test-support/**/*.ts", "test-support/**/*.tsx"]
 }

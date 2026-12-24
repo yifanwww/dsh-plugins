@@ -10,7 +10,9 @@
     "clean": "rimraf coverage lib",
     "demo:build": "node demo/build.mjs",
     "demo:capture": "node demo/capture.mjs",
-    "test": "vitest run",
+    "test": "pnpm run test:source && pnpm run test:artifact",
+    "test:artifact": "pnpm run build && vitest run --config vitest.artifact.config.ts",
+    "test:source": "vitest run --config vitest.source.config.ts",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.build.json --noEmit && tsc -p tsconfig.client.json --noEmit"
   },
   "exports": {

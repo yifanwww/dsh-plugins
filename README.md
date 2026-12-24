@@ -51,6 +51,8 @@ This links the checkout. Edit `src/client/index.tsx` inside the plugin and run
 `pnpm --filter @dshai/composer-badge build` to refresh the badge.
 
 Use `pnpm clean` to remove generated build and coverage outputs. Run `pnpm build` to regenerate them.
+Run `pnpm test:source` while editing for the fast source-level suite; `pnpm test:artifact` builds
+the packages and checks the generated browser artifacts. `pnpm test` runs both.
 
 See the [development guide](docs/development.md) for the full workflow,
 [architecture](ARCHITECTURE.md) for how plugins run and [testing guide](docs/testing.md) for

@@ -16,7 +16,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.host.build.json",
     "clean": "rimraf coverage lib",
-    "test": "vitest run",
+    "test": "pnpm run test:source",
+    "test:source": "vitest run --config vitest.source.config.ts",
     "typecheck": "tsc -p tsconfig.host.json --noEmit"
   },
   "exports": {

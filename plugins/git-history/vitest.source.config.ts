@@ -10,7 +10,7 @@ export default defineProject({
     },
   },
   test: {
-    include: ['src/**/__tests__/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+    include: ['src/**/__tests__/**/*.test.{ts,tsx}'],
     environment: 'node',
   },
 });

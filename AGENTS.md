@@ -14,10 +14,11 @@ Start with the shared rules below, then follow the links for the package you are
   until a second plugin genuinely needs the same code (then use `packages/*` and `workspace:*`).
 - **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
   developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
-- **Build before testing or packing.** Edit only `src/`; `src/host/` and `src/shared/` compile to
-  `lib/host/` and `lib/shared/`, while `src/client/` bundles to `lib/client.js`. Generated `lib/`
-  files are ignored by Git; run `pnpm build` before checks, tests, linking, or packing. Never clean
-  the directory as a build step.
+- **Build before checks, artifact tests, linking or packing.** Edit only `src/`; `src/host/` and
+  `src/shared/` compile to `lib/host/` and `lib/shared/`, while `src/client/` bundles to
+  `lib/client.js`. Source-level tests import `src/` directly and need no build. Generated `lib/`
+  files are ignored by Git; run `pnpm build` before checks, artifact tests, linking, or packing.
+  Never clean the directory as a build step.
 - **Keep changelogs release-only.** Leave `CHANGELOG.md` unchanged outside release preparation.
   Add release notes only when preparing a release, following the
   [release conventions](docs/conventions.md#releases).
@@ -65,17 +66,19 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
 Run from the workspace root. Package-specific examples live in the linked guides.
 
-| Command                                         | Purpose                                                    | Agent access |
-| ----------------------------------------------- | ---------------------------------------------------------- | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.      | Safe         |
-| `pnpm build`                                    | Generate ignored runtime files; run before checks/tests.   | Safe         |
-| `pnpm clean`                                    | Remove coverage reports and generated plugin `lib/` files. | Safe         |
-| `pnpm check`                                    | Run `check:plugin`.                                        | Safe         |
-| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.    | Safe         |
-| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.               | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier.                     | Safe         |
-| `pnpm test`                                     | Run all Vitest projects.                                   | Safe         |
-| `pnpm typecheck`                                | Run root test-tooling and package type checks.             | Safe         |
+| Command                                         | Purpose                                                      | Agent access |
+| ----------------------------------------------- | ------------------------------------------------------------ | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.        | Safe         |
+| `pnpm build`                                    | Generate ignored runtime files; needed for checks/artifacts. | Safe         |
+| `pnpm clean`                                    | Remove coverage reports and generated plugin `lib/` files.   | Safe         |
+| `pnpm check`                                    | Run `check:plugin`.                                          | Safe         |
+| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.      | Safe         |
+| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                 | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier.                       | Safe         |
+| `pnpm test:source`                              | Run all source-level Vitest projects; no build needed.       | Safe         |
+| `pnpm test:artifact`                            | Build all packages, then run artifact-contract tests.        | Safe         |
+| `pnpm test`                                     | Run source tests, then build and run artifact tests.         | Safe         |
+| `pnpm typecheck`                                | Run root test-tooling and package type checks.               | Safe         |
 
 ## Before finishing
 

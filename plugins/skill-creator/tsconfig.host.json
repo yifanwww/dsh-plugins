@@ -10,5 +10,5 @@
     "allowJs": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["vitest.config.ts", "src/host/**/*.ts", "src/shared/**/*.ts"]
+  "include": ["vitest.source.config.ts", "src/host/**/*.ts", "src/shared/**/*.ts"]
 }
