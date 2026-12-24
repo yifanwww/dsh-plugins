@@ -85,10 +85,12 @@ pnpm test:source --project @dshai/github
 Pass `--project` or `--coverage` to `test:source` or `test:artifact`, not to the composed `test`
 script: pnpm appends those arguments to the final command only.
 
-- **Host routes.** Supply a temporary storage directory and remove it in cleanup. Restore changed
-  environment variables. Capture registered handlers and fake the subprocess service to assert
-  arguments, failures and response bodies without using real sign-ins or repositories. These tests
-  import Host source directly ([GitHub host tests](../plugins/github/src/host/__tests__/host.test.ts));
+- **Host routes.** Supply a temporary storage directory and remove it in cleanup, or replace
+  `node:fs/promises` with an in-memory mock when real filesystem behavior is not under test
+  ([OS Notifications host tests](../plugins/os-notify/src/host/__tests__/host.test.ts)). Restore
+  changed environment variables. Capture registered handlers and fake the subprocess service to
+  assert arguments, failures and response bodies without using real sign-ins or repositories. These
+  tests import Host source directly ([GitHub host tests](../plugins/github/src/host/__tests__/host.test.ts));
   the small [Host exports test](../plugins/github/src/host/__tests__/exports.test.ts) and its sibling
   [metadata test](../plugins/github/src/host/__tests__/metadata.test.ts) also import source directly.
 - **Browser contracts.** Artifact tests in `test/`, such as the

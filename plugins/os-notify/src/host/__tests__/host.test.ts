@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { expectTruthy } from '../../../../../test-support/assertions.js';
 
 import {
@@ -13,14 +12,59 @@ import {
   writeConfig,
 } from '../index.js';
 
-/** A throwaway directory that the cleanup callback removes. */
-async function withDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-os-notify-'));
-  try {
-    return await run(directory);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+const memory = vi.hoisted(() => ({
+  files: new Map<string, string>(),
+  directories: new Set<string>(),
+}));
+
+vi.mock('node:fs/promises', async () => {
+  const { dirname } = await import('node:path');
+  const missing = (path: string): NodeJS.ErrnoException =>
+    Object.assign(new Error(`ENOENT: no such file or directory, '${path}'`), { code: 'ENOENT' });
+
+  return {
+    mkdir: async (directory: string, options?: { recursive?: boolean }) => {
+      if (!options?.recursive) {
+        if (!memory.directories.has(dirname(directory))) throw missing(directory);
+        memory.directories.add(directory);
+        return;
+      }
+      let current = directory;
+      for (;;) {
+        memory.directories.add(current);
+        const parent = dirname(current);
+        if (parent === current) break;
+        current = parent;
+      }
+    },
+    readFile: async (file: string) => {
+      const contents = memory.files.get(file);
+      if (contents === undefined) throw missing(file);
+      return contents;
+    },
+    rename: async (from: string, to: string) => {
+      const contents = memory.files.get(from);
+      if (contents === undefined) throw missing(from);
+      memory.files.delete(from);
+      memory.files.set(to, contents);
+    },
+    writeFile: async (file: string, contents: string) => {
+      if (!memory.directories.has(dirname(file))) throw missing(dirname(file));
+      memory.files.set(file, contents);
+    },
+  };
+});
+
+beforeEach(() => {
+  memory.files.clear();
+  memory.directories.clear();
+});
+
+const home = join('virtual', 'home');
+
+async function writeRawConfig(directory: string, contents: string): Promise<void> {
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'config.json'), contents);
 }
 
 test('configDirectory puts the settings under $DSH_HOME/storages', () => {
@@ -62,54 +106,45 @@ test('normalizeConfig inverts the retired "only when unfocused" switch', () => {
 });
 
 test('readConfig carries a saved "only when unfocused" choice into the focused switch', async () => {
-  await withDirectory(async (directory) => {
-    await writeFile(join(directory, 'config.json'), JSON.stringify({ onlyWhenUnfocused: false }));
-    expect(await readConfig(directory)).toStrictEqual({ ...DEFAULT_CONFIG, whenFocused: true });
-  });
+  const directory = configDirectory(home);
+  await writeRawConfig(directory, JSON.stringify({ onlyWhenUnfocused: false }));
+  expect(await readConfig(directory)).toStrictEqual({ ...DEFAULT_CONFIG, whenFocused: true });
 });
 
 test('readConfig returns the defaults when the file is missing or broken', async () => {
-  await withDirectory(async (directory) => {
-    expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
-    await writeFile(join(directory, 'config.json'), '{ not json');
-    expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
-  });
+  const directory = configDirectory(home);
+  expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
+  await writeRawConfig(directory, '{ not json');
+  expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
 });
 
 test('writeConfig persists normalized settings that readConfig returns', async () => {
-  await withDirectory(async (directory) => {
-    const written = await writeConfig(directory, { turnEnd: false, includeSubagents: true, webhooks: { feishu: {} } });
-    expect(written).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, includeSubagents: true });
-    expect(await readConfig(directory)).toStrictEqual(written);
-    const raw = await readFile(join(directory, 'config.json'), 'utf8');
-    expect(raw).toMatch(/"turnEnd": false/);
-    expect(raw).not.toMatch(/webhooks/);
-    expectTruthy(raw.endsWith('\n'));
-  });
+  const directory = configDirectory(home);
+  const written = await writeConfig(directory, { turnEnd: false, includeSubagents: true, webhooks: { feishu: {} } });
+  expect(written).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, includeSubagents: true });
+  expect(await readConfig(directory)).toStrictEqual(written);
+  const raw = await readFile(join(directory, 'config.json'), 'utf8');
+  expect(raw).toMatch(/"turnEnd": false/);
+  expect(raw).not.toMatch(/webhooks/);
+  expectTruthy(raw.endsWith('\n'));
 });
 
 test('writeConfig replaces an existing file atomically', async () => {
-  await withDirectory(async (directory) => {
-    await writeConfig(directory, { turnEnd: true });
-    await writeConfig(directory, { turnEnd: false });
-    expect((await readConfig(directory)).turnEnd).toBe(false);
-  });
+  const directory = configDirectory(home);
+  await writeConfig(directory, { turnEnd: true });
+  await writeConfig(directory, { turnEnd: false });
+  expect((await readConfig(directory)).turnEnd).toBe(false);
+  expect([...memory.files.keys()]).toStrictEqual([join(directory, 'config.json')]);
 });
 
 test('readConfig falls back to the pre-rename file until this plugin saves', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'dsh-os-notify-home-'));
-  try {
-    const legacy = legacyConfigDirectories(home)[0];
-    await mkdir(legacy, { recursive: true });
-    await writeFile(join(legacy, 'config.json'), JSON.stringify({ triggers: { turnEnd: false, approval: false } }));
-    const imported = await readConfig(configDirectory(home), legacyConfigDirectories(home));
-    expect(imported).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
+  const legacy = legacyConfigDirectories(home)[0];
+  await writeRawConfig(legacy, JSON.stringify({ triggers: { turnEnd: false, approval: false } }));
+  const imported = await readConfig(configDirectory(home), legacyConfigDirectories(home));
+  expect(imported).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
 
-    await writeConfig(configDirectory(home), { turnEnd: true });
-    const own = await readConfig(configDirectory(home), legacyConfigDirectories(home));
-    expect(own.turnEnd).toBe(true);
-    expect(own.approval).toBe(true);
-  } finally {
-    await rm(home, { recursive: true, force: true });
-  }
+  await writeConfig(configDirectory(home), { turnEnd: true });
+  const own = await readConfig(configDirectory(home), legacyConfigDirectories(home));
+  expect(own.turnEnd).toBe(true);
+  expect(own.approval).toBe(true);
 });
