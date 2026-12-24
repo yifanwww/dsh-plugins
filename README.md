@@ -50,6 +50,8 @@ To try it locally, give **Plugins → Add plugin** the absolute path to `plugins
 This links the checkout. Edit `src/client/index.tsx` inside the plugin and run
 `pnpm --filter @dshai/composer-badge build` to refresh the badge.
 
+Use `pnpm clean` to remove generated build and coverage outputs. Run `pnpm build` to regenerate them.
+
 See the [development guide](docs/development.md) for the full workflow,
 [architecture](ARCHITECTURE.md) for how plugins run and [testing guide](docs/testing.md) for
 checks to run before submitting changes.

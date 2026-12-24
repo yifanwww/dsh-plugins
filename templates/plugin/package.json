@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.host.build.json && node ../../scripts/build-client.mjs",
+    "clean": "rimraf coverage lib",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.build.json --noEmit && tsc -p tsconfig.client.json --noEmit"
   },
   "exports": {

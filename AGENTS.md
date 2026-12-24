@@ -65,16 +65,17 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
 Run from the workspace root. Package-specific examples live in the linked guides.
 
-| Command                                         | Purpose                                                  | Agent access |
-| ----------------------------------------------- | -------------------------------------------------------- | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.    | Safe         |
-| `pnpm build`                                    | Generate ignored runtime files; run before checks/tests. | Safe         |
-| `pnpm check`                                    | Run `check:plugin`.                                      | Safe         |
-| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.  | Safe         |
-| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.             | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier.                   | Safe         |
-| `pnpm test`                                     | Run all Vitest projects.                                 | Safe         |
-| `pnpm typecheck`                                | Run root test-tooling and package type checks.           | Safe         |
+| Command                                         | Purpose                                                    | Agent access |
+| ----------------------------------------------- | ---------------------------------------------------------- | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.      | Safe         |
+| `pnpm build`                                    | Generate ignored runtime files; run before checks/tests.   | Safe         |
+| `pnpm clean`                                    | Remove coverage reports and generated plugin `lib/` files. | Safe         |
+| `pnpm check`                                    | Run `check:plugin`.                                        | Safe         |
+| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.    | Safe         |
+| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.               | Safe         |
+| `pnpm format`                                   | Rewrite supported files with Prettier.                     | Safe         |
+| `pnpm test`                                     | Run all Vitest projects.                                   | Safe         |
+| `pnpm typecheck`                                | Run root test-tooling and package type checks.             | Safe         |
 
 ## Before finishing
 

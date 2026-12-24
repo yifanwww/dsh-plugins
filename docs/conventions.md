@@ -77,10 +77,14 @@ files, and runs as part of `pnpm typecheck`.
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
-Keep the starter's `build` and `typecheck` scripts and TypeScript configuration.
+Keep the starter's `build`, `clean` and `typecheck` scripts and TypeScript configuration.
 Host and shared code are compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before checks, tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.
+
+Each plugin's `clean` script is `rimraf coverage lib`; the root `pnpm clean` removes the root
+`coverage/` report and then runs those scripts recursively. Run it only as an explicit cleanup step,
+and rebuild before checks, tests or linking.
 
 The browser build also writes the linked external `lib/client.js.map`. It is a regular, non-indexed
 Source Map v3 with package-relative `sources` and embedded `sourcesContent`; DSH reads that adjacent

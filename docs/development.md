@@ -5,6 +5,10 @@ the checkout and `pnpm build` to generate the ignored runtime files in each plug
 directory. The root `prepare` script sets up Git hooks with Husky. Keep workspace commands outside
 the dsh profile.
 
+Run `pnpm clean` to remove the root coverage report and each plugin's `coverage/` and generated
+`lib/` directories. It leaves dependencies, demo outputs and icon previews intact; run
+`pnpm build` again before checks, tests or linking.
+
 ## Start a plugin
 
 ```sh
