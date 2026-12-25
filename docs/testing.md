@@ -41,7 +41,7 @@ review the diff and confirm a second pass makes no further edits.
 | `pnpm typecheck`     | Checks [root tooling](../tsconfig.vitest.json), then each plugin and shared package's type-check projects.                                                    | Requires built client bundles. Emits no files and cannot confirm runtime availability.                                                  |
 | `pnpm lint`          | Runs each plugin's and shared package's `lint` script, excluding the starter.                                                                                 | Needs no build. Checks [runtime imports](conventions.md#runtime-imports) and browser use of Node APIs.                                  |
 | `pnpm test:source`   | Runs the tooling, plugin and shared-package source tests in one Vitest process.                                                                               | Needs no build. Uses local fixtures and stand-ins. Does not launch dsh.                                                                 |
-| `pnpm test:artifact` | Builds all packages, then runs the artifact-contract projects in one Vitest process.                                                                          | Uses generated client and Host artifacts; does not launch dsh.                                                                          |
+| `pnpm test:artifact` | Builds all packages, then runs the artifact-contract projects in one Vitest process.                                                                          | Uses generated client artifacts; does not launch dsh.                                                                                   |
 | `pnpm test`          | Runs `test:source`, then `test:artifact` (which builds first).                                                                                                | Covers both suites. Pass filters or coverage to the specific script, not this composed command.                                         |
 
 For Markdown changes, also verify template paths after substitution and copied commands against
@@ -68,7 +68,7 @@ Place source-level Vitest tests beside the source they cover, in
 `plugins/<slug>/src/shared/__tests__/` for shared code and
 `plugins/<slug>/src/host/__tests__/` for Host code, and `packages/<name>/src/__tests__/` for
 private shared-package code. Tests inside `src/` import their source modules directly. Put artifact
-tests that load generated output, such as `lib/client.js` or `lib/host/index.js`, in
+tests that load generated output, such as `lib/client.js`, in
 `plugins/<slug>/test/` instead. Test files use the `.test.ts` or `.test.tsx` suffix. The root
 [vitest.source.config.ts](../vitest.source.config.ts) registers
 `plugins/*/vitest.source.config.ts` and `packages/*/vitest.source.config.ts` as projects, and the root
@@ -109,7 +109,7 @@ needs no extra test runner setup.
 Use Vitest's `test` and `expect` APIs throughout; tests do not import `node:assert`. The shared
 [`expectTruthy` helper](../packages/test-support/src/assertions.ts) keeps TypeScript narrowing when a truthy
 check guards later access. Source-level tests inside `src/` import sibling source modules directly.
-Artifact-contract tests in `test/` import generated `lib/client.js` or `lib/host/index.js` and therefore require a build;
+Artifact-contract tests in `test/` import generated `lib/client.js` and therefore require a build;
 `pnpm run test:artifact` builds first. The workspace has no TypeScript path aliases, so the Vitest
 configs use Vite's relative resolution without `vite-tsconfig-paths`. This example runs the GitHub
 source and artifact suites, one file, and the GitHub source and artifact projects from the root.
