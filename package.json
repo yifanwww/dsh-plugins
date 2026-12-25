@@ -6,6 +6,9 @@
   "description": "Development monorepo for my DeepSeek Harness (dsh) plugins.",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
   "scripts": {
     "build": "pnpm run --recursive --stream build",
     "check": "pnpm run check:plugin",
