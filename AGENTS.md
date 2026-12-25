@@ -80,9 +80,15 @@ Run from the workspace root. Package-specific examples live in the linked guides
 | `pnpm format`                                   | Rewrite supported files with Prettier.                       | Safe         |
 | `pnpm lint`                                     | Lint every plugin and the starter.                           | Safe         |
 | `pnpm test:source`                              | Run all source-level Vitest projects; no build needed.       | Safe         |
+| `pnpm test:source --project <package>`          | Run one package's source-level Vitest project.               | Safe         |
 | `pnpm test:artifact`                            | Build all packages, then run artifact-contract tests.        | Safe         |
+| `pnpm test:artifact --project <package>`        | Build all packages, then run one package's artifact project. | Safe         |
 | `pnpm test`                                     | Run source tests, then build and run artifact tests.         | Safe         |
 | `pnpm typecheck`                                | Run root test-tooling and package type checks.               | Safe         |
+
+`--project` takes the plugin's package name, for example `pnpm test:source --project @dshai/github`.
+The artifact command still builds all packages before filtering the tests. See
+[focused tests](docs/testing.md#focused-tests).
 
 ## Before finishing
 

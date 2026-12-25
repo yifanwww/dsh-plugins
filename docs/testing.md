@@ -83,13 +83,14 @@ check guards later access. Source-level tests inside `src/` import sibling sourc
 Artifact-contract tests in `test/` import generated `lib/client.js` and therefore require a build;
 `pnpm run test:artifact` builds first. The workspace has no TypeScript path aliases, so the Vitest
 configs use Vite's relative resolution without `vite-tsconfig-paths`. This example runs the GitHub
-source and artifact suites, one file, and the GitHub source project from the root.
+source and artifact suites, one file, and the GitHub source and artifact projects from the root.
 
 ```sh
 pnpm --filter @dshai/github test:source
 pnpm --filter @dshai/github test:artifact
 pnpm --filter @dshai/github exec vitest run --config vitest.source.config.ts src/host/__tests__/host.test.ts
 pnpm test:source --project @dshai/github
+pnpm test:artifact --project @dshai/github
 ```
 
 Pass `--project` or `--coverage` to `test:source` or `test:artifact`, not to the composed `test`
