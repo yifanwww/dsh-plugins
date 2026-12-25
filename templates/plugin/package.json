@@ -8,7 +8,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.host.build.json && node ../../scripts/build-client.mjs",
     "clean": "rimraf coverage lib",
-    "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.build.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
   },
   "exports": {
     ".": "./lib/host/index.js",

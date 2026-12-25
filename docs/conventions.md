@@ -67,13 +67,22 @@ project; the starter uses the dual-face layout and sets `files: []` in its `tsco
 because it has no Vitest files yet.
 
 The client type-check config extends the client build config and adds Node types and
-`erasableSyntaxOnly`. The Host type-check config is a direct extension of the base with NodeNext
-module resolution and the same options. DOM type-check configs also enable the DOM libraries and
-`react-jsx`. Relative imports between TypeScript modules use `.js` specifiers, which
-TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no project enables
-`allowImportingTsExtensions`. The client build config is also type-checked without emit, so the
-Node types enabled for tests do not leak into browser source. Vitest transforms the tests, while
-`tsc` type-checks them.
+`erasableSyntaxOnly`. It is the single client `tsc` project: it includes browser source and its
+colocated tests together, so the Node types needed by tests are visible there. The browser build
+config supplies esbuild's compiler options and is not type-checked separately. The Host
+type-check config is a direct extension of the base with NodeNext module resolution and the same
+options. DOM type-check configs also enable the DOM libraries and `react-jsx`. Relative imports
+between TypeScript modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to
+`.ts`/`.tsx` source; no project enables `allowImportingTsExtensions`. Each plugin owns an
+`eslint.config.mjs` that imports the root [shared ESLint config](../eslint.config.mjs); its `lint`
+script runs `eslint .`, and the root `lint` script runs every plugin's command plus the starter's.
+The shared config parses plugin TypeScript and, in client and shared code outside `__tests__`,
+rejects Node built-in imports, Node-only globals and dynamic Node imports. This is a lint boundary
+rather than a type-environment guarantee: a Node type inferred from a browser-valid API, such as
+the return type of `setTimeout`, can still differ. ESLint's TypeScript parser needs the TypeScript
+6 compiler API, so `package.json` installs that API as the `typescript` dependency through the
+official compatibility package and TypeScript 7 as `@typescript/native`; the `tsc` invoked by
+scripts remains TypeScript 7. Vitest transforms the tests, while `tsc` type-checks them.
 
 Each plugin owns a complete `defineProject` file for source tests, `vitest.source.config.ts`, and
 each browser plugin also owns `vitest.artifact.config.ts`, so test environment and other project
@@ -89,7 +98,8 @@ files, and runs as part of `pnpm typecheck`.
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
-Keep the starter's `build`, `clean` and `typecheck` scripts and TypeScript configuration.
+Keep the starter's `build`, `clean`, `lint` and `typecheck` scripts and its TypeScript and ESLint
+configuration.
 Host and shared code are compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before checks, artifact tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.

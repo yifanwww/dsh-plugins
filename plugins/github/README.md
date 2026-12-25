@@ -56,6 +56,7 @@ Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
 pnpm --filter @dshai/github build
+pnpm --filter @dshai/github lint
 pnpm --filter @dshai/github typecheck
 pnpm --filter @dshai/github test
 ```

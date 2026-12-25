@@ -46,6 +46,7 @@ type-check and provider tests from the repository root.
 
 ```sh
 pnpm --filter @dshai/skill-creator build
+pnpm --filter @dshai/skill-creator lint
 pnpm --filter @dshai/skill-creator typecheck
 pnpm --filter @dshai/skill-creator test
 ```

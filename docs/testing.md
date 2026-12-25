@@ -10,16 +10,17 @@ including the TypeScript host-only Skill creator; five also build browser bundle
 
 ## Workspace checks
 
-| Command              | What it checks                                                                                                                                        | Limits and side effects                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format`        | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                         | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
-| `pnpm check`         | Runs `check:plugin`.                                                                                                                                  | Requires built runtime files. Run `pnpm build` first.                                                                                   |
-| `pnpm check:plugin`  | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                                 | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
-| `pnpm clean`         | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                        | Deletes generated outputs only. Rebuild with `pnpm build` before checks, artifact tests or linking.                                     |
-| `pnpm typecheck`     | Runs the root [`tsconfig.vitest.json`](../tsconfig.vitest.json) check, then each package's type-check projects, including its `tsconfig.vitest.json`. | Covers shared test support, plugin configs, and host, browser, and test code. Does not confirm runtime availability.                    |
-| `pnpm test:source`   | Runs all six source-level Vitest projects in one Vitest process.                                                                                      | Needs no build. Uses local fixtures and stand-ins; does not launch dsh.                                                                 |
-| `pnpm test:artifact` | Builds all packages, then runs the five artifact-contract projects in one Vitest process.                                                             | Uses generated `lib/client.js`; does not launch dsh.                                                                                    |
-| `pnpm test`          | Runs `test:source`, then `test:artifact` (which builds first).                                                                                        | Covers both suites. Pass filters or coverage to the specific script, not this composed command.                                         |
+| Command              | What it checks                                                                                                                                        | Limits and side effects                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm format`        | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                         | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files.    |
+| `pnpm check`         | Runs `check:plugin`.                                                                                                                                  | Requires built runtime files. Run `pnpm build` first.                                                                                      |
+| `pnpm check:plugin`  | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                                 | Errors fail the command; warnings need review. No Loader row runs.                                                                         |
+| `pnpm clean`         | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                        | Deletes generated outputs only. Rebuild with `pnpm build` before checks, artifact tests or linking.                                        |
+| `pnpm typecheck`     | Runs the root [`tsconfig.vitest.json`](../tsconfig.vitest.json) check, then each package's type-check projects, including its `tsconfig.vitest.json`. | Covers shared test support, plugin configs, and host, browser, and test code. Does not confirm runtime availability.                       |
+| `pnpm lint`          | Runs each plugin's `lint` script, then the starter's ESLint check.                                                                                    | Needs no build. Rejects Node built-ins in client/shared code outside `__tests__`; it is a lint boundary, not a type-environment guarantee. |
+| `pnpm test:source`   | Runs all six source-level Vitest projects in one Vitest process.                                                                                      | Needs no build. Uses local fixtures and stand-ins; does not launch dsh.                                                                    |
+| `pnpm test:artifact` | Builds all packages, then runs the five artifact-contract projects in one Vitest process.                                                             | Uses generated `lib/client.js`; does not launch dsh.                                                                                       |
+| `pnpm test`          | Runs `test:source`, then `test:artifact` (which builds first).                                                                                        | Covers both suites. Pass filters or coverage to the specific script, not this composed command.                                            |
 
 **For Markdown changes**, check relative links, heading fragments, images and package indexes,
 including template paths after substitution. Verify copied commands against manifests and tags.
@@ -29,11 +30,12 @@ For a bundled skill body or Plugin Manager detail page, also check its runtime u
 The [pre-commit hook](../.husky/pre-commit) runs [lint-staged](../.lintstagedrc.json) to format
 matching staged files. [Regular Jobs](../.github/workflows/regular.yml) runs on pushes except
 when all paths match its exclusions for Markdown, root docs and `LICENSE`. On Ubuntu with Node 26,
-the build job builds then typechecks. The check job builds from a fresh checkout before running,
-because runtime files are not committed. The test job runs `pnpm run test:source --coverage` and
-writes the source-level report under `coverage/`, then runs `pnpm run test:artifact` to build and
-check the generated browser artifacts. Coverage has no local script and remains report-only, with no
-threshold. CI does not run the hook or the Git History browser demo as validation steps.
+the build job builds, then typechecks. The lint job runs `pnpm run lint`, and the check job builds
+from a fresh checkout before running, because runtime files are not committed. The test job runs
+`pnpm run test:source --coverage` and writes the source-level report under `coverage/`, then runs
+`pnpm run test:artifact` to build and check the generated browser artifacts. Coverage has no local
+script and remains report-only, with no threshold. CI does not run the hook or the Git History
+browser demo as validation steps.
 
 ## Focused tests
 
@@ -61,12 +63,18 @@ add the corresponding client project for `src/client/`, shared source and client
 plugin also has a `tsconfig.vitest.json` project covering its Vitest configs; browser plugins
 include their `test/` artifact tests there too. These type-check projects emit nothing, pass the
 tests through strict `tsc`, import source through `.js` specifiers, and set `erasableSyntaxOnly`.
-Browser plugins also type-check their client build config, which keeps browser source free of the
-Node types tests need. A filtered `pnpm --filter <package> typecheck` therefore checks that
-plugin's configs too. Each plugin's `tsconfig.vitest.json` extends the root
-[tsconfig.vitest.json](../tsconfig.vitest.json); the root project checks the root Vitest configs
-and test-support files as part of `pnpm typecheck`. Vitest transforms the tests, so TSX needs no
-extra test runner setup.
+`tsconfig.client.json` is the single browser type-check project: it includes client source and
+client tests together, so the Node types those tests need are present for both. The client build
+config only supplies esbuild's compiler options and is not a second type check. Each plugin's
+`eslint.config.mjs` imports the root [shared ESLint config](../eslint.config.mjs), and its `lint`
+script runs ESLint over the package. Browser production code under `src/client/` and `src/shared/`
+is rejected for Node built-in imports, Node-only globals and dynamic Node imports outside
+`__tests__`. A filtered `pnpm --filter <package> lint` therefore checks that plugin on its own,
+and `pnpm lint` runs all six plugins plus the starter. A filtered
+`pnpm --filter <package> typecheck` likewise checks that plugin's configs. Each plugin's
+`tsconfig.vitest.json` extends the root [tsconfig.vitest.json](../tsconfig.vitest.json); the root
+project checks the root Vitest configs and test-support files as part of `pnpm typecheck`. Vitest
+transforms the tests, so TSX needs no extra test runner setup.
 Use Vitest's `test` and `expect` APIs throughout; tests do not import `node:assert`. The shared
 [`expectTruthy` helper](../test-support/assertions.ts) keeps TypeScript narrowing when a truthy
 check guards later access. Source-level tests inside `src/` import sibling source modules directly.

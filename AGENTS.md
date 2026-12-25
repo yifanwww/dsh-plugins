@@ -31,6 +31,7 @@ Start with the shared rules below, then follow the links for the package you are
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
 | [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
+| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                    |
 | [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                              |
 | [.github/workflows/regular.yml](.github/workflows/regular.yml) | Push checks and path exclusions.                                                                                    |
 
@@ -75,6 +76,7 @@ Run from the workspace root. Package-specific examples live in the linked guides
 | `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.      | Safe         |
 | `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                 | Safe         |
 | `pnpm format`                                   | Rewrite supported files with Prettier.                       | Safe         |
+| `pnpm lint`                                     | Lint every plugin and the starter.                           | Safe         |
 | `pnpm test:source`                              | Run all source-level Vitest projects; no build needed.       | Safe         |
 | `pnpm test:artifact`                            | Build all packages, then run artifact-contract tests.        | Safe         |
 | `pnpm test`                                     | Run source tests, then build and run artifact tests.         | Safe         |
@@ -83,6 +85,6 @@ Run from the workspace root. Package-specific examples live in the linked guides
 ## Before finishing
 
 Follow the [definition of done](docs/development.md#definition-of-done). Run `pnpm check`,
-`pnpm typecheck` and `pnpm test`, and verify `pnpm format` leaves no further changes. For a bundle
-change, confirm `application: "applied"` and the active row. Report what you verified and what
-remains unverified.
+`pnpm typecheck`, `pnpm lint` and `pnpm test`, and verify `pnpm format` leaves no further changes.
+For a bundle change, confirm `application: "applied"` and the active row. Report what you verified
+and what remains unverified.

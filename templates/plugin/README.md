@@ -38,6 +38,7 @@ Run these commands from the repository root.
 
 ```sh
 pnpm --filter {{PACKAGE_NAME}} build
+pnpm --filter {{PACKAGE_NAME}} lint
 pnpm --filter {{PACKAGE_NAME}} typecheck
 ```
 

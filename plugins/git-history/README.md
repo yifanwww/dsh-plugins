@@ -60,6 +60,7 @@ See [history loading, graph layout and the Chromium preview](docs/history.md) an
 
 ```sh
 pnpm --filter @dshai/git-history build
+pnpm --filter @dshai/git-history lint
 pnpm --filter @dshai/git-history typecheck
 pnpm --filter @dshai/git-history test
 ```
