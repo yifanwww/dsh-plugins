@@ -63,8 +63,9 @@ Source-level tests under `src/` import the source modules directly.
 The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
 editors load the sources and tests. Skill creator, the host-only example, has the
 `tsconfig.host.build.json`, `tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client
-project; the starter uses the dual-face layout and sets `files: []` in its `tsconfig.vitest.json`
-because it has no Vitest files yet.
+project; the starter uses the dual-face layout and includes `vitest.source.config.ts` and
+`src/host/__tests__/metadata.test.ts`, checked by its `tsconfig.vitest.json` and Host type-check
+project.
 
 The client type-check config extends the client build config and adds Node types and
 `erasableSyntaxOnly`. It is the single client `tsc` project: it includes browser source and its
@@ -98,8 +99,8 @@ files, and runs as part of `pnpm typecheck`.
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
-Keep the starter's `build`, `clean`, `lint` and `typecheck` scripts and its TypeScript and ESLint
-configuration.
+Keep the starter's `build`, `clean`, `lint`, `test`, `test:source` and `typecheck` scripts and its
+TypeScript and ESLint configuration.
 Host and shared code are compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before checks, artifact tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.

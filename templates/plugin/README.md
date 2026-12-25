@@ -40,6 +40,7 @@ Run these commands from the repository root.
 pnpm --filter {{PACKAGE_NAME}} build
 pnpm --filter {{PACKAGE_NAME}} lint
 pnpm --filter {{PACKAGE_NAME}} typecheck
+pnpm --filter {{PACKAGE_NAME}} test
 ```
 
 ## Changelog

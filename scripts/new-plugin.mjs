@@ -23,7 +23,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const templateDir = join(root, 'templates', 'plugin');
 const pluginsDir = join(root, 'plugins');
 const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+// `typescript` is the TypeScript 6 API used by typescript-eslint; the CLI is TypeScript 7
+// from `@typescript/native`, matching the `tsc` that plugin scripts find on PATH.
+const tsc = join(dirname(createRequire(import.meta.url).resolve('@typescript/native/package.json')), 'bin', 'tsc');
 
 const config = JSON.parse(readFileSync(join(root, 'dsh-plugins.config.json'), 'utf8'));
 const scope = config.packageScope;

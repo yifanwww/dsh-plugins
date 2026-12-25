@@ -7,6 +7,8 @@ including the TypeScript host-only Skill creator; five also build browser bundle
 [vitest.source.config.ts](../vitest.source.config.ts) and
 [vitest.artifact.config.ts](../vitest.artifact.config.ts) register each plugin's complete
 `vitest.source.config.ts` and, for the five browser plugins, `vitest.artifact.config.ts`.
+The starter is not a Vitest project: checks discover only `plugins/*`. Its source config and
+`metadata.test.ts` start running after `pnpm new` copies them into a generated plugin.
 
 ## Workspace checks
 
