@@ -30,9 +30,8 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 - Lead READMEs with a human-readable title and the outcome. Keep agent routing, repeated build
   explanations, dedicated formatting sections and publishing instructions out of them.
 - Use the plugin README headings **Install**, **What it does**, **Usage**, **Limitations**,
-  **Development** and **Changelog**. Give a working Git source for users and link to the shared
-  workflow for local development. Keep tagged and default-branch examples distinct. Check the
-  tag and package path before recommending a pinned command.
+  **Development** and **Changelog**. For published packages, give the dsh install command with
+  the npm package name. For unpublished plugins, link to the shared local workflow. Git checkouts require a build before linking.
 - Use relative links. Link neighboring guides under “See also”. Keep the existing
   layout without design or execution-plan trees. Use a plugin guide when details are specific
   to one package. Keep short implementation notes with the source if no guide is needed.

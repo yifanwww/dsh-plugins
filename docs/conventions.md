@@ -75,7 +75,7 @@ the base with NodeNext module resolution and the same options. Relative imports 
 modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no
 project enables `allowImportingTsExtensions`. Each plugin owns an
 `eslint.config.mjs` that imports the root [shared ESLint config](../eslint.config.mjs); its `lint`
-script runs `eslint .`, and the root `lint` script runs every plugin's command plus the starter's.
+script runs `eslint .`, and the root `lint` script runs the lint scripts in plugins and shared packages.
 The shared config parses plugin TypeScript and, in client and shared code outside `__tests__`,
 rejects Node built-in imports, Node-only globals and dynamic Node imports. This is a lint boundary
 rather than a type-environment guarantee: a Node type inferred from a browser-valid API, such as

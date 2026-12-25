@@ -7,7 +7,7 @@ the dsh profile.
 
 Run `pnpm clean` to remove the root coverage report and each plugin's `coverage/` and generated
 `lib/` directories. It leaves dependencies, demo outputs and icon previews intact; run
-`pnpm build` again before checks, artifact tests or linking.
+`pnpm build` again before plugin validation, linking or packing.
 
 ## Start a plugin
 
@@ -82,7 +82,7 @@ before changing anything. Follow the [live check](testing.md#live-check) for the
 
 | Changed file in a linked package | How the running app sees it                                                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/` or imported CSS           | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                          |
+| `src/client/` or imported CSS    | Run the package build. Client HMR watches the exported `lib/client.js` and can swap the new artifact.                          |
 | Host or shared TypeScript        | Run the package build, then restart the app or trigger profile recomposition. Automatic watching requires an `hmr` watch root. |
 | `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                            |
 | `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                       |
@@ -102,15 +102,11 @@ Never recursively delete it. Report unexpected residue separately from the bundl
 
 ## Definition of done
 
-- [Workspace checks](testing.md#workspace-checks) pass. Report warnings and verify a second
-  formatting pass produces no further edits. Check links and indexes for documentation changes.
-- For a changed plugin, verify the install result, active row and affected behavior. Check both
-  locales, a real icon and any declared detail page. Changelogs list only released versions:
-  leave them untouched during feature and fix work. Record user-visible updates in
-  `pending-releases/<slug>.md`, then summarize them when
-  [preparing a release](conventions.md#releases). Prose-only repository maintenance needs
-  no profile changes.
-- Report the affected paths, commands run, live observations and remaining gaps. If the dsh tools
-  or page are unavailable, state which checks could not run.
+- Run the [checks for your change](testing.md#workspace-checks). Review warnings and the final diff.
+- For runtime or bundle changes, [verify the linked bundle](testing.md#live-check) and affected behavior.
+  Check both locales, the icon and any declared detail page. For user-visible changes, follow
+  the [release conventions](conventions.md#releases) for pending notes and changelogs.
+- Report affected paths, commands run, live observations and remaining gaps. If dsh tools or
+  the Plugins page are unavailable, identify the checks you could not run.
 
 See also [conventions](conventions.md), [testing](testing.md) and [reliability](reliability.md).

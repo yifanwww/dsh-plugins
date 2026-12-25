@@ -9,19 +9,15 @@ Start with the shared rules below, then follow the links for the package you are
   its `cordis.yml`/lockfile belong to the user. Install, enable, disable, and remove through
   `plugin_manager` (`install_bundle` / `set_bundle` / `remove_bundle`) or the app's **Plugins**
   page. Do not run pnpm inside the profile yourself.
-- **Never edit `dsh`'s installation.** It lives inside `app.asar`; read it, never write it.
-- **One package per plugin.** Do not merge plugins into one package or create a shared package
-  until a second plugin genuinely needs the same code. Then create a private, source-only package
-  under `packages/*`, list it only in each consumer's `devDependencies` as `"workspace:*"`, and
-  bundle it into the generated runtime. Do not publish shared packages or put them in runtime
-  `dependencies`; keep them stateless.
-- **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
-  developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
-- **Build before checks, artifact tests, linking or packing.** Edit only `src/`; `src/host/` and
-  its local imports, including `src/shared/`, bundle into `lib/host/index.js`, while `src/client/`
-  and its local imports bundle to `lib/client.js`. Source-level tests import `src/` directly and
-  need no build. Generated `lib/` files are ignored by Git; run `pnpm build` before checks,
-  artifact tests, linking, or packing. Never clean the directory as a build step.
+- **Treat the dsh installation as read-only.** Inspect `app.asar` when investigating runtime behavior.
+- **Keep one package per plugin.** Extract shared runtime code only when at least two plugins
+  need it. Keep helpers private, stateless and source-only under `packages/*`. Use
+  `workspace:*` in consumer `devDependencies` and [bundle them](docs/conventions.md#dependencies)
+  into each consumer. Never publish them or declare them in runtime `dependencies`.
+- **Update compatibility together.** On a dsh upgrade, follow [version gating](docs/reliability.md#version-gating)
+  for the development target, every plugin and the starter.
+- **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
+  with `pnpm build`. Build before plugin validation, linking or packing. Never clean as a build step.
 - **Keep changelogs release-only.** Record user-visible updates for a future release in
   `pending-releases/<slug>.md` as the change is made. Leave package versions and `CHANGELOG.md`
   unchanged until release preparation, which turns the note into a dated changelog section and
@@ -33,7 +29,7 @@ Start with the shared rules below, then follow the links for the package you are
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                 |
 | [packages/](packages/)                                         | Private, source-only helpers shared by plugins; bundled into consumers and never published.                         |
-| [pending-releases/](pending-releases/)                         | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                        |
+| `pending-releases/`                                            | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                        |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
 | [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                           |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
@@ -71,32 +67,31 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
 ## Commands
 
-Run from the workspace root. Package-specific examples live in the linked guides.
+Run these commands from the workspace root. `Safe` means agents may run a command without additional approval
+when relevant to the task. See [workspace checks](docs/testing.md#workspace-checks) for coverage
+and [focused tests](docs/testing.md#focused-tests) for package filters.
 
-| Command                                         | Purpose                                                      | Agent access |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Create a package and build its starter runtime files.        | Safe         |
-| `pnpm build`                                    | Generate ignored runtime files; needed for checks/artifacts. | Safe         |
-| `pnpm clean`                                    | Remove coverage reports and generated plugin `lib/` files.   | Safe         |
-| `pnpm check`                                    | Run `check:plugin`.                                          | Safe         |
-| `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.      | Safe         |
-| `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                 | Safe         |
-| `pnpm format`                                   | Rewrite supported files with Prettier.                       | Safe         |
-| `pnpm lint`                                     | Lint every plugin, shared package and the starter.           | Safe         |
-| `pnpm test:source`                              | Run all source-level Vitest projects; no build needed.       | Safe         |
-| `pnpm test:source --project <package>`          | Run one package's source-level Vitest project.               | Safe         |
-| `pnpm test:artifact`                            | Build all packages, then run artifact-contract tests.        | Safe         |
-| `pnpm test:artifact --project <package>`        | Build all packages, then run one package's artifact project. | Safe         |
-| `pnpm test`                                     | Run source tests, then build and run artifact tests.         | Safe         |
-| `pnpm typecheck`                                | Run root tooling, shared-package and plugin type checks.     | Safe         |
+| Command                                         | Purpose                                                | Prerequisites and effects                              | Agent access |
+| ----------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ | ------------ |
+| `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin                                      | Creates and builds a package                           | Safe         |
+| `pnpm build`                                    | Bundle runtime code                                    | Writes generated `lib/` files                          | Safe         |
+| `pnpm clean`                                    | Remove generated output                                | Deletes coverage reports and plugin `lib/` directories | Safe         |
+| `pnpm check`                                    | Run plugin and documentation checks                    | Requires a build                                       | Safe         |
+| `pnpm check:plugin`                             | Validate plugin bundles                                | Requires a build                                       | Safe         |
+| `pnpm check:docs`                               | Check local links, indexes, commands and compatibility | Reads the checkout without building                    | Safe         |
+| `pnpm icon-preview [<slug> ...]`                | Compare icons                                          | Writes under `out/`                                    | Safe         |
+| `pnpm format`                                   | Apply Prettier                                         | Rewrites files across the workspace                    | Safe         |
+| `pnpm lint`                                     | Lint plugins and shared packages                       | No build required                                      | Safe         |
+| `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Emits no files                                         | Safe         |
+| `pnpm test:source`                              | Run source tests                                       | No build required                                      | Safe         |
+| `pnpm test:source --project <package>`          | Run one package's source tests                         | No build required                                      | Safe         |
+| `pnpm test:artifact`                            | Test generated bundles                                 | Builds all plugins                                     | Safe         |
+| `pnpm test:artifact --project <package>`        | Run one package's artifact tests                       | Builds all plugins before filtering tests              | Safe         |
+| `pnpm test`                                     | Run source and artifact suites                         | Builds between suites                                  | Safe         |
 
-`--project` takes the plugin's package name, for example `pnpm test:source --project @dshai/github`.
-The artifact command still builds all packages before filtering the tests. See
-[focused tests](docs/testing.md#focused-tests).
+Use the package name for `<package>`, for example `pnpm test:source --project @dshai/github`.
 
 ## Before finishing
 
-Follow the [definition of done](docs/development.md#definition-of-done). Run `pnpm check`,
-`pnpm typecheck`, `pnpm lint` and `pnpm test`, and verify `pnpm format` leaves no further changes.
-For a bundle change, confirm `application: "applied"` and the active row. Report what you verified
-and what remains unverified.
+Use the [validation matrix](docs/testing.md#workspace-checks) for the task and follow the
+[definition of done](docs/development.md#definition-of-done). Report what you verified and any gaps.

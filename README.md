@@ -1,6 +1,6 @@
 # dsh-plugins
 
-Six plugins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh).
+Plugins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh).
 Install the ones you want in your Web or Desktop profile.
 
 |                                        | Plugin                                                | What you can do                                                       |
@@ -43,8 +43,11 @@ the starter with a badge below the composer.
 pnpm install
 pnpm build
 pnpm new composer-badge --title "Composer badge" --description "Show a badge below the chat composer."
-pnpm check
+pnpm check:plugin
 ```
+
+Once you list the plugin in `README.md` and `AGENTS.md`, run `pnpm check` to validate both
+the plugins and the documentation.
 
 To try it locally, give **Plugins → Add plugin** the absolute path to `plugins/composer-badge`.
 This links the checkout. Edit `src/client/index.tsx` inside the plugin and run

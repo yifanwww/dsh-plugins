@@ -7,7 +7,7 @@
  * The slug names both the directory and the package: `plugins/<slug>` becomes
  * `<scope><slug>` (scope from `dsh-plugins.config.json`). The patch row id,
  * the browser module id, the locale stubs, and the README are derived from it,
- * so a generated plugin already satisfies `pnpm check`.
+ * so a generated plugin already satisfies `pnpm check:plugin`.
  *
  * Both halves are authored in TypeScript: `src/host/index.ts` and
  * `src/client/index.tsx` are built once into the ignored `lib/` directory
@@ -168,7 +168,7 @@ console.log(`
 Next:
   1. Implement src/host/index.ts (Host) and src/client/index.tsx (browser).
      Rebuild both with "pnpm --filter ${packageName} build".
-  2. Run "pnpm check" from the repo root.
+  2. Add the plugin to README.md and AGENTS.md, then run "pnpm check" from the repo root.
   3. Install it into a profile by absolute path (it becomes a linked checkout):
        ${targetDir}
      Use Plugins > Add plugin, or ask an agent to call plugin_manager

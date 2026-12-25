@@ -1,0 +1,87 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { posix as path } from 'node:path';
+import GithubSlugger from 'github-slugger';
+import { marked } from 'marked';
+import semver from 'semver';
+import config from '../dsh-plugins.config.json' with { type: 'json' };
+import manifest from '../package.json' with { type: 'json' };
+
+function error(file, message) {
+  console.error(`${file}: ${message}`);
+  process.exitCode = 1;
+}
+
+// Include new work before staging, but exclude ignored builds and deleted files.
+const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  encoding: 'utf8',
+})
+  .split('\0')
+  .filter((file) => file && existsSync(file));
+const paths = new Set(files);
+const docs = new Map();
+const plugins = new Set();
+
+for (const file of files) {
+  for (let dir = path.dirname(file); dir !== '.'; dir = path.dirname(dir)) paths.add(dir);
+  const plugin = /^plugins\/([^/]+)\/package\.json$/.exec(file);
+  if (plugin) plugins.add(plugin[1]);
+  if (!file.endsWith('.md')) continue;
+
+  const headings = new Set();
+  const links = [];
+  const references = new Set();
+  const slugger = new GithubSlugger();
+  const tokens = marked.lexer(readFileSync(file, 'utf8'));
+  marked.walkTokens(tokens, (token) => {
+    if (token.type === 'heading') headings.add(slugger.slug(token.text));
+    if (token.type === 'link' || token.type === 'image') links.push(token.href);
+    if (token.type === 'link') references.add(path.normalize(token.href));
+    if (token.type === 'codespan' || token.type === 'code') {
+      for (const [, command] of token.text.matchAll(/^\s*pnpm (?:run )?([\w:-]+)(?=\s|$)/gm)) {
+        if (command.startsWith('-') || ['install', 'add', 'exec'].includes(command)) continue;
+        if (!Object.hasOwn(manifest.scripts, command)) error(file, `unknown root script "${command}" in pnpm example`);
+      }
+    }
+  });
+  docs.set(file, { headings, links, references });
+}
+
+for (const [file, { links }] of docs) {
+  for (const href of links) {
+    if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) continue;
+    let target, fragment;
+    try {
+      const [url, hash] = href.split('#');
+      const relative = decodeURIComponent(url.split('?')[0]);
+      target = relative ? path.join(path.dirname(file), relative).replace(/\/$/, '') : file;
+      fragment = decodeURIComponent(hash ?? '');
+    } catch {
+      error(file, `invalid URL encoding in ${href}`);
+      continue;
+    }
+    if (!paths.has(target) && target !== '.') error(file, `missing link target ${href}`);
+    else if (fragment && docs.has(target) && !docs.get(target).headings.has(fragment)) {
+      error(file, `missing heading in ${href}`);
+    }
+  }
+  const note = /^pending-releases\/([^/]+)\.md$/.exec(file);
+  if (note && !plugins.has(note[1])) error(file, 'no corresponding plugin manifest');
+}
+
+for (const slug of plugins) {
+  const readme = `plugins/${slug}/README.md`;
+  for (const index of ['README.md', 'AGENTS.md']) {
+    if (!docs.get(index)?.references.has(readme)) error(index, `add a link to ${readme}`);
+  }
+}
+
+for (const dir of ['templates/plugin', ...Array.from(plugins, (slug) => `plugins/${slug}`)]) {
+  const file = `${dir}/package.json`;
+  const range = JSON.parse(readFileSync(file, 'utf8')).engines?.dsh;
+  if (!range || !semver.satisfies(config.dshVersion, range, { includePrerelease: true })) {
+    error(file, `engines.dsh must include the documented target ${config.dshVersion}`);
+  }
+}
+
+if (!process.exitCode) console.log(`Checked ${docs.size} Markdown files and ${plugins.size} plugins.`);
