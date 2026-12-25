@@ -114,12 +114,13 @@ pnpm test --project @dshai/github
 
 Pass `--project` or `--coverage` to `pnpm test`; pnpm forwards those arguments to Vitest.
 
-- **Host routes.** Supply a temporary storage directory and remove it in cleanup, or replace
-  `node:fs/promises` with an in-memory mock when real filesystem behavior is not under test
-  ([OS Notifications host tests](../plugins/os-notify/src/host/__tests__/host.test.ts)). Restore
-  changed environment variables. Capture registered handlers and fake the subprocess service to
-  assert arguments, failures and response bodies without using real sign-ins or repositories. These
-  tests import Host source directly ([GitHub host tests](../plugins/github/src/host/__tests__/host.test.ts));
+- **Host routes.** Prefer mocking filesystem access with an in-memory stand-in, as in the
+  [OS Notifications host tests](../plugins/os-notify/src/host/__tests__/host.test.ts). If mocking
+  is not enough, ask the developer before using a temporary storage directory, and remove it in
+  cleanup. Restore changed environment variables. Capture registered handlers and fake the
+  subprocess service to assert arguments, failures and response bodies without using real
+  sign-ins or repositories. These tests import Host source directly
+  ([GitHub host tests](../plugins/github/src/host/__tests__/host.test.ts));
   the small [Host exports test](../plugins/github/src/host/__tests__/exports.test.ts) and its sibling
   [metadata test](../plugins/github/src/host/__tests__/metadata.test.ts) also import source directly.
 - **Browser behavior.** Behavior tests under `src/client/__tests__/` import source directly: the
