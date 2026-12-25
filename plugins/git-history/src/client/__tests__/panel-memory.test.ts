@@ -11,7 +11,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { expectTruthy } from '../../../../../test-support/assertions.js';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -19,8 +19,7 @@ import { en } from '../locales.js';
 import type { Commit } from '../types.js';
 import type { GitHistoryWelcomeState } from '../welcome.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const pluginRoot = path.resolve(here, '..', '..', '..');
+const pluginRoot = path.resolve(import.meta.dirname, '..', '..', '..');
 const repoRoot = path.resolve(pluginRoot, '..', '..');
 
 /** Stand in for the DSH icon sprite module when rendering the browser components under Node. */

@@ -17,17 +17,16 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs as parseCliArgs } from 'node:util';
 import config from '../dsh-plugins.config.json' with { type: 'json' };
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const templateDir = join(root, 'templates', 'plugin');
 const pluginsDir = join(root, 'plugins');
 const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 // `typescript` is the TypeScript 6 API used by typescript-eslint; the CLI is TypeScript 7
 // from `@typescript/native`, matching the `tsc` that plugin scripts find on PATH.
-const tsc = join(dirname(createRequire(import.meta.url).resolve('@typescript/native/package.json')), 'bin', 'tsc');
+const tsc = join(dirname(createRequire(import.meta.filename).resolve('@typescript/native/package.json')), 'bin', 'tsc');
 
 const scope = config.packageScope;
 

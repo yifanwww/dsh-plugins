@@ -8,7 +8,7 @@
  * later loads without restarting the app.
  */
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { join, resolve, sep } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { SkillCandidate, SkillProvider, SkillResourceBase } from '@deepseek-ai/dsh-skill';
@@ -19,10 +19,11 @@ const SKILL_NAME = 'skill-creator';
 // same-name skill on disk intentionally wins over this one.
 const BUNDLED_SKILL_RANK = 600;
 
-const SKILL_URL = new URL('../../assets/skill/skill-creator.md', import.meta.url);
+const SKILL_DIR = resolve(import.meta.dirname, '../../assets/skill');
+const SKILL_FILE = join(SKILL_DIR, 'skill-creator.md');
 const RESOURCE_BASE: SkillResourceBase = {
   kind: 'directory',
-  path: fileURLToPath(new URL('../../assets/skill/', import.meta.url)),
+  path: `${SKILL_DIR}${sep}`,
 };
 
 // Mirrors the skill catalog entry; keep it under 500 characters because the
@@ -38,7 +39,7 @@ const CANDIDATE: SkillCandidate = {
   source: 'bundled',
   resourceBase: RESOURCE_BASE,
   rank: BUNDLED_SKILL_RANK,
-  locator: SKILL_URL,
+  locator: SKILL_FILE,
 };
 
 const provider: SkillProvider = {
@@ -52,7 +53,7 @@ const provider: SkillProvider = {
       provider: CANDIDATE.provider,
       source: CANDIDATE.source,
       resourceBase: CANDIDATE.resourceBase,
-      content: await readFile(SKILL_URL, 'utf8'),
+      content: await readFile(SKILL_FILE, 'utf8'),
     };
   },
 };

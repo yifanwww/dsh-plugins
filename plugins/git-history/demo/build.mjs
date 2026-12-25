@@ -10,9 +10,8 @@
 import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const dist = path.join(here, 'dist');
 
 const fixtures = spawnSync(process.execPath, [path.join(here, 'make-fixture.mjs')], { stdio: 'inherit' });

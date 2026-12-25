@@ -34,7 +34,7 @@ source such as [Composer focus](../plugins/composer-focus/src/host/index.ts).
 Runtime source lives under `src/host/` for the Host, `src/client/` for the browser, and
 `src/shared/` for code both halves need. The Host build uses `rootDir: "src"` and `outDir: "lib"`,
 so `src/host/` and `src/shared/` keep their paths under `lib/`. Code that reads resources relative
-to `import.meta.url` can therefore use the same path from source and output. The browser build
+to `import.meta.dirname` can therefore use the same path from source and output. The browser build
 instead bundles `src/client/` and the browser's `src/shared/` imports into one `lib/client.js`.
 
 ## TypeScript configuration

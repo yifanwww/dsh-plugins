@@ -12,11 +12,9 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { decorateCommits } from '../lib/host/git.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const data = path.join(here, 'data');
+const data = path.join(import.meta.dirname, 'data');
 const AUTHORS = ['Mia Chen', 'Nikhil Rao', 'Sofia Ionescu', 'Tomas Novak'];
 const EMAILS = ['mia@example.test', 'nikhil@example.test', 'sofia@example.test', 'tomas@example.test'];
 const BASE_TIME = 1_790_000_000;

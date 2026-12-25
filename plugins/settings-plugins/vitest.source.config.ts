@@ -1,12 +1,10 @@
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { defineProject } from 'vitest/config';
 
 export default defineProject({
   resolve: {
     alias: {
-      '@deepseek-ai/dsh-client-ui-primitives': fileURLToPath(
-        new URL('../../test-support/ui-primitives.tsx', import.meta.url),
-      ),
+      '@deepseek-ai/dsh-client-ui-primitives': resolve(import.meta.dirname, '../../test-support/ui-primitives.tsx'),
     },
   },
   test: {

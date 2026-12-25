@@ -15,12 +15,11 @@
  * `out/icon-preview/icon-preview.png`, which git ignores.
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, extname, join, relative, resolve } from 'node:path';
 import { parseArgs as parseCliArgs } from 'node:util';
 import { Resvg } from '@resvg/resvg-js';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const pluginsRoot = join(root, 'plugins');
 const DEFAULT_OUT = join(root, 'out', 'icon-preview');
 

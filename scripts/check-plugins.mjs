@@ -17,11 +17,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, posix as posixPath, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 import { parse as parseYaml } from 'yaml';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const pluginsRoot = join(root, 'plugins');
 const configPath = join(root, 'dsh-plugins.config.json');
 const MAX_ICON_BYTES = 256 * 1024;
