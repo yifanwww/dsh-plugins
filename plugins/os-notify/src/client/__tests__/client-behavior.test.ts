@@ -9,7 +9,7 @@
  */
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 import { apply, inject } from '../index.js';
 import type {
   ClientContext,

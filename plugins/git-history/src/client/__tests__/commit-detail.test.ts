@@ -8,7 +8,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { createElement, type ReactElement } from 'react';

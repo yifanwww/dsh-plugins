@@ -6,7 +6,7 @@
  * invariants across many branch and merge shapes.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 import { GRAPH_MAX_WIDTH, GRAPH_PALETTE_SIZE, buildGraphPaths, graphRail, layoutCommitGraph } from '../graph-layout.js';
 import type { GraphCommit } from '../graph-layout.js';
 

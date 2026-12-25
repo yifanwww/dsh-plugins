@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess';

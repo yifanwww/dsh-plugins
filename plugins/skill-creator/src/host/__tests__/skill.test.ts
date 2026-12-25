@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 import type { Context } from '@deepseek-ai/cordis';
 import type { SkillCandidate, SkillProvider, SkillProviderControl } from '@deepseek-ai/dsh-skill';
 import { apply } from '../index.js';

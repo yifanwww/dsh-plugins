@@ -10,10 +10,11 @@ Start with the shared rules below, then follow the links for the package you are
   `plugin_manager` (`install_bundle` / `set_bundle` / `remove_bundle`) or the app's **Plugins**
   page. Do not run pnpm inside the profile yourself.
 - **Treat the dsh installation as read-only.** Inspect `app.asar` when investigating runtime behavior.
-- **Keep one package per plugin.** Extract shared runtime code only when at least two plugins
-  need it. Keep helpers private, stateless and source-only under `packages/*`. Use
-  `workspace:*` in consumer `devDependencies` and [bundle them](docs/conventions.md#dependencies)
-  into each consumer. Never publish them or declare them in runtime `dependencies`.
+- **Keep one package per plugin.** Extract shared code only when at least two plugins need it.
+  Keep helpers private, stateless and source-only under `packages/*`. Use `workspace:*` in
+  consumer `devDependencies` and [bundle runtime helpers](docs/conventions.md#dependencies) into
+  each consumer. Never publish shared packages or declare them in runtime `dependencies`;
+  test-only helpers stay out of runtime bundles.
 - **Update compatibility together.** On a dsh upgrade, follow [version gating](docs/reliability.md#version-gating)
   for the development target, every plugin and the starter.
 - **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
@@ -30,18 +31,18 @@ Start with the shared rules below, then follow the links for the package you are
 
 ## Source map
 
-| Path                                                           | Responsibility                                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                 |
-| [packages/](packages/)                                         | Private, source-only helpers shared by plugins; bundled into consumers and never published.                         |
-| `pending-releases/`                                            | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                        |
-| [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
-| [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                           |
-| [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
-| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                    |
-| [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                              |
-| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, validation, lint and tests on branch pushes, including bundled Markdown changes.                             |
-| [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks for Markdown and root guides.                                                                  |
+| Path                                                           | Responsibility                                                                                                                     |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                                |
+| [packages/](packages/)                                         | Private, source-only helpers shared by plugins; runtime helpers are bundled, test helpers are test-only, and neither is published. |
+| `pending-releases/`                                            | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                                       |
+| [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown.                |
+| [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                                          |
+| [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                                              |
+| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                                   |
+| [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                                             |
+| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, validation, lint and tests on branch pushes, including bundled Markdown changes.                                            |
+| [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks for Markdown and root guides.                                                                                 |
 
 ## Shared documents
 

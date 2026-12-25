@@ -57,8 +57,9 @@ Use `pnpm clean` to remove generated build and coverage outputs. Run `pnpm build
 Run `pnpm test:source` while editing for the fast source-level suite; `pnpm test:artifact` builds
 the packages and checks the generated runtime artifacts. `pnpm test` runs both.
 
-Private helper packages shared by multiple plugins live under `packages/` and are bundled into
-each consuming plugin's generated output. They are not published or installed separately.
+Private helper packages shared by multiple plugins live under `packages/` and are not published or
+installed separately. Runtime helpers are bundled into each consuming plugin's generated output;
+test-only helpers are imported directly by tests and test configuration.
 
 See the [development guide](docs/development.md) for the full workflow,
 [architecture](ARCHITECTURE.md) for how plugins run and [testing guide](docs/testing.md) for

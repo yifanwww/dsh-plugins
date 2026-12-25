@@ -7,7 +7,7 @@
  * tests live in `src/client/__tests__/`.
  */
 import { expect, test } from 'vitest';
-import { expectTruthy } from '../../../test-support/assertions.js';
+import { expectTruthy } from '@dshai/test-support/assertions';
 
 interface PluginModule {
   inject: Iterable<string>;

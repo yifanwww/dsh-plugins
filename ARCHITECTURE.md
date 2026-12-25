@@ -41,16 +41,20 @@ only affects the page still needs an enabled row, as the
 
 ## Shared helper packages
 
-Shared runtime code lives under `packages/*` only after a second plugin needs the same
-implementation. These packages are private, source-only, and never published. A consuming plugin
-lists one only in `devDependencies` as `workspace:*`; the client and host bundlers inline it into
-that plugin's generated output.
+Shared code lives under `packages/*` only after a second plugin needs the same implementation.
+These packages are private, source-only, and never published. A consuming plugin lists one only in
+`devDependencies` as `workspace:*`. The client and host bundlers inline runtime helpers into that
+plugin's generated output; test-only helpers are imported only by tests and test configuration.
 
-The first package, [host-http](packages/host-http/README.md), holds stateless Fetch-route plumbing
-shared by GitHub and Git History: JSON responses, guarded handlers, request parsing, optional
-subprocess lookup, and bounded concurrency. Plugin error classes, status mapping, storage, and
-route logic remain local. Code whose module identity or state must be shared is not a bundling
-candidate; it belongs in a DSH service or a declared runtime dependency.
+[host-http](packages/host-http/README.md) holds stateless Fetch-route plumbing shared by GitHub
+and Git History: JSON responses, guarded handlers, request parsing, optional subprocess lookup, and
+bounded concurrency. Plugin error classes, status mapping, storage, and route logic remain local.
+Code whose module identity or state must be shared is not a bundling candidate; it belongs in a DSH
+service or a declared runtime dependency.
+
+[test-support](packages/test-support/README.md) holds test-only helpers shared by the plugins:
+Vitest assertions that preserve narrowing, package-name parsing for metadata tests and the
+UI-primitives stand-in for browser tests. It is never bundled into plugin runtime output.
 
 ## Who owns state
 

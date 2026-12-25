@@ -10,5 +10,5 @@
     "allowJs": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["vitest.source.config.ts", "vitest.artifact.config.ts", "test-support/**/*.ts", "test-support/**/*.tsx"]
+  "include": ["vitest.source.config.ts", "vitest.artifact.config.ts"]
 }

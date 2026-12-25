@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import manifest from '../../../package.json' with { type: 'json' };
-import { unscopedPackageName } from '../../../../../test-support/plugin-name.js';
+import { unscopedPackageName } from '@dshai/test-support/plugin-name';
 import * as host from '../index.js';
 
 test('Host entry keeps its Loader metadata', () => {

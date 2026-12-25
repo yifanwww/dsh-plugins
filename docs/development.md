@@ -45,10 +45,12 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
    files under `lib/`; the release workflow builds them for npm.
 
-When a second plugin needs the same runtime code, extract a private, stateless package under
+When a second plugin needs the same implementation, extract a private, stateless package under
 `packages/*` following the [dependency conventions](conventions.md#dependencies). List it in each
-consumer's `devDependencies` as `workspace:*`; the host and client bundlers inline it. Never publish
-it or declare it in runtime `dependencies`.
+consumer's `devDependencies` as `workspace:*`; the host and client bundlers inline runtime helpers.
+Test-only helpers stay out of runtime bundles. [test-support](../packages/test-support/README.md)
+holds the shared Vitest assertions, package-name parsing and UI-primitives stand-in. Never publish
+a shared package or declare it in runtime `dependencies`.
 
 ```sh
 pnpm --filter @dshai/composer-badge build
@@ -87,9 +89,10 @@ before changing anything. Follow the [live check](testing.md#live-check) for the
 | `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                            |
 | `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                       |
 
-Private packages under `packages/*` are bundled into each consuming plugin. After changing one,
+Runtime helpers under `packages/*` are bundled into each consuming plugin. After changing one,
 rebuild every affected plugin (or run the root `pnpm build`) before reloading; rebuilding only the
-shared package generates nothing.
+shared package generates nothing. Test-only helpers are loaded from source: rerun the affected
+tests without rebuilding the plugins.
 
 Use **Plugins** or `plugin_manager` (`set_bundle`) to change enabled state. Never edit the
 profile files or dsh installation. Re-enabling a bundle can change its precedence.

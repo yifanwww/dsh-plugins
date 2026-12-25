@@ -104,8 +104,9 @@ settings stay local to the package. The root
 Coverage belongs to the root source config and is run in CI with
 `pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest configs,
 and the plugin's `typecheck` script checks that project. The root
-[tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs, workspace tooling
-tests and test-support files, and runs as part of `pnpm typecheck`.
+[tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs and workspace
+tooling tests, and runs as part of `pnpm typecheck`; each shared package checks its own source with
+its `typecheck` script.
 
 ## Browser build
 
@@ -159,12 +160,15 @@ in both `peerDependencies` and `devDependencies`. Independently loaded host libr
 utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
 
 Private shared packages live under `packages/*`, set `"private": true`, export TypeScript source,
-and are never published. A consumer lists one only in its `devDependencies` with `"workspace:*"`;
+and are never published. A consumer lists one only in its `devDependencies` with `"workspace:*"`.
 [build-client.mjs](../scripts/build-client.mjs) or [build-host.mjs](../scripts/build-host.mjs)
-inlines the code. Do not put a private shared package in `dependencies` or `peerDependencies`.
-Keep these packages stateless. Code that needs shared module identity or a host-wide singleton is
-not a bundling candidate: keep it in a DSH service or a properly declared runtime package.
-Environment-specific packages must still respect the client/shared Node-built-in lint boundary.
+inlines runtime helpers. Test-only helpers such as
+[test-support](../packages/test-support/README.md) are imported only by tests and test
+configuration and stay out of runtime bundles. Do not put a private shared package in
+`dependencies` or `peerDependencies`. Keep these packages stateless. Code that needs shared module
+identity or a host-wide singleton is not a bundling candidate: keep it in a DSH service or a
+properly declared runtime package. Environment-specific packages must still respect the
+client/shared Node-built-in lint boundary.
 
 ## Plugin Manager metadata
 
