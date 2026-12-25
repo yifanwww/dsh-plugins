@@ -62,4 +62,4 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install
-      - run: pnpm run test:source --coverage
+      - run: pnpm run test --coverage

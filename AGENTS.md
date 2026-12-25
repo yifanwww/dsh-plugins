@@ -89,12 +89,10 @@ and [focused tests](docs/testing.md#focused-tests) for package filters.
 | `pnpm format`                                   | Apply Prettier                                         | Rewrites files across the workspace                    | Safe         |
 | `pnpm lint`                                     | Lint plugins and shared packages                       | No build required                                      | Safe         |
 | `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Needs no build. Emits no files.                        | Safe         |
-| `pnpm test:source`                              | Run source tests                                       | No build required                                      | Safe         |
-| `pnpm test:source --project <project>`          | Run one package's source tests or the tooling tests    | No build required                                      | Safe         |
-| `pnpm test`                                     | Run all source tests                                   | No build required                                      | Safe         |
+| `pnpm test`                                     | Run all tests                                          | No build required                                      | Safe         |
+| `pnpm test --project <project>`                 | Run one package's tests                                | No build required                                      | Safe         |
 
-Filter by package name, as in `pnpm test:source --project @dshai/github`. For workspace
-tooling use `pnpm test:source --project tooling`.
+Filter by package name, as in `pnpm test --project @dshai/github`.
 
 ## Before finishing
 

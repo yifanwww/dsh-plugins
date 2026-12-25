@@ -9,5 +9,5 @@
     "types": ["node"],
     "erasableSyntaxOnly": true
   },
-  "include": ["vitest.source.config.ts"]
+  "include": ["vitest.config.ts"]
 }

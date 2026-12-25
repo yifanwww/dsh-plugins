@@ -40,8 +40,7 @@ review the diff and confirm a second pass makes no further edits.
 | `pnpm clean`        | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                                | Deletes generated outputs only. Rebuild with `pnpm build` before plugin validation, linking or packing.                                 |
 | `pnpm typecheck`    | Checks [root tooling](../tsconfig.vitest.json), then each plugin and shared package's type-check projects.                                                    | Needs no build. Emits no files and cannot confirm runtime availability.                                                                 |
 | `pnpm lint`         | Runs each plugin's and shared package's `lint` script, excluding the starter.                                                                                 | Needs no build. Checks [runtime imports](conventions.md#runtime-imports) and browser use of Node APIs.                                  |
-| `pnpm test:source`  | Runs the tooling, plugin and shared-package source tests in one Vitest process.                                                                               | Needs no build. Uses local fixtures and stand-ins. Does not launch dsh.                                                                 |
-| `pnpm test`         | Runs the workspace source tests (`test:source`).                                                                                                              | Needs no build. Pass filters or coverage to `test:source`.                                                                              |
+| `pnpm test`         | Runs the plugin and shared-package tests in one Vitest process.                                                                                               | Needs no build. Accepts filters or coverage. Uses local fixtures and stand-ins. Does not launch dsh.                                    |
 
 For Markdown changes, also verify template paths after substitution and copied commands against
 package manifests and tags.
@@ -57,30 +56,29 @@ Two workflows run on branch pushes using Ubuntu and Node 26.
   and `LICENSE`. Plugin assets and `plugins/*/docs/DETAIL*.md` also trigger it, so edits to the
   [bundled skill](../plugins/skill-creator/assets/skill/skill-creator.md) run its provider tests.
   The build job runs `build`, `check` and `typecheck` in order. The lint job runs `pnpm run lint`.
-  The test job runs `pnpm run test:source --coverage` and writes the report to `coverage/` with
+  The test job runs `pnpm run test --coverage` and writes the report to `coverage/` with
   no threshold.
 
 ## Focused tests
 
-Place source-level Vitest tests beside the source they cover, in
+Place Vitest tests beside the source they cover, in
 `plugins/<slug>/src/client/__tests__/` for browser code,
 `plugins/<slug>/src/shared/__tests__/` for shared code and
 `plugins/<slug>/src/host/__tests__/` for Host code, and `packages/<name>/src/__tests__/` for
 private shared-package code. Tests inside `src/` import their source modules directly. Test files
 use the `.test.ts` or `.test.tsx` suffix. The root
-[vitest.source.config.ts](../vitest.source.config.ts) registers
-`plugins/*/vitest.source.config.ts` and `packages/*/vitest.source.config.ts` as projects. Each plugin
-and shared package with source tests owns a complete `defineProject` config: its test glob, Node
-environment, and any UI-primitives test alias stay local to that package. Project names default to
-the package names, so root filtering uses `--project @dshai/github` on the chosen script. Coverage
-is root-level because project configs do not support it; the root source config aggregates V8 coverage over
-`plugins/*/src` and `packages/*/src` excluding `__tests__`, and CI runs it with
-`pnpm run test:source --coverage`. Most
+[vitest.config.ts](../vitest.config.ts) registers `plugins/*/vitest.config.ts` and
+`packages/*/vitest.config.ts` as projects. Each plugin and shared package with tests owns a complete
+`defineProject` config: its test glob, Node environment, and any UI-primitives test alias stay local
+to that package. Project names default to the package names, so root filtering uses
+`pnpm test --project @dshai/github`. Coverage is root-level because project configs do not support
+it; the root config aggregates V8 coverage over `plugins/*/src` and `packages/*/src` excluding
+`__tests__`, and CI runs it with `pnpm run test --coverage`. Most
 tests run in Node. DOM tests start with
 `// @vitest-environment jsdom` and use React Testing Library with real React, components, and jsdom;
 [the shared primitives stand-in](../packages/test-support/src/ui-primitives.tsx) replaces only what dsh supplies
 from its runtime module table. The Host type-check project covers `src/host/`, `src/shared/` and
-their source tests; browser plugins
+their tests; browser plugins
 add the corresponding client project for `src/client/`, shared source and client tests. Every
 plugin also has a `tsconfig.vitest.json` project covering its Vitest config. These type-check
 projects emit nothing, pass the tests through strict `tsc`, import source through `.js` specifiers,
@@ -105,17 +103,16 @@ needs no extra test runner setup.
 Use Vitest's `test` and `expect` APIs throughout; tests do not import `node:assert`. The shared
 [`expectTruthy` helper](../packages/test-support/src/assertions.ts) keeps TypeScript narrowing when a truthy
 check guards later access. The workspace has no TypeScript path aliases, so the Vitest configs use
-Vite's relative resolution without `vite-tsconfig-paths`. This example runs the GitHub source
-suite, one file, and the GitHub source project from the root.
+Vite's relative resolution without `vite-tsconfig-paths`. These commands run the GitHub suite, one
+test file, and the GitHub project from the root.
 
 ```sh
-pnpm --filter @dshai/github test:source
-pnpm --filter @dshai/github exec vitest run --config vitest.source.config.ts src/host/__tests__/host.test.ts
-pnpm test:source --project @dshai/github
+pnpm --filter @dshai/github test
+pnpm --filter @dshai/github exec vitest run src/host/__tests__/host.test.ts
+pnpm test --project @dshai/github
 ```
 
-Pass `--project` or `--coverage` to `test:source`, not to the `test` wrapper: pnpm appends those
-arguments to the final command only.
+Pass `--project` or `--coverage` to `pnpm test`; pnpm forwards those arguments to Vitest.
 
 - **Host routes.** Supply a temporary storage directory and remove it in cleanup, or replace
   `node:fs/promises` with an in-memory mock when real filesystem behavior is not under test

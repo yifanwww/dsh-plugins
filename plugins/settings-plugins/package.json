@@ -17,8 +17,7 @@
     "build": "node ../../scripts/build-host.mjs && node ../../scripts/build-client.mjs",
     "clean": "rimraf coverage lib",
     "lint": "eslint .",
-    "test": "pnpm run test:source",
-    "test:source": "vitest run --config vitest.source.config.ts",
+    "test": "vitest run",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
   },
   "exports": {

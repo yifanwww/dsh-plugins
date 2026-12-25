@@ -67,14 +67,13 @@ the TypeScript settings esbuild supports to [build-host.mjs](../scripts/build-ho
 bundles read `tsconfig.client.json`. Output settings (ESM/Node, the browser wrapper, externals)
 stay in the build scripts, and plugins do not have separate `*.build.json` TypeScript configs.
 The Host type-check project still includes imported private package source from `packages/*`.
-Each plugin's `tsconfig.vitest.json` type-checks its test-runner file, `vitest.source.config.ts`.
+Each plugin's `tsconfig.vitest.json` type-checks its test-runner file, `vitest.config.ts`.
 It extends the root [tsconfig.vitest.json](../tsconfig.vitest.json), so plugin Vitest files share
-the root config's compiler options. Source-level tests under `src/` import the source modules
-directly.
+the root config's compiler options. Tests under `src/` import the source modules directly.
 The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
 editors load the sources and tests. Skill creator, the host-only example, has the
 `tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client project; the starter uses
-the dual-face layout and includes `vitest.source.config.ts` and
+the dual-face layout and includes `vitest.config.ts` and
 `src/host/__tests__/metadata.test.ts`, checked by its `tsconfig.vitest.json` and Host type-check
 project.
 
@@ -92,11 +91,11 @@ installs it as `typescript` through the official compatibility package. Scripts 
 TypeScript 7 `tsc` installed as `@typescript/native`. Vitest transforms the tests, while
 `tsc` type-checks them.
 
-Each plugin owns a complete `defineProject` file for source tests, `vitest.source.config.ts`, so
+Each plugin owns a complete `defineProject` file for tests, `vitest.config.ts`, so
 test environment and other project settings stay local to the package. The root
-[vitest.source.config.ts](../vitest.source.config.ts) registers those configs as projects.
-Coverage belongs to the root source config and is run in CI with
-`pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest config,
+[vitest.config.ts](../vitest.config.ts) registers those configs as projects.
+Coverage belongs to the root config and is run in CI with
+`pnpm run test --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest config,
 and the plugin's `typecheck` script checks that project. The root
 [tsconfig.vitest.json](../tsconfig.vitest.json) includes the root Vitest config and runs as part of
 `pnpm typecheck`; each shared package checks its own source with its `typecheck` script.
@@ -104,7 +103,7 @@ and the plugin's `typecheck` script checks that project. The root
 ## Browser build
 
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
-Keep the starter's `build`, `clean`, `lint`, `test`, `test:source` and `typecheck` scripts and its
+Keep the starter's `build`, `clean`, `lint`, `test` and `typecheck` scripts and its
 TypeScript and ESLint configuration.
 Host and shared code are built into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before `pnpm check`, linking a checkout, or packing locally. The release workflow

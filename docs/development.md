@@ -30,15 +30,15 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    [host-only layout](conventions.md#package-layout).
 3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
    catalog and [agent map](../AGENTS.md#plugin-documents). The starter already has a
-   `vitest.source.config.ts`, its `test:source` and `test` scripts, and a
+   `vitest.config.ts`, its `test` script, and a
    `src/host/__tests__/metadata.test.ts` that checks the Host name against the package name; it is
-   discovered by the [root source config](../vitest.source.config.ts) after scaffolding. Add focused
+   discovered by the [root Vitest config](../vitest.config.ts) after scaffolding. Add focused
    Vitest tests under `src/host/__tests__/`, `src/client/__tests__/` or
    `src/shared/__tests__/` for the behavior you introduce. Tests import the source directly and
    need no build; use the [live check](testing.md#live-check) for generated bundles. The starter's
    `tsconfig.vitest.json` already includes the standard Vitest config, and its source type-check
    projects include any tests under those source folders.
-4. Use `pnpm test:source` while editing, then run the
+4. Use `pnpm test` while editing, then run the
    [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
    files under `lib/`; the release workflow builds them for npm.
 
