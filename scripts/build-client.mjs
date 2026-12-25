@@ -21,7 +21,6 @@
  */
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -70,12 +69,8 @@ if (
 }
 const external = [...new Set([...BASELINE_EXTERNAL, ...(declared ?? [])])];
 
-// esbuild discovers tsconfig.json by default. Dual-face plugins use that name
-// for an editor solution config, so their browser build options live beside it.
-// That build config excludes tests, which have their own typecheck config.
-const clientTsConfig = ['tsconfig.client.build.json', 'tsconfig.client.json', 'tsconfig.json']
-  .map((name) => path.join(root, name))
-  .find(existsSync);
+// Pass the browser type-check config explicitly for its JSX and module options.
+const clientTsConfig = path.join(root, 'tsconfig.client.json');
 
 // esbuild names CSS-module classes `[file]_[local]`, which collides across
 // plugins and with dsh's own styles. Loading each module under a virtual file

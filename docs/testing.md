@@ -62,8 +62,8 @@ project configs do not support it; the root source config aggregates V8 coverage
 tests run in Node. DOM tests start with
 `// @vitest-environment jsdom` and use React Testing Library with real React, components, and jsdom;
 [the shared primitives stand-in](../test-support/ui-primitives.tsx) replaces only what dsh supplies
-from its runtime module table. The client build config excludes `__tests__`. Each plugin's
-Host type-check project covers `src/host/`, `src/shared/` and their source tests; browser plugins
+from its runtime module table. The Host type-check project covers `src/host/`, `src/shared/` and
+their source tests; browser plugins
 add the corresponding client project for `src/client/`, shared source and client tests. Every
 plugin also has a `tsconfig.vitest.json` project covering its Vitest configs; browser plugins
 include their `test/` artifact tests there too. These type-check projects emit nothing, pass the
@@ -72,8 +72,9 @@ tests through strict `tsc`, import source through `.js` specifiers, and set `era
 references `tsconfig.host.json` for source and tests and `tsconfig.vitest.json` for its Vitest
 config; the `typecheck` script invokes those projects directly.
 `tsconfig.client.json` is the single browser type-check project: it includes client source and
-client tests together, so the Node types those tests need are present for both. The client build
-config only supplies esbuild's compiler options and is not a second type check. Each plugin's
+client tests together, so the Node types those tests need are present for both.
+[build-client.mjs](../scripts/build-client.mjs) also reads that config for the TypeScript options
+esbuild supports, but esbuild does not type-check. Each plugin's
 `eslint.config.mjs` imports the root [shared ESLint config](../eslint.config.mjs), and its `lint`
 script runs ESLint over the package. Browser production code under `src/client/` and `src/shared/`
 is rejected for Node built-in imports, Node-only globals and dynamic Node imports outside

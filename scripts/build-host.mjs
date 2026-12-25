@@ -41,6 +41,7 @@ try {
     format: 'esm',
     platform: 'node',
     target: 'es2022',
+    tsconfig: path.join(root, 'tsconfig.host.json'),
     external,
     logLevel: 'warning',
     charset: 'utf8',

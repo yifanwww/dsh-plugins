@@ -47,13 +47,13 @@ no `lib`, `types`, module resolution or emit options: each Host or browser confi
 its own environment and output policy. Every compiler config inherits the base policy.
 
 Every plugin has a no-emit `tsconfig.host.json` for `src/host/`, `src/shared/` and their source
-tests. Browser plugins also have `tsconfig.client.json` and `tsconfig.client.build.json`:
-the former is the no-emit type-check project for `src/client/`, shared source and client tests;
-the latter supplies the browser build's compiler options and is not type-checked separately.
-[build-client.mjs](../scripts/build-client.mjs) explicitly prefers it. Host bundling options live
-in [build-host.mjs](../scripts/build-host.mjs), not in a compiler project; plugins do not have a
-`tsconfig.host.build.json`. The Host type-check project still includes imported private package
-source from `packages/*`.
+tests. Browser plugins also have a no-emit `tsconfig.client.json` for `src/client/`, shared source
+and client tests. Both are the single type-check projects for their environments and also supply
+the TypeScript settings esbuild supports to [build-host.mjs](../scripts/build-host.mjs) and
+[build-client.mjs](../scripts/build-client.mjs): host bundles read `tsconfig.host.json`; browser
+bundles read `tsconfig.client.json`. Output settings (ESM/Node, the browser wrapper, externals)
+stay in the build scripts, and plugins do not have separate `*.build.json` TypeScript configs.
+The Host type-check project still includes imported private package source from `packages/*`.
 Each plugin's `tsconfig.vitest.json` type-checks its test-runner files: `vitest.source.config.ts`
 for every plugin, plus, in browser plugins, `vitest.artifact.config.ts` and the `test/` directory
 for artifact tests that need built output. It extends the root
@@ -67,14 +67,13 @@ the dual-face layout and includes `vitest.source.config.ts` and
 `src/host/__tests__/metadata.test.ts`, checked by its `tsconfig.vitest.json` and Host type-check
 project.
 
-The client type-check config extends the client build config and adds Node types and
-`erasableSyntaxOnly`. It is the single client `tsc` project: it includes browser source and its
-colocated tests together, so the Node types needed by tests are visible there. The browser build
-config supplies esbuild's compiler options and is not type-checked separately. The Host
-type-check config is a direct extension of the base with NodeNext module resolution and the same
-options. DOM type-check configs also enable the DOM libraries and `react-jsx`. Relative imports
-between TypeScript modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to
-`.ts`/`.tsx` source; no project enables `allowImportingTsExtensions`. Each plugin owns an
+The client type-check config includes Node types and `erasableSyntaxOnly` alongside the DOM
+libraries and `react-jsx`. It is the single client `tsc` project: it includes browser source and
+its colocated tests together, so the Node types needed by tests are visible there. esbuild reads
+its compiler options but does not type-check. The Host type-check config is a direct extension of
+the base with NodeNext module resolution and the same options. Relative imports between TypeScript
+modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no
+project enables `allowImportingTsExtensions`. Each plugin owns an
 `eslint.config.mjs` that imports the root [shared ESLint config](../eslint.config.mjs); its `lint`
 script runs `eslint .`, and the root `lint` script runs every plugin's command plus the starter's.
 The shared config parses plugin TypeScript and, in client and shared code outside `__tests__`,
@@ -137,7 +136,7 @@ write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, C
 every plugin. It inlines local modules and private workspace helpers while keeping declared
 `dependencies`, `peerDependencies` and `@deepseek-ai/*` imports external. It emits no Host source
 map. `tsconfig.host.json` is for no-emit type-checking of source, tests and imported workspace
-package source only.
+package source, and also supplies esbuild's supported TypeScript transform settings.
 
 ## Dependencies
 
