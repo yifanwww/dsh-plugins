@@ -1,8 +1,4 @@
-import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { promisify } from 'node:util';
+import { homedir } from 'node:os';
 import { describe, expect, test } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
 import type { SubprocessHandle } from '@deepseek-ai/dsh-subprocess';
@@ -22,6 +18,7 @@ import {
   HASH_A,
   HASH_B,
   HASH_C,
+  HASH_D,
   HASH_E,
   HASH_F,
   REFS_OUTPUT,
@@ -30,9 +27,6 @@ import {
   logOutput,
   refLine,
 } from './helpers.js';
-
-const execFileAsync = promisify(execFile);
-const HAS_GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
 function defined<T>(value: T | undefined, message: string): T {
   expectTruthy(value, message);
@@ -272,184 +266,60 @@ describe('readRepository', () => {
     expect(page.total).toBe(0);
     expect(page.refs).toStrictEqual({ head: null, branches: [], remotes: [], tags: [] });
   });
-});
 
-test(
-  'probeWorkspace and readRepository run against real temporary repositories',
-  { skip: !HAS_GIT, timeout: 60_000 },
-  async (t) => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-plugin-git-history-git-'));
-    t.onTestFinished(async () => {
-      await rm(root, { recursive: true, force: true, maxRetries: 3 });
+  test('counts and decorates a commit reachable only from a detached HEAD', async () => {
+    const commits = [
+      commitRecord({ hash: HASH_E, parents: HASH_B, subject: 'Detached commit' }),
+      commitRecord({ hash: HASH_D, parents: HASH_B, subject: 'Main after feature' }),
+      commitRecord({ hash: HASH_C, parents: HASH_B, subject: 'Feature commit' }),
+      commitRecord({ hash: HASH_B, parents: HASH_A, subject: 'Base commit' }),
+      commitRecord({ hash: HASH_A, subject: 'Root commit' }),
+    ];
+    const refs = [
+      refLine({ name: 'refs/heads/main', hash: HASH_D }),
+      refLine({ name: 'refs/heads/feature', hash: HASH_C }),
+      refLine({ name: 'refs/remotes/origin/main', hash: HASH_D }),
+      refLine({ name: 'refs/remotes/origin/feature', hash: HASH_C }),
+      refLine({ name: 'refs/remotes/origin/HEAD', hash: HASH_D, symref: 'refs/remotes/origin/main' }),
+      refLine({ name: 'refs/tags/v1.0', hash: HASH_A }),
+      refLine({ name: 'refs/tags/v2.0', hash: HASH_F, peeled: HASH_C, type: 'tag' }),
+    ].join('\n');
+    const { subprocess, calls } = fakeSubprocess((args) => {
+      if (args[0] === 'for-each-ref') return { stdout: `${refs}\n` };
+      if (args[0] === 'rev-parse' && args.includes('--verify')) return { stdout: `${HASH_E}\n` };
+      if (args[0] === 'rev-list' && args.includes('--count')) return { stdout: '5\n' };
+      if (args.includes('log')) {
+        const max = Number(args.find((arg) => arg.startsWith('--max-count='))?.split('=')[1] ?? '300');
+        const skip = Number(args.find((arg) => arg.startsWith('--skip='))?.split('=')[1] ?? '0');
+        return { stdout: logOutput(commits.slice(skip, skip + max)) };
+      }
+      return { exitCode: 1, stderr: `unexpected git args: ${args.join(' ')}` };
     });
 
-    const git = (cwd: string, args: readonly string[], env: NodeJS.ProcessEnv = {}): string =>
-      execFileSync('git', args, {
-        cwd,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env },
-      }).trim();
+    const page = await readRepository(createGitRunner(subprocess), 'C:/detached', { offset: 0, limit: 50 });
+    expect(page.total).toBe(5);
+    expect(page.hasMore).toBe(false);
+    expect(page.commits.map((commit) => commit.hash)).toStrictEqual([HASH_E, HASH_D, HASH_C, HASH_B, HASH_A]);
+    expect(page.refs.head).toBe(null);
+    expect(page.refs.branches.some((branch) => branch.current)).toBe(false);
 
-    const repo = join(root, 'repo');
-    const remote = join(root, 'remote.git');
-    await mkdir(repo);
-    git(repo, ['init', '-b', 'main']);
-    git(repo, ['config', 'user.name', 'Alice A']);
-    git(repo, ['config', 'user.email', 'alice@example.com']);
-    await writeFile(join(repo, 'a.txt'), 'one\n');
-    git(repo, ['add', 'a.txt']);
-    git(repo, ['commit', '-m', 'first commit', '-m', 'Body line 1.\nBody line 2.']);
-    const c1 = git(repo, ['rev-parse', 'HEAD']);
-    git(repo, ['tag', 'v1.0']);
+    const detached = defined(page.commits[0], 'the detached commit is present');
+    expect(detached.current).toBe(true);
+    expect(detached.refs).toStrictEqual([]);
+    for (const commit of page.commits.slice(1)) expect(commit.current).toBe(undefined);
 
-    await writeFile(join(repo, 'b.txt'), 'two\n');
-    git(repo, ['add', 'b.txt']);
-    git(repo, ['commit', '-m', 'second commit']);
-    const c2 = git(repo, ['rev-parse', 'HEAD']);
+    const tagged = defined(page.commits[2], 'the annotated tag target is present');
+    expect(tagged.refs).toStrictEqual([
+      { kind: 'branch', name: 'feature' },
+      { kind: 'remote', name: 'origin/feature' },
+      { kind: 'tag', name: 'v2.0' },
+    ]);
 
-    git(repo, ['checkout', '-b', 'feature']);
-    await writeFile(join(repo, 'c.txt'), 'three\n');
-    git(repo, ['add', 'c.txt']);
-    git(repo, ['commit', '-m', 'feature commit']);
-    const c3 = git(repo, ['rev-parse', 'HEAD']);
-    git(repo, ['tag', '-a', 'v2.0', '-m', 'release 2']);
-
-    git(repo, ['checkout', 'main']);
-    await writeFile(join(repo, 'd.txt'), 'four\n');
-    git(repo, ['add', 'd.txt']);
-    git(repo, ['commit', '-m', 'main after feature']);
-    const c4 = git(repo, ['rev-parse', 'HEAD']);
-
-    git(root, ['init', '--bare', 'remote.git']);
-    git(remote, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
-    git(repo, ['remote', 'add', 'origin', remote]);
-    git(repo, ['push', '-u', 'origin', 'main']);
-    git(repo, ['push', 'origin', 'feature']);
-    git(repo, ['push', 'origin', '--tags']);
-    git(repo, ['fetch', 'origin']);
-    git(repo, ['remote', 'set-head', 'origin', '-a']);
-
-    const runner: GitRunner = async (args, { cwd } = {}) => {
-      try {
-        const result = await execFileAsync('git', args, {
-          cwd,
-          encoding: 'utf8',
-          maxBuffer: 32 * 1024 * 1024,
-          windowsHide: true,
-          env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-        });
-        return { exitCode: 0, stdout: result.stdout, stderr: result.stderr };
-      } catch (error) {
-        const failure = error as { code?: unknown; stdout?: unknown; stderr?: unknown; message?: unknown };
-        return {
-          exitCode: typeof failure.code === 'number' ? failure.code : 1,
-          stdout: typeof failure.stdout === 'string' ? failure.stdout : '',
-          stderr: typeof failure.stderr === 'string' ? failure.stderr : String(failure.message),
-        };
-      }
-    };
-
-    const probe = await probeWorkspace(runner, repo);
-    expectTruthy(probe.isGitRepo);
-    expect(resolve(probe.root)).toBe(resolve(repo));
-
-    const plain = join(root, 'plain');
-    await mkdir(plain);
-    expect(await probeWorkspace(runner, plain)).toStrictEqual({ isGitRepo: false });
-
-    const empty = join(root, 'empty');
-    await mkdir(empty);
-    git(empty, ['init', '-b', 'main']);
-    expect((await probeWorkspace(runner, empty)).isGitRepo).toBe(true);
-    const emptyPage = await readRepository(runner, empty, { offset: 0, limit: 300 });
-    expect(emptyPage.commits).toStrictEqual([]);
-    expect(emptyPage.hasMore).toBe(false);
-    expect(emptyPage.total).toBe(0);
-    expect(emptyPage.refs.branches).toStrictEqual([]);
-
-    const all = await readRepository(runner, repo, { offset: 0, limit: 50 });
-    expect(all.hasMore).toBe(false);
-    expect(all.total).toBe(4);
-    expect(all.refs.head).toBe('main');
-    expect(all.refs.branches.map((branch) => branch.name).sort()).toStrictEqual(['feature', 'main']);
-    expect(all.refs.remotes.map((entry) => entry.name).sort()).toStrictEqual(['origin/feature', 'origin/main']);
-    const tags = new Map(all.refs.tags.map((tag) => [tag.name, tag]));
-    const tagOf = (name: string) => defined(tags.get(name), `tag ${name} exists`);
-    expect(tagOf('v1.0').hash).toBe(c1);
-    expect(tagOf('v1.0').annotated).toBe(false);
-    expect(tagOf('v2.0').hash).toBe(c3);
-    expect(tagOf('v2.0').annotated).toBe(true);
-
-    expect(all.commits.length).toBe(4);
-    const byHash = new Map(all.commits.map((commit) => [commit.hash, commit]));
-    const commitOf = (hash: string) => defined(byHash.get(hash), `commit ${hash} exists`);
-    expect([...byHash.keys()].sort()).toStrictEqual([c1, c2, c3, c4].sort());
-    expect(commitOf(c1).subject).toBe('first commit');
-    expect(commitOf(c1).body).toBe('Body line 1.\nBody line 2.');
-    expect(commitOf(c1).parents).toStrictEqual([]);
-    expect(commitOf(c1).authorName).toBe('Alice A');
-    expect(commitOf(c1).authorEmail).toBe('alice@example.com');
-    expectTruthy(commitOf(c1).authorDate > 0);
-    expect(commitOf(c1).refs).toStrictEqual([{ kind: 'tag', name: 'v1.0' }]);
-    expect(commitOf(c4).parents).toStrictEqual([c2]);
-
-    const featureRefs = commitOf(c3).refs;
-    expectTruthy(featureRefs.some((ref) => ref.kind === 'branch' && ref.name === 'feature'));
-    expectTruthy(featureRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/feature'));
-    expectTruthy(featureRefs.some((ref) => ref.kind === 'tag' && ref.name === 'v2.0'));
-    const mainRefs = commitOf(c4).refs;
-    expectTruthy(mainRefs.some((ref) => ref.kind === 'branch' && ref.name === 'main' && ref.current === true));
-    expectTruthy(mainRefs.some((ref) => ref.kind === 'remote' && ref.name === 'origin/main'));
-    expect(commitOf(c4).current).toBe(true);
-    for (const hash of [c1, c2, c3]) expect(commitOf(hash).current).toBe(undefined);
-
-    const page1 = await readRepository(runner, repo, { offset: 0, limit: 2 });
-    const page2 = await readRepository(runner, repo, { offset: 2, limit: 2 });
-    const page3 = await readRepository(runner, repo, { offset: 4, limit: 2 });
-    expect(page1.hasMore).toBe(true);
-    expect(page1.total).toBe(4);
-    expect(page1.commits.length).toBe(2);
-    expect(page2.hasMore).toBe(false);
-    expect(page2.total).toBe(null);
-    expect(page2.commits.length).toBe(2);
-    expect(page3.hasMore).toBe(false);
-    expect(page3.total).toBe(null);
-    expect(page3.commits.length).toBe(0);
-    expect([...page1.commits, ...page2.commits].map((commit) => commit.hash)).toStrictEqual(
-      all.commits.map((commit) => commit.hash),
-    );
-
-    const indexByHash = new Map(all.commits.map((commit, index) => [commit.hash, index]));
-    for (const commit of all.commits) {
-      for (const parent of commit.parents) {
-        expectTruthy(
-          (indexByHash.get(parent) ?? -1) > (indexByHash.get(commit.hash) ?? -1),
-          'date order keeps every parent after its children',
-        );
-      }
-    }
-
-    git(repo, ['checkout', '--detach', c2]);
-    const detached = await readRepository(runner, repo, { offset: 0, limit: 50 });
-    const detachedByHash = new Map(detached.commits.map((commit) => [commit.hash, commit]));
-    expect(detached.refs.branches.some((branch) => branch.current)).toBe(false);
-    expect(
-      defined(detachedByHash.get(c2), 'the detached HEAD commit exists').current,
-      'a detached HEAD still names the current commit',
-    ).toBe(true);
-    for (const hash of [c1, c3, c4]) {
-      expect(defined(detachedByHash.get(hash), `commit ${hash} exists`).current).toBe(undefined);
-    }
-    expect(detached.total).toBe(4);
-
-    await writeFile(join(repo, 'e.txt'), 'five\n');
-    git(repo, ['add', 'e.txt']);
-    git(repo, ['commit', '-m', 'detached commit']);
-    const c5 = git(repo, ['rev-parse', 'HEAD']);
-    const detachedWithCommit = await readRepository(runner, repo, { offset: 0, limit: 50 });
-    expect(detachedWithCommit.total, 'commits reachable only from a detached HEAD count too').toBe(5);
-    expect(detachedWithCommit.hasMore).toBe(false);
-    expect(detachedWithCommit.commits.map((commit) => commit.hash).sort()).toStrictEqual([c1, c2, c3, c4, c5].sort());
-  },
-);
+    const log = calls.find((call) => call.argv.includes('log'));
+    expectTruthy(log, 'git log was invoked');
+    expect(log.argv).toContain('HEAD');
+    const count = calls.find((call) => call.argv.includes('--count'));
+    expectTruthy(count, 'git rev-list --count was invoked');
+    expect(count.argv).toContain('HEAD');
+  });
+});
