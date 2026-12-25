@@ -17,6 +17,7 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs as parseCliArgs } from 'node:util';
 import { Resvg } from '@resvg/resvg-js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,26 +108,30 @@ function usage() {
   ].join('\n');
 }
 
-function requireValue(argv, index, option) {
-  const value = argv[index];
-  if (value === undefined || value.startsWith('-')) fail(`${option} needs a value`, usage());
-  return value;
-}
-
 function parseArgs(argv) {
-  const options = { outDir: DEFAULT_OUT, scale: 2, sources: [] };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--help' || arg === '-h') options.help = true;
-    else if (arg === '--out') options.outDir = resolve(process.cwd(), requireValue(argv, ++i, '--out'));
-    else if (arg === '--scale') {
-      const scale = Number(requireValue(argv, ++i, '--scale'));
-      if (!Number.isInteger(scale) || scale < 1 || scale > 4) fail('--scale must be an integer from 1 to 4');
-      options.scale = scale;
-    } else if (arg.startsWith('-')) fail(`unknown option ${arg}`, usage());
-    else options.sources.push(arg);
+  let values;
+  let sources;
+  try {
+    ({ values, positionals: sources } = parseCliArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        out: { type: 'string' },
+        scale: { type: 'string' },
+      },
+    }));
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error), usage());
   }
-  return options;
+  const scale = values.scale === undefined ? 2 : Number(values.scale);
+  if (!Number.isInteger(scale) || scale < 1 || scale > 4) fail('--scale must be an integer from 1 to 4');
+  return {
+    help: values.help ?? false,
+    outDir: values.out === undefined ? DEFAULT_OUT : resolve(process.cwd(), values.out),
+    scale,
+    sources,
+  };
 }
 
 const isFile = (path) => {

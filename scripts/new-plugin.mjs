@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs as parseCliArgs } from 'node:util';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const templateDir = join(root, 'templates', 'plugin');
@@ -37,18 +38,23 @@ function fail(message, hint) {
 }
 
 function parseArgs(argv) {
-  const options = {};
-  const positional = [];
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--help' || arg === '-h') options.help = true;
-    else if (arg === '--title') options.title = argv[++i];
-    else if (arg === '--description') options.description = argv[++i];
-    else if (arg.startsWith('-')) fail(`unknown option ${arg}`);
-    else positional.push(arg);
+  let values;
+  let positionals;
+  try {
+    ({ values, positionals } = parseCliArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        title: { type: 'string' },
+        description: { type: 'string' },
+      },
+    }));
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error), usage());
   }
-  if (!options.help && positional.length !== 1) fail('expected exactly one <slug>', usage());
-  return { slug: positional[0], ...options };
+  if (!values.help && positionals.length !== 1) fail('expected exactly one <slug>', usage());
+  return { slug: positionals[0], ...values };
 }
 
 function usage() {
