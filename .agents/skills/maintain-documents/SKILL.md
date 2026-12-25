@@ -7,7 +7,6 @@ description: >-
 
 # Maintaining dsh-plugins documentation
 
-Use [repo-harness](../repo-harness/SKILL.md) for general documentation guidance.
 Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 
 ## Where a fact belongs
@@ -32,9 +31,13 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 - Use the plugin README headings **Install**, **What it does**, **Usage**, **Limitations**,
   **Development** and **Changelog**. For published packages, give the dsh install command with
   the npm package name. For unpublished plugins, link to the shared local workflow. Git checkouts require a build before linking.
-- Use relative links. Link neighboring guides under “See also”. Keep the existing
-  layout without design or execution-plan trees. Use a plugin guide when details are specific
-  to one package. Keep short implementation notes with the source if no guide is needed.
+- Update the guide that owns a fact and link to it from other pages. Verify claims against
+  source, configuration and tests. Distinguish checks run locally from those enforced by CI.
+- For a topic that needs a separate guide, use `docs/<topic>.md` for shared guidance or
+  `plugins/<slug>/docs/<topic>.md` for one plugin. Use lowercase hyphenated filenames,
+  relative links and a “See also” section for neighboring guides. Add a task-based pointer
+  to the matching **File** and **When to Read** table in the [agent map](../../../AGENTS.md).
+  Keep short implementation notes with the source and omit design or execution-plan trees.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
 - Record user-visible changes for a future release in `pending-releases/<slug>.md`, following the

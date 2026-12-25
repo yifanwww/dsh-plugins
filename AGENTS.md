@@ -22,6 +22,11 @@ Start with the shared rules below, then follow the links for the package you are
   `pending-releases/<slug>.md` as the change is made. Leave package versions and `CHANGELOG.md`
   unchanged until release preparation, which turns the note into a dated changelog section and
   deletes it. Follow the [release conventions](docs/conventions.md#releases).
+- **Keep guidance current.** When behavior, commands or boundaries change, update the owning
+  guide and its pointers in the same change. Verify them against the implementation.
+- **Learn from recurring mistakes.** Trace why the guidance or checks missed a repeated mistake
+  or lasting correction. Make the smallest fix in scope, preferably a reliable check for an
+  objective rule. Keep one-off requests local and flag uncertain policy changes for a decision.
 
 ## Source map
 
@@ -35,7 +40,8 @@ Start with the shared rules below, then follow the links for the package you are
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
 | [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                    |
 | [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                              |
-| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Push checks and path exclusions.                                                                                    |
+| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, validation, lint and tests on branch pushes, including bundled Markdown changes.                             |
+| [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks for Markdown and root guides.                                                                  |
 
 ## Shared documents
 
@@ -48,7 +54,6 @@ Start with the shared rules below, then follow the links for the package you are
 | [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
 | [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.          |
 | [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.        |
-| [Repo harness](.agents/skills/repo-harness/SKILL.md)               | Maintaining project docs, assessing quality or improving architectural checks and validation.       |
 | [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs. |
 
 ## Plugin documents
@@ -82,14 +87,15 @@ and [focused tests](docs/testing.md#focused-tests) for package filters.
 | `pnpm icon-preview [<slug> ...]`                | Compare icons                                          | Writes under `out/`                                    | Safe         |
 | `pnpm format`                                   | Apply Prettier                                         | Rewrites files across the workspace                    | Safe         |
 | `pnpm lint`                                     | Lint plugins and shared packages                       | No build required                                      | Safe         |
-| `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Emits no files                                         | Safe         |
+| `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Requires built client bundles. Emits no files.         | Safe         |
 | `pnpm test:source`                              | Run source tests                                       | No build required                                      | Safe         |
-| `pnpm test:source --project <package>`          | Run one package's source tests                         | No build required                                      | Safe         |
+| `pnpm test:source --project <project>`          | Run one package's source tests or the tooling tests    | No build required                                      | Safe         |
 | `pnpm test:artifact`                            | Test generated bundles                                 | Builds all plugins                                     | Safe         |
 | `pnpm test:artifact --project <package>`        | Run one package's artifact tests                       | Builds all plugins before filtering tests              | Safe         |
 | `pnpm test`                                     | Run source and artifact suites                         | Builds between suites                                  | Safe         |
 
-Use the package name for `<package>`, for example `pnpm test:source --project @dshai/github`.
+Filter by package name, as in `pnpm test:source --project @dshai/github`. For workspace
+tooling use `pnpm test:source --project tooling`.
 
 ## Before finishing
 

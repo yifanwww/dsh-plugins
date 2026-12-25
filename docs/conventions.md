@@ -38,6 +38,19 @@ path, so Host code can resolve resources relative to `import.meta.dirname`, as S
 The browser build bundles `src/client/` and the browser's `src/shared/` imports into one
 `lib/client.js`.
 
+## Runtime imports
+
+Keep the [Host and browser](../ARCHITECTURE.md#who-owns-state) independent. Use a Host route
+for requests from the browser. Move portable code and types needed by both sides into
+`src/shared/`. Shared code must not import either side.
+
+The [shared ESLint config](../eslint.config.mjs) checks relative imports and re-exports in
+production TypeScript under `src/host/`, `src/client/` and `src/shared/`, including type imports
+and literal dynamic imports. It skips `__tests__/`. Review computed paths and package dependencies
+separately. In client and shared code, ESLint also rejects Node-only globals and static
+or literal dynamic imports of Node built-ins. Node types remain visible to the compiler, so an
+inferred type such as the return type of `setTimeout` can still differ from the browser's.
+
 ## TypeScript configuration
 
 [tsconfig.base.json](../tsconfig.base.json) holds the strict compiler policy shared by every
@@ -59,6 +72,8 @@ for every plugin, plus, in browser plugins, `vitest.artifact.config.ts` and the 
 for artifact tests that need built output. It extends the root
 [tsconfig.vitest.json](../tsconfig.vitest.json), so plugin Vitest files share the root Vitest
 configs' compiler options, including `allowJs` for artifact tests that import generated JavaScript.
+Build client bundles before type-checking those tests. The [full sequence](testing.md#workspace-checks)
+does this through the artifact suite.
 Source-level tests under `src/` import the source modules directly.
 The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
 editors load the sources and tests. Skill creator, the host-only example, has the
@@ -76,13 +91,10 @@ modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to `.ts
 project enables `allowImportingTsExtensions`. Each plugin owns an
 `eslint.config.mjs` that imports the root [shared ESLint config](../eslint.config.mjs); its `lint`
 script runs `eslint .`, and the root `lint` script runs the lint scripts in plugins and shared packages.
-The shared config parses plugin TypeScript and, in client and shared code outside `__tests__`,
-rejects Node built-in imports, Node-only globals and dynamic Node imports. This is a lint boundary
-rather than a type-environment guarantee: a Node type inferred from a browser-valid API, such as
-the return type of `setTimeout`, can still differ. ESLint's TypeScript parser needs the TypeScript
-6 compiler API, so `package.json` installs that API as the `typescript` dependency through the
-official compatibility package and TypeScript 7 as `@typescript/native`; the `tsc` invoked by
-scripts remains TypeScript 7. Vitest transforms the tests, while `tsc` type-checks them.
+ESLint's TypeScript parser needs the TypeScript 6 compiler API. The root `package.json`
+installs it as `typescript` through the official compatibility package. Scripts use the
+TypeScript 7 `tsc` installed as `@typescript/native`. Vitest transforms the tests, while
+`tsc` type-checks them.
 
 Each plugin owns a complete `defineProject` file for source tests, `vitest.source.config.ts`, and
 each browser plugin also owns `vitest.artifact.config.ts`, so test environment and other project
@@ -92,8 +104,8 @@ settings stay local to the package. The root
 Coverage belongs to the root source config and is run in CI with
 `pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest configs,
 and the plugin's `typecheck` script checks that project. The root
-[tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs and test-support
-files, and runs as part of `pnpm typecheck`.
+[tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs, workspace tooling
+tests and test-support files, and runs as part of `pnpm typecheck`.
 
 ## Browser build
 
@@ -185,7 +197,9 @@ since the last release under Added, Changed, Deprecated, Removed, Fixed or Secur
 sections. Delete the note in the same release commit. Changelogs record only released versions and
 leave previously released entries unchanged. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
-Installation examples use the package name from the npm registry. For dsh compatibility use
+For an unpublished plugin, use the starter's [local installation instructions](../templates/plugin/README.md#install).
+When preparing the first npm release, switch the README to the published package name as in
+[Composer focus](../plugins/composer-focus/README.md#install). For dsh compatibility use
 [version gating](reliability.md#version-gating).
 
 Write for someone deciding whether to install or update the plugin.

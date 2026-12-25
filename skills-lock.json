@@ -6,13 +6,6 @@
       "skillPath": "skills/git-conventional-commit/SKILL.md",
       "source": "yifanwww/easy-projs",
       "sourceType": "github"
-    },
-    "repo-harness": {
-      "commit": "6ae66abc7a85812e4c6096a8f3df60e599bbb3fd",
-      "computedHash": "733c713633e266f2fea80581a42e3eb328c1aba39b6e049ec56a2f6dbf2c7810",
-      "skillPath": "skills/repo-harness/SKILL.md",
-      "source": "yifanwww/easy-projs",
-      "sourceType": "github"
     }
   },
   "version": 2

@@ -4,10 +4,14 @@ on:
   push:
     branches:
       - '**'
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!LICENSE'
+      # Bundled skills and Plugin Manager detail pages ship with plugins.
+      - 'plugins/*/assets/**'
+      - 'plugins/*/docs/DETAIL*.md'
 
 jobs:
   build:
@@ -22,11 +26,10 @@ jobs:
         with:
           node-version: 26
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - run: pnpm install
       - run: pnpm run build
-      - run: pnpm run check
+      - run: pnpm run check:plugin
       - run: pnpm run typecheck
 
   lint:
@@ -41,7 +44,6 @@ jobs:
         with:
           node-version: 26
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - run: pnpm install
       - run: pnpm run lint
@@ -58,7 +60,6 @@ jobs:
         with:
           node-version: 26
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - run: pnpm install
       - run: pnpm run test:source --coverage

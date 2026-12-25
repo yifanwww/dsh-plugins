@@ -54,15 +54,19 @@ candidate; it belongs in a DSH service or a declared runtime dependency.
 
 ## Who owns state
 
-| State                                                    | Owner                                                               | Lifetime                                           |
-| -------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
-| Installed packages, enabled rows and overrides           | dsh profile and Plugin Manager                                      | Across profile restarts                            |
-| Workspace paths and session status                       | dsh workspace registry and client session services                  | Read through dsh at runtime                        |
-| Plugin preferences and GitHub repository list            | Each plugin's host under `$DSH_HOME/storages/<package>/config.json` | Across restarts, shared by clients using that home |
-| Selected panel views, loaded commits and scroll position | Browser module memory                                               | Can survive a panel remount, lost on page reload   |
-| Settings page visibility                                 | Browser `pluginSettings` service                                    | While at least one contributor holds a claim       |
+| State                                                    | Owner                                                                | Lifetime                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
+| Installed packages, enabled rows and overrides           | dsh profile and Plugin Manager                                       | Across profile restarts                            |
+| Workspace paths and session status                       | dsh workspace registry and client session services                   | Read through dsh at runtime                        |
+| Plugin preferences and GitHub repository list            | Each plugin's host owns `$DSH_HOME/storages/<namespace>/config.json` | Across restarts, shared by clients using that home |
+| Selected panel views, loaded commits and scroll position | Browser module memory                                                | Can survive a panel remount, lost on page reload   |
+| Settings page visibility                                 | Browser `pluginSettings` service                                     | While at least one contributor holds a claim       |
 
-The browser and host never import one another. For example, when someone selects a workspace,
+Storage namespaces stay stable across npm package renames. For example,
+[`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `dsh-plugin-github`.
+
+The browser and host never import one another. Put code both need in `src/shared/`, which
+must run independently of either side. For example, when someone selects a workspace,
 [Git History](plugins/git-history/docs/history.md) sends its ID to a host route. The host resolves
 the path through dsh, runs Git through the subprocess service and returns a page of commits. The
 browser computes the graph. The checkout remains the source of truth for Git history.
