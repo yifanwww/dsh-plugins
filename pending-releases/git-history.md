@@ -9,6 +9,9 @@
 
 ## Changed
 
+- The current branch label now has a subtler background in both themes: lighter in light theme
+  and darker in dark theme.
+- Expanded commits now have a darker background in dark theme.
 - A local branch and its matching remote branch on the same commit now share one label, such
   as `main | origin`, with a vertical divider between them.
 - Expanded details now show the full parent hashes just below **Commit** and list the
@@ -21,5 +24,7 @@
 
 ## Fixed
 
+- Branch and tag labels that are not the current branch now match the history surface in
+  dark theme instead of appearing black.
 - Commits with more tags or other references than fit in the summary now show a `+N` counter.
   Expand the commit to see every reference.
