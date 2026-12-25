@@ -26,6 +26,7 @@ jobs:
 
       - run: pnpm install
       - run: pnpm run build
+      - run: pnpm run check
       - run: pnpm run typecheck
 
   lint:
@@ -44,24 +45,6 @@ jobs:
 
       - run: pnpm install
       - run: pnpm run lint
-
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
-
-      - run: pnpm install
-      - run: pnpm run build
-      - run: pnpm run check
 
   test:
     runs-on: ubuntu-latest
