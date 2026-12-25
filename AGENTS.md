@@ -19,15 +19,17 @@ Start with the shared rules below, then follow the links for the package you are
   `lib/client.js`. Source-level tests import `src/` directly and need no build. Generated `lib/`
   files are ignored by Git; run `pnpm build` before checks, artifact tests, linking, or packing.
   Never clean the directory as a build step.
-- **Keep changelogs release-only.** Leave `CHANGELOG.md` unchanged outside release preparation.
-  Add release notes only when preparing a release, following the
-  [release conventions](docs/conventions.md#releases).
+- **Keep changelogs release-only.** Record user-visible updates for a future release in
+  `pending-releases/<slug>.md` as the change is made. Leave package versions and `CHANGELOG.md`
+  unchanged until release preparation, which turns the note into a dated changelog section and
+  deletes it. Follow the [release conventions](docs/conventions.md#releases).
 
 ## Source map
 
 | Path                                                           | Responsibility                                                                                                      |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                 |
+| [pending-releases/](pending-releases/)                         | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                        |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
 | [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |

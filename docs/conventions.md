@@ -155,14 +155,20 @@ utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
 
 ## Releases
 
-New packages start at `0.0.0`. Feature and fix commits keep the last released version and leave
-`CHANGELOG.md` untouched. Changelogs record only released versions and leave previously released
-entries unchanged.
+New packages start at `0.0.0`. While feature and fix work is in progress, the package version and
+`CHANGELOG.md` keep their last released values. Record user-visible updates for a future release in
+`pending-releases/<slug>.md` in the same change that introduces them. The note starts with the
+plugin title as its heading, followed by the applicable `## Added`, `## Changed`, `## Deprecated`,
+`## Removed`, `## Fixed` or `## Security` sections and draft user-facing bullets. Omit empty
+sections, versions and dates. Use one note per plugin and add to it while more changes are waiting.
+Test-only, formatting-only and other internal changes need no note. A note marks queued work, not
+release readiness; `"private": true` still blocks publishing.
 
-Prepare a release in a separate commit. Bump `version` (first release `0.1.0`) and add a
-`## {version} ({date})` section to `CHANGELOG.md` summarizing user-visible changes since the last
-release, grouped under Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty sections.
-Tag it using the full package name required by the
+Prepare a release in a separate commit. Bump `version` (first release `0.1.0`) and turn the waiting
+note into a `## {version} ({date})` section in `CHANGELOG.md`, summarizing user-visible changes
+since the last release under Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty
+sections. Delete the note in the same release commit. Changelogs record only released versions and
+leave previously released entries unchanged. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
 Installation examples use the package name from the npm registry. For dsh compatibility use
 [version gating](reliability.md#version-gating).

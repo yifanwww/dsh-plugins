@@ -97,8 +97,9 @@ Never recursively delete it. Report unexpected residue separately from the bundl
   formatting pass produces no further edits. Check links and indexes for documentation changes.
 - For a changed plugin, verify the install result, active row and affected behavior. Check both
   locales, a real icon and any declared detail page. Changelogs list only released versions:
-  leave them untouched during feature and fix work, and summarize user-visible changes only
-  when [preparing a release](conventions.md#releases). Prose-only repository maintenance needs
+  leave them untouched during feature and fix work. Record user-visible updates in
+  `pending-releases/<slug>.md`, then summarize them when
+  [preparing a release](conventions.md#releases). Prose-only repository maintenance needs
   no profile changes.
 - Report the affected paths, commands run, live observations and remaining gaps. If the dsh tools
   or page are unavailable, state which checks could not run.
