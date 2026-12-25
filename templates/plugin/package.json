@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.host.build.json && node ../../scripts/build-client.mjs",
+    "build": "node ../../scripts/build-host.mjs && node ../../scripts/build-client.mjs",
     "clean": "rimraf coverage lib",
     "lint": "eslint .",
     "test": "pnpm run test:source",

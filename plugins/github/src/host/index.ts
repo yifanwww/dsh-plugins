@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
-import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess';
+import { createRouteGuard, getSubprocess, jsonResponse, okResponse, readJsonBody, requestUrl } from '@dshai/host-http';
 
 import {
   GH_HOST,
@@ -52,8 +52,6 @@ const STORAGE_NAMESPACE = 'dsh-plugin-github';
 const CONFIG_FILE = 'config.json';
 const ONE_NUMBER = /^[1-9][0-9]{0,9}$/;
 
-type SubprocessLike = Pick<SubprocessRuntime, 'resolveExecutable' | 'spawn'>;
-type RouteHandler = (request: Request) => Promise<Response>;
 type GhStatusValue = 'ready' | 'unauthenticated' | 'missing' | 'unavailable';
 
 interface GhState {
@@ -120,15 +118,6 @@ export async function writeStoredRepositories(directory: string, repositories: u
   return normalized;
 }
 
-function getSubprocess(ctx: Context): SubprocessLike | undefined {
-  try {
-    const service: unknown = typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined;
-    return service as SubprocessLike | undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Probe the GitHub CLI sign-in for github.com.
  *
@@ -191,20 +180,6 @@ async function statePayload(ctx: Context, directory: string): Promise<StatePaylo
   };
 }
 
-function jsonResponse(status: number, payload: unknown): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
-function okResponse(payload: object = {}): Response {
-  return jsonResponse(200, { ok: true, ...payload });
-}
-
 function errorResponse(error: unknown): Response {
   let status = 500;
   if (error instanceof GitHubError) {
@@ -240,39 +215,8 @@ function errorResponse(error: unknown): Response {
   return jsonResponse(status, { ok: false, error: publicError(error) });
 }
 
-function guarded(ctx: Context, label: string, handler: RouteHandler): RouteHandler {
-  return async (request: Request): Promise<Response> => {
-    try {
-      return await handler(request);
-    } catch (error) {
-      if (!(error instanceof GitHubError)) {
-        const message = error instanceof Error ? error.message : String(error);
-        ctx.logger?.warn?.(`github: ${label} route failed: ${message}`);
-      }
-      return errorResponse(error);
-    }
-  };
-}
-
-function requestUrl(request: Request): URL {
-  try {
-    return new URL(request.url, 'http://dsh.local');
-  } catch {
-    throw new GitHubError('The request URL is invalid.', { code: 'invalid-request' });
-  }
-}
-
-async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    throw new GitHubError('The request body must be JSON.', { code: 'invalid-request' });
-  }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    throw new GitHubError('The request body must be a JSON object.', { code: 'invalid-request' });
-  }
-  return body as Record<string, unknown>;
+function invalidRequest(message: string): GitHubError {
+  return new GitHubError(message, { code: 'invalid-request' });
 }
 
 function parseSettingsRepositories(value: unknown): string[] {
@@ -297,7 +241,7 @@ async function handleState(ctx: Context, directory: string): Promise<Response> {
 }
 
 async function handleSettings(ctx: Context, directory: string, request: Request): Promise<Response> {
-  const body = await readJsonBody(request);
+  const body = await readJsonBody(request, invalidRequest);
   const repositories = parseSettingsRepositories(body.repositories);
   await writeStoredRepositories(directory, repositories);
   const gh = await probeGh(ctx);
@@ -309,7 +253,7 @@ async function handleSettings(ctx: Context, directory: string, request: Request)
 }
 
 async function handleItems(ctx: Context, directory: string, request: Request): Promise<Response> {
-  const url = requestUrl(request);
+  const url = requestUrl(request, invalidRequest);
   const state = url.searchParams.get('state') ?? 'open';
   assertState(state);
 
@@ -337,7 +281,7 @@ async function handleItems(ctx: Context, directory: string, request: Request): P
 }
 
 async function handleDetail(ctx: Context, directory: string, request: Request): Promise<Response> {
-  const url = requestUrl(request);
+  const url = requestUrl(request, invalidRequest);
   const requested = normalizeRepository(url.searchParams.get('repo') ?? '');
   if (requested === undefined) {
     throw new GitHubError('The repository parameter is not valid.', { code: 'invalid-repo' });
@@ -371,30 +315,35 @@ export function apply(ctx: Context): void {
   }
 
   const directory = configDirectory();
+  const guard = createRouteGuard(ctx, {
+    name: 'github',
+    isExpectedError: (error) => error instanceof GitHubError,
+    errorResponse,
+  });
   const routes: ConnectionFetchRoute[] = [
     {
       path: ROUTES.state,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'state', () => handleState(ctx, directory)),
+      fetch: guard('state', () => handleState(ctx, directory)),
     },
     {
       path: ROUTES.settings,
       methods: ['POST'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'settings', (request) => handleSettings(ctx, directory, request)),
+      fetch: guard('settings', (request) => handleSettings(ctx, directory, request)),
     },
     {
       path: ROUTES.items,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'items', (request) => handleItems(ctx, directory, request)),
+      fetch: guard('items', (request) => handleItems(ctx, directory, request)),
     },
     {
       path: ROUTES.detail,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'detail', (request) => handleDetail(ctx, directory, request)),
+      fetch: guard('detail', (request) => handleDetail(ctx, directory, request)),
     },
   ];
 

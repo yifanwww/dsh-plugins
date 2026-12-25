@@ -10,7 +10,7 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Workspace directory       | `plugins/<slug>`                                            | `plugins/composer-focus`                                           |
 | Package name              | [Configured scope](../dsh-plugins.config.json) plus slug    | `@dshai/composer-focus`                                            |
 | `cordis.patch.yml`        | Unique row `id` equal to slug, `name` equal to package name | [Composer focus patch](../plugins/composer-focus/cordis.patch.yml) |
-| Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is compiled | `./lib/host/index.js`                                              |
+| Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is bundled  | `./lib/host/index.js`                                              |
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
@@ -25,17 +25,18 @@ dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source
-lives in `src/host/`, `tsconfig.host.build.json` compiles it to `lib/host/index.js`, `tsconfig.host.json`
+lives in `src/host/`, [build-host.mjs](../scripts/build-host.mjs) bundles it into `lib/host/index.js`, `tsconfig.host.json`
 type-checks the Host source and tests with no emit, `tsconfig.vitest.json` checks its Vitest config,
 and `tsconfig.json` references both type-check projects for editor TypeScript services. It includes
 its skill asset instead. A plugin whose behavior is entirely in the browser keeps a minimal Host
 source such as [Composer focus](../plugins/composer-focus/src/host/index.ts).
 
 Runtime source lives under `src/host/` for the Host, `src/client/` for the browser, and
-`src/shared/` for code both halves need. The Host build uses `rootDir: "src"` and `outDir: "lib"`,
-so `src/host/` and `src/shared/` keep their paths under `lib/`. Code that reads resources relative
-to `import.meta.dirname` can therefore use the same path from source and output. The browser build
-instead bundles `src/client/` and the browser's `src/shared/` imports into one `lib/client.js`.
+`src/shared/` for code both halves need. [build-host.mjs](../scripts/build-host.mjs) bundles
+`src/host/index.ts` and all its local imports into `lib/host/index.js`. The output stays at that
+path, so Host code can resolve resources relative to `import.meta.dirname`, as Skill creator does.
+The browser build bundles `src/client/` and the browser's `src/shared/` imports into one
+`lib/client.js`.
 
 ## TypeScript configuration
 
@@ -45,15 +46,14 @@ plugin. It enables `strict`, `isolatedModules`, `verbatimModuleSyntax`, `noEmitO
 no `lib`, `types`, module resolution or emit options: each Host or browser config supplies only
 its own environment and output policy. Every compiler config inherits the base policy.
 
-Plugins with both faces—such as [Plugin settings](../plugins/settings-plugins/tsconfig.json),
-[Composer focus](../plugins/composer-focus/tsconfig.json) and [OS Notifications](../plugins/os-notify/tsconfig.json)—use
-separate compilation from type checking. `tsconfig.host.build.json` compiles `src/host/` and
-`src/shared/` to `lib/` with tests excluded. `tsconfig.client.build.json` supplies the browser
-build's compiler options and covers `src/client/` and `src/shared/` without tests;
-[build-client.mjs](../scripts/build-client.mjs) explicitly prefers it.
-`tsconfig.host.json` and `tsconfig.client.json` are the no-emit type-check projects: the Host
-project includes `src/host/` and `src/shared/`, while the client project includes `src/client/`
-and `src/shared/`. They also cover the source tests colocated under their `__tests__` directories.
+Every plugin has a no-emit `tsconfig.host.json` for `src/host/`, `src/shared/` and their source
+tests. Browser plugins also have `tsconfig.client.json` and `tsconfig.client.build.json`:
+the former is the no-emit type-check project for `src/client/`, shared source and client tests;
+the latter supplies the browser build's compiler options and is not type-checked separately.
+[build-client.mjs](../scripts/build-client.mjs) explicitly prefers it. Host bundling options live
+in [build-host.mjs](../scripts/build-host.mjs), not in a compiler project; plugins do not have a
+`tsconfig.host.build.json`. The Host type-check project still includes imported private package
+source from `packages/*`.
 Each plugin's `tsconfig.vitest.json` type-checks its test-runner files: `vitest.source.config.ts`
 for every plugin, plus, in browser plugins, `vitest.artifact.config.ts` and the `test/` directory
 for artifact tests that need built output. It extends the root
@@ -62,8 +62,8 @@ configs' compiler options, including `allowJs` for artifact tests that import ge
 Source-level tests under `src/` import the source modules directly.
 The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
 editors load the sources and tests. Skill creator, the host-only example, has the
-`tsconfig.host.build.json`, `tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client
-project; the starter uses the dual-face layout and includes `vitest.source.config.ts` and
+`tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client project; the starter uses
+the dual-face layout and includes `vitest.source.config.ts` and
 `src/host/__tests__/metadata.test.ts`, checked by its `tsconfig.vitest.json` and Host type-check
 project.
 
@@ -101,7 +101,7 @@ files, and runs as part of `pnpm typecheck`.
 [build-client.mjs](../scripts/build-client.mjs) bundles `src/client/index.tsx` into `lib/client.js`.
 Keep the starter's `build`, `clean`, `lint`, `test`, `test:source` and `typecheck` scripts and its
 TypeScript and ESLint configuration.
-Host and shared code are compiled into the same ignored `lib/` directory. Do not commit generated runtime files:
+Host and shared code are built into the same ignored `lib/` directory. Do not commit generated runtime files:
 run `pnpm build` before checks, artifact tests, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.
 
@@ -131,6 +131,14 @@ write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, C
   per-plugin, per-file hashed class names. CSS is embedded in `meta().stylesheets`. Supported
   images and fonts become data URLs because the client loader serves a single script.
 
+## Host bundling
+
+[build-host.mjs](../scripts/build-host.mjs) bundles `src/host/index.ts` into `lib/host/index.js` for
+every plugin. It inlines local modules and private workspace helpers while keeping declared
+`dependencies`, `peerDependencies` and `@deepseek-ai/*` imports external. It emits no Host source
+map. `tsconfig.host.json` is for no-emit type-checking of source, tests and imported workspace
+package source only.
+
 ## Dependencies
 
 Keep build and shared test tooling such as esbuild, TypeScript, React types, Vitest, jsdom and
@@ -138,6 +146,14 @@ Testing Library in the root. Add a browser library bundled into the client to th
 `devDependencies`, as with `lucide-react` in [GitHub](../plugins/github/package.json). Host dependencies that must share dsh's instance belong
 in both `peerDependencies` and `devDependencies`. Independently loaded host libraries and stateless
 utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
+
+Private shared packages live under `packages/*`, set `"private": true`, export TypeScript source,
+and are never published. A consumer lists one only in its `devDependencies` with `"workspace:*"`;
+[build-client.mjs](../scripts/build-client.mjs) or [build-host.mjs](../scripts/build-host.mjs)
+inlines the code. Do not put a private shared package in `dependencies` or `peerDependencies`.
+Keep these packages stateless. Code that needs shared module identity or a host-wide singleton is
+not a bundling candidate: keep it in a DSH service or a properly declared runtime package.
+Environment-specific packages must still respect the client/shared Node-built-in lint boundary.
 
 ## Plugin Manager metadata
 

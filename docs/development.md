@@ -23,7 +23,7 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    [dsh contract](references/plugin-development-notes.md#finding-dsh-apis) for the service
    or slot. Keep the Loader row. Use `config` on the row only with an exported `Config` schema.
 2. Implement the Host in TypeScript under `src/host/`, as
-   [Skill creator](../plugins/skill-creator/src/host/index.ts) does; `pnpm build` compiles it to
+   [Skill creator](../plugins/skill-creator/src/host/index.ts) does; `pnpm build` bundles it into
    `lib/host/index.js`. The starter uses the same TypeScript layout. For UI work edit
    `src/client/index.tsx` and its imports; put code used by both halves under `src/shared/`. For a
    host-only plugin follow the
@@ -44,6 +44,11 @@ directory. The starter renders a badge in `conversation.composer.dock`.
 4. Use `pnpm test:source` while editing, then run the
    [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
    files under `lib/`; the release workflow builds them for npm.
+
+When a second plugin needs the same runtime code, extract a private, stateless package under
+`packages/*` following the [dependency conventions](conventions.md#dependencies). List it in each
+consumer's `devDependencies` as `workspace:*`; the host and client bundlers inline it. Never publish
+it or declare it in runtime `dependencies`.
 
 ```sh
 pnpm --filter @dshai/composer-badge build
@@ -81,6 +86,10 @@ before changing anything. Follow the [live check](testing.md#live-check) for the
 | Host or shared TypeScript        | Run the package build, then restart the app or trigger profile recomposition. Automatic watching requires an `hmr` watch root. |
 | `package.json`                   | Restart the Loader row so dsh rereads the manifest.                                                                            |
 | `cordis.patch.yml`               | dsh reads the bundle patch at install and recomposition.                                                                       |
+
+Private packages under `packages/*` are bundled into each consuming plugin. After changing one,
+rebuild every affected plugin (or run the root `pnpm build`) before reloading; rebuilding only the
+shared package generates nothing.
 
 Use **Plugins** or `plugin_manager` (`set_bundle`) to change enabled state. Never edit the
 profile files or dsh installation. Re-enabling a bundle can change its precedence.

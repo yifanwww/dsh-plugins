@@ -10,8 +10,16 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
-import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess';
 import type { Workspace, WorkspaceRegistry } from '@deepseek-ai/dsh-workspace';
+import {
+  createRouteGuard,
+  getSubprocess,
+  jsonResponse,
+  mapWithConcurrency,
+  okResponse,
+  readJsonBody,
+  requestUrl,
+} from '@dshai/host-http';
 
 import { GitError, createGitRunner, probeWorkspace, publicError, readRepository, type GitRunner } from './git.js';
 import { readSettings, settingsDirectory, updateSettings } from './settings.js';
@@ -31,9 +39,7 @@ export const ROUTES = Object.freeze({
 const WORKSPACE_CONCURRENCY = 4;
 const OFFSET_PATTERN = /^(0|[1-9][0-9]{0,8})$/;
 
-type SubprocessLike = Pick<SubprocessRuntime, 'resolveExecutable' | 'spawn'>;
 type WorkspaceRegistryLike = Pick<WorkspaceRegistry, 'list'>;
-type RouteHandler = (request: Request) => Promise<Response>;
 
 interface WorkspaceView {
   id: string;
@@ -42,15 +48,6 @@ interface WorkspaceView {
 }
 
 type WorkspaceEntry = WorkspaceView & ({ isGitRepo: true; root: string } | { isGitRepo: false });
-
-function getSubprocess(ctx: Context): SubprocessLike | undefined {
-  try {
-    const service: unknown = typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined;
-    return service as SubprocessLike | undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function getWorkspaceRegistry(ctx: Context): WorkspaceRegistryLike {
   let registry: unknown;
@@ -86,24 +83,6 @@ function publicWorkspace(workspace: Workspace): WorkspaceView {
 
 function getRunner(ctx: Context): GitRunner {
   return createGitRunner(getSubprocess(ctx));
-}
-
-async function mapWithConcurrency<T, R>(
-  values: readonly T[],
-  limit: number,
-  worker: (value: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array(values.length);
-  let next = 0;
-  const run = async () => {
-    while (next < values.length) {
-      const index = next;
-      next += 1;
-      results[index] = await worker(values[index], index);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, values.length) }, run));
-  return results;
 }
 
 /**
@@ -151,20 +130,6 @@ async function assertRepository(runner: GitRunner, workspacePath: string, signal
   return probe.root;
 }
 
-function jsonResponse(status: number, payload: unknown): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
-function okResponse(payload: object = {}): Response {
-  return jsonResponse(200, { ok: true, ...payload });
-}
-
 function errorStatus(error: unknown): number {
   if (!(error instanceof GitError)) return 500;
   if (
@@ -186,39 +151,8 @@ function errorResponse(error: unknown): Response {
   return jsonResponse(errorStatus(error), { ok: false, error: publicError(error) });
 }
 
-function guarded(ctx: Context, label: string, handler: RouteHandler): RouteHandler {
-  return async (request: Request): Promise<Response> => {
-    try {
-      return await handler(request);
-    } catch (error) {
-      if (!(error instanceof GitError)) {
-        const message = error instanceof Error ? error.message : String(error);
-        ctx.logger?.warn?.(`git-history: ${label} route failed: ${message}`);
-      }
-      return errorResponse(error);
-    }
-  };
-}
-
-function requestUrl(request: Request): URL {
-  try {
-    return new URL(request.url, 'http://dsh.local');
-  } catch {
-    throw new GitError('The request URL is invalid.', { code: 'invalid-request' });
-  }
-}
-
-async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    throw new GitError('The request body must be JSON.', { code: 'invalid-request' });
-  }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    throw new GitError('The request body must be a JSON object.', { code: 'invalid-request' });
-  }
-  return body as Record<string, unknown>;
+function invalidRequest(message: string): GitError {
+  return new GitError(message, { code: 'invalid-request' });
 }
 
 async function handleState(ctx: Context, directory: string, request: Request): Promise<Response> {
@@ -235,13 +169,13 @@ async function handleGetSettings(directory: string): Promise<Response> {
 }
 
 async function handleSaveSettings(directory: string, request: Request): Promise<Response> {
-  const body = await readJsonBody(request);
+  const body = await readJsonBody(request, invalidRequest);
   const settings = await updateSettings(directory, body.settings);
   return okResponse({ settings });
 }
 
 async function handleCommits(ctx: Context, directory: string, request: Request): Promise<Response> {
-  const url = requestUrl(request);
+  const url = requestUrl(request, invalidRequest);
   const workspace = findWorkspace(ctx, url.searchParams.get('workspaceId') ?? '');
   const offsetText = url.searchParams.get('offset') ?? '0';
   if (!OFFSET_PATTERN.test(offsetText)) {
@@ -275,18 +209,23 @@ async function handleCommits(ctx: Context, directory: string, request: Request):
  * @returns the Host route table.
  */
 export function createRoutes(ctx: Context, directory: string = settingsDirectory()): ConnectionFetchRoute[] {
+  const guard = createRouteGuard(ctx, {
+    name: 'git-history',
+    isExpectedError: (error) => error instanceof GitError,
+    errorResponse,
+  });
   return [
     {
       path: ROUTES.state,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'state', (request) => handleState(ctx, directory, request)),
+      fetch: guard('state', (request) => handleState(ctx, directory, request)),
     },
     {
       path: ROUTES.settings,
       methods: ['GET', 'POST'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'settings', (request) =>
+      fetch: guard('settings', (request) =>
         request.method === 'POST' ? handleSaveSettings(directory, request) : handleGetSettings(directory),
       ),
     },
@@ -294,7 +233,7 @@ export function createRoutes(ctx: Context, directory: string = settingsDirectory
       path: ROUTES.commits,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: guarded(ctx, 'commits', (request) => handleCommits(ctx, directory, request)),
+      fetch: guard('commits', (request) => handleCommits(ctx, directory, request)),
     },
   ];
 }

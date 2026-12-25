@@ -52,7 +52,10 @@ This links the checkout. Edit `src/client/index.tsx` inside the plugin and run
 
 Use `pnpm clean` to remove generated build and coverage outputs. Run `pnpm build` to regenerate them.
 Run `pnpm test:source` while editing for the fast source-level suite; `pnpm test:artifact` builds
-the packages and checks the generated browser artifacts. `pnpm test` runs both.
+the packages and checks the generated runtime artifacts. `pnpm test` runs both.
+
+Private helper packages shared by multiple plugins live under `packages/` and are bundled into
+each consuming plugin's generated output. They are not published or installed separately.
 
 See the [development guide](docs/development.md) for the full workflow,
 [architecture](ARCHITECTURE.md) for how plugins run and [testing guide](docs/testing.md) for

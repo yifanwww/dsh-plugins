@@ -24,9 +24,10 @@ only affects the page still needs an enabled row, as the
 ## From package to running code
 
 1. The profile selects packages in `dsh.profile.bundles`. An npm install uses the published
-   tarball, which contains the compiled runtime files. An absolute directory install links the
+   tarball, which contains the built runtime files. An absolute directory install links the
    checkout after its files have been built locally. Source installs from GitHub are not supported
-   because generated runtime files are not committed.
+   because generated runtime files are not committed. Private helper packages under `packages/*`
+   are not installed from npm: consuming plugins bundle them into their own runtime files.
 2. Each [manifest](templates/plugin/package.json) points `dsh.bundle.patch` at a
    [patch](templates/plugin/cordis.patch.yml) that inserts the plugin by package name. Later layers
    take precedence, with the user's patch last. Replacing a row's `config` replaces the whole value.
@@ -37,6 +38,19 @@ only affects the page still needs an enabled row, as the
    page. The classic script registers a factory under the package name. Its client `apply` receives
    a separate context with browser services. The [build conventions](docs/conventions.md#browser-build)
    explain how TSX and CSS become this single script.
+
+## Shared helper packages
+
+Shared runtime code lives under `packages/*` only after a second plugin needs the same
+implementation. These packages are private, source-only, and never published. A consuming plugin
+lists one only in `devDependencies` as `workspace:*`; the client and host bundlers inline it into
+that plugin's generated output.
+
+The first package, [host-http](packages/host-http/README.md), holds stateless Fetch-route plumbing
+shared by GitHub and Git History: JSON responses, guarded handlers, request parsing, optional
+subprocess lookup, and bounded concurrency. Plugin error classes, status mapping, storage, and
+route logic remain local. Code whose module identity or state must be shared is not a bundling
+candidate; it belongs in a DSH service or a declared runtime dependency.
 
 ## Who owns state
 
@@ -64,8 +78,9 @@ browser computes the graph. The checkout remains the source of truth for Git his
 | Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.         |
 
 The settings integration is optional at runtime. The two contributors can run independently of
-the page provider. Shared build tooling lives in [scripts/](scripts/). Introduce a shared runtime
-package only when multiple plugins actually need the same implementation.
+the page provider. Shared build tooling lives in [scripts/](scripts/). Introduce a private shared
+package only when multiple plugins actually need the same implementation; bundle it into each
+consumer as described above.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

@@ -6,6 +6,7 @@
 /coverage
 /plugins/*/node_modules
 /plugins/*/lib
+/packages/*/node_modules
 /plugins/git-history/demo/data
 /plugins/git-history/demo/dist
 /plugins/git-history/demo/shots

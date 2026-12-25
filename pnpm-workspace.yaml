@@ -1,8 +1,8 @@
-# Every plugin is an independent installable package, so the workspace is flat:
-# one directory per plugin. Shared helper packages, if they ever appear, would
-# go under packages/* and be listed here too.
+# Every plugin is an independent installable package. Shared private helper
+# packages live under packages/* and are bundled into the plugins that use them.
 packages:
   - plugins/*
+  - packages/*
 
 allowBuilds:
   esbuild: true

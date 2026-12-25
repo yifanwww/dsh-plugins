@@ -14,7 +14,7 @@
     "url": "git+https://github.com/yifanwww/dsh-plugins.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.host.build.json",
+    "build": "node ../../scripts/build-host.mjs",
     "clean": "rimraf coverage lib",
     "lint": "eslint .",
     "test": "pnpm run test:source",

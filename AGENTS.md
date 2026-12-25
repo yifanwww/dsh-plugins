@@ -11,14 +11,17 @@ Start with the shared rules below, then follow the links for the package you are
   page. Do not run pnpm inside the profile yourself.
 - **Never edit `dsh`'s installation.** It lives inside `app.asar`; read it, never write it.
 - **One package per plugin.** Do not merge plugins into one package or create a shared package
-  until a second plugin genuinely needs the same code (then use `packages/*` and `workspace:*`).
+  until a second plugin genuinely needs the same code. Then create a private, source-only package
+  under `packages/*`, list it only in each consumer's `devDependencies` as `"workspace:*"`, and
+  bundle it into the generated runtime. Do not publish shared packages or put them in runtime
+  `dependencies`; keep them stateless.
 - **Record the release you target.** `dsh-plugins.config.json` holds the dsh version this repo is
   developed against. After a dsh upgrade, update it and every plugin's `engines.dsh`.
 - **Build before checks, artifact tests, linking or packing.** Edit only `src/`; `src/host/` and
-  `src/shared/` compile to `lib/host/` and `lib/shared/`, while `src/client/` bundles to
-  `lib/client.js`. Source-level tests import `src/` directly and need no build. Generated `lib/`
-  files are ignored by Git; run `pnpm build` before checks, artifact tests, linking, or packing.
-  Never clean the directory as a build step.
+  its local imports, including `src/shared/`, bundle into `lib/host/index.js`, while `src/client/`
+  and its local imports bundle to `lib/client.js`. Source-level tests import `src/` directly and
+  need no build. Generated `lib/` files are ignored by Git; run `pnpm build` before checks,
+  artifact tests, linking, or packing. Never clean the directory as a build step.
 - **Keep changelogs release-only.** Record user-visible updates for a future release in
   `pending-releases/<slug>.md` as the change is made. Leave package versions and `CHANGELOG.md`
   unchanged until release preparation, which turns the note into a dated changelog section and
@@ -29,9 +32,10 @@ Start with the shared rules below, then follow the links for the package you are
 | Path                                                           | Responsibility                                                                                                      |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                 |
+| [packages/](packages/)                                         | Private, source-only helpers shared by plugins; bundled into consumers and never published.                         |
 | [pending-releases/](pending-releases/)                         | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                        |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown. |
-| [scripts/](scripts/)                                           | Scaffolding, browser build, plugin validation and icon preview.                                                     |
+| [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                           |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                               |
 | [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                    |
 | [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                              |
@@ -78,13 +82,13 @@ Run from the workspace root. Package-specific examples live in the linked guides
 | `pnpm check:plugin`                             | Check plugin metadata, layout, patches and demo syntax.      | Safe         |
 | `pnpm icon-preview [<slug> ...]`                | Write an icon comparison sheet under `out/`.                 | Safe         |
 | `pnpm format`                                   | Rewrite supported files with Prettier.                       | Safe         |
-| `pnpm lint`                                     | Lint every plugin and the starter.                           | Safe         |
+| `pnpm lint`                                     | Lint every plugin, shared package and the starter.           | Safe         |
 | `pnpm test:source`                              | Run all source-level Vitest projects; no build needed.       | Safe         |
 | `pnpm test:source --project <package>`          | Run one package's source-level Vitest project.               | Safe         |
 | `pnpm test:artifact`                            | Build all packages, then run artifact-contract tests.        | Safe         |
 | `pnpm test:artifact --project <package>`        | Build all packages, then run one package's artifact project. | Safe         |
 | `pnpm test`                                     | Run source tests, then build and run artifact tests.         | Safe         |
-| `pnpm typecheck`                                | Run root test-tooling and package type checks.               | Safe         |
+| `pnpm typecheck`                                | Run root tooling, shared-package and plugin type checks.     | Safe         |
 
 `--project` takes the plugin's package name, for example `pnpm test:source --project @dshai/github`.
 The artifact command still builds all packages before filtering the tests. See

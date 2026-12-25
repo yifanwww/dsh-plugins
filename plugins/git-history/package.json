@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.host.build.json && node ../../scripts/build-client.mjs",
+    "build": "node ../../scripts/build-host.mjs && node ../../scripts/build-client.mjs",
     "clean": "rimraf coverage lib",
     "demo:build": "node demo/build.mjs",
     "demo:capture": "node demo/capture.mjs",
@@ -57,6 +57,7 @@
     "@deepseek-ai/dsh-client-connection": "0.3.0-rc.1",
     "@deepseek-ai/dsh-subprocess": "0.3.0-rc.1",
     "@deepseek-ai/dsh-workspace": "0.3.0-rc.1",
+    "@dshai/host-http": "workspace:*",
     "@types/react-dom": "19.3.0",
     "lucide-react": "^1.94.0",
     "react-dom": "19.3.1"
