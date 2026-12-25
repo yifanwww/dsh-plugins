@@ -479,6 +479,7 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 }
 .dsh-plugin-git-history-commit-ref {
   display: inline-flex;
+  align-items: center;
   flex: none;
   box-sizing: border-box;
   max-width: 100%;
@@ -491,6 +492,27 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
   border-radius: 4px;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dsh-plugin-git-history-commit-ref-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dsh-plugin-git-history-commit-ref-divider {
+  flex: none;
+  width: 1px;
+  height: 10px;
+  margin: 0 4px;
+  background: var(--dsw-alias-label-secondary);
+}
+.dsh-plugin-git-history-commit-ref-remote {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 400;
   text-overflow: ellipsis;
 }
 .dsh-plugin-git-history-commit-ref[data-kind='branch'] {

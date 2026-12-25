@@ -1,14 +1,18 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { C } from './constants.js';
 import { formatCommitDate, shortCommitHash } from './format.js';
 import { visibleRefCount } from './refs-overflow.js';
+import { mergeCommitRefs } from './refs-merge.js';
+import type { DisplayCommitRef } from './refs-merge.js';
 import type { Commit, CommitRef, Translate } from './types.js';
 
 function formatPerson(name: string, email: string, unknown: string): string {
   return `${name || unknown}${email !== '' ? ` <${email}>` : ''}`;
 }
 
-function RefChip({ entry, concealed = false }: { entry: CommitRef; concealed?: boolean }) {
+function RefChip({ entry, concealed = false }: { entry: DisplayCommitRef; concealed?: boolean }) {
+  const remotes = entry.remotes ?? [];
+  const label = remotes.length > 0 ? [entry.name, ...remotes].join(' | ') : undefined;
   return (
     <span
       className={C('commit-ref')}
@@ -16,13 +20,22 @@ function RefChip({ entry, concealed = false }: { entry: CommitRef; concealed?: b
       data-commit-ref={entry.kind}
       data-current={entry.current ? 'true' : undefined}
       data-overflow-hidden={concealed ? 'true' : undefined}
+      title={label}
     >
-      {entry.name}
+      <span className={C('commit-ref-name')}>{entry.name}</span>
+      {remotes.map((remote) => (
+        <Fragment key={remote}>
+          <span className={C('commit-ref-divider')} aria-hidden="true" />
+          <span className={C('visually-hidden')}>{' | '}</span>
+          <span className={C('commit-ref-remote')}>{remote}</span>
+        </Fragment>
+      ))}
     </span>
   );
 }
 
-function CommitRefSummary({ refs, t }: { refs: CommitRef[]; t: Translate }) {
+function CommitRefSummary({ entries, t }: { entries: CommitRef[]; t: Translate }) {
+  const refs = useMemo(() => mergeCommitRefs(entries), [entries]);
   const refsRef = useRef<HTMLSpanElement>(null);
   const refsOverflowRef = useRef<HTMLSpanElement>(null);
   const [hiddenRefCount, setHiddenRefCount] = useState(0);
@@ -119,6 +132,7 @@ export function CommitRow({
   onParentRetry?: (() => void) | null;
 }) {
   const sameDate = commit.authorDate === commit.commitDate;
+  const displayRefs = mergeCommitRefs(commit.refs);
 
   return (
     <li
@@ -133,7 +147,7 @@ export function CommitRow({
           <span className={C('commit-subject')} title={commit.subject || t('untitled')}>
             {commit.subject || t('untitled')}
           </span>
-          {commit.refs.length > 0 ? <CommitRefSummary refs={commit.refs} t={t} /> : null}
+          {displayRefs.length > 0 ? <CommitRefSummary entries={commit.refs} t={t} /> : null}
         </span>
         <span className={C('commit-meta')}>
           <span className={C('commit-hash')}>{shortCommitHash(commit.hash)}</span>
@@ -149,12 +163,12 @@ export function CommitRow({
               <dt>{t('commit')}</dt>
               <dd className={C('mono')}>{commit.hash}</dd>
             </div>
-            {commit.refs.length > 0 ? (
+            {displayRefs.length > 0 ? (
               <div className={C('commit-fact')}>
                 <dt>{t('references')}</dt>
                 <dd>
                   <span className={C('commit-ref-list')}>
-                    {commit.refs.map((ref, index) => (
+                    {displayRefs.map((ref, index) => (
                       <RefChip key={`${ref.kind}:${ref.name}:${index}`} entry={ref} />
                     ))}
                   </span>

@@ -23,9 +23,11 @@ offset. Resolve the working directory on the host.
 2. `log --date-order` reads all branch, remote and tag histories plus a valid `HEAD`. Preserve
    the ten NUL-separated fields and parent-after-child ordering. Request one extra commit to
    detect another page. Only offset zero runs `rev-list --count` for the total.
-3. [Commit rows](../src/client/commit-row.tsx) keep the summary on one line. When references exceed its
-   width, [the overflow calculation](../src/client/refs-overflow.ts) reserves room for a `+N` indicator
-   using the rendered chips' widths, and expanding the row lists every reference.
+3. [Commit rows](../src/client/commit-row.tsx) keep the summary on one line. [Reference grouping](../src/client/refs-merge.ts)
+   folds a remote-tracking branch at the same commit into its same-named local branch label, shown as
+   `main | origin` with a vertical divider; unmatched references stay separate. When references exceed
+   its width, [the overflow calculation](../src/client/refs-overflow.ts) reserves room for a `+N`
+   indicator using the rendered chips' widths, and expanding the row uses the same grouped labels.
 4. [Graph layout](../src/client/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
    continues a lane and additional parents can open others. Unloaded parents leave open ends.
    Recompute over all loaded commits after appending a page.
@@ -96,5 +98,6 @@ See also [host tests](../src/host/__tests__/host.test.ts), [Git tests](../src/ho
 [commit jump tests](../src/client/__tests__/commit-jump.test.ts),
 [panel memory tests](../src/client/__tests__/panel-memory.test.ts),
 [ref overflow tests](../src/client/__tests__/refs-overflow.test.ts),
+[ref grouping tests](../src/client/__tests__/refs-merge.test.ts),
 [window-return tests](../src/client/__tests__/window-return.test.ts) and
 [live checks](../../../docs/testing.md#live-check).

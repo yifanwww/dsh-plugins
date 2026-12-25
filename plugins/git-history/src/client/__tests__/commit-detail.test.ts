@@ -123,7 +123,11 @@ test('expanded commit details group fields and show full hashes', () => {
     /<dt>References<\/dt><dd><span class="dsh-plugin-git-history-commit-ref-list">(.*?)<\/span><\/dd>/,
   )?.[1];
   expectTruthy(references, 'expanded commit details list references after the full hash');
-  const referenceNames = [...references.matchAll(/data-kind="[^"]+"[^>]*>([^<]+)<\/span>/g)].map((match) => match[1]);
+  const referenceNames = [
+    ...references.matchAll(
+      /data-kind="[^"]+"[^>]*><span class="dsh-plugin-git-history-commit-ref-name">([^<]+)<\/span>/g,
+    ),
+  ].map((match) => match[1]);
   expect(referenceNames).toStrictEqual([
     'main',
     ...Array.from({ length: 12 }, (_, index) => `release-2026-12-${String(index + 1).padStart(2, '0')}`),
@@ -195,4 +199,55 @@ test('expanded commit details group fields and show full hashes', () => {
     onClick();
   }
   expect(clicked, 'each parent button passes its own hash to the jump handler').toStrictEqual(baseCommit.parents);
+});
+
+test('matching local and remote branches share one label in the summary and details', () => {
+  const refs: Commit['refs'] = [
+    { kind: 'branch', name: 'main', current: true },
+    { kind: 'remote', name: 'origin/main' },
+    { kind: 'remote', name: 'upstream/main' },
+    { kind: 'remote', name: 'origin/other' },
+    { kind: 'tag', name: 'v1.0' },
+  ];
+  const render = (expanded: boolean) =>
+    renderToStaticMarkup(
+      createElement(CommitRow, {
+        t: (key: string) => en[key] ?? key,
+        index: 0,
+        current: true,
+        expanded,
+        onToggle: () => {},
+        onParentClick: () => {},
+        commit: { ...baseCommit, refs },
+      }),
+    );
+
+  const labels = (markup: string): string[] =>
+    [...markup.matchAll(/data-commit-ref="([^"]+)"/g)].map((match) => match[1]);
+
+  const collapsed = render(false);
+  expect(labels(collapsed), 'the matching remotes no longer render as separate chips').toStrictEqual([
+    'branch',
+    'remote',
+    'tag',
+  ]);
+  expect(collapsed).toContain('title="main | origin | upstream"');
+  expect(collapsed.match(/dsh-plugin-git-history-commit-ref-divider/g)?.length).toBe(2);
+  expect(collapsed).toContain('> | <');
+  expect(collapsed).toContain('>origin</span>');
+  expect(collapsed).toContain('>upstream</span>');
+  expect(collapsed).toContain('>origin/other</span>');
+  expect(collapsed).not.toContain('origin/main');
+  expect(collapsed).not.toContain('upstream/main');
+
+  const expanded = render(true);
+  expect(labels(expanded), 'expanded details use the same grouped labels as the summary').toStrictEqual([
+    'branch',
+    'remote',
+    'tag',
+    'branch',
+    'remote',
+    'tag',
+  ]);
+  expect(expanded.match(/dsh-plugin-git-history-commit-ref-divider/g)?.length).toBe(4);
 });

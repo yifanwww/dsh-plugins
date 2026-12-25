@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { decorateCommits } from '../lib/host/git.js';
+import { decorateCommits } from '../src/host/git.ts';
 
 const data = path.join(import.meta.dirname, 'data');
 const AUTHORS = ['Mia Chen', 'Nikhil Rao', 'Sofia Ionescu', 'Tomas Novak'];

@@ -9,6 +9,8 @@
 
 ## Changed
 
+- A local branch and its matching remote branch on the same commit now share one label, such
+  as `main | origin`, with a vertical divider between them.
 - Expanded details now show the full parent hashes just below **Commit** and list the
   committer separately. Matching author and committer dates appear once under **Date**.
 - Install from npm with `dsh plugin add @dshai/git-history`. On Desktop, enter
