@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import fixtures from './data/fixtures.json' with { type: 'json' };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const chrome = (() => {
@@ -37,7 +38,6 @@ if (!existsSync(path.join(here, 'dist', 'bundle.js'))) {
 const profile = await mkdtemp(path.join(tmpdir(), 'dsh-git-history-demo-'));
 const data = path.join(here, 'data');
 const shots = path.join(here, 'shots');
-const fixtures = JSON.parse(await readFile(path.join(data, 'fixtures.json'), 'utf8'));
 const expectedTags = fixtures.tags.refs.tags.map((tag) => tag.name);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 await mkdir(shots, { recursive: true });
