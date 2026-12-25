@@ -147,7 +147,6 @@ html[data-platform='darwin'] .dsh-plugin-git-history-header {
 .dsh-plugin-git-history-commit-summary:focus-visible,
 .dsh-plugin-git-history-commit-parent:focus-visible,
 .dsh-plugin-git-history-commit-parents-retry:focus-visible,
-.dsh-plugin-git-history-card-head:focus-visible,
 .dsh-plugin-git-history-input:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
@@ -695,63 +694,7 @@ body[data-ds-dark-theme] .dsh-plugin-git-history-commit[data-expanded='true'] {
   text-align: center;
   color: var(--dsw-alias-label-secondary);
 }
-/* Settings → Plugins → Git History card, shaped like the other plugin cards:
-   16px card padding, a full-width fold heading, and ruled setting rows. */
-.dsh-plugin-git-history-card {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 0 16px;
-  border: 0.5px solid var(--dsw-alias-settings-card-stroke, rgba(128, 128, 128, 0.32));
-  border-radius: var(--dsw-radius-xl, 14px);
-  background: var(--dsw-alias-settings-card-fill, transparent);
-  overflow: hidden;
-}
-.dsh-plugin-git-history-card-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: calc(100% + 32px);
-  margin: 0 -16px;
-  padding: 16px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.dsh-plugin-git-history-card-head:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.08));
-}
-.dsh-plugin-git-history-card-head:focus-visible {
-  outline: var(--dsw-focus-ring-width, 2px) solid
-    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4a7dff));
-  outline-offset: -2px;
-}
-.dsh-plugin-git-history-card-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-}
-.dsh-plugin-git-history-card-chevron {
-  display: inline-flex;
-  flex: none;
-  color: var(--dsw-alias-label-tertiary, #6b7280);
-}
-.dsh-plugin-git-history-card-body {
-  display: flex;
-  flex-direction: column;
-  margin: 0 -16px;
-  padding: 0 16px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
-}
-.dsh-plugin-git-history-card-body[hidden] {
-  display: none;
-}
+/* Settings content inside the shared expandable card on Settings → Plugins. */
 .dsh-plugin-git-history-settings {
   display: flex;
   flex-direction: column;
@@ -760,35 +703,6 @@ body[data-ds-dark-theme] .dsh-plugin-git-history-commit[data-expanded='true'] {
   font-size: 14px;
   line-height: 20px;
   color: var(--dsw-alias-label-primary, #111417);
-}
-.dsh-plugin-git-history-settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 16px 0;
-  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
-}
-.dsh-plugin-git-history-settings > .dsh-plugin-git-history-settings-row:first-child {
-  border-top: 0;
-}
-.dsh-plugin-git-history-settings-row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.dsh-plugin-git-history-settings-row-text .dsh-plugin-git-history-settings-error {
-  margin-top: 4px;
-}
-.dsh-plugin-git-history-settings-label {
-  font-size: 14px;
-  line-height: 20px;
-}
-.dsh-plugin-git-history-settings-hint {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary, #4b5563);
 }
 .dsh-plugin-git-history-input {
   box-sizing: border-box;
@@ -807,12 +721,6 @@ body[data-ds-dark-theme] .dsh-plugin-git-history-commit[data-expanded='true'] {
 .dsh-plugin-git-history-input:disabled {
   opacity: 0.55;
 }
-.dsh-plugin-git-history-settings-control {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
 .dsh-plugin-git-history-settings-confirm {
   display: inline-flex;
   flex: none;
@@ -822,36 +730,10 @@ body[data-ds-dark-theme] .dsh-plugin-git-history-commit[data-expanded='true'] {
   height: 16px;
   color: var(--dsw-alias-state-success-primary);
 }
-.dsh-plugin-git-history-settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 0;
-  border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
-}
-.dsh-plugin-git-history-settings-error {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-state-error-primary, #e5484d);
-}
 .dsh-plugin-git-history-settings-note {
   margin: 0;
   padding: 16px 0;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary, #4b5563);
-}
-.dsh-plugin-git-history-settings-load-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary, #4b5563);
-}
-.dsh-plugin-git-history-settings-load-error p {
-  margin: 0;
 }

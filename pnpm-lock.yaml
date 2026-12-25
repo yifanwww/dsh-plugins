@@ -262,6 +262,12 @@ importers:
 
   packages/host-storage: {}
 
+  packages/settings:
+    devDependencies:
+      '@dshai/test-support':
+        specifier: workspace:*
+        version: link:../test-support
+
   packages/test-support: {}
 
   plugins/composer-focus:
@@ -290,6 +296,9 @@ importers:
       '@dshai/host-storage':
         specifier: workspace:*
         version: link:../../packages/host-storage
+      '@dshai/settings':
+        specifier: workspace:*
+        version: link:../../packages/settings
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -338,6 +347,9 @@ importers:
       '@dshai/host-storage':
         specifier: workspace:*
         version: link:../../packages/host-storage
+      '@dshai/settings':
+        specifier: workspace:*
+        version: link:../../packages/settings
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support

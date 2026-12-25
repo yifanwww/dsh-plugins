@@ -69,13 +69,14 @@ private shared-package code. Tests inside `src/` import their source modules dir
 use the `.test.ts` or `.test.tsx` suffix. The root
 [vitest.config.ts](../vitest.config.ts) registers `plugins/*/vitest.config.ts` and
 `packages/*/vitest.config.ts` as projects. Each plugin and shared package with tests owns a complete
-`defineProject` config: its test glob, Node environment, and any UI-primitives test alias stay local
+`defineProject` config: its test glob, test environment, and any UI-primitives test alias stay local
 to that package. Project names default to the package names, so root filtering uses
 `pnpm test --project @dshai/github`. Coverage is root-level because project configs do not support
 it; the root config aggregates V8 coverage over `plugins/*/src` and `packages/*/src` excluding
-`__tests__`, and CI runs it with `pnpm run test --coverage`. Most
-tests run in Node. DOM tests start with
-`// @vitest-environment jsdom` and use React Testing Library with real React, components, and jsdom;
+`__tests__`, and CI runs it with `pnpm run test --coverage`. Most projects run their tests in Node;
+DOM tests there start with `// @vitest-environment jsdom`. The settings package sets
+`environment: 'jsdom'` for its whole project. DOM tests use React Testing Library with real React,
+components, and jsdom;
 [the shared primitives stand-in](../packages/test-support/src/ui-primitives.tsx) replaces only what dsh supplies
 from its runtime module table. The Host type-check project covers `src/host/`, `src/shared/` and
 their tests; browser plugins
@@ -86,7 +87,9 @@ and set `erasableSyntaxOnly`.
 `packages/host-http` and `packages/host-storage` follow the same editor solution-file pattern:
 each `tsconfig.json` references `tsconfig.host.json` for source and tests and
 `tsconfig.vitest.json` for its Vitest config; the `typecheck` script invokes those projects
-directly. `packages/test-support` has one
+directly. `packages/settings` has a browser `tsconfig.client.json` for its TSX source and
+jsdom tests, plus a `tsconfig.vitest.json` for its Vitest config; its `typecheck` script invokes
+both. `packages/test-support` has one
 `tsconfig.json` extending the root Vitest project for its test helpers.
 `tsconfig.client.json` is the single browser type-check project: it includes client source and
 client tests together, so the Node types those tests need are present for both.

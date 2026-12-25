@@ -1,8 +1,9 @@
 # Adding a plugin settings card
 
 [Plugin settings](../README.md) owns the `plugin-settings` section, navigation icon and
-`settings.plugins.card` child slot. Each contributor owns its own expandable card, translations,
-preferences and save behavior. Keep the feature usable when the page provider is absent.
+`settings.plugins.card` child slot. Each contributor owns its card content, translations,
+preferences and save behavior; [`@dshai/settings`](../../../packages/settings/README.md)
+supplies the expandable shell around it. Keep the feature usable when the page provider is absent.
 
 ## Claim the page and register the card
 
@@ -34,8 +35,36 @@ ctx.slots.inject('settings.plugins.card', () =>
 - Return the claim disposer from the effect and the registration disposer from the slot callback.
   Use a stable, unique ID. Duplicate entries at the same priority can conflict.
 - Order cards with `order`. [OS Notifications](../../os-notify/src/client/index.tsx) uses 10 and
-  [Git History](../../git-history/src/client/index.tsx) uses 20. Keep expansion controls, label text
-  and error feedback inside the contributing plugin.
+  [Git History](../../git-history/src/client/index.tsx) uses 20.
+
+## Use the shared card and rows
+
+[`@dshai/settings`](../../../packages/settings/README.md) renders the expandable card:
+its heading button, chevron, `aria-expanded`/`aria-controls` wiring and hidden body. Add it to the
+plugin's `devDependencies` with `workspace:*`, then wrap the plugin's settings rows in it. Each
+titled row uses `SettingsRow`: title and description on the left, the control as its children on
+the right.
+
+```tsx
+import { SettingsCard, SettingsRow } from '@dshai/settings';
+
+<SettingsCard title={t('cardTitle')}>
+  <SettingsRow title={t('exampleLabel')} description={t('exampleHint')}>
+    <Switch label={t('exampleLabel')} checked={enabled} onChange={setEnabled} />
+  </SettingsRow>
+</SettingsCard>;
+```
+
+Pass a control's id as `htmlFor` when its title should be a native label, `descriptionId` when the
+control points `aria-describedby` at the description, and `feedback` for text under the
+description such as a validation error or status note. Feedback uses the muted note tone by
+default; set `feedbackTone="error"` when the text reports a validation error. Rows supply the
+padding and dividers. The card body stays mounted while folded, keeping state such as a test
+result. The plugin still owns its controls, labels, error feedback, preferences and save behavior.
+
+Use `SettingsError` for an error row. It announces `message` as an alert and adds the shared Retry
+button at the right when given `retry={{ label, onClick }}`; without `retry` it shows only the
+message.
 
 ## Lifetime and diagnosis
 

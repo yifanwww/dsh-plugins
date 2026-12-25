@@ -52,6 +52,14 @@ bounded concurrency. [host-storage](packages/host-storage/README.md) holds the s
 mechanics shared by GitHub, Git History, and OS Notifications: `$DSH_HOME/storages/<namespace>`
 resolution, lenient JSON reads, and atomic writes. Plugin error classes, status mapping, settings
 schemas and validation, legacy fallbacks, and route logic remain local.
+
+[settings](packages/settings/README.md) holds the settings UI shared by Git History and OS
+Notifications: the collapsible card shell, the row with its title, description and right-hand
+control, and the error row with an optional Retry action. The package owns the heading fold,
+accessible expanded state, hidden body and the styles for them. Each plugin keeps its own controls,
+translations and save behavior, and the package's stylesheets are bundled into that plugin's
+client script.
+
 Code whose module identity or state must be shared is not a bundling candidate; it belongs in a DSH
 service or a declared runtime dependency.
 

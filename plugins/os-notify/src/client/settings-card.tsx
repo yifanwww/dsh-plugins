@@ -1,10 +1,6 @@
-import { useId, useState, useSyncExternalStore, type ComponentType } from 'react';
-import {
-  Button,
-  IconChevronDownOutlineRegular,
-  IconChevronRightOutlineRegular,
-  Switch,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+import { useState, useSyncExternalStore, type ComponentType } from 'react';
+import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
+import { SettingsCard, SettingsError, SettingsRow } from '@dshai/settings';
 import { TOGGLES } from './constants.js';
 import { errorMessage } from './errors.js';
 import type {
@@ -15,30 +11,6 @@ import type {
   SlotProps,
   Translate,
 } from './types.js';
-
-/** One row of the settings list. */
-function ToggleRow(props: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className="dsh-plugin-os-notify-row">
-      <div className="dsh-plugin-os-notify-rowText">
-        <span className="dsh-plugin-os-notify-labelText">{props.label}</span>
-        <span className="dsh-plugin-os-notify-hint">{props.hint}</span>
-      </div>
-      <Switch
-        checked={props.checked}
-        label={props.label}
-        disabled={props.disabled}
-        onChange={(value) => props.onChange(value)}
-      />
-    </div>
-  );
-}
 
 /**
  * The settings inside the OS Notifications card.
@@ -114,50 +86,40 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
     return (
       <div className="dsh-plugin-os-notify-settings">
         {TOGGLES.map((toggle) => (
-          <ToggleRow
-            key={toggle.key}
-            label={t(toggle.label)}
-            hint={t(toggle.hint)}
-            checked={state.config[toggle.key] === true}
-            disabled={state.saving}
-            onChange={(value) => saveToggle(toggle.key, value)}
-          />
+          <SettingsRow key={toggle.key} title={t(toggle.label)} description={t(toggle.hint)}>
+            <Switch
+              checked={state.config[toggle.key] === true}
+              label={t(toggle.label)}
+              disabled={state.saving}
+              onChange={(value) => saveToggle(toggle.key, value)}
+            />
+          </SettingsRow>
         ))}
         {permission === 'granted' ? null : (
-          <div className="dsh-plugin-os-notify-row">
-            <span className="dsh-plugin-os-notify-statusText">{permissionText}</span>
+          <SettingsRow description={<span className="dsh-plugin-os-notify-statusText">{permissionText}</span>}>
             {permission === 'default' ? (
               <Button size="sm" variant="primary" onClick={requestPermission}>
                 {t('requestPermission')}
               </Button>
             ) : null}
-          </div>
+          </SettingsRow>
         )}
-        <div className="dsh-plugin-os-notify-row">
-          <div className="dsh-plugin-os-notify-rowText">
-            <span className="dsh-plugin-os-notify-labelText">{t('testLabel')}</span>
-            <span className="dsh-plugin-os-notify-hint">{t('testHint')}</span>
-            {note === '' ? null : (
-              <span className="dsh-plugin-os-notify-note" role="status">
-                {note}
-              </span>
-            )}
-          </div>
+        <SettingsRow
+          title={t('testLabel')}
+          description={t('testHint')}
+          feedback={note === '' ? null : <span role="status">{note}</span>}
+        >
           <Button size="sm" variant="outline" onClick={test}>
             {t('test')}
           </Button>
-        </div>
+        </SettingsRow>
         {state.status === 'error' ? (
-          <div className="dsh-plugin-os-notify-row">
-            <span className="dsh-plugin-os-notify-error">{`${t('loadFailed')}: ${state.error}`}</span>
-            <Button size="sm" variant="outline" onClick={() => void store.load()}>
-              {t('retry')}
-            </Button>
-          </div>
+          <SettingsError
+            message={`${t('loadFailed')}: ${state.error}`}
+            retry={{ label: t('retry'), onClick: () => void store.load() }}
+          />
         ) : state.error === '' ? null : (
-          <div className="dsh-plugin-os-notify-row">
-            <span className="dsh-plugin-os-notify-error">{`${t('saveFailed')}: ${state.error}`}</span>
-          </div>
+          <SettingsError message={`${t('saveFailed')}: ${state.error}`} />
         )}
       </div>
     );
@@ -165,33 +127,17 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
 }
 
 /**
- * One expandable settings card: its heading folds the settings, which stay
- * mounted while folded so a permission request or a test notice survives.
+ * One expandable settings card. The shared shell keeps the body mounted while
+ * folded, so a permission request or a test notice survives.
  */
 export function createSettingsCard(store: SettingsStore, fallbackT: Translate): ComponentType<SlotProps> {
   const SettingsBody = createSettingsBody(store, fallbackT);
   return function OsNotificationsCard(props: SlotProps) {
     const t = typeof props.t === 'function' ? props.t : fallbackT;
-    const [open, setOpen] = useState(false);
-    const bodyId = useId();
     return (
-      <section className="dsh-plugin-os-notify-card" aria-label={t('cardTitle')}>
-        <button
-          type="button"
-          className="dsh-plugin-os-notify-cardHead"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="dsh-plugin-os-notify-cardTitle">{t('cardTitle')}</span>
-          <span className="dsh-plugin-os-notify-chevron" aria-hidden="true">
-            {open ? <IconChevronDownOutlineRegular size={16} /> : <IconChevronRightOutlineRegular size={16} />}
-          </span>
-        </button>
-        <div id={bodyId} className="dsh-plugin-os-notify-cardBody" hidden={!open}>
-          <SettingsBody t={t} />
-        </div>
-      </section>
+      <SettingsCard title={t('cardTitle')}>
+        <SettingsBody t={t} />
+      </SettingsCard>
     );
   };
 }

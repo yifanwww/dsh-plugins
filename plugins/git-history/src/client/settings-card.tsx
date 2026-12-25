@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check as CheckIcon } from 'lucide-react';
-import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { SettingsCard, SettingsError, SettingsRow } from '@dshai/settings';
 import { apiRequest, normalizeSettings } from './api.js';
 import { C, DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants.js';
 import { asObject, describeError } from './errors.js';
@@ -28,7 +28,6 @@ function settingsKey(settings: Settings): string {
 
 export function GitHistorySettingsCard(props: SlotProps) {
   const t: Translate = typeof props.t === 'function' ? props.t : (key) => en[key] ?? key;
-  const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<unknown>(null);
   const [initialLoadSize, setInitialLoadSize] = useState(String(DEFAULT_SETTINGS.initialLoadSize));
@@ -47,7 +46,6 @@ export function GitHistorySettingsCard(props: SlotProps) {
   const confirmationTimers = useRef<Partial<Record<CountSettingKey, number>>>({});
   const latestValues = useRef({ initialLoadSize, loadMoreSize });
   latestValues.current = { initialLoadSize, loadMoreSize };
-  const bodyId = useId();
   const initialLoadId = useId();
   const initialLoadHintId = useId();
   const initialLoadErrorId = useId();
@@ -201,126 +199,99 @@ export function GitHistorySettingsCard(props: SlotProps) {
   const loadMoreNumber = parseCount(loadMoreSize, 'loadMoreSize');
 
   return (
-    <section className={C('card')} aria-label={t('cardTitle')}>
-      <button
-        type="button"
-        className={C('card-head')}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className={C('card-title')}>{t('cardTitle')}</span>
-        <span className={C('card-chevron')} aria-hidden="true">
-          {open ? <IconChevronDownOutlineRegular size={16} /> : <IconChevronRightOutlineRegular size={16} />}
-        </span>
-      </button>
-      <div id={bodyId} className={C('card-body')} hidden={!open}>
-        {phase === 'loading' ? (
-          <p className={C('settings-note')} role="status">
-            {t('loadingSettings')}
-          </p>
-        ) : null}
-        {phase === 'error' ? (
-          <div className={C('settings-load-error')}>
-            <p role="alert">{describeError(loadError, t)}</p>
-            <button type="button" className={C('button')} onClick={() => void load()}>
-              {t('retry')}
-            </button>
-          </div>
-        ) : null}
-        {phase === 'ready' ? (
-          <form className={C('settings')} onSubmit={submit} noValidate>
-            <div className={C('settings-row')}>
-              <div className={C('settings-row-text')}>
-                <label className={C('settings-label')} htmlFor={initialLoadId}>
-                  {t('initialLoadSizeLabel')}
-                </label>
-                <span id={initialLoadHintId} className={C('settings-hint')}>
-                  {t('initialLoadSizeHint')}
+    <SettingsCard title={t('cardTitle')}>
+      {phase === 'loading' ? (
+        <p className={C('settings-note')} role="status">
+          {t('loadingSettings')}
+        </p>
+      ) : null}
+      {phase === 'error' ? (
+        <SettingsError
+          message={describeError(loadError, t)}
+          retry={{ label: t('retry'), onClick: () => void load() }}
+        />
+      ) : null}
+      {phase === 'ready' ? (
+        <form className={C('settings')} onSubmit={submit} noValidate>
+          <SettingsRow
+            title={t('initialLoadSizeLabel')}
+            htmlFor={initialLoadId}
+            description={t('initialLoadSizeHint')}
+            descriptionId={initialLoadHintId}
+            feedback={
+              initialLoadNumber === null ? (
+                <span id={initialLoadErrorId} role="alert">
+                  {t('invalidLoadSize')}
                 </span>
-                {initialLoadNumber === null ? (
-                  <span id={initialLoadErrorId} className={C('settings-error')} role="alert">
-                    {t('invalidLoadSize')}
-                  </span>
-                ) : null}
-              </div>
-              <div className={C('settings-control')}>
-                <span
-                  className={C('settings-confirm')}
-                  role={confirmations.initialLoadSize ? 'status' : undefined}
-                  aria-label={confirmations.initialLoadSize ? t('saved') : undefined}
-                >
-                  {confirmations.initialLoadSize ? <CheckIcon size={16} aria-hidden="true" /> : null}
+              ) : null
+            }
+            feedbackTone="error"
+          >
+            <span
+              className={C('settings-confirm')}
+              role={confirmations.initialLoadSize ? 'status' : undefined}
+              aria-label={confirmations.initialLoadSize ? t('saved') : undefined}
+            >
+              {confirmations.initialLoadSize ? <CheckIcon size={16} aria-hidden="true" /> : null}
+            </span>
+            <input
+              id={initialLoadId}
+              className={C('input')}
+              type="number"
+              inputMode="numeric"
+              min={SETTINGS_LIMITS.initialLoadSize.min}
+              max={SETTINGS_LIMITS.initialLoadSize.max}
+              step={1}
+              value={initialLoadSize}
+              aria-invalid={initialLoadNumber === null ? true : undefined}
+              aria-describedby={
+                initialLoadNumber === null ? `${initialLoadHintId} ${initialLoadErrorId}` : initialLoadHintId
+              }
+              onChange={(event) => changeValue('initialLoadSize', event.target.value)}
+              onBlur={saveNow}
+            />
+          </SettingsRow>
+          <SettingsRow
+            title={t('loadMoreSizeLabel')}
+            htmlFor={loadMoreId}
+            description={t('loadMoreSizeHint')}
+            descriptionId={loadMoreHintId}
+            feedback={
+              loadMoreNumber === null ? (
+                <span id={loadMoreErrorId} role="alert">
+                  {t('invalidLoadSize')}
                 </span>
-                <input
-                  id={initialLoadId}
-                  className={C('input')}
-                  type="number"
-                  inputMode="numeric"
-                  min={SETTINGS_LIMITS.initialLoadSize.min}
-                  max={SETTINGS_LIMITS.initialLoadSize.max}
-                  step={1}
-                  value={initialLoadSize}
-                  aria-invalid={initialLoadNumber === null ? true : undefined}
-                  aria-describedby={
-                    initialLoadNumber === null ? `${initialLoadHintId} ${initialLoadErrorId}` : initialLoadHintId
-                  }
-                  onChange={(event) => changeValue('initialLoadSize', event.target.value)}
-                  onBlur={saveNow}
-                />
-              </div>
-            </div>
-            <div className={C('settings-row')}>
-              <div className={C('settings-row-text')}>
-                <label className={C('settings-label')} htmlFor={loadMoreId}>
-                  {t('loadMoreSizeLabel')}
-                </label>
-                <span id={loadMoreHintId} className={C('settings-hint')}>
-                  {t('loadMoreSizeHint')}
-                </span>
-                {loadMoreNumber === null ? (
-                  <span id={loadMoreErrorId} className={C('settings-error')} role="alert">
-                    {t('invalidLoadSize')}
-                  </span>
-                ) : null}
-              </div>
-              <div className={C('settings-control')}>
-                <span
-                  className={C('settings-confirm')}
-                  role={confirmations.loadMoreSize ? 'status' : undefined}
-                  aria-label={confirmations.loadMoreSize ? t('saved') : undefined}
-                >
-                  {confirmations.loadMoreSize ? <CheckIcon size={16} aria-hidden="true" /> : null}
-                </span>
-                <input
-                  id={loadMoreId}
-                  className={C('input')}
-                  type="number"
-                  inputMode="numeric"
-                  min={SETTINGS_LIMITS.loadMoreSize.min}
-                  max={SETTINGS_LIMITS.loadMoreSize.max}
-                  step={1}
-                  value={loadMoreSize}
-                  aria-invalid={loadMoreNumber === null ? true : undefined}
-                  aria-describedby={loadMoreNumber === null ? `${loadMoreHintId} ${loadMoreErrorId}` : loadMoreHintId}
-                  onChange={(event) => changeValue('loadMoreSize', event.target.value)}
-                  onBlur={saveNow}
-                />
-              </div>
-            </div>
-            {saveError !== null ? (
-              <div className={C('settings-actions')}>
-                <span className={C('settings-error')} role="alert">
-                  {describeError(saveError, t)}
-                </span>
-                <button type="button" className={C('button')} onClick={retry}>
-                  {t('retry')}
-                </button>
-              </div>
-            ) : null}
-          </form>
-        ) : null}
-      </div>
-    </section>
+              ) : null
+            }
+            feedbackTone="error"
+          >
+            <span
+              className={C('settings-confirm')}
+              role={confirmations.loadMoreSize ? 'status' : undefined}
+              aria-label={confirmations.loadMoreSize ? t('saved') : undefined}
+            >
+              {confirmations.loadMoreSize ? <CheckIcon size={16} aria-hidden="true" /> : null}
+            </span>
+            <input
+              id={loadMoreId}
+              className={C('input')}
+              type="number"
+              inputMode="numeric"
+              min={SETTINGS_LIMITS.loadMoreSize.min}
+              max={SETTINGS_LIMITS.loadMoreSize.max}
+              step={1}
+              value={loadMoreSize}
+              aria-invalid={loadMoreNumber === null ? true : undefined}
+              aria-describedby={loadMoreNumber === null ? `${loadMoreHintId} ${loadMoreErrorId}` : loadMoreHintId}
+              onChange={(event) => changeValue('loadMoreSize', event.target.value)}
+              onBlur={saveNow}
+            />
+          </SettingsRow>
+          {saveError !== null ? (
+            <SettingsError message={describeError(saveError, t)} retry={{ label: t('retry'), onClick: retry }} />
+          ) : null}
+        </form>
+      ) : null}
+    </SettingsCard>
   );
 }
