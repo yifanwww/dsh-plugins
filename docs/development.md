@@ -34,13 +34,10 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    `src/host/__tests__/metadata.test.ts` that checks the Host name against the package name; it is
    discovered by the [root source config](../vitest.source.config.ts) after scaffolding. Add focused
    Vitest tests under `src/host/__tests__/`, `src/client/__tests__/` or
-   `src/shared/__tests__/` for the behavior you introduce. Tests inside `src/` import the source
-   directly. For tests that need compiled output, such as `lib/client.js`, add a
-   `vitest.artifact.config.ts` for the plugin's `test/` directory and a `test:artifact` script that
-   builds before running it; the [root artifact config](../vitest.artifact.config.ts) picks up the
-   config by location. Set `test` to run `test:source` then `test:artifact` when both exist. The
-   starter's `tsconfig.vitest.json` already includes the standard Vitest config and `test/` paths,
-   and its source type-check projects include any tests under those source folders.
+   `src/shared/__tests__/` for the behavior you introduce. Tests import the source directly and
+   need no build; use the [live check](testing.md#live-check) for generated bundles. The starter's
+   `tsconfig.vitest.json` already includes the standard Vitest config, and its source type-check
+   projects include any tests under those source folders.
 4. Use `pnpm test:source` while editing, then run the
    [workspace checks](testing.md#workspace-checks) before finishing. Do not commit the generated
    files under `lib/`; the release workflow builds them for npm.

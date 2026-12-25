@@ -11,8 +11,7 @@
     "demo:build": "node demo/build.mjs",
     "demo:capture": "node demo/capture.mjs",
     "lint": "eslint .",
-    "test": "pnpm run test:source && pnpm run test:artifact",
-    "test:artifact": "pnpm run build && vitest run --config vitest.artifact.config.ts",
+    "test": "pnpm run test:source",
     "test:source": "vitest run --config vitest.source.config.ts",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
   },

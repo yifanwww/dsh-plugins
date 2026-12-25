@@ -63,4 +63,3 @@ jobs:
 
       - run: pnpm install
       - run: pnpm run test:source --coverage
-      - run: pnpm run test:artifact

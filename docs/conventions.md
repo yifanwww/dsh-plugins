@@ -67,14 +67,10 @@ the TypeScript settings esbuild supports to [build-host.mjs](../scripts/build-ho
 bundles read `tsconfig.client.json`. Output settings (ESM/Node, the browser wrapper, externals)
 stay in the build scripts, and plugins do not have separate `*.build.json` TypeScript configs.
 The Host type-check project still includes imported private package source from `packages/*`.
-Each plugin's `tsconfig.vitest.json` type-checks its test-runner files: `vitest.source.config.ts`
-for every plugin, plus, in browser plugins, `vitest.artifact.config.ts` and the `test/` directory
-for artifact tests that need built output. It extends the root
-[tsconfig.vitest.json](../tsconfig.vitest.json), so plugin Vitest files share the root Vitest
-configs' compiler options, including `allowJs` for artifact tests that import generated JavaScript.
-Build client bundles before type-checking those tests. The [full sequence](testing.md#workspace-checks)
-does this through the artifact suite.
-Source-level tests under `src/` import the source modules directly.
+Each plugin's `tsconfig.vitest.json` type-checks its test-runner file, `vitest.source.config.ts`.
+It extends the root [tsconfig.vitest.json](../tsconfig.vitest.json), so plugin Vitest files share
+the root config's compiler options. Source-level tests under `src/` import the source modules
+directly.
 The plugin's `tsconfig.json` solution file contains only references to its type-check projects so
 editors load the sources and tests. Skill creator, the host-only example, has the
 `tsconfig.host.json` and `tsconfig.vitest.json` projects, with no client project; the starter uses
@@ -96,17 +92,14 @@ installs it as `typescript` through the official compatibility package. Scripts 
 TypeScript 7 `tsc` installed as `@typescript/native`. Vitest transforms the tests, while
 `tsc` type-checks them.
 
-Each plugin owns a complete `defineProject` file for source tests, `vitest.source.config.ts`, and
-each browser plugin also owns `vitest.artifact.config.ts`, so test environment and other project
-settings stay local to the package. The root
-[vitest.source.config.ts](../vitest.source.config.ts) and
-[vitest.artifact.config.ts](../vitest.artifact.config.ts) register those configs as projects.
+Each plugin owns a complete `defineProject` file for source tests, `vitest.source.config.ts`, so
+test environment and other project settings stay local to the package. The root
+[vitest.source.config.ts](../vitest.source.config.ts) registers those configs as projects.
 Coverage belongs to the root source config and is run in CI with
-`pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest configs,
+`pnpm run test:source --coverage`. Each plugin's `tsconfig.vitest.json` includes its Vitest config,
 and the plugin's `typecheck` script checks that project. The root
-[tsconfig.vitest.json](../tsconfig.vitest.json) includes both root Vitest configs and workspace
-tooling tests, and runs as part of `pnpm typecheck`; each shared package checks its own source with
-its `typecheck` script.
+[tsconfig.vitest.json](../tsconfig.vitest.json) includes the root Vitest config and runs as part of
+`pnpm typecheck`; each shared package checks its own source with its `typecheck` script.
 
 ## Browser build
 
@@ -114,12 +107,12 @@ its `typecheck` script.
 Keep the starter's `build`, `clean`, `lint`, `test`, `test:source` and `typecheck` scripts and its
 TypeScript and ESLint configuration.
 Host and shared code are built into the same ignored `lib/` directory. Do not commit generated runtime files:
-run `pnpm build` before checks, artifact tests, linking a checkout, or packing locally. The release workflow
+run `pnpm build` before `pnpm check`, linking a checkout, or packing locally. The release workflow
 builds all packages before publishing. Never replace the entire directory in a build step.
 
 Each plugin's `clean` script is `rimraf coverage lib`; the root `pnpm clean` removes the root
 `coverage/` report and then runs those scripts recursively. Run it only as an explicit cleanup step,
-and rebuild before checks, artifact tests or linking.
+and rebuild before `pnpm check` or linking.
 
 The browser build also writes the linked external `lib/client.js.map`. It is a regular, non-indexed
 Source Map v3 with package-relative `sources` and embedded `sourcesContent`; DSH reads that adjacent

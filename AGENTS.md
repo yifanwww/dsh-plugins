@@ -88,12 +88,10 @@ and [focused tests](docs/testing.md#focused-tests) for package filters.
 | `pnpm icon-preview [<slug> ...]`                | Compare icons                                          | Writes under `out/`                                    | Safe         |
 | `pnpm format`                                   | Apply Prettier                                         | Rewrites files across the workspace                    | Safe         |
 | `pnpm lint`                                     | Lint plugins and shared packages                       | No build required                                      | Safe         |
-| `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Requires built client bundles. Emits no files.         | Safe         |
+| `pnpm typecheck`                                | Check tooling, plugins and shared packages             | Needs no build. Emits no files.                        | Safe         |
 | `pnpm test:source`                              | Run source tests                                       | No build required                                      | Safe         |
 | `pnpm test:source --project <project>`          | Run one package's source tests or the tooling tests    | No build required                                      | Safe         |
-| `pnpm test:artifact`                            | Test generated bundles                                 | Builds all plugins                                     | Safe         |
-| `pnpm test:artifact --project <package>`        | Run one package's artifact tests                       | Builds all plugins before filtering tests              | Safe         |
-| `pnpm test`                                     | Run source and artifact suites                         | Builds between suites                                  | Safe         |
+| `pnpm test`                                     | Run all source tests                                   | No build required                                      | Safe         |
 
 Filter by package name, as in `pnpm test:source --project @dshai/github`. For workspace
 tooling use `pnpm test:source --project tooling`.

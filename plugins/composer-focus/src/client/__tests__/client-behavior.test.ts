@@ -4,8 +4,7 @@
  * They drive the keydown listener registered by the source module against
  * stubbed Client services. They cannot prove that Chromium delivers the first
  * character to the newly focused editor — only a running app can — but they do
- * cover every typing guard. The artifact test in `test/` covers the compiled
- * classic-script wrapper.
+ * cover every typing guard.
  */
 import { expect, test } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';

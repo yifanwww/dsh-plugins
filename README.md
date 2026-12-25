@@ -54,8 +54,8 @@ This links the checkout. Edit `src/client/index.tsx` inside the plugin and run
 `pnpm --filter @dshai/composer-badge build` to refresh the badge.
 
 Use `pnpm clean` to remove generated build and coverage outputs. Run `pnpm build` to regenerate them.
-Run `pnpm test:source` while editing for the fast source-level suite; `pnpm test:artifact` builds
-the packages and checks the generated runtime artifacts. `pnpm test` runs both.
+Run `pnpm test:source` while editing for the fast source-level suite; `pnpm test` runs that suite
+from the workspace root. Neither requires a build.
 
 Private helper packages shared by multiple plugins live under `packages/` and are not published or
 installed separately. Runtime helpers are bundled into each consuming plugin's generated output;

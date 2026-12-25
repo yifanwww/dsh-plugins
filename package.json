@@ -20,8 +20,7 @@
     "format": "prettier --write \"**/*.{cjs,cts,css,html,js,json,jsx,md,mjs,mts,ts,tsx,yaml,yml}\"",
     "new": "node scripts/new-plugin.mjs",
     "prepare": "husky",
-    "test": "pnpm run test:source && pnpm run test:artifact",
-    "test:artifact": "pnpm run build && vitest run --config vitest.artifact.config.ts",
+    "test": "pnpm run test:source",
     "test:source": "vitest run --config vitest.source.config.ts",
     "typecheck": "tsc -p tsconfig.vitest.json --noEmit && pnpm run --recursive --no-sort --stream typecheck"
   },

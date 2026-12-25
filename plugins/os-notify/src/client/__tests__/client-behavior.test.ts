@@ -4,8 +4,7 @@
  *
  * They apply the source module to stubbed Client services and page globals.
  * Rendering the settings card is covered by the jsdom test in
- * `settings-card.test.tsx`; the compiled classic-script contract is covered by
- * `test/client-artifact.test.ts`.
+ * `settings-card.test.tsx`.
  */
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
