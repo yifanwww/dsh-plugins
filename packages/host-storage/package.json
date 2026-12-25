@@ -1,0 +1,16 @@
+{
+  "name": "@dshai/host-storage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Private Host-side JSON settings storage helpers bundled into DSH plugins.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run --config vitest.source.config.ts",
+    "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
+  }
+}

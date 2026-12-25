@@ -9,14 +9,12 @@
  * requests.
  */
 
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import { createRouteGuard, getSubprocess, jsonResponse, okResponse, readJsonBody, requestUrl } from '@dshai/host-http';
+import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
 
 import {
   GH_HOST,
@@ -49,7 +47,6 @@ export const ROUTES = Object.freeze({
 });
 
 const STORAGE_NAMESPACE = 'dsh-plugin-github';
-const CONFIG_FILE = 'config.json';
 const ONE_NUMBER = /^[1-9][0-9]{0,9}$/;
 
 type GhStatusValue = 'ready' | 'unauthenticated' | 'missing' | 'unavailable';
@@ -73,8 +70,7 @@ interface StatePayload {
  * @returns the storage directory.
  */
 export function configDirectory(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
-  const dshHome = typeof env?.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : join(home, '.dsh');
-  return join(dshHome, 'storages', STORAGE_NAMESPACE);
+  return storageDirectory(STORAGE_NAMESPACE, env, home);
 }
 
 /**
@@ -84,17 +80,12 @@ export function configDirectory(env: NodeJS.ProcessEnv = process.env, home: stri
  * @returns normalized repositories.
  */
 export async function readStoredRepositories(directory: string): Promise<string[]> {
-  try {
-    const raw = await readFile(join(directory, CONFIG_FILE), 'utf8');
-    const parsed: unknown = JSON.parse(raw);
-    const list =
-      parsed !== null && typeof parsed === 'object' && 'repositories' in parsed && Array.isArray(parsed.repositories)
-        ? parsed.repositories
-        : [];
-    return parseRepositories(list).repositories;
-  } catch {
-    return [];
-  }
+  const parsed = await readSettingsFile(directory);
+  const list =
+    parsed !== null && typeof parsed === 'object' && 'repositories' in parsed && Array.isArray(parsed.repositories)
+      ? parsed.repositories
+      : [];
+  return parseRepositories(list).repositories;
 }
 
 /**
@@ -105,14 +96,9 @@ export async function readStoredRepositories(directory: string): Promise<string[
  */
 export async function writeStoredRepositories(directory: string, repositories: unknown): Promise<string[]> {
   const normalized = parseRepositories(repositories).repositories;
-  const file = join(directory, CONFIG_FILE);
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(temporary, `${JSON.stringify({ repositories: normalized }, null, 2)}\n`, { mode: 0o600 });
-    await rename(temporary, file);
+    await writeSettingsFile(directory, { repositories: normalized });
   } catch {
-    await unlink(temporary).catch(() => {});
     throw new GitHubError('Could not write the GitHub plugin settings.', { code: 'storage-error' });
   }
   return normalized;

@@ -1,6 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { GitError } from '../git.js';
 import {
@@ -11,7 +10,32 @@ import {
   updateSettings,
   validateSettingsPatch,
 } from '../settings.js';
-import { withTemporaryDirectory } from './helpers.js';
+
+const storage = vi.hoisted(() => {
+  const files = new Map<string, unknown>();
+  return {
+    files,
+    readSettingsFile: vi.fn(async (directory: string): Promise<unknown> => files.get(directory)),
+    writeSettingsFile: vi.fn(async (directory: string, value: unknown): Promise<void> => {
+      files.set(directory, value);
+    }),
+  };
+});
+
+vi.mock('@dshai/host-storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dshai/host-storage')>();
+  return {
+    ...actual,
+    readSettingsFile: storage.readSettingsFile,
+    writeSettingsFile: storage.writeSettingsFile,
+  };
+});
+
+beforeEach(() => {
+  storage.files.clear();
+  storage.readSettingsFile.mockClear();
+  storage.writeSettingsFile.mockClear();
+});
 
 describe('normalizeStoredSettings', () => {
   test('falls back to defaults and migrates pageSize', () => {
@@ -75,30 +99,39 @@ describe('validateSettingsPatch', () => {
 
 describe('readSettings', () => {
   test('returns defaults for missing files and migrates pageSize from storage', async () => {
-    await withTemporaryDirectory(async (directory) => {
-      expect(await readSettings(directory)).toStrictEqual(DEFAULT_SETTINGS);
-      await writeFile(join(directory, 'config.json'), JSON.stringify({ pageSize: 120 }));
-      expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 120, loadMoreSize: 120 });
-    });
+    const directory = join('virtual', 'dsh-plugin-git-history-settings');
+    expect(await readSettings(directory)).toStrictEqual(DEFAULT_SETTINGS);
+    storage.files.set(directory, { pageSize: 120 });
+    expect(await readSettings(directory)).toStrictEqual({ initialLoadSize: 120, loadMoreSize: 120 });
   });
 });
 
 describe('updateSettings', () => {
   test('persists patches and leaves stored settings intact when a patch is invalid', async () => {
-    await withTemporaryDirectory(async (directory) => {
-      const saved = await updateSettings(directory, { initialLoadSize: 25 });
-      expect(saved).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 300 });
-      expect(JSON.parse(await readFile(join(directory, 'config.json'), 'utf8'))).toStrictEqual(saved);
-      expect(await readSettings(directory)).toStrictEqual(saved);
-      const updated = await updateSettings(directory, { loadMoreSize: 40 });
-      expect(updated).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 40 });
-      await expect(() => updateSettings(directory, { loadMoreSize: 6000 })).rejects.toSatisfy(
-        (error) => error instanceof GitError && error.code === 'invalid-settings',
-      );
-      expect(await readSettings(directory), 'an invalid patch does not overwrite stored settings').toStrictEqual(
-        updated,
-      );
-    });
+    const directory = join('virtual', 'dsh-plugin-git-history-settings');
+    const saved = await updateSettings(directory, { initialLoadSize: 25 });
+    expect(saved).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 300 });
+    expect(storage.files.get(directory)).toStrictEqual(saved);
+    expect(storage.writeSettingsFile).toHaveBeenLastCalledWith(directory, saved);
+    expect(await readSettings(directory)).toStrictEqual(saved);
+
+    const updated = await updateSettings(directory, { loadMoreSize: 40 });
+    expect(updated).toStrictEqual({ initialLoadSize: 25, loadMoreSize: 40 });
+    expect(storage.files.get(directory)).toStrictEqual(updated);
+
+    const writesBeforeInvalid = storage.writeSettingsFile.mock.calls.length;
+    await expect(() => updateSettings(directory, { loadMoreSize: 6000 })).rejects.toSatisfy(
+      (error) => error instanceof GitError && error.code === 'invalid-settings',
+    );
+    expect(await readSettings(directory), 'an invalid patch does not overwrite stored settings').toStrictEqual(updated);
+    expect(storage.writeSettingsFile.mock.calls.length).toBe(writesBeforeInvalid);
+  });
+
+  test('maps a storage write failure to storage-error', async () => {
+    storage.writeSettingsFile.mockRejectedValueOnce(new Error('disk full'));
+    await expect(
+      updateSettings(join('virtual', 'dsh-plugin-git-history-settings'), { initialLoadSize: 25 }),
+    ).rejects.toSatisfy((error) => error instanceof GitError && error.code === 'storage-error');
   });
 });
 

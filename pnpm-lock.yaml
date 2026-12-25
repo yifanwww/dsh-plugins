@@ -260,6 +260,8 @@ importers:
         specifier: 0.3.0-rc.1
         version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.1(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-http-proxy@0.3.0-rc.1(@deepseek-ai/cordis@4.2.1))
 
+  packages/host-storage: {}
+
   packages/test-support: {}
 
   plugins/composer-focus:
@@ -285,6 +287,9 @@ importers:
       '@dshai/host-http':
         specifier: workspace:*
         version: link:../../packages/host-http
+      '@dshai/host-storage':
+        specifier: workspace:*
+        version: link:../../packages/host-storage
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -312,6 +317,9 @@ importers:
       '@dshai/host-http':
         specifier: workspace:*
         version: link:../../packages/host-http
+      '@dshai/host-storage':
+        specifier: workspace:*
+        version: link:../../packages/host-storage
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -327,6 +335,9 @@ importers:
       '@deepseek-ai/dsh-client-connection':
         specifier: 0.3.0-rc.1
         version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-scope@0.3.0-rc.1(@deepseek-ai/cordis@4.2.1))
+      '@dshai/host-storage':
+        specifier: workspace:*
+        version: link:../../packages/host-storage
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support

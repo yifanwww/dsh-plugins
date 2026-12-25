@@ -51,6 +51,7 @@
     "@deepseek-ai/dsh-client-connection": "0.3.0-rc.1",
     "@deepseek-ai/dsh-subprocess": "0.3.0-rc.1",
     "@dshai/host-http": "workspace:*",
+    "@dshai/host-storage": "workspace:*",
     "@dshai/test-support": "workspace:*",
     "lucide-react": "^1.94.0"
   }

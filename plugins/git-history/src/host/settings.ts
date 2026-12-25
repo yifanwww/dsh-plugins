@@ -7,10 +7,9 @@
  * configuration is never touched.
  */
 
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+
+import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
 
 import { GitError } from './git.js';
 
@@ -31,7 +30,6 @@ export const SETTINGS_LIMITS = Object.freeze({
 
 const SETTING_KEYS = Object.freeze(['initialLoadSize', 'loadMoreSize'] as const);
 const LEGACY_PAGE_SIZE_KEY = 'pageSize';
-const SETTINGS_FILE = 'config.json';
 const STORAGE_NAMESPACE = 'dsh-plugin-git-history';
 
 /**
@@ -41,8 +39,7 @@ const STORAGE_NAMESPACE = 'dsh-plugin-git-history';
  * @returns the storage directory.
  */
 export function settingsDirectory(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
-  const dshHome = typeof env?.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : join(home, '.dsh');
-  return join(dshHome, 'storages', STORAGE_NAMESPACE);
+  return storageDirectory(STORAGE_NAMESPACE, env, home);
 }
 
 function fits(limit: { readonly min: number; readonly max: number }, value: unknown): value is number {
@@ -115,12 +112,7 @@ export function validateSettingsPatch(value: unknown, current: Settings): Settin
  * @returns the normalized settings; never throws.
  */
 export async function readSettings(directory: string): Promise<Settings> {
-  try {
-    const raw = await readFile(join(directory, SETTINGS_FILE), 'utf8');
-    return normalizeStoredSettings(JSON.parse(raw));
-  } catch {
-    return { ...DEFAULT_SETTINGS };
-  }
+  return normalizeStoredSettings(await readSettingsFile(directory));
 }
 
 /**
@@ -132,14 +124,9 @@ export async function readSettings(directory: string): Promise<Settings> {
  */
 export async function writeSettings(directory: string, value: unknown): Promise<Settings> {
   const settings = normalizeStoredSettings(value);
-  const file = join(directory, SETTINGS_FILE);
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(temporary, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
-    await rename(temporary, file);
+    await writeSettingsFile(directory, settings);
   } catch {
-    await unlink(temporary).catch(() => {});
     throw new GitError('Could not write the Git History settings.', { code: 'storage-error' });
   }
   return settings;

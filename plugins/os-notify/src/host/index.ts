@@ -10,12 +10,12 @@
  * The route lives on `ctx.connection.fetch`, the authenticated registry: a
  * plain `webServer` route would answer unauthenticated callers.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-connection';
+import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
 
 export const name = 'os-notify';
 
@@ -25,7 +25,8 @@ export const inject = ['connection'];
 /** The route the browser half reads and writes. */
 export const ROUTE = '/api/dsh-plugin-os-notify/config';
 
-const CONFIG_FILE = 'config.json';
+const STORAGE_NAMESPACE = 'dsh-plugin-os-notify';
+const LEGACY_STORAGE_NAMESPACE = 'dsh-plugin-notify';
 
 /** The complete notification settings shared with the browser face. */
 export interface NotificationConfig {
@@ -52,11 +53,12 @@ export const DEFAULT_CONFIG: Readonly<NotificationConfig> = Object.freeze({
 /**
  * Storage directory for this plugin's settings.
  *
- * @param dshHome - `DSH_HOME`, or `~/.dsh` when unset.
+ * @param env - Host environment, read for DSH_HOME.
+ * @param home - fallback home directory.
  * @returns the directory holding `config.json`.
  */
-export function configDirectory(dshHome: string = process.env.DSH_HOME ?? join(homedir(), '.dsh')): string {
-  return join(dshHome, 'storages', 'dsh-plugin-os-notify');
+export function configDirectory(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
+  return storageDirectory(STORAGE_NAMESPACE, env, home);
 }
 
 /**
@@ -64,11 +66,12 @@ export function configDirectory(dshHome: string = process.env.DSH_HOME ?? join(h
  * was renamed. `dsh-plugin-notify` is shared by this plugin's earlier name and
  * the third-party package; `normalizeConfig` understands both schemas.
  *
- * @param dshHome - `DSH_HOME`, or `~/.dsh` when unset.
+ * @param env - Host environment, read for DSH_HOME.
+ * @param home - fallback home directory.
  * @returns candidate directories, in read order.
  */
-export function legacyConfigDirectories(dshHome: string = process.env.DSH_HOME ?? join(homedir(), '.dsh')): string[] {
-  return [join(dshHome, 'storages', 'dsh-plugin-notify')];
+export function legacyConfigDirectories(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
+  return [storageDirectory(LEGACY_STORAGE_NAMESPACE, env, home)];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,12 +125,8 @@ export async function readConfig(
   legacyDirectories: readonly string[] = [],
 ): Promise<NotificationConfig> {
   for (const candidate of [directory, ...legacyDirectories]) {
-    try {
-      const raw = await readFile(join(candidate, CONFIG_FILE), 'utf8');
-      return normalizeConfig(JSON.parse(raw));
-    } catch {
-      // A missing or unreadable candidate falls through to the next one.
-    }
+    const stored = await readSettingsFile(candidate);
+    if (stored !== undefined) return normalizeConfig(stored);
   }
   return { ...DEFAULT_CONFIG };
 }
@@ -142,11 +141,7 @@ export async function readConfig(
  */
 export async function writeConfig(directory: string, value: unknown): Promise<NotificationConfig> {
   const config = normalizeConfig(value);
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  const file = join(directory, CONFIG_FILE);
-  const temporary = `${file}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
-  await rename(temporary, file);
+  await writeSettingsFile(directory, config);
   return config;
 }
 

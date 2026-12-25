@@ -1,17 +1,41 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess';
 
-import { GH_HOST } from '../github.js';
+import { GH_HOST, GitHubError } from '../github.js';
 import { ROUTES, apply, configDirectory, readStoredRepositories, writeStoredRepositories } from '../index.js';
 import type { DetailData, FetchItemsResult, GhRunOutput } from '../github.js';
 import { fakeProcessSubprocess, ghOutput } from './helpers.js';
 import type { SubprocessLike } from './helpers.js';
+
+const storage = vi.hoisted(() => {
+  const files = new Map<string, unknown>();
+  return {
+    files,
+    readSettingsFile: vi.fn(async (directory: string): Promise<unknown> => files.get(directory)),
+    writeSettingsFile: vi.fn(async (directory: string, value: unknown): Promise<void> => {
+      files.set(directory, value);
+    }),
+  };
+});
+
+vi.mock('@dshai/host-storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dshai/host-storage')>();
+  return {
+    ...actual,
+    readSettingsFile: storage.readSettingsFile,
+    writeSettingsFile: storage.writeSettingsFile,
+  };
+});
+
+beforeEach(() => {
+  storage.files.clear();
+  storage.readSettingsFile.mockClear();
+  storage.writeSettingsFile.mockClear();
+});
 
 interface StateBody {
   ok: boolean;
@@ -45,13 +69,8 @@ function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): Conne
   return route;
 }
 
-async function withTemporaryDirectory<T>(run: (directory: string) => Promise<T>): Promise<T> {
-  const directory = await mkdtemp(join(tmpdir(), 'dsh-plugin-github-'));
-  try {
-    return await run(directory);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+function withVirtualHome<T>(run: (directory: string) => Promise<T>): Promise<T> {
+  return run(join('virtual', 'dsh-plugin-github-test'));
 }
 
 function jsonOutput(value: unknown): GhRunOutput {
@@ -94,22 +113,31 @@ function routeHarness(subprocess: SubprocessLike): {
 
 describe('stored repositories', () => {
   test('normalize and round-trip', async () => {
-    await withTemporaryDirectory(async (directory) => {
-      const storage = configDirectory({ DSH_HOME: directory }, 'C:/fallback');
-      expect(storage).toBe(join(directory, 'storages', 'dsh-plugin-github'));
-      expect(await readStoredRepositories(storage)).toStrictEqual([]);
+    await withVirtualHome(async (directory) => {
+      const storageDirectory = configDirectory({ DSH_HOME: directory }, 'C:/fallback');
+      expect(storageDirectory).toBe(join(directory, 'storages', 'dsh-plugin-github'));
+      expect(await readStoredRepositories(storageDirectory)).toStrictEqual([]);
 
-      await writeStoredRepositories(storage, ['Octo/Demo', 'octo/demo', 'https://github.com/octo/demo']);
-      expect(await readStoredRepositories(storage)).toStrictEqual(['Octo/Demo']);
-      const raw = JSON.parse(await readFile(join(storage, 'config.json'), 'utf8'));
-      expect(raw).toStrictEqual({ repositories: ['Octo/Demo'] });
+      await writeStoredRepositories(storageDirectory, ['Octo/Demo', 'octo/demo', 'https://github.com/octo/demo']);
+      expect(storage.files.get(storageDirectory)).toStrictEqual({ repositories: ['Octo/Demo'] });
+      expect(storage.writeSettingsFile).toHaveBeenLastCalledWith(storageDirectory, { repositories: ['Octo/Demo'] });
+      expect(await readStoredRepositories(storageDirectory)).toStrictEqual(['Octo/Demo']);
+    });
+  });
+
+  test('maps a storage write failure to storage-error', async () => {
+    await withVirtualHome(async (directory) => {
+      storage.writeSettingsFile.mockRejectedValueOnce(new Error('disk full'));
+      await expect(writeStoredRepositories(configDirectory({ DSH_HOME: directory }), ['octo/demo'])).rejects.toSatisfy(
+        (error) => error instanceof GitHubError && error.code === 'storage-error',
+      );
     });
   });
 });
 
 describe('Host routes', () => {
   test('save repositories and serve items through the gh CLI', async (t) => {
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualHome(async (directory) => {
       const originalFetch = globalThis.fetch;
       const originalDshHome = process.env.DSH_HOME;
       const issue = {
@@ -176,9 +204,11 @@ describe('Host routes', () => {
       expect(savedBody.repositories[0]).toBe('octo/demo');
       expect(savedBody.gh.status).toBe('ready');
       expect('token' in savedBody).toBe(false);
-      expect(
-        JSON.parse(await readFile(join(directory, 'storages', 'dsh-plugin-github', 'config.json'), 'utf8')),
-      ).toStrictEqual({ repositories: ['octo/demo'] });
+      const storageDirectory = configDirectory({ DSH_HOME: directory });
+      expect(storage.files.get(storageDirectory)).toStrictEqual({ repositories: ['octo/demo'] });
+      expect(storage.writeSettingsFile).toHaveBeenLastCalledWith(storageDirectory, {
+        repositories: ['octo/demo'],
+      });
 
       const invalid = await settingsRoute.fetch(
         new Request(`http://127.0.0.1${ROUTES.settings}`, {
@@ -248,7 +278,7 @@ describe('Host routes', () => {
   });
 
   test('scope an items read to one configured repository', async (t) => {
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualHome(async (directory) => {
       const originalDshHome = process.env.DSH_HOME;
       process.env.DSH_HOME = directory;
       t.onTestFinished(() => {
@@ -312,7 +342,7 @@ describe('Host routes', () => {
   });
 
   test('report an unsigned-in gh CLI and do not ask for a token', async (t) => {
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualHome(async (directory) => {
       const originalDshHome = process.env.DSH_HOME;
       const { subprocess } = fakeProcessSubprocess((spec) => {
         if (spec.argv.includes('auth')) {
@@ -366,7 +396,7 @@ describe('Host routes', () => {
   });
 
   test('report a missing gh executable', async (t) => {
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualHome(async (directory) => {
       const originalDshHome = process.env.DSH_HOME;
       const subprocess = {
         async resolveExecutable() {

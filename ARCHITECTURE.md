@@ -48,7 +48,10 @@ plugin's generated output; test-only helpers are imported only by tests and test
 
 [host-http](packages/host-http/README.md) holds stateless Fetch-route plumbing shared by GitHub
 and Git History: JSON responses, guarded handlers, request parsing, optional subprocess lookup, and
-bounded concurrency. Plugin error classes, status mapping, storage, and route logic remain local.
+bounded concurrency. [host-storage](packages/host-storage/README.md) holds the settings-file
+mechanics shared by GitHub, Git History, and OS Notifications: `$DSH_HOME/storages/<namespace>`
+resolution, lenient JSON reads, and atomic writes. Plugin error classes, status mapping, settings
+schemas and validation, legacy fallbacks, and route logic remain local.
 Code whose module identity or state must be shared is not a bundling candidate; it belongs in a DSH
 service or a declared runtime dependency.
 

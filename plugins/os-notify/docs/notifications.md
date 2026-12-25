@@ -34,7 +34,9 @@ is eight seconds.
 
 [The host](../src/host/index.ts) registers authenticated GET and POST handlers at
 `/api/dsh-plugin-os-notify/config`. The file is `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`.
-The writer requests mode `0600` for its temporary sibling, then renames it into place.
+The shared [`host-storage`](../../../packages/host-storage/README.md) helper supplies the JSON
+reads and atomic writes; this plugin keeps its normalization and legacy fallback. The writer
+requests mode `0600` for its temporary sibling, then renames it into place.
 
 - If the current file cannot be read or parsed, try `storages/dsh-plugin-notify/config.json`
   under the same home. If neither works, use defaults. A successfully parsed partial file is

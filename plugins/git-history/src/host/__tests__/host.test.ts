@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
@@ -7,8 +8,34 @@ import { ROUTES, apply, createRoutes } from '../index.js';
 import { DEFAULT_SETTINGS, readSettings } from '../settings.js';
 import type { RepositoryPage } from '../git.js';
 import type { Settings } from '../settings.js';
-import { HASH_A, REFS_OUTPUT, commitRecord, fakeSubprocess, logOutput, withTemporaryDirectory } from './helpers.js';
+import { HASH_A, REFS_OUTPUT, commitRecord, fakeSubprocess, logOutput } from './helpers.js';
 import type { FakeGitHandler, SubprocessLike } from './helpers.js';
+
+const storage = vi.hoisted(() => {
+  const files = new Map<string, unknown>();
+  return {
+    files,
+    readSettingsFile: vi.fn(async (directory: string): Promise<unknown> => files.get(directory)),
+    writeSettingsFile: vi.fn(async (directory: string, value: unknown): Promise<void> => {
+      files.set(directory, value);
+    }),
+  };
+});
+
+vi.mock('@dshai/host-storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dshai/host-storage')>();
+  return {
+    ...actual,
+    readSettingsFile: storage.readSettingsFile,
+    writeSettingsFile: storage.writeSettingsFile,
+  };
+});
+
+beforeEach(() => {
+  storage.files.clear();
+  storage.readSettingsFile.mockClear();
+  storage.writeSettingsFile.mockClear();
+});
 
 interface WorkspaceView {
   id: string;
@@ -119,6 +146,10 @@ function routeOf(routes: Map<string, ConnectionFetchRoute>, path: string): Conne
   return route;
 }
 
+function withVirtualStorage<T>(run: (directory: string) => Promise<T>): Promise<T> {
+  return run(join('virtual', 'dsh-plugin-git-history-host'));
+}
+
 function fixtureCommits() {
   const hashes = ['1', '2', '3'].map((digit) => digit.repeat(40));
   return [
@@ -130,7 +161,7 @@ function fixtureCommits() {
 
 describe('Host routes', () => {
   test('state, settings, and commits against a fake Git', async () => {
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualStorage(async (directory) => {
       const workspacePath = 'C:\\work\\repo';
       const plainPath = 'C:\\work\\plain';
       const commits = fixtureCommits();
@@ -254,7 +285,7 @@ describe('Host routes', () => {
     subprocess.resolveExecutable = async () => {
       throw Object.assign(new Error('missing'), { code: 'ENOENT' });
     };
-    await withTemporaryDirectory(async (directory) => {
+    await withVirtualStorage(async (directory) => {
       const { ctx, warnings } = routeContext(subprocess, [{ id: 'ws-git', title: 'Repo', path: 'C:\\work\\repo' }]);
       const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
       const state = await readJson<ErrorBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));

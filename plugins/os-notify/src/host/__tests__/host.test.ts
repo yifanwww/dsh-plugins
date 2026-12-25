@@ -1,7 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { expectTruthy } from '@dshai/test-support/assertions';
 
 import {
   DEFAULT_CONFIG,
@@ -12,67 +10,46 @@ import {
   writeConfig,
 } from '../index.js';
 
-const memory = vi.hoisted(() => ({
-  files: new Map<string, string>(),
-  directories: new Set<string>(),
-}));
-
-vi.mock('node:fs/promises', async () => {
-  const { dirname } = await import('node:path');
-  const missing = (path: string): NodeJS.ErrnoException =>
-    Object.assign(new Error(`ENOENT: no such file or directory, '${path}'`), { code: 'ENOENT' });
-
+const storage = vi.hoisted(() => {
+  const files = new Map<string, unknown>();
   return {
-    mkdir: async (directory: string, options?: { recursive?: boolean }) => {
-      if (!options?.recursive) {
-        if (!memory.directories.has(dirname(directory))) throw missing(directory);
-        memory.directories.add(directory);
-        return;
-      }
-      let current = directory;
-      for (;;) {
-        memory.directories.add(current);
-        const parent = dirname(current);
-        if (parent === current) break;
-        current = parent;
-      }
-    },
-    readFile: async (file: string) => {
-      const contents = memory.files.get(file);
-      if (contents === undefined) throw missing(file);
-      return contents;
-    },
-    rename: async (from: string, to: string) => {
-      const contents = memory.files.get(from);
-      if (contents === undefined) throw missing(from);
-      memory.files.delete(from);
-      memory.files.set(to, contents);
-    },
-    writeFile: async (file: string, contents: string) => {
-      if (!memory.directories.has(dirname(file))) throw missing(dirname(file));
-      memory.files.set(file, contents);
-    },
+    files,
+    readSettingsFile: vi.fn(async (directory: string): Promise<unknown> => files.get(directory)),
+    writeSettingsFile: vi.fn(async (directory: string, value: unknown): Promise<void> => {
+      files.set(directory, value);
+    }),
+  };
+});
+
+vi.mock('@dshai/host-storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dshai/host-storage')>();
+  return {
+    ...actual,
+    readSettingsFile: storage.readSettingsFile,
+    writeSettingsFile: storage.writeSettingsFile,
   };
 });
 
 beforeEach(() => {
-  memory.files.clear();
-  memory.directories.clear();
+  storage.files.clear();
+  storage.readSettingsFile.mockClear();
+  storage.writeSettingsFile.mockClear();
 });
 
 const home = join('virtual', 'home');
-
-async function writeRawConfig(directory: string, contents: string): Promise<void> {
-  await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, 'config.json'), contents);
-}
+const env = { DSH_HOME: home };
 
 test('configDirectory puts the settings under $DSH_HOME/storages', () => {
-  expect(configDirectory('C:/home/.dsh')).toBe(join('C:/home/.dsh', 'storages', 'dsh-plugin-os-notify'));
+  expect(configDirectory({ DSH_HOME: 'C:/home/.dsh' }, 'C:/home/user')).toBe(
+    join('C:/home/.dsh', 'storages', 'dsh-plugin-os-notify'),
+  );
+  expect(configDirectory({ DSH_HOME: '  ' }, 'C:/home/user')).toBe(
+    join('C:/home/user', '.dsh', 'storages', 'dsh-plugin-os-notify'),
+  );
 });
 
 test('legacyConfigDirectories names the pre-rename directory', () => {
-  expect(legacyConfigDirectories('C:/home/.dsh')).toStrictEqual([
+  expect(legacyConfigDirectories({ DSH_HOME: 'C:/home/.dsh' }, 'C:/home/user')).toStrictEqual([
     join('C:/home/.dsh', 'storages', 'dsh-plugin-notify'),
   ]);
 });
@@ -106,45 +83,40 @@ test('normalizeConfig inverts the retired "only when unfocused" switch', () => {
 });
 
 test('readConfig carries a saved "only when unfocused" choice into the focused switch', async () => {
-  const directory = configDirectory(home);
-  await writeRawConfig(directory, JSON.stringify({ onlyWhenUnfocused: false }));
+  const directory = configDirectory(env);
+  storage.files.set(directory, { onlyWhenUnfocused: false });
   expect(await readConfig(directory)).toStrictEqual({ ...DEFAULT_CONFIG, whenFocused: true });
 });
 
-test('readConfig returns the defaults when the file is missing or broken', async () => {
-  const directory = configDirectory(home);
-  expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
-  await writeRawConfig(directory, '{ not json');
-  expect(await readConfig(directory)).toStrictEqual(DEFAULT_CONFIG);
+test('readConfig returns the defaults when no stored config is available', async () => {
+  expect(await readConfig(configDirectory(env))).toStrictEqual(DEFAULT_CONFIG);
 });
 
 test('writeConfig persists normalized settings that readConfig returns', async () => {
-  const directory = configDirectory(home);
+  const directory = configDirectory(env);
   const written = await writeConfig(directory, { turnEnd: false, includeSubagents: true, webhooks: { feishu: {} } });
   expect(written).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, includeSubagents: true });
+  expect(storage.writeSettingsFile).toHaveBeenLastCalledWith(directory, written);
+  expect(storage.files.get(directory)).toStrictEqual(written);
   expect(await readConfig(directory)).toStrictEqual(written);
-  const raw = await readFile(join(directory, 'config.json'), 'utf8');
-  expect(raw).toMatch(/"turnEnd": false/);
-  expect(raw).not.toMatch(/webhooks/);
-  expectTruthy(raw.endsWith('\n'));
 });
 
-test('writeConfig replaces an existing file atomically', async () => {
-  const directory = configDirectory(home);
+test('writeConfig replaces an existing stored config', async () => {
+  const directory = configDirectory(env);
   await writeConfig(directory, { turnEnd: true });
   await writeConfig(directory, { turnEnd: false });
   expect((await readConfig(directory)).turnEnd).toBe(false);
-  expect([...memory.files.keys()]).toStrictEqual([join(directory, 'config.json')]);
+  expect([...storage.files.keys()]).toStrictEqual([directory]);
 });
 
 test('readConfig falls back to the pre-rename file until this plugin saves', async () => {
-  const legacy = legacyConfigDirectories(home)[0];
-  await writeRawConfig(legacy, JSON.stringify({ triggers: { turnEnd: false, approval: false } }));
-  const imported = await readConfig(configDirectory(home), legacyConfigDirectories(home));
+  const legacy = legacyConfigDirectories(env)[0];
+  storage.files.set(legacy, { triggers: { turnEnd: false, approval: false } });
+  const imported = await readConfig(configDirectory(env), legacyConfigDirectories(env));
   expect(imported).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
 
-  await writeConfig(configDirectory(home), { turnEnd: true });
-  const own = await readConfig(configDirectory(home), legacyConfigDirectories(home));
+  await writeConfig(configDirectory(env), { turnEnd: true });
+  const own = await readConfig(configDirectory(env), legacyConfigDirectories(env));
   expect(own.turnEnd).toBe(true);
   expect(own.approval).toBe(true);
 });
