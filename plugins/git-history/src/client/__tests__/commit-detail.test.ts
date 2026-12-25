@@ -2,23 +2,17 @@
  * Expanded commit detail rendering: field order, full hashes, separate
  * committer details, and the single-date form when both timestamps match.
  *
- * The browser half is TSX, so this bundles the row with esbuild and renders it
- * with React's server renderer. That checks the markup without a running app.
+ * Renders the real CommitRow under Node with React's server renderer, which
+ * checks the markup without a running app.
  */
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { expect, test } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
-import { pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { CommitRow } from '../commit-row.js';
 import { formatCommitDate } from '../format.js';
 import { en } from '../locales.js';
 import type { Commit } from '../types.js';
-
-const pluginRoot = path.resolve(import.meta.dirname, '..', '..', '..');
-const repoRoot = path.resolve(pluginRoot, '..', '..');
 
 const baseCommit: Commit = {
   hash: 'a'.repeat(40),
@@ -47,36 +41,7 @@ interface CommitRowProps {
   onParentRetry?: (() => void) | null;
 }
 
-type CommitRowComponent = (props: CommitRowProps) => ReactElement;
-
-test('expanded commit details group fields and show full hashes', async (t) => {
-  const tempRoot = path.join(repoRoot, '.tmp');
-  await mkdir(tempRoot, { recursive: true });
-  const dir = await mkdtemp(path.join(tempRoot, 'git-history-detail-'));
-  t.onTestFinished(async () => {
-    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  });
-
-  const result = await build({
-    stdin: {
-      contents: "export { CommitRow } from './src/client/commit-row.js';",
-      resolveDir: pluginRoot,
-      loader: 'ts',
-    },
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'node',
-    jsx: 'automatic',
-    external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/server'],
-    logLevel: 'silent',
-  });
-  const output = result.outputFiles?.[0];
-  expectTruthy(output, 'esbuild produced the commit row test bundle');
-  const modulePath = path.join(dir, 'commit-row.mjs');
-  await writeFile(modulePath, output.text);
-  const { CommitRow } = (await import(pathToFileURL(modulePath).href)) as { CommitRow: CommitRowComponent };
-
+test('expanded commit details group fields and show full hashes', () => {
   const render = (overrides: Partial<Commit> = {}, props: Partial<CommitRowProps> = {}) =>
     renderToStaticMarkup(
       createElement(CommitRow, {
