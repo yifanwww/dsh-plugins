@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Find",
-    "description": "Find text in the conversation with Ctrl+F or Cmd+F."
+    "description": "Find text in the conversation or a text file preview with Ctrl+F or Cmd+F."
   }
 }

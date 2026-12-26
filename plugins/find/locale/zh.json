@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "查找",
-    "description": "在对话中按 Ctrl+F 或 Cmd+F 查找文本。"
+    "description": "在对话或文本文件预览中按 Ctrl+F 或 Cmd+F 查找文本。"
   }
 }

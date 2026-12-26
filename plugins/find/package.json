@@ -2,7 +2,7 @@
   "name": "@dshai/find",
   "version": "0.0.0",
   "private": true,
-  "description": "Find text in the conversation with Ctrl+F or Cmd+F.",
+  "description": "Find text in the conversation or a text file preview with Ctrl+F or Cmd+F.",
   "license": "MIT",
   "type": "module",
   "author": "yifanwww <yifanw1101@gmail.com> (https://github.com/yifanwww)",

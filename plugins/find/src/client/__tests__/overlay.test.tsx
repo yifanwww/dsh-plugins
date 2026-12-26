@@ -5,7 +5,16 @@ import { FindController } from '../controller.js';
 import { FindOverlay } from '../FindOverlay.js';
 import { en } from '../messages.js';
 import type { FindTranslate } from '../messages.js';
-import { domRect, fakeHighlights, flowRow, installRangeRects, setupConversation } from './fixtures.js';
+import {
+  addFilePreview,
+  domRect,
+  fakeHighlights,
+  flowRow,
+  installRangeRects,
+  plainTextPreview,
+  setupConversation,
+  setupFilePreview,
+} from './fixtures.js';
 
 let restoreRects: (() => void) | undefined;
 
@@ -156,4 +165,88 @@ test('positions over the conversation without leaving its box', () => {
   expect(bar.style.width).toBe('440px');
   expect(bar.style.left).toBe('348px');
   expect(bar.style.top).toBe('112px');
+});
+
+test('opens file Find, counts matches and shows a file partial note', () => {
+  zeroRects();
+  const file = setupFilePreview(plainTextPreview(['needle needle']), {
+    path: 'C:/work/notes.md',
+    partial: true,
+  });
+  vi.spyOn(file.preview, 'getBoundingClientRect').mockReturnValue(domRect(650, 100, 360, 500));
+  const controller = new FindController(document, window, { highlights: fakeHighlights() });
+  render(<FindOverlay find={controller} t={t} />);
+
+  fireEvent.keyDown(file.body, { code: 'KeyF', key: 'f', ctrlKey: true });
+  const input = screen.getByRole('searchbox', { name: 'Find in file' });
+  expect(controller.getSnapshot()).toMatchObject({ target: 'file' });
+  expect(screen.getByRole('note').textContent).toBe('Searches loaded file content only');
+  expect(screen.getByRole('search').getAttribute('aria-label')).toBe('Find in file');
+
+  const bar = screen.getByRole('search');
+  expect(bar.style.width).toBe('336px');
+  expect(bar.style.left).toBe('662px');
+  expect(bar.style.top).toBe('112px');
+
+  fireEvent.change(input, { target: { value: 'needle' } });
+  expect(screen.getByRole('status').textContent).toBe('1 of 2');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(screen.getByRole('status').textContent).toBe('2 of 2');
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(controller.getSnapshot().open).toBe(false);
+  expect(screen.queryByRole('searchbox')).toBeNull();
+});
+
+test('pressing the shortcut on another surface switches the open bar', () => {
+  zeroRects();
+  const { conversation, flow } = setupConversation(flowRow('m1', 'needle conversation needle'));
+  vi.spyOn(conversation, 'getBoundingClientRect').mockReturnValue(domRect(200, 100, 700, 500));
+  vi.spyOn(flow, 'getBoundingClientRect').mockReturnValue(domRect(300, 100, 500, 400));
+  const file = addFilePreview(plainTextPreview(['needle file']), { path: 'C:/work/notes.md' });
+  vi.spyOn(file.preview, 'getBoundingClientRect').mockReturnValue(domRect(800, 100, 360, 500));
+  const controller = new FindController(document, window, { highlights: fakeHighlights() });
+  render(<FindOverlay find={controller} t={t} />);
+
+  fireEvent.keyDown(file.body, { code: 'KeyF', key: 'f', ctrlKey: true });
+  const input = screen.getByRole('searchbox', { name: 'Find in file' });
+  fireEvent.change(input, { target: { value: 'needle' } });
+  expect(screen.getByRole('status').textContent).toBe('1 of 1');
+
+  fireEvent.keyDown(flow, { code: 'KeyF', key: 'f', ctrlKey: true });
+  expect(screen.getByRole('searchbox', { name: 'Find in conversation' })).toBeTruthy();
+  expect(input).toHaveProperty('value', 'needle');
+  expect(controller.getSnapshot()).toMatchObject({
+    target: 'conversation',
+    searched: false,
+    current: -1,
+    total: 2,
+  });
+  expect(screen.getByRole('status').textContent).toBe('');
+
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 2 });
+  expect(screen.getByRole('status').textContent).toBe('1 of 2');
+});
+
+test('does not intercept Ctrl+F in a native file preview', () => {
+  zeroRects();
+  const file = setupFilePreview(
+    '<div data-code-preview><div class="cm-editor"><div class="cm-content" contenteditable="true">source</div></div></div>',
+  );
+  vi.spyOn(file.preview, 'getBoundingClientRect').mockReturnValue(domRect(800, 100, 360, 500));
+  const controller = new FindController(document, window, { highlights: null });
+  render(<FindOverlay find={controller} t={t} />);
+  const editor = file.preview.querySelector<HTMLElement>('.cm-content');
+  if (editor === null) throw new Error('test fixture did not create the editor content');
+  const event = new KeyboardEvent('keydown', {
+    bubbles: true,
+    cancelable: true,
+    code: 'KeyF',
+    key: 'f',
+    ctrlKey: true,
+  });
+  editor.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(controller.getSnapshot().open).toBe(false);
+  expect(screen.queryByRole('searchbox')).toBeNull();
 });

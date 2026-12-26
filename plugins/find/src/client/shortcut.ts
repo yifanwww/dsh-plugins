@@ -1,33 +1,6 @@
-import { findConversationSurface } from './conversation.js';
+import { EDITABLE_SELECTOR, FOREIGN_CONTEXT_SELECTOR, resolveFindTarget } from './target.js';
 
 export const FIND_BAR_SELECTOR = '[data-dshai-find]';
-
-const EDITABLE_SELECTOR = [
-  'input',
-  'textarea',
-  'select',
-  '[contenteditable=""]',
-  '[contenteditable="true"]',
-  '[role="textbox"]',
-  '[role="combobox"]',
-  '[role="searchbox"]',
-  '[role="listbox"]',
-].join(', ');
-
-const FOREIGN_CONTEXT_SELECTOR = [
-  '[data-rightbar-col]',
-  '[role="menu"]',
-  '[role="menubar"]',
-  '[role="listbox"]',
-  '[role="dialog"]',
-  '[role="alertdialog"]',
-  '[aria-modal="true"]',
-  '[data-shortcut-modal]',
-  '[data-menu-popup]',
-  'dialog[open]',
-  '.xterm',
-  'iframe',
-].join(', ');
 
 function isApplePlatform(doc: Document): boolean {
   const marker = doc.documentElement.dataset.platform;
@@ -53,26 +26,25 @@ export function isInsideFindBar(target: EventTarget | null): boolean {
  */
 export function canStartFind(target: EventTarget | null, doc: Document): boolean {
   if (isInsideFindBar(target)) return true;
-  if (findConversationSurface(doc) === null) return false;
   if (doc.querySelector('[aria-modal="true"], [data-shortcut-modal], dialog[open]') !== null) return false;
-  const element = target instanceof Element ? target : doc.activeElement instanceof Element ? doc.activeElement : null;
-  if (element === null) return true;
-  if (element.closest(FOREIGN_CONTEXT_SELECTOR) !== null) return false;
-  if (element.closest('[data-conversation-content]') === null && element.closest(EDITABLE_SELECTOR) !== null) {
-    return false;
-  }
-  return true;
+  return resolveFindTarget(target, doc).kind === 'surface';
 }
 
 /**
- * Escape dismisses Find while the reader remains in the conversation, even
- * with the composer focused. Menus, dialogs, terminals, the right sidebar and
- * inputs outside the conversation keep their own Escape behavior.
+ * Escape dismisses Find while the reader remains in the conversation or a
+ * file preview. Menus, dialogs, terminals, other right-sidebar pages, inputs
+ * outside the conversation and the native source editor keep their own Escape.
  */
 export function escapeDismissesFind(target: EventTarget | null): boolean {
   if (isInsideFindBar(target)) return false;
   if (!(target instanceof Element)) return true;
+  if (target.closest('.cm-editor') !== null) return false;
   if (target.closest(FOREIGN_CONTEXT_SELECTOR) !== null) return false;
+  if (target.closest('[data-rightbar-col]') !== null) {
+    if (target.closest('[data-textpreview-url]') !== null) return true;
+    const pane = target.closest('[data-dockkit-pane], [data-dockkit-float]');
+    return pane !== null && pane.querySelector('[data-textpreview-url]') !== null;
+  }
   const editable = target.closest(EDITABLE_SELECTOR);
   return editable === null || editable.closest('[data-conversation-content]') !== null;
 }

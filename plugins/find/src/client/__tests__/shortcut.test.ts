@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test } from 'vitest';
 import { canStartFind, escapeDismissesFind, isFindShortcut, isInsideFindBar } from '../shortcut.js';
-import { flowRow, setupConversation } from './fixtures.js';
+import { addFilePreview, flowRow, plainTextPreview, setupConversation, setupFilePreview } from './fixtures.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -78,4 +78,54 @@ test('Escape dismisses Find from the conversation but not from foreign controls 
   expect(escapeDismissesFind(plain)).toBe(true);
   expect(escapeDismissesFind(input)).toBe(false);
   expect(escapeDismissesFind(menu)).toBe(false);
+});
+
+test('allows Find from supported file previews and their panes', () => {
+  setupConversation(flowRow('m1', 'Message'));
+  const file = addFilePreview(plainTextPreview(['File text']));
+  const content = file.preview.querySelector('[data-textpreview-plain]');
+  if (content === null) throw new Error('test fixture did not create the text preview');
+  expect(canStartFind(content, document)).toBe(true);
+  expect(canStartFind(file.body, document)).toBe(true);
+  expect(canStartFind(file.path, document)).toBe(true);
+  expect(canStartFind(file.pane, document)).toBe(true);
+  expect(escapeDismissesFind(content)).toBe(true);
+  expect(escapeDismissesFind(file.pane)).toBe(true);
+});
+
+test('leaves the native source Find and unsupported sidebar pages alone', () => {
+  setupConversation(flowRow('m1', 'Message'));
+  const native = addFilePreview(
+    '<div data-code-preview><div class="cm-editor"><div class="cm-content" contenteditable="true">source</div></div></div>',
+  );
+  const editor = native.preview.querySelector<HTMLElement>('.cm-content');
+  if (editor === null) throw new Error('test fixture did not create the editor content');
+  expect(canStartFind(editor, document)).toBe(false);
+  expect(escapeDismissesFind(editor)).toBe(false);
+
+  setupConversation(flowRow('m1', 'Message'));
+  const image = addFilePreview('<div data-image-preview><img alt=""></div>');
+  expect(canStartFind(image.pane, document)).toBe(false);
+  const otherTool = document.createElement('button');
+  image.preview.closest('[data-rightbar-col]')?.append(otherTool);
+  expect(canStartFind(otherTool, document)).toBe(false);
+});
+
+test('dismisses an open file Find from preview content and pane background', () => {
+  setupConversation(flowRow('m1', 'Message'));
+  const file = addFilePreview(plainTextPreview(['File text']));
+  const content = file.preview.querySelector('[data-textpreview-plain]');
+  if (content === null) throw new Error('test fixture did not create the text preview');
+  expect(escapeDismissesFind(content)).toBe(true);
+  expect(escapeDismissesFind(file.pane)).toBe(true);
+});
+
+test('keeps the pre-existing plain rightbar target blocked', () => {
+  setupFilePreview(plainTextPreview(['File text']));
+  const outside = document.createElement('div');
+  outside.setAttribute('data-rightbar-col', '');
+  outside.textContent = 'Unrelated sidebar';
+  document.body.append(outside);
+  expect(canStartFind(outside, document)).toBe(false);
+  expect(escapeDismissesFind(outside)).toBe(false);
 });

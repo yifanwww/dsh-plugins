@@ -112,24 +112,25 @@ owns either plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                      | Implementation to follow                                                                                                                  |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.               |
-| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.    |
-| Read workspace data and draw a view       | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                  |
-| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                         |
-| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                 |
-| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.     |
-| Find text in the open conversation        | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat text, owns the bar and highlights, and keeps the surface contract internal. |
+| Need                                        | Implementation to follow                                                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module     | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                              |
+| React to a key without changing the draft   | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                   |
+| Read workspace data and draw a view         | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                 |
+| Read external data on the host              | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                        |
+| Observe sessions and persist preferences    | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                                |
+| Offer settings to another plugin            | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                    |
+| Find text in a conversation or file preview | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal. |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.
 Distinguish a proposed connection from an agreed plan. Describe which parts work as each
 component adds support.
 
-[Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view first. A shared
-surface contract for file preview, terminal and plugin pages is still proposed; those pages do
-not register a Find surface yet.
+[Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view and the
+built-in plain-text, Markdown and default Code file previews. A shared surface contract for
+terminal, other file renderers and plugin pages is still proposed; those pages do not
+register a Find surface yet. The opt-in CodeMirror file preview keeps its own native Find.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

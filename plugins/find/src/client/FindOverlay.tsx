@@ -31,15 +31,16 @@ function measureBar(find: FindController, bar: HTMLElement): BarGeometry | null 
   const surface = find.getSurface();
   const view = bar.ownerDocument.defaultView;
   if (surface === null || view === null) return null;
-  const conversation = surface.conversation.getBoundingClientRect();
-  if (!(conversation.width > 0) || !(view.innerWidth > 0)) return null;
+  const frame = surface.frame.getBoundingClientRect();
+  if (!(frame.width > 0) || !(view.innerWidth > 0)) return null;
   const inset = 12;
   // The chat flow is the reading column. In particular, a floating right
   // sidebar can overlap the wider conversation container without resizing it.
-  const flow = surface.flow.getBoundingClientRect();
-  const hasFlowWidth = flow.width > 0;
-  const areaLeft = hasFlowWidth ? Math.max(conversation.left, flow.left) : conversation.left;
-  const areaRight = hasFlowWidth ? Math.min(conversation.right, flow.right) : conversation.right;
+  // A file preview uses its rendered text root as the reading column.
+  const reading = surface.content.getBoundingClientRect();
+  const hasReadingWidth = reading.width > 0;
+  const areaLeft = hasReadingWidth ? Math.max(frame.left, reading.left) : frame.left;
+  const areaRight = hasReadingWidth ? Math.min(frame.right, reading.right) : frame.right;
   const width = Math.min(440, areaRight - areaLeft - inset * 2, view.innerWidth - inset * 2);
   if (width <= 0) return null;
   const left = Math.min(
@@ -47,7 +48,9 @@ function measureBar(find: FindController, bar: HTMLElement): BarGeometry | null 
     Math.max(inset, view.innerWidth - width - inset),
   );
   const barHeight = bar.getBoundingClientRect().height || 44;
-  const top = Math.max(8, Math.min(conversation.top + inset, view.innerHeight - barHeight - 8));
+  const viewport = surface.viewport.getBoundingClientRect();
+  const anchorTop = viewport.height > 0 ? viewport.top : frame.top;
+  const top = Math.max(8, Math.min(anchorTop + inset, view.innerHeight - barHeight - 8));
   return { top, left, width };
 }
 
@@ -82,7 +85,7 @@ function CloseIcon(): ReactNode {
   );
 }
 
-/** The frame-wide browser-style Find bar for the active conversation. */
+/** The frame-wide browser-style Find bar for the active reading surface. */
 export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
   const snapshot = useSyncExternalStore(find.subscribe, find.getSnapshot, find.getSnapshot);
   const barRef = useRef<HTMLElement>(null);
@@ -103,7 +106,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (isFindShortcut(event, document)) {
-        if (!canStartFind(event.target, document) || !find.open()) return;
+        if (!canStartFind(event.target, document) || !find.open(event.target)) return;
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -143,16 +146,25 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(bar);
     const surface = find.getSurface();
-    if (observer !== null && surface !== null) observer.observe(surface.conversation);
+    if (observer !== null && surface !== null) {
+      const observed = new Set<Element>();
+      for (const element of [surface.frame, surface.content, surface.viewport]) {
+        if (observed.has(element)) continue;
+        observed.add(element);
+        observer.observe(element);
+      }
+    }
     return () => {
       window.removeEventListener('resize', update);
       window.clearInterval(timer);
       observer?.disconnect();
     };
-  }, [snapshot.open, find]);
+  }, [snapshot.open, snapshot.surfaceVersion, find]);
 
   if (!snapshot.open) return null;
 
+  const isFile = snapshot.target === 'file';
+  const searchLabel = isFile ? t('labelFile') : t('label');
   const hasQuery = snapshot.query !== '';
   const hasMatches = snapshot.total > 0;
   const canStartSearch = hasQuery && !snapshot.searched;
@@ -193,7 +205,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
       className={styles.bar}
       style={barStyle}
       role="search"
-      aria-label={t('label')}
+      aria-label={searchLabel}
       data-dshai-find=""
       onKeyDown={onBarKeyDown}
     >
@@ -204,9 +216,9 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
           className={styles.input}
           type="text"
           role="searchbox"
-          aria-label={t('placeholder')}
+          aria-label={searchLabel}
           aria-describedby={snapshot.partial ? noteId : undefined}
-          placeholder={t('placeholder')}
+          placeholder={searchLabel}
           value={snapshot.query}
           spellCheck={false}
           autoComplete="off"
@@ -264,7 +276,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
       {snapshot.partial && (
         <div className={styles.meta}>
           <span id={noteId} className={styles.note} role="note">
-            {t('loadedOnly')}
+            {t(isFile ? 'loadedFileOnly' : 'loadedOnly')}
           </span>
         </div>
       )}
