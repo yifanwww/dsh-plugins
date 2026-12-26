@@ -43,7 +43,7 @@ test('Ctrl+F opens the bar, focuses the query, searches and closes with Escape',
   const input = screen.getByRole('searchbox', { name: 'Find in conversation' });
   expect(document.activeElement).toBe(input);
   expect(controller.getSnapshot().open).toBe(true);
-  expect(screen.getByText('Conversation')).toBeTruthy();
+  expect(screen.queryByRole('note')).toBeNull();
 
   fireEvent.change(input, { target: { value: 'needle' } });
   expect(screen.getByRole('status').textContent).toBe('1 of 2');

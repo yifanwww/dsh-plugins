@@ -1,19 +1,21 @@
 /*
- * CSS Custom Highlight colors follow the theme's amber state token. Text keeps
- * its normal foreground color; the current match adds an underline as a second
- * cue that does not depend on color alone.
+ * Both highlight levels use the theme's amber state token. Other matches use a
+ * light tint; the current match uses a stronger tint. Text keeps its normal
+ * foreground color.
  */
 ::highlight(dshai-find-match) {
-  background-color: rgba(255, 193, 7, 0.3);
-  background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
+  background-color: rgba(255, 193, 7, 0.18);
+  background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
 }
 
 ::highlight(dshai-find-current) {
   background-color: rgba(255, 166, 0, 0.62);
   background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, transparent);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
+}
+
+body[data-ds-dark-theme] ::highlight(dshai-find-match) {
+  background-color: rgba(255, 193, 7, 0.3);
+  background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
 }
 
 @media (forced-colors: active) {
@@ -25,6 +27,5 @@
   ::highlight(dshai-find-current) {
     background-color: Highlight;
     color: HighlightText;
-    text-decoration: underline;
   }
 }

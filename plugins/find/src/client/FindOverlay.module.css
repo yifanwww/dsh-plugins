@@ -6,7 +6,7 @@
   overflow: hidden;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 12px;
-  background: var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-1));
+  background: var(--dsw-alias-bg-layer-1);
   box-shadow:
     0 12px 36px rgb(0 0 0 / 18%),
     0 2px 8px rgb(0 0 0 / 10%);
@@ -16,20 +16,12 @@
   line-height: 1.4;
 }
 
-.bar:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow:
-    0 12px 36px rgb(0 0 0 / 18%),
-    0 2px 8px rgb(0 0 0 / 10%),
-    0 0 0 1px var(--dsw-alias-brand-primary);
-}
-
 .row {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 42px;
-  padding: 6px 6px 6px 11px;
+  min-height: 36px;
+  padding: 4px 6px 4px 11px;
 }
 
 .searchIcon {
@@ -110,15 +102,10 @@
 .meta {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 12px 7px 35px;
+  padding: 0 12px 5px 35px;
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
   line-height: 1.35;
-}
-
-.target {
-  flex: none;
 }
 
 .note {

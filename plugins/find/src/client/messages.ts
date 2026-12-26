@@ -1,21 +1,11 @@
 export const NS = 'find';
 
 export type FindMessageKey =
-  | 'label'
-  | 'placeholder'
-  | 'target'
-  | 'previous'
-  | 'next'
-  | 'close'
-  | 'count'
-  | 'emptyCount'
-  | 'noMatches'
-  | 'loadedOnly';
+  'label' | 'placeholder' | 'previous' | 'next' | 'close' | 'count' | 'emptyCount' | 'noMatches' | 'loadedOnly';
 
 export const en: Record<FindMessageKey, string> = {
   label: 'Find in conversation',
   placeholder: 'Find in conversation',
-  target: 'Conversation',
   previous: 'Previous match',
   next: 'Next match',
   close: 'Close Find',
@@ -28,7 +18,6 @@ export const en: Record<FindMessageKey, string> = {
 export const zh: Record<FindMessageKey, string> = {
   label: '在对话中查找',
   placeholder: '在对话中查找',
-  target: '对话',
   previous: '上一个匹配项',
   next: '下一个匹配项',
   close: '关闭查找',

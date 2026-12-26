@@ -259,17 +259,13 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
       <span className={styles.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">
         {status}
       </span>
-      <div className={styles.meta}>
-        <span className={styles.target}>{t('target')}</span>
-        {snapshot.partial && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span id={noteId} className={styles.note} role="note">
-              {t('loadedOnly')}
-            </span>
-          </>
-        )}
-      </div>
+      {snapshot.partial && (
+        <div className={styles.meta}>
+          <span id={noteId} className={styles.note} role="note">
+            {t('loadedOnly')}
+          </span>
+        </div>
+      )}
     </section>
   );
 }

@@ -49,9 +49,10 @@ keeps the wider direction for later surfaces.
   not clipped by the conversation scroller. Measuring from the reading column rather than
   the wider conversation container keeps it clear of a floating right sidebar.
 - **Highlights use DOM ranges, not injected elements.** [highlight.ts](../src/client/highlight.ts)
-  paints every match through the CSS Custom Highlight API; the current match has its own
-  highlight and underline so it does not depend on colour alone. If the API is unavailable,
-  counts and navigation still work without painting. The theme colours live in
+  paints every match through the CSS Custom Highlight API. Other matches use a light amber
+  tint and the current match uses a stronger amber tint, without changing the text decoration.
+  The other-match tint is softer in light mode and slightly stronger in dark mode. If the API
+  is unavailable, counts and navigation still work without painting. The theme colours live in
   [find.css](../src/client/find.css).
 - **Reveal uses the reading band.** [scroll.ts](../src/client/scroll.ts) selects the first match
   visible in the conversation's reading band, or the first below it, then scrolls as little as
@@ -149,13 +150,16 @@ ordinary DOM or must use its own view model to highlight or navigate.
 
 Today there is only one surface: the main rendered conversation's Chat view. Its rendered
 presence decides whether the shortcut applies. A conversation owns several scroll roots
-(outer and nested), and the reveal logic walks those ancestors.
+(outer and nested), and the reveal logic walks those ancestors. Because it is the only Find
+surface, the bar does not show a permanent target label; its footer appears only for the
+loaded-history completeness notice.
 
 For later surfaces the target should be the reading surface the person last focused or clicked,
 not the whole window. For example, GitHub's list and detail can be separate roots of one
-surface. Show the target's name in the bar and lock it while the bar is open. Switching to
-another reading surface starts a new Find there. Keep the conversation fallback until focus
-behavior with sidebars, dialogs and the composer has been tested.
+surface. When multiple reading surfaces can share the bar, show the target's name and lock it
+while the bar is open. Switching to another reading surface starts a new Find there. Keep the
+conversation fallback until focus behavior with sidebars, dialogs and the composer has been
+tested.
 
 Terminal input and editor-like previews may have their own meaning for `Ctrl+F`. A future
 adapter should let such a surface own the shortcut or reuse its native Find instead of adding
