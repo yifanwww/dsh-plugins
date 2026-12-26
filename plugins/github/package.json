@@ -5,6 +5,14 @@
   "description": "View issues and pull requests from selected GitHub repositories inside DSH.",
   "license": "MIT",
   "type": "module",
+  "author": "yifanwww <yifanw1101@gmail.com> (https://github.com/yifanwww)",
+  "bugs": {
+    "url": "https://github.com/yifanwww/dsh-plugins/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yifanwww/dsh-plugins.git"
+  },
   "scripts": {
     "build": "node ../../scripts/build-host.mjs && node ../../scripts/build-client.mjs",
     "clean": "rimraf coverage lib",
