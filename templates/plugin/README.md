@@ -4,14 +4,14 @@
 
 ## Install
 
-Follow the [workspace setup](../../docs/development.md) and build the plugin from the workspace root.
+Install from the npm registry in a CLI-managed profile.
 
 ```sh
-pnpm --filter {{PACKAGE_NAME}} build
+dsh plugin add {{PACKAGE_NAME}}
 ```
 
-In **Plugins → Add plugin**, enter the absolute path to `plugins/{{SLUG}}` to
-[link your checkout](../../docs/development.md#link-a-checkout). To uninstall, use **Plugins**.
+On Desktop, enter `{{PACKAGE_NAME}}` in **Plugins → Add plugin**.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove {{PACKAGE_NAME}}`.
 
 ## What it does
 
@@ -33,14 +33,17 @@ The badge appears only while the conversation composer is mounted.
 
 ## Development
 
-Edit `src/client/index.tsx`. Rebuild with the command above, then run these checks from
-the workspace root.
+Edit `src/client/index.tsx`. Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh
+pnpm --filter {{PACKAGE_NAME}} build
 pnpm --filter {{PACKAGE_NAME}} lint
 pnpm --filter {{PACKAGE_NAME}} typecheck
 pnpm --filter {{PACKAGE_NAME}} test
 ```
+
+After building, [link your checkout](../../docs/development.md#link-a-checkout) at
+`plugins/{{SLUG}}` to try local changes.
 
 ## Changelog
 

@@ -24,8 +24,11 @@ Start with the shared rules below, then follow the links for the package you are
   preparation, which derives the dated changelog section from the changes since the last release
   and removes the slug. Follow the [release conventions](docs/conventions.md#releases). List only
   publishable plugins in the root README catalog; keep private plugins in this agent map.
-- **Keep guidance current.** When behavior, commands or boundaries change, update the owning
-  guide and its pointers in the same change. Verify them against the implementation.
+- **Keep guidance current.** Follow the [architecture map](ARCHITECTURE.md#choosing-a-plugin-boundary)
+  to the owning guide. Record [intent, decisions and open questions](.agents/skills/maintain-documents/SKILL.md#documenting-a-design)
+  there, even before implementation. Revisit proposals as evidence arrives. Update the guide
+  and its pointers when design, behavior, commands or boundaries change. Verify current claims
+  against the code and flag unmet requirements.
 - **Learn from recurring mistakes.** Trace why the guidance or checks missed a repeated mistake
   or lasting correction. Make the smallest fix in scope, preferably a reliable check for an
   objective rule. Keep one-off requests local and flag uncertain policy changes for a decision.
@@ -40,21 +43,23 @@ Start with the shared rules below, then follow the links for the package you are
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown.                |
 | [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                                          |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                                              |
-| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint base configuration, imported by each plugin's `eslint.config.mjs`.                                                   |
+| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint configuration for plugins and private helper packages.                                                               |
 | [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                                             |
-| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, validation, lint and tests on branch pushes, including bundled Markdown changes.                                            |
-| [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks for Markdown and root guides.                                                                                 |
+| [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, plugin checks, lint and tests on [matching branch pushes](docs/testing.md#hooks-and-ci), including bundled Markdown.        |
+| [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks on every branch push.                                                                                         |
 
 ## Shared documents
 
 | File                                                               | When to Read                                                                                        |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                             |
-| [Architecture](ARCHITECTURE.md)                                    | Changing bundle loading, runtime boundaries, service ownership or persistence.                      |
+| [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.              |
 | [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.              |
 | [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.              |
 | [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
 | [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.          |
+| [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.           |
+| [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                            |
 | [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.        |
 | [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs. |
 

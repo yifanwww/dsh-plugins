@@ -218,11 +218,12 @@ Then bump `version` (first release `0.1.0`) and add a `## {version} ({date})` se
 sections. Remove the plugin's slug from `pending-releases.json` in the same release commit, leaving
 `[]` if no plugins remain. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
-For an unpublished plugin, use the starter's
-[local installation instructions](../templates/plugin/README.md#install). When preparing the first
-npm release, switch the README to the published package name as in
-[Composer focus](../plugins/composer-focus/README.md#install). For dsh compatibility use
-[version gating](reliability.md#version-gating).
+
+Use the [starter's README](../templates/plugin/README.md#install) from the first commit, even
+while the plugin is private. Show the npm package name in the CLI and Desktop installation
+instructions. Keep [local linking](development.md#link-a-checkout) under **Development**.
+At release, verify the README commands against the manifest and check
+[dsh compatibility](reliability.md#version-gating).
 
 Write for someone deciding whether to install or update the plugin.
 

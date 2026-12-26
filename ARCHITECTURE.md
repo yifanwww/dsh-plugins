@@ -4,6 +4,10 @@ Each directory in [plugins/](plugins/) is an independently installable bundle. D
 (dsh) owns the profile, the Node.js host and the Web or Desktop page. The workspace supplies the
 packages and their build tools. No workspace process needs to run alongside dsh.
 
+A user can install one plugin, disable another and keep using the first. This shapes both how
+we share code and where state lives. Start with [choosing a plugin boundary](#choosing-a-plugin-boundary)
+for examples, or [shared helpers](#shared-helper-packages) for code used by several plugins.
+
 ```mermaid
 flowchart TB
     profile["Profile selects bundles"] --> patch["Cordis patch layers"]
@@ -26,8 +30,9 @@ only affects the page still needs an enabled row, as the
 1. The profile selects packages in `dsh.profile.bundles`. An npm install uses the published
    tarball, which contains the built runtime files. An absolute directory install links the
    checkout after its files have been built locally. Source installs from GitHub are not supported
-   because generated runtime files are not committed. Private helper packages under `packages/*`
-   are not installed from npm: consuming plugins bundle them into their own runtime files.
+   because generated runtime files are not committed. A link exposes the whole checkout directory
+   for that package. The [published file list](docs/conventions.md#package-layout) determines
+   which assets the installed copy can read.
 2. Each [manifest](templates/plugin/package.json) points `dsh.bundle.patch` at a
    [patch](templates/plugin/cordis.patch.yml) that inserts the plugin by package name. Later layers
    take precedence, with the user's patch last. Replacing a row's `config` replaces the whole value.
@@ -41,10 +46,11 @@ only affects the page still needs an enabled row, as the
 
 ## Shared helper packages
 
-Shared code lives under `packages/*` only after a second plugin needs the same implementation.
-These packages are private, source-only, and never published. A consuming plugin lists one only in
-`devDependencies` as `workspace:*`. The client and host bundlers inline runtime helpers into that
-plugin's generated output; test-only helpers are imported only by tests and test configuration.
+Keep a helper local until a second plugin needs the same implementation. Each consumer bundles
+its own copy so a user can install or upgrade it without installing a private workspace package.
+Those copies cannot coordinate state across plugins. If two plugins must see the same object,
+use a dsh service or a runtime dependency that provides the required identity. See the
+[dependency rules](docs/conventions.md#dependencies) for manifest and bundling details.
 
 [host-http](packages/host-http/README.md) holds stateless Fetch-route plumbing shared by GitHub
 and Git History: JSON responses, guarded handlers, request parsing, optional subprocess lookup, and
@@ -60,12 +66,10 @@ accessible expanded state, hidden body and the styles for them. Each plugin keep
 translations and save behavior, and the package's stylesheets are bundled into that plugin's
 client script.
 
-Code whose module identity or state must be shared is not a bundling candidate; it belongs in a DSH
-service or a declared runtime dependency.
-
 [test-support](packages/test-support/README.md) holds test-only helpers shared by the plugins:
 Vitest assertions that preserve narrowing, package-name parsing for metadata tests and the
-UI-primitives stand-in for browser tests. It is never bundled into plugin runtime output.
+UI-primitives stand-in for browser tests. Keep it out of runtime imports. This boundary
+[currently depends on review](docs/tech-debt.md#private-helpers-in-runtime-code).
 
 ## Who owns state
 
@@ -80,26 +84,46 @@ UI-primitives stand-in for browser tests. It is never bundled into plugin runtim
 Storage namespaces stay stable across npm package renames. For example,
 [`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `dsh-plugin-github`.
 
-The browser and host never import one another. Put code both need in `src/shared/`, which
-must run independently of either side. For example, when someone selects a workspace,
-[Git History](plugins/git-history/docs/history.md) sends its ID to a host route. The host resolves
-the path through dsh, runs Git through the subprocess service and returns a page of commits. The
-browser computes the graph. The checkout remains the source of truth for Git history.
+The browser and Host never import one another. Put portable logic they both need in
+`src/shared/`. A shared type describes the expected data. The receiving side still has to
+check the values that determine what it will read or change.
+
+### Following a workspace selection
+
+1. The [Git History view](plugins/git-history/src/client/history-view.tsx) sends a workspace ID
+   and offset to the authenticated commits route. The browser owns selection and scroll position.
+2. The [Host](plugins/git-history/src/host/index.ts) resolves the ID against the current dsh
+   registry, checks the offset and probes the work tree. A remembered selection can outlive
+   a workspace registration, so a path cached by the page cannot authorize a Git read.
+3. The [Git runner](plugins/git-history/src/host/git.ts) returns commits in child-before-parent
+   order. The page can draw a partial graph and extend it as more parents arrive. The checkout
+   can change between reads. The [refresh guide](plugins/git-history/docs/history.md#refresh-and-memory)
+   explains which changes the page detects and where it can miss one.
+
+### Sharing a settings page
+
+Git History and OS Notifications each bundle the card UI. Both claim the same page through
+the `pluginSettings` service. The [page provider](plugins/settings-plugins/docs/cards.md#lifetime-and-diagnosis)
+counts claims so disabling one contributor leaves the page available to the other.
+The contributors start their main features outside the optional injection, so disabling the
+provider removes the controls while history and notifications keep working. The provider never
+owns either plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                      | Implementation to follow                                                                                                                      |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                   |
-| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) scopes a window listener to the plugin and focuses the current session's input. |
-| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                             |
-| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                     |
-| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.         |
+| Need                                      | Implementation to follow                                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.            |
+| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser. |
+| Read workspace data and draw a view       | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.               |
+| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                      |
+| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.              |
+| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.  |
 
-The settings integration is optional at runtime. The two contributors can run independently of
-the page provider. Shared build tooling lives in [scripts/](scripts/). Introduce a private shared
-package only when multiple plugins actually need the same implementation; bundle it into each
-consumer as described above.
+Keep decisions about a single interaction in its linked guide. Update this map when a change
+affects how plugins depend on each other, where data lives or which side owns a capability.
+Distinguish a proposed connection from an agreed plan. Describe which parts work as each
+component adds support.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

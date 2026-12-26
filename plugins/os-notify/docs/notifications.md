@@ -27,10 +27,17 @@ notification. A removed session or a window hidden to the tray can prevent navig
 
 ## Preference lifecycle
 
-[The store](../src/client/settings.ts) starts with [client defaults](../src/client/constants.ts), loads on
-activation and reloads on window focus unless a save is underway. Changes take effect immediately.
-A failed POST restores the previous values and exposes the error. The browser request timeout
-is eight seconds.
+[The card](../src/client/settings-card.tsx) and the observer read the same
+[store](../src/client/settings.ts). The observer can run without a mounted card, so
+[activation](../src/client/index.tsx) loads preferences and registers the window focus listener.
+The store starts with [client defaults](../src/client/constants.ts). Changes take effect
+immediately. A failed POST restores the previous values and exposes the error. The browser
+request timeout is eight seconds.
+
+Focus reloads pick up changes saved by other windows. The store skips a new read during a
+save, but a read already in flight can still replace a confirmed edit. Both the card and the
+observer then use the older values until the store reloads. See the
+[ordering example](../../../docs/tech-debt.md#notification-settings-after-a-save).
 
 [The host](../src/host/index.ts) registers authenticated GET and POST handlers at
 `/api/dsh-plugin-os-notify/config`. The file is `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`.

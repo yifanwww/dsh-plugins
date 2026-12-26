@@ -17,6 +17,9 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 | [Agent map](../../../AGENTS.md)                         | Keep essential constraints, commands and task-based links discoverable in roughly 100 lines.                                                                                   |
 | [Architecture](../../../ARCHITECTURE.md)                | Explain runtime boundaries, package loading, communication and state ownership.                                                                                                |
 | [Shared guides](../../../docs/)                         | Cover workspace development, testing, conventions and reliability. Keep historical dsh evidence in [references](../../../docs/references/).                                    |
+| [Helper packages](../../../packages/)                   | Explain the shared contract and what consumers still own in the package README. See [Host storage](../../../packages/host-storage/README.md).                                  |
+| [Quality](../../../docs/quality.md)                     | Assess current evidence by plugin and shared layer. Follow the [reassessment routine](../../../docs/quality.md#reassessment) when confidence changes.                          |
+| [Technical debt](../../../docs/tech-debt.md)            | Record a confirmed gap, its effect and the evidence needed to close it.                                                                                                        |
 | `plugins/<slug>/README.md`                              | Help a user install, try, configure and troubleshoot one plugin. This can appear in Plugin Manager.                                                                            |
 | `plugins/<slug>/docs/`                                  | Keep implementation details, integration contracts and specialized verification with the owning plugin. See the [card guide](../../../plugins/settings-plugins/docs/cards.md). |
 | `plugins/<slug>/docs/DETAIL*.md`                        | Supply Plugin Manager artwork when declared by the locale. Follow the [metadata rules](../../../docs/conventions.md#plugin-manager-metadata).                                  |
@@ -24,16 +27,46 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 | [pending-releases.json](../../../pending-releases.json) | Record plugin slugs waiting for a release in the shared list. Remove each slug when releasing, according to the [release conventions](../../../docs/conventions.md#releases).  |
 | [Template](../../../templates/plugin/)                  | Keep the generated README and changelog usable after `pnpm new` substitutes the Markdown tokens.                                                                               |
 
+## Documenting a design
+
+Start in the guide that owns the behavior, even before code exists. Record the goal, the
+constraints and why each decision matters. Mark proposals and open questions clearly. Say
+what observation would settle a question. When tests or feedback change the answer, revise
+the same guide and any summaries that depend on it. If the implementation falls short of a
+requirement, keep the requirement and describe the gap.
+
+For example, follow the [agent map](../../../AGENTS.md#shared-documents) through
+[workspace selection](../../../ARCHITECTURE.md#following-a-workspace-selection) to
+[Git History pagination](../../../plugins/git-history/docs/history.md#when-refs-move-between-pages).
+If proposing a way to detect moving refs, put the trade-off and the comparison that would
+settle it there. If a trial catches branch changes but misses tag changes, record that limit.
+Update the architecture summary if the Host and page would need a new contract. Mark that
+connection as proposed until both sides support it.
+
+## Diagrams and evidence
+
+- Use Mermaid when a relationship is easier to follow visually, as in the
+  [bundle loading flow](../../../ARCHITECTURE.md). Use a table for ownership and lifetimes.
+  Label planned paths explicitly and update the diagram when the surrounding claims change.
+- Link current behavior to a source entry point or focused test. For dsh behavior, identify
+  the version and distinguish a documented contract from a local observation, as in the
+  [dsh reference](../../../docs/references/plugin-development-notes.md).
+- Describe what each check establishes. A mock can demonstrate response ordering. A live
+  interaction is needed to establish what users see in dsh. Keep proposed checks out of the
+  runnable command list and put reproducible unresolved gaps in the debt guide.
+
 ## Writing and maintenance
 
 - Lead READMEs with a human-readable title and the outcome. Keep agent routing, repeated build
   explanations, dedicated formatting sections and publishing instructions out of them.
 - Use the plugin README headings **Install**, **What it does**, **Usage**, **Limitations**,
-  **Development** and **Changelog**. For published packages, give the dsh install command with
-  the npm package name. For unpublished plugins, link to the shared local workflow. Git checkouts require a build before linking.
+  **Development** and **Changelog**. Write private and public plugin READMEs alike. Follow
+  the [starter](../../../templates/plugin/README.md#install) for CLI and Desktop installation
+  and removal using the npm package name. Keep checkout instructions under **Development**.
 - Update the guide that owns a fact and link to it from other pages. Verify claims against
   source, configuration and tests. Distinguish checks run locally from those enforced by CI.
-- For a topic that needs a separate guide, use `docs/<topic>.md` for shared guidance or
+- When a topic's decisions and failure modes make its parent hard to use, move the detail
+  into a guide and leave a summary and link in the parent. Use `docs/<topic>.md` for shared guidance or
   `plugins/<slug>/docs/<topic>.md` for one plugin. Use lowercase hyphenated filenames,
   relative links and a “See also” section for neighboring guides. Add a task-based pointer
   to the matching **File** and **When to Read** table in the [agent map](../../../AGENTS.md).

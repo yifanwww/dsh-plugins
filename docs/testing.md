@@ -43,19 +43,31 @@ review the diff and confirm a second pass makes no further edits.
 | `pnpm test`         | Runs the plugin and shared-package tests in one Vitest process.                                                                                                                                        | Needs no build. Accepts filters or coverage. Uses local fixtures and stand-ins. Does not launch dsh.                                    |
 
 For Markdown changes, also verify template paths after substitution and copied commands against
-package manifests and tags.
+package manifests and tags. The link checker can find a missing target, but a working link
+can still lead to an outdated claim. Compare command descriptions with the scripts and workflows.
+
+### Checks that need manual review
+
+- Check [helper dependencies](conventions.md#dependencies) in the changed manifests and follow
+  production imports into shared packages. Lint covers the [runtime import rules](conventions.md#runtime-imports).
+  It leaves [test helper imports](tech-debt.md#private-helpers-in-runtime-code) to review.
+- Compare the published file list with assets read at runtime. A source test can read a file
+  that the installed plugin lacks, as the [skill body example](tech-debt.md#skill-body-in-the-published-package)
+  illustrates.
+
+### Hooks and CI
 
 The [pre-commit hook](../.husky/pre-commit) runs [lint-staged](../.lintstagedrc.json) to format
 matching staged files. The hook and Git History browser demo run locally only.
 
-Two workflows run on branch pushes using Ubuntu and Node 26.
+Two workflows cover branch pushes on Ubuntu with Node 26.
 
-- [Documentation](../.github/workflows/docs.yml) runs `pnpm check:docs` when Markdown or anything
-  in the root `docs/` directory changes. A prose-only push needs no build.
+- [Documentation](../.github/workflows/docs.yml) runs `pnpm check:docs` on every branch push,
+  including code-only changes. It needs no build.
 - [Regular Jobs](../.github/workflows/regular.yml) runs for changes outside Markdown, root `docs/`
   and `LICENSE`. Plugin assets and `plugins/*/docs/DETAIL*.md` also trigger it, so edits to the
   [bundled skill](../plugins/skill-creator/assets/skill/skill-creator.md) run its provider tests.
-  The build job runs `build`, `check` and `typecheck` in order. The lint job runs `pnpm run lint`.
+  The build job runs `build`, `check:plugin` and `typecheck` in order. The lint job runs `pnpm run lint`.
   The test job runs `pnpm run test --coverage` and writes the report to `coverage/` with
   no threshold.
 
@@ -117,6 +129,11 @@ pnpm test --project @dshai/github
 
 Pass `--project` or `--coverage` to `pnpm test`; pnpm forwards those arguments to Vitest.
 
+- **Overlapping requests.** Control completion order with deferred replies. Start the older
+  read, complete the newer operation, then resolve or reject the first read. Assert the
+  visible result and error state after each step. The
+  [notification settings example](tech-debt.md#notification-settings-after-a-save) shows why
+  waiting for a fixed delay can miss a failure.
 - **Host routes.** Prefer mocking filesystem access with an in-memory stand-in, as in the
   [OS Notifications host tests](../plugins/os-notify/src/host/__tests__/host.test.ts). If mocking
   is not enough, ask the developer before using a temporary storage directory, and remove it in

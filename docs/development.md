@@ -16,8 +16,8 @@ pnpm new composer-badge --title "Composer badge" --description "Show a badge bel
 ```
 
 [The generator](../scripts/new-plugin.mjs) copies the [starter](../templates/plugin/), fills in
-the manifest, patch, locale and README, and builds the initial client. It refuses an existing
-directory. The starter renders a badge in `conversation.composer.dock`.
+the manifest, patch, locale and README, and builds the initial Host and client. It refuses an
+existing directory. The starter renders a badge in `conversation.composer.dock`.
 
 1. Pick the [runtime boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and look up the
    [dsh contract](references/plugin-development-notes.md#finding-dsh-apis) for the service

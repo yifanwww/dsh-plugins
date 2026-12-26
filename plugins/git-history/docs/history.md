@@ -62,9 +62,20 @@ check for a visible page with `document.hasFocus()` set. Returning from a termin
 **Refresh** button, this calls the quiet refresh of the loaded range. There is no polling.
 
 While the end marker is visible, load another page if there is more data and no request or
-load-more error blocks it. Retry or refresh resumes loading after a failure. Offsets refer to a
-moving log. Inconsistent totals trigger a refresh, but ref changes that preserve the count can
-still shift a page boundary.
+load-more error blocks it. Retry or refresh resumes loading after a failure.
+
+### When refs move between pages
+
+Counting only on the first page avoids traversing the entire history on each scroll. The view
+deduplicates commits by hash and refreshes if the merged count and `hasMore` contradict the
+original total. Request IDs discard superseded replies, but two successive reads can still
+observe different revisions. A ref change that preserves the count can leave an old commit in
+the loaded range and omit its replacement.
+
+An open question is whether to restart pagination when the selected refs change. Compare the
+loaded hashes after a same-count rewrite with a fresh read from offset zero. Measure the
+extra work on an unchanged repository before choosing a detection strategy. The
+[browser preview](#browser-preview) uses fixed pages and cannot settle this question.
 
 Settings live in `$DSH_HOME/storages/dsh-plugin-git-history/config.json`. The old `pageSize`
 can supply both counts. Keep the host limits in sync with the client constants.

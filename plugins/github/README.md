@@ -11,7 +11,7 @@ use `gh`, check that the account can read the repositories you want.
 gh auth login --hostname github.com
 ```
 
-Install the plugin from the npm registry in a CLI-managed profile:
+Install from the npm registry in a CLI-managed profile.
 
 ```sh
 dsh plugin add @dshai/github

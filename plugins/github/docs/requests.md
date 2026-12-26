@@ -27,7 +27,8 @@ passes argument arrays and noninteractive environment options. It sets a 30-seco
 an 8 MiB stdout limit per invocation. Keep credentials out of plugin settings and browser inputs.
 
 The issue list includes pull requests. Join pull metadata by number to identify direct review
-requests. If the pull lookup fails, direct review information can be incomplete. A repository
+requests. A failed pull lookup leaves the issues useful but can hide a direct review request
+from **Needs me**. Preserve the warning so users can tell when this filter is incomplete. A repository
 failure can yield partial results alongside warnings. Authentication, rate limits and other
 [fatal read errors](../src/host/github.ts) stop the list read. A failed comment or pull lookup in
 the detail view leaves the issue readable.
@@ -35,8 +36,11 @@ the detail view leaves the issue readable.
 ## Rendering and stale responses
 
 [The panel](../src/client/github-panel.tsx) keeps separate request counters for state, list and detail.
-Switching repository or state invalidates older list requests and clears selection. A refresh
-also reloads an open detail. Scope, item type and text filters operate on loaded results.
+A list and an open detail can refresh together. Starting one must not discard the other's reply.
+Switching repository or state invalidates older list requests and clears selection. To check
+this ordering, delay the first repository's reply until the second list appears. The second list
+should remain visible even if the delayed request fails. Scope, item type and text filters
+operate on loaded results.
 Check narrow layouts for focus moving to the detail heading and back to the selected row.
 
 GitHub supplies rendered descriptions and comments. [RichText](../src/client/ui.tsx) passes HTML

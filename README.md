@@ -45,8 +45,9 @@ pnpm new composer-badge --title "Composer badge" --description "Show a badge bel
 pnpm check:plugin
 ```
 
-Once you list the plugin in `README.md` and `AGENTS.md`, run `pnpm check` to validate both
-the plugins and the documentation.
+Link the new plugin's README from the [agent map](AGENTS.md#plugin-documents), then run
+`pnpm check` to validate the plugins and documentation. The starter sets `"private": true`.
+When the plugin is ready to publish on npm, remove that flag and add it to the catalog above.
 
 To try it locally, give **Plugins → Add plugin** the absolute path to `plugins/composer-badge`.
 This links the checkout. Edit `src/client/index.tsx` inside the plugin and run

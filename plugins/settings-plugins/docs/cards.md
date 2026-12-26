@@ -72,6 +72,12 @@ message.
 and declares its root-scoped list slot. Each disposer withdraws its claim once. The last withdrawal
 removes the section and its slot. The icon can stay registered while its section is absent.
 
+A claim tracks the contributor's lifetime, independent of whether its card is visible or
+folded. Keeping the claim in the browser module lets a contributor make the page available
+before the card can mount. Keep the count in the provider because the
+[shared UI package](../../../ARCHITECTURE.md#sharing-a-settings-page) is bundled separately
+into each contributor.
+
 If the page is missing, inspect the service and claim first. If the page is present but a card
 is missing, check the child slot, ID and component. A card with no claim of its own can appear
 while another plugin holds the page open, then vanish when that plugin unloads.
