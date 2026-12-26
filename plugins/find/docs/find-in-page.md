@@ -3,8 +3,8 @@
 > **Status.** Find is implemented for the open conversation's Chat view and for the built-in
 > plain-text, Markdown and default Code file previews against dsh 0.3.0-rc.5. Terminal,
 > PDF/image/HTML/spreadsheet/Office previews and the public page-surface contract remain
-> proposals. The package is private in this workspace, so this checkout is its only
-> distribution.
+> proposals. The plugin is packaged as `@dshai/find`; see the [package README](../README.md)
+> for installation, usage and limitations.
 
 ## Goal
 
