@@ -83,13 +83,15 @@ use the `.test.ts` or `.test.tsx` suffix. The root
 [vitest.config.ts](../vitest.config.ts) registers `plugins/*/vitest.config.ts` and
 `packages/*/vitest.config.ts` as projects. Each plugin and shared package with tests owns a complete
 `defineProject` config: its test glob, test environment, and any UI-primitives test alias stay local
-to that package. Project names default to the package names, so root filtering uses
-`pnpm test --project @dshai/github`. Coverage is root-level because project configs do not support
-it; the root config aggregates V8 coverage over `plugins/*/src` and `packages/*/src` excluding
-`__tests__`, and CI runs it with `pnpm run test --coverage`. Most projects run their tests in Node;
-DOM tests there start with `// @vitest-environment jsdom`. The settings package sets
-`environment: 'jsdom'` for its whole project. DOM tests use React Testing Library with real React,
-components, and jsdom;
+to that package. Browser plugins split that config by source directory: a `client` subproject runs
+`src/client/**/__tests__/**/*.test.{ts,tsx}` under jsdom, and a `host` subproject runs
+`src/{host,shared}/**/__tests__/**/*.test.ts` under Node. Root filtering uses the package name and
+selects both subprojects, as in `pnpm test --project @dshai/github`. Host-only plugins and shared
+packages keep a single Node project; the settings package sets `environment: 'jsdom'` for its whole
+project.
+Coverage is root-level because project configs do not support it; the root config aggregates V8
+coverage over `plugins/*/src` and `packages/*/src` excluding `__tests__`, and CI runs it with
+`pnpm run test --coverage`. DOM tests use React Testing Library with real React, components, and jsdom;
 [the shared primitives stand-in](../packages/test-support/src/ui-primitives.tsx) replaces only what dsh supplies
 from its runtime module table. The Host type-check project covers `src/host/`, `src/shared/` and
 their tests; browser plugins

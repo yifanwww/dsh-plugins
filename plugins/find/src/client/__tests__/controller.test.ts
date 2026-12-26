@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
 import { FindController, preservedMatchIndex } from '../controller.js';
 import { CURRENT_HIGHLIGHT_NAME, MATCH_HIGHLIGHT_NAME } from '../highlight.js';

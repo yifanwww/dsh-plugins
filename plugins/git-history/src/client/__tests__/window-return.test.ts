@@ -2,19 +2,19 @@
  * Unit tests for the return-to-window trigger that refreshes Git History when
  * the user comes back from a terminal or another application.
  */
-import { expect, test, type TestContext } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { onWindowReturn } from '../window-return.js';
-
-const testGlobals = globalThis as unknown as { window?: Window; document?: Document };
 
 interface PageOptions {
   visibility?: string;
   focused?: boolean;
 }
 
-function installPage(t: TestContext, { visibility = 'visible', focused = true }: PageOptions = {}) {
-  const originalWindow = testGlobals.window;
-  const originalDocument = testGlobals.document;
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function installPage({ visibility = 'visible', focused = true }: PageOptions = {}) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {
     visibilityState: visibility,
@@ -23,19 +23,13 @@ function installPage(t: TestContext, { visibility = 'visible', focused = true }:
       return this.focused;
     },
   });
-  testGlobals.window = window as unknown as Window;
-  testGlobals.document = document as unknown as Document;
-  t.onTestFinished(() => {
-    if (originalWindow === undefined) delete testGlobals.window;
-    else testGlobals.window = originalWindow;
-    if (originalDocument === undefined) delete testGlobals.document;
-    else testGlobals.document = originalDocument;
-  });
+  vi.stubGlobal('window', window);
+  vi.stubGlobal('document', document);
   return { window, document };
 }
 
-test('focus and visibility changes on the active page trigger a return refresh until disposal', (t) => {
-  const { window, document } = installPage(t);
+test('focus and visibility changes on the active page trigger a return refresh until disposal', () => {
+  const { window, document } = installPage();
   let returns = 0;
   const stop = onWindowReturn(() => {
     returns += 1;
@@ -50,8 +44,8 @@ test('focus and visibility changes on the active page trigger a return refresh u
   expect(returns, 'disposal removes both listeners').toBe(2);
 });
 
-test('hidden or unfocused pages do not refresh on window events', (t) => {
-  const { window, document } = installPage(t, { visibility: 'hidden', focused: false });
+test('hidden or unfocused pages do not refresh on window events', () => {
+  const { window, document } = installPage({ visibility: 'hidden', focused: false });
   let returns = 0;
   const stop = onWindowReturn(() => {
     returns += 1;
@@ -70,15 +64,9 @@ test('hidden or unfocused pages do not refresh on window events', (t) => {
   stop();
 });
 
-test('the helper is a no-op without a browser window or document', (t) => {
-  const originalWindow = testGlobals.window;
-  const originalDocument = testGlobals.document;
-  delete testGlobals.window;
-  delete testGlobals.document;
-  t.onTestFinished(() => {
-    if (originalWindow !== undefined) testGlobals.window = originalWindow;
-    if (originalDocument !== undefined) testGlobals.document = originalDocument;
-  });
+test('the helper is a no-op without a browser window or document', () => {
+  vi.stubGlobal('window', undefined);
+  vi.stubGlobal('document', undefined);
   const stop = onWindowReturn(() => {
     throw new Error('there is no page to return to');
   });

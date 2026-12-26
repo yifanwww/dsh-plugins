@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ConversationMatch } from '../conversation.js';
 import { pickInitialMatchIndex, revealMatch } from '../scroll.js';

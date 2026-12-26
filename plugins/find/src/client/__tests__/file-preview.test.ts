@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test } from 'vitest';
 import { inspectFilePreview, refreshFileSurface, resolveFilePreviewTarget } from '../file-preview.js';
 import { resolveFindTarget } from '../target.js';

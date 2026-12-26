@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test } from 'vitest';
 import { canStartFind, escapeDismissesFind, isFindShortcut, isInsideFindBar } from '../shortcut.js';
 import { addFilePreview, flowRow, plainTextPreview, setupConversation, setupFilePreview } from './fixtures.js';

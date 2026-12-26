@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test } from 'vitest';
 import { collectSearchBlocks, findConversationMatches, findConversationSurface } from '../conversation.js';
 import { flowRow, installRangeRects, setupConversation } from './fixtures.js';
