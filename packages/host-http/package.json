@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.vitest.json --noEmit"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-subprocess": "0.3.0-rc.1"
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-subprocess": "0.4.0-rc.1"
   }
 }

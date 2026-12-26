@@ -1,7 +1,8 @@
 # Find in page
 
 > **Status.** Find is implemented for the open conversation's Chat view and for the built-in
-> plain-text, Markdown and default Code file previews against dsh 0.3.0-rc.5. Terminal,
+> plain-text and Markdown file previews against dsh 0.4.0-rc.1. Code previews use DSH's
+> CodeMirror viewer and its own Find in file; Find leaves that shortcut alone. Terminal,
 > PDF/image/HTML/spreadsheet/Office previews and the public page-surface contract remain
 > proposals. The plugin is packaged as `@dshai/find`; see the [package README](../README.md)
 > for installation, usage and limitations.
@@ -20,8 +21,8 @@ owned by the page or service that has the data. They remain; Find does not repla
 ## Current implementation
 
 Find covers two reading surfaces: the **Chat view of the active conversation** and **loaded
-text previews in file preview tabs** using the built-in plain-text, Markdown and default Code
-renderers.
+plain-text and Markdown previews in file preview tabs** using the built-in plain-text and
+Markdown renderers. A CodeMirror code viewer keeps its own Find in file.
 
 - **One package, one Loader row.** `@dshai/find` has an empty Host entry and one browser module.
   The browser registers one component in the frame-wide `shell.overlay` slot, outside the
@@ -44,12 +45,12 @@ renderers.
   `[data-textpreview-state="text"][data-textpreview-url]`; that frame also carries the file
   address used as content identity. Find searches the rendered content root only:
   `[data-textpreview-plain]` for plain text, `[data-document-markdown]` for Markdown, and
-  `[data-code-preview] [data-code-block-content]` for the default Code renderer. Headers,
+  `[data-code-preview] [data-code-block-content]` for the older default Code renderer. Headers,
   path labels, banners, copy/language toolbars, navigator chrome and the **Load more**
   button are outside the root or excluded as chrome. PDF, image, HTML, spreadsheet, Office
-  and other renderers expose no text root and are not Find surfaces. The opt-in new file
-  preview (CodeMirror) keeps its own Find in file panel; Find leaves it its shortcut and
-  Escape handling.
+  and other renderers expose no text root and are not Find surfaces. A CodeMirror viewer
+  (`.cm-editor`, including DSH 0.4's `[data-code-viewer]` container) keeps its own Find in
+  file panel; Find leaves it its shortcut and Escape handling.
 - **Chrome is not content.** The shared walker excludes script/style/SVG, form controls,
   button/ARIA-button chrome, menu/toolbar/tooltip subtrees, contenteditable regions,
   hidden/display-none/visually-hidden subtrees, the conversation history control, the
@@ -129,8 +130,8 @@ renderers.
 - **IME is respected.** Composition never triggers navigation or closes the bar. Focus returns
   to the previous element only when it is still connected and focus is still in the bar.
 
-The live DOM contract observed in dsh 0.3.0-rc.5 is summarized here. These attributes are
-implementation anchors, not a public API; verify them on every dsh upgrade.
+The live DOM contract observed in dsh 0.4.0-rc.1 and 0.3.0-rc.5 is summarized here. These
+attributes are implementation anchors, not a public API; verify them on every dsh upgrade.
 
 | Anchor                                                          | Use                                                                        |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -144,9 +145,9 @@ implementation anchors, not a public API; verify them on every dsh upgrade.
 | `[data-textpreview-body]`                                       | Shared scroll body for plain text and Markdown previews.                   |
 | `[data-textpreview-plain]`                                      | Plain-text content root.                                                   |
 | `[data-document-markdown]`                                      | Renderer root for Markdown-style search and DOM highlighting.              |
-| `[data-code-preview] [data-code-block-content]`                 | Default Code content root and inner source scroller.                       |
+| `[data-code-preview] [data-code-block-content]`                 | Older default Code content root and inner source scroller.                 |
 | `[data-textpreview-more]`, `[data-textpreview-failed]`          | While present over content, remaining pages are not loaded.                |
-| `[data-code-preview] .cm-editor`                                | New CodeMirror preview; its native Find owns the shortcut.                 |
+| `.cm-editor` (including `[data-code-viewer] .cm-editor`)        | CodeMirror code viewer; its native Find owns the shortcut.                 |
 | `[data-rightbar-col]`                                           | Right-sidebar boundary for file-preview target selection.                  |
 | `[data-dockkit-pane]`, `[data-dockkit-float]`, active markers   | Pane or floating tab whose text preview receives a right-sidebar shortcut. |
 

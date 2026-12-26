@@ -1,9 +1,10 @@
 # Plugin development reference
 
 These are historical observations from **dsh 0.2.2-rc.5** (Desktop, profile `desktop`) with
-selected compatibility checks on **0.3.0-rc.1**. `[verified]` identifies observations from those
-runs, `[source]` the shipped implementation and `[docs]` the shipped documentation. Source paths
-and line numbers refer to those builds. `<repo>` stands for the absolute checkout path.
+selected compatibility checks on **0.3.0-rc.1** and **0.4.0-rc.1**. `[verified]` identifies
+observations from those runs, `[source]` the shipped implementation and `[docs]` the shipped
+documentation. Source paths and line numbers refer to the build named beside them. `<repo>`
+stands for the absolute checkout path.
 
 Use the [development guide](../development.md) for the current workflow and
 [testing guide](../testing.md) for the evidence needed on a new change.
@@ -87,7 +88,7 @@ plugins by package name, not by relative path, so Node resolution finds the inst
   "version": "0.0.0",
   "type": "module",
   "exports": { ".": "./lib/host/index.js" },
-  "engines": { "dsh": "^0.3.0-rc.1" },
+  "engines": { "dsh": "^0.4.0-rc.1" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
 ```
@@ -165,6 +166,11 @@ and rendered by `src/client/skeleton/InputBar.tsx:598` in this build.
 (`dsh-app-boot/src/plugin-compatibility.ts:51-53`). dsh refuses an incompatible bundle
 (`publish.md:66`). When `engines.dsh` is absent, dsh checks `@deepseek-ai/dsh*` peer ranges.
 The [compatibility table](../reliability.md#version-gating) shows the effect on prereleases.
+On 0.4.0-rc.1 a new plugin starts at `^0.4.0-rc.1`. Existing plugins keep their oldest floor
+when the code remains compatible and raise the cap to `<0.5.0`; Git History and OS Notifications
+moved to `^0.4.0-rc.1` because their migrations use the workspace-environment and
+associated-service-key changes. Live verification covers 0.4.0-rc.1; older floors rest on
+earlier observations and the API audit, and other 0.4.x releases remain unverified.
 
 ## 7. Dependencies of a linked package
 
@@ -192,5 +198,16 @@ hub added on 2026-12-13): the four plugins present at that time loaded with acti
 its OS Notifications card into that slot; the APIs their host and client halves use match that
 release. GitHub and Git History were outside that check.
 
-Those observations did not cover page rendering or live client HMR. The reload mechanism above
-comes from shipped code. See [live checks](../testing.md#live-check) to verify a current build.
+Re-checked on 0.4.0-rc.1 (2026-12-27) against the running Desktop profile: after rebuilding the
+linked packages and recomposing the profile through `plugin_manager`, all eight bundles pass
+version gating and their rows are active. The live client slot tree contains Find in
+`shell.overlay`, Mermaid in `conversation.chat.markdown.fence`, Git History and GitHub in
+`main` and `sidebar.panellist`, the `plugin-settings` section from settings-plugins, and both
+settings cards in `settings.plugins.card`; the sidebar shows GitHub and Git History, and
+`GET /dsh-mermaid/runtime.js` returns 200. Git History reads directories through
+`ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`, and OS
+Notifications injects `uiSession:sessionStatus`, as the 0.4 upgrade guides require.
+
+Full interactive rendering of every affected surface and live client HMR were not exercised.
+The reload mechanism above comes from shipped code. See [live checks](../testing.md#live-check)
+to verify a current build.

@@ -5,19 +5,23 @@
 [dsh-plugins.config.json](../dsh-plugins.config.json) records the development target.
 `engines.dsh` is the range each plugin supports. On a dsh upgrade, update the target, every
 plugin range and the [template](../templates/plugin/package.json). Preserve the oldest supported
-release for existing plugins and choose a cap that excludes incompatible versions.
+release for existing plugins when the code still supports it, move the floor when a migration
+needs a newer surface, and choose a cap that excludes incompatible versions. Do not lower a
+floor without verifying the older release.
 
 Both [the validator](../scripts/check-plugins.mjs) and [dsh](references/plugin-development-notes.md#6-version-gating)
-evaluate ranges with `includePrerelease: true`. For the current target these examples differ.
+evaluate ranges with `includePrerelease: true`. For the 0.4 target these examples differ.
 
-| Range                 | `0.2.2-rc.5` | `0.3.0-rc.1` | `0.3.0` |
+| Range                 | `0.3.0-rc.1` | `0.4.0-rc.1` | `0.4.0` |
 | --------------------- | ------------ | ------------ | ------- |
-| `>=0.2.2-rc.5 <0.4.0` | Yes          | Yes          | Yes     |
-| `^0.3.0-rc.1`         | No           | Yes          | Yes     |
-| `>=0.2.2-rc.5 <0.3.0` | Yes          | Yes          | No      |
-| `^0.2.2-rc.5`         | Yes          | No           | No      |
+| `>=0.2.2-rc.5 <0.5.0` | Yes          | Yes          | Yes     |
+| `>=0.3.0-rc.1 <0.5.0` | Yes          | Yes          | Yes     |
+| `^0.4.0-rc.1`         | No           | Yes          | Yes     |
+| `>=0.2.2-rc.5 <0.4.0` | Yes          | Yes          | No      |
+| `^0.3.0-rc.1`         | Yes          | No           | No      |
 
-A plain upper bound can admit the next prerelease while excluding its stable version. Check both.
+A plain upper bound can admit the next prerelease while excluding its stable version, while a
+caret on a 0.x version stops before the next minor's first prerelease. Check both.
 The validator rejects a malformed range or one excluding the recorded target. A missing range
 only produces a warning. Passing the comparison establishes no API or UI compatibility at other
 points in the range.

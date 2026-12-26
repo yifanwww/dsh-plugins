@@ -39,7 +39,7 @@ export const ROUTES = Object.freeze({
 const WORKSPACE_CONCURRENCY = 4;
 const OFFSET_PATTERN = /^(0|[1-9][0-9]{0,8})$/;
 
-type WorkspaceRegistryLike = Pick<WorkspaceRegistry, 'list'>;
+type WorkspaceRegistryLike = Pick<WorkspaceRegistry, 'list' | 'environments'>;
 
 interface WorkspaceView {
   id: string;
@@ -60,24 +60,33 @@ function getWorkspaceRegistry(ctx: Context): WorkspaceRegistryLike {
   if (
     registry === undefined ||
     registry === null ||
-    typeof (registry as { readonly list?: unknown }).list !== 'function'
+    typeof (registry as { readonly list?: unknown }).list !== 'function' ||
+    typeof (registry as { readonly environments?: { readonly mainDirectory?: unknown } }).environments
+      ?.mainDirectory !== 'function'
   ) {
     throw new GitError('The DSH workspace service is unavailable.', { code: 'workspace-unavailable' });
   }
   return registry as WorkspaceRegistryLike;
 }
 
-/** The workspace records the browser may see: id, title, and path only. */
-function listWorkspaces(ctx: Context): Workspace[] {
-  const workspaces = getWorkspaceRegistry(ctx).list();
-  return Array.isArray(workspaces) ? (workspaces as Workspace[]) : [];
+/** The workspace records the browser may see: id, title, and main directory only. */
+function listWorkspaces(registry: WorkspaceRegistryLike): Workspace[] {
+  const workspaces = registry.list();
+  return Array.isArray(workspaces) ? workspaces : [];
 }
 
-function publicWorkspace(workspace: Workspace): WorkspaceView {
+function publicWorkspace(registry: WorkspaceRegistryLike, workspace: Workspace): WorkspaceView {
+  let path = '';
+  try {
+    path = registry.environments.mainDirectory(workspace.defaultEnvironmentId);
+  } catch {
+    // A workspace whose default environment record is missing has no readable directory.
+    path = '';
+  }
   return {
     id: String(workspace.id),
     title: typeof workspace.title === 'string' ? workspace.title : '',
-    path: typeof workspace.path === 'string' ? workspace.path : '',
+    path: typeof path === 'string' ? path : '',
   };
 }
 
@@ -90,9 +99,10 @@ function getRunner(ctx: Context): GitRunner {
  * Missing Git is fatal; an ordinary "not a repository" exit is just false.
  */
 async function workspaceEntries(ctx: Context, runner: GitRunner, signal: AbortSignal): Promise<WorkspaceEntry[]> {
-  const workspaces = listWorkspaces(ctx);
+  const registry = getWorkspaceRegistry(ctx);
+  const workspaces = listWorkspaces(registry);
   return mapWithConcurrency<Workspace, WorkspaceEntry>(workspaces, WORKSPACE_CONCURRENCY, async (workspace) => {
-    const base = publicWorkspace(workspace);
+    const base = publicWorkspace(registry, workspace);
     if (base.path === '') return { ...base, isGitRepo: false };
     try {
       const probe = await probeWorkspace(runner, base.path, { signal });
@@ -113,11 +123,12 @@ function findWorkspace(ctx: Context, workspaceId: string): WorkspaceView {
   if (typeof workspaceId !== 'string' || workspaceId === '') {
     throw new GitError('The workspaceId parameter is required.', { code: 'invalid-workspace' });
   }
-  const workspace = listWorkspaces(ctx).find((entry) => String(entry.id) === workspaceId);
+  const registry = getWorkspaceRegistry(ctx);
+  const workspace = listWorkspaces(registry).find((entry) => String(entry.id) === workspaceId);
   if (workspace === undefined) {
     throw new GitError('That workspace was not found.', { code: 'workspace-not-found' });
   }
-  const base = publicWorkspace(workspace);
+  const base = publicWorkspace(registry, workspace);
   if (base.path === '') throw new GitError('That workspace has no directory.', { code: 'not-a-repository' });
   return base;
 }

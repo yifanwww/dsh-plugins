@@ -16,8 +16,8 @@ export type FilePreviewResolution =
  * Whether a rendered preview exposes ordinary reading text Find can walk.
  *
  * Markdown owns its own code-block descendants, so it is checked before the
- * standalone Code preview wrapper. The new CodeMirror preview keeps its own
- * native Find and is never walked as a DOM surface.
+ * standalone Code preview wrapper. A CodeMirror viewer keeps its own native
+ * Find and is never walked as a DOM surface.
  */
 function searchableRoot(preview: HTMLElement): HTMLElement | null {
   return (
@@ -30,7 +30,7 @@ function searchableRoot(preview: HTMLElement): HTMLElement | null {
 /** Classify one loaded text preview, resolving its searchable root and scroll owner. */
 export function inspectFilePreview(preview: HTMLElement): FilePreviewResolution {
   if (!isRendered(preview)) return { kind: 'none' };
-  if (preview.querySelector('[data-code-preview] .cm-editor') !== null) return { kind: 'native' };
+  if (preview.querySelector('.cm-editor') !== null) return { kind: 'native' };
   const content = searchableRoot(preview);
   if (content === null) return { kind: 'none' };
   const body = content.closest<HTMLElement>(BODY_SELECTOR) ?? preview;

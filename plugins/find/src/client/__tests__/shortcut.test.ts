@@ -110,6 +110,17 @@ test('leaves the native source Find and unsupported sidebar pages alone', () => 
   expect(canStartFind(otherTool, document)).toBe(false);
 });
 
+test('leaves the DSH 0.4 code viewer shortcut to its native Find', () => {
+  setupConversation(flowRow('m1', 'Message'));
+  const native = addFilePreview(
+    '<div data-code-viewer><div class="cm-editor"><div class="cm-content" contenteditable="true">source</div></div></div>',
+  );
+  const editor = native.preview.querySelector<HTMLElement>('.cm-content');
+  if (editor === null) throw new Error('test fixture did not create the editor content');
+  expect(canStartFind(editor, document)).toBe(false);
+  expect(escapeDismissesFind(editor)).toBe(false);
+});
+
 test('dismisses an open file Find from preview content and pane background', () => {
   setupConversation(flowRow('m1', 'Message'));
   const file = addFilePreview(plainTextPreview(['File text']));

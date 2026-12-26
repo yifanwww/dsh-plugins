@@ -31,7 +31,7 @@ is not supported. Install published packages from npm.
 Open a conversation, click a message and type a letter. It should appear in your draft.
 To remove the plugin, use **Plugins** or run `dsh plugin remove @dshai/composer-focus`.
 
-The workspace targets [dsh 0.3.0-rc.1](dsh-plugins.config.json). Each plugin declares its supported
+The workspace targets [dsh 0.4.0-rc.1](dsh-plugins.config.json). Each plugin declares its supported
 versions in `engines.dsh`.
 
 ## Develop a plugin

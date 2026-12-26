@@ -242,7 +242,7 @@ test('claims the Plugins settings page and contributes one card', async () => {
     'slots',
     'locale',
     'uiSession',
-    'uiSession.sessionStatus',
+    'uiSession:sessionStatus',
     'sessions',
     'uiWorkspace',
   ]);

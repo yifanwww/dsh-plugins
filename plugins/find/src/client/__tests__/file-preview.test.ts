@@ -84,6 +84,11 @@ test('does not claim PDF-like previews or a native CodeMirror preview', () => {
 
   native.preview.setAttribute('hidden', '');
   expect(inspectFilePreview(native.preview)).toEqual({ kind: 'none' });
+
+  const viewer = setupFilePreview(
+    '<div data-code-viewer><div class="cm-editor"><div class="cm-content" contenteditable="true">needle</div></div></div>',
+  );
+  expect(inspectFilePreview(viewer.preview)).toEqual({ kind: 'native' });
 });
 
 test('resolves a preview from its content, its pane or right-sidebar chrome', () => {

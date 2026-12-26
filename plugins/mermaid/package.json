@@ -37,7 +37,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": ">=0.3.0-rc.1 <0.5.0"
   },
   "dsh": {
     "bundle": {

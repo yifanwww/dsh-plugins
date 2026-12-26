@@ -252,7 +252,7 @@ test('pressing the shortcut on another surface switches the open bar', () => {
 test('does not intercept Ctrl+F in a native file preview', () => {
   zeroRects();
   const file = setupFilePreview(
-    '<div data-code-preview><div class="cm-editor"><div class="cm-content" contenteditable="true">source</div></div></div>',
+    '<div data-code-viewer><div class="cm-editor"><div class="cm-content" contenteditable="true">source</div></div></div>',
   );
   vi.spyOn(file.preview, 'getBoundingClientRect').mockReturnValue(domRect(800, 100, 360, 500));
   const controller = new FindController(document, window, { highlights: null });

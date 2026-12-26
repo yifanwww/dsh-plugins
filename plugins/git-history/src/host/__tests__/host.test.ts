@@ -43,6 +43,16 @@ interface WorkspaceView {
   path: string;
 }
 
+interface WorkspaceRecord {
+  id: string;
+  title: string;
+  defaultEnvironmentId: string;
+}
+
+interface WorkspaceEnvironment {
+  mainDirectory(id: string): string;
+}
+
 interface StateBody {
   ok: boolean;
   settings: Settings;
@@ -99,7 +109,8 @@ function makeFakeRepo(
 
 function routeContext(
   subprocess: SubprocessLike,
-  workspaces: WorkspaceView[],
+  workspaces: WorkspaceRecord[],
+  environments: WorkspaceEnvironment = { mainDirectory: () => '' },
 ): {
   ctx: Context;
   registered: Map<string, ConnectionFetchRoute>;
@@ -124,12 +135,33 @@ function routeContext(
     },
     get(key: string): unknown {
       if (key === 'subprocess') return subprocess;
-      if (key === 'workspaceRegistry') return { list: () => workspaces };
+      if (key === 'workspaceRegistry') return { list: () => workspaces, environments };
       return undefined;
     },
     logger: { warn: (message: string) => warnings.push(message) },
   };
   return { ctx: ctx as unknown as Context, registered, warnings };
+}
+
+function workspaceRegistryFixture(entries: readonly { id: string; title: string; path: string }[]): {
+  workspaces: WorkspaceRecord[];
+  environments: WorkspaceEnvironment;
+} {
+  const directories = new Map(entries.map((entry) => [`env-${entry.id}`, entry.path]));
+  return {
+    workspaces: entries.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      defaultEnvironmentId: `env-${entry.id}`,
+    })),
+    environments: {
+      mainDirectory(id) {
+        const path = directories.get(id);
+        if (path === undefined) throw new Error(`unknown environment ${id}`);
+        return path;
+      },
+    },
+  };
 }
 
 function request(url: string, init?: RequestInit): Request {
@@ -167,11 +199,11 @@ describe('Host routes', () => {
       const commits = fixtureCommits();
       const handler = makeFakeRepo(workspacePath, { commits });
       const { subprocess } = fakeSubprocess(handler);
-      const workspaces = [
+      const { workspaces, environments } = workspaceRegistryFixture([
         { id: 'ws-git', title: 'Repo', path: workspacePath },
         { id: 'ws-plain', title: 'Plain folder', path: plainPath },
-      ];
-      const { ctx, warnings } = routeContext(subprocess, workspaces);
+      ]);
+      const { ctx, warnings } = routeContext(subprocess, workspaces, environments);
       const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
 
       const state = await readJson<StateBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
@@ -286,7 +318,10 @@ describe('Host routes', () => {
       throw Object.assign(new Error('missing'), { code: 'ENOENT' });
     };
     await withVirtualStorage(async (directory) => {
-      const { ctx, warnings } = routeContext(subprocess, [{ id: 'ws-git', title: 'Repo', path: 'C:\\work\\repo' }]);
+      const { workspaces, environments } = workspaceRegistryFixture([
+        { id: 'ws-git', title: 'Repo', path: 'C:\\work\\repo' },
+      ]);
+      const { ctx, warnings } = routeContext(subprocess, workspaces, environments);
       const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
       const state = await readJson<ErrorBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
       expect(state.status).toBe(502);
@@ -300,5 +335,26 @@ describe('Host routes', () => {
     expect([...registered.keys()].sort()).toStrictEqual(Object.values(ROUTES).sort());
     expect(routeOf(registered, ROUTES.commits).methods).toStrictEqual(['GET']);
     expect(routeOf(registered, ROUTES.settings).methods).toStrictEqual(['GET', 'POST']);
+  });
+
+  test('reports a workspace whose default environment has no readable directory', async () => {
+    const { subprocess } = fakeSubprocess(() => ({}));
+    await withVirtualStorage(async (directory) => {
+      const { ctx } = routeContext(
+        subprocess,
+        [{ id: 'ws-missing', title: 'Missing folder', defaultEnvironmentId: 'env-missing' }],
+        {
+          mainDirectory() {
+            throw new Error('environment record is missing');
+          },
+        },
+      );
+      const routes = new Map(createRoutes(ctx, directory).map((route) => [route.path, route]));
+      const state = await readJson<StateBody>(await routeOf(routes, ROUTES.state).fetch(request(ROUTES.state)));
+      expect(state.status).toBe(200);
+      expect(state.body.workspaces).toStrictEqual([
+        { id: 'ws-missing', title: 'Missing folder', path: '', isGitRepo: false },
+      ]);
+    });
   });
 });

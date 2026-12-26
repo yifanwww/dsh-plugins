@@ -31,7 +31,7 @@ import type { ClientContext } from './types.js';
 import './client.css';
 
 /** Services this module needs before it is applied. */
-export const inject = ['slots', 'locale', 'uiSession', 'uiSession.sessionStatus', 'sessions', 'uiWorkspace'];
+export const inject = ['slots', 'locale', 'uiSession', 'uiSession:sessionStatus', 'sessions', 'uiWorkspace'];
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'os-notify: dictionaries');
