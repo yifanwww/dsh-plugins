@@ -48,8 +48,13 @@ for requests from the browser. Move portable code and types needed by both sides
 The [shared ESLint config](../eslint.config.mjs) checks relative imports and re-exports in
 production TypeScript under `src/host/`, `src/client/` and `src/shared/`, including type imports
 and literal dynamic imports. It skips `__tests__/`. Review computed paths and package dependencies
-separately. In client and shared code, ESLint also rejects Node-only globals and static
-or literal dynamic imports of Node built-ins. Node types remain visible to the compiler, so an
+separately.
+
+In client and shared code, ESLint also rejects Node-only globals, `NodeJS` types and static
+or literal dynamic imports of Node built-ins. Browser helper packages with source directly
+under `src/` apply `browserRestrictions` to that tree in their own ESLint config, as
+[settings](../packages/settings/eslint.config.mjs) does. Tests under `__tests__/` can use Node APIs.
+Node types remain visible to the compiler, so an
 inferred type such as the return type of `setTimeout` can still differ from the browser's.
 
 ## TypeScript configuration

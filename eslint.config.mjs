@@ -1,4 +1,4 @@
-// Shared base config: plugins import this file from their own eslint.config.mjs.
+// Plugins and shared packages import this base from their own eslint.config.mjs.
 // Browser code may use DOM APIs but not Node.js built-ins. The Node types in
 // tsconfig.client.json are there for its colocated Vitest tests, so this lint
 // boundary guards shipped client code instead of running a second tsc project.
@@ -51,7 +51,7 @@ const runtimeImports = {
   },
 };
 
-export default [
+const base = [
   {
     ignores: [
       '**/lib/**',
@@ -76,8 +76,11 @@ export default [
     plugins: { dsh: { rules: { 'runtime-imports': runtimeImports } } },
     rules: { 'dsh/runtime-imports': 'error' },
   },
-  {
-    files: browserFiles,
+];
+
+export function browserRestrictions(files) {
+  return {
+    files,
     ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{ group: nodeBuiltinSpecifiers, message: boundaryMessage }] }],
@@ -94,5 +97,7 @@ export default [
         },
       ],
     },
-  },
-];
+  };
+}
+
+export default [...base, browserRestrictions(browserFiles)];
