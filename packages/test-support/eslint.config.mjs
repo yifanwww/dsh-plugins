@@ -1,3 +1,3 @@
-import { base, test } from '../../eslint.config.mjs';
+import { base, test } from '../../eslint.base.config.mjs';
 
 export default [...base, ...test(['src/**/*.{ts,tsx}'])];

@@ -47,7 +47,7 @@ Start with the shared rules below, then follow the links for the package you are
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown.                |
 | [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation, the ESLint layer check and icon preview.                                  |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                                              |
-| [eslint.config.mjs](eslint.config.mjs)                         | Shared ESLint layers composed by plugins and private helper packages.                                                              |
+| [eslint.base.config.mjs](eslint.base.config.mjs)               | Shared ESLint layers composed by plugins and private helper packages.                                                              |
 | [tsconfig.base.json](tsconfig.base.json)                       | Shared strict TypeScript compiler options inherited by plugin configs.                                                             |
 | [.github/workflows/regular.yml](.github/workflows/regular.yml) | Build, plugin checks, lint and tests on [matching branch pushes](docs/testing.md#hooks-and-ci), including bundled Markdown.        |
 | [.github/workflows/docs.yml](.github/workflows/docs.yml)       | Documentation checks on every branch push.                                                                                         |

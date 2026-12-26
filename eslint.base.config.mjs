@@ -141,5 +141,3 @@ export function test(files) {
     },
   ];
 }
-
-export default [...base];

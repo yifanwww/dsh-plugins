@@ -108,7 +108,7 @@ both. `packages/test-support` has one
 client tests together, so the Node types those tests need are present for both.
 [build-client.mjs](../scripts/build-client.mjs) also reads that config for the TypeScript options
 esbuild supports, but esbuild does not type-check. Each plugin's `eslint.config.mjs` composes the
-host, client, shared and test layers from the root [shared ESLint config](../eslint.config.mjs)
+host, client, shared and test layers from the root [shared ESLint config](../eslint.base.config.mjs)
 for the source layout it owns; host-only plugins omit the client layer. Its `lint` script runs
 ESLint over the package. The root `pnpm lint` first runs
 [the layer check](../scripts/check-eslint-config.mjs), which reads each package's effective

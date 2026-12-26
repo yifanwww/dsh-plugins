@@ -32,7 +32,7 @@ Two mistakes can still pass the relevant checks.
   placement. The [Host builder](../scripts/build-host.mjs) leaves declared runtime and peer
   dependencies external. A private helper placed there may resolve in the workspace and be
   missing after installation.
-- [ESLint](../eslint.config.mjs) accepts a production import of
+- [ESLint](../eslint.base.config.mjs) accepts a production import of
   `@dshai/test-support/plugin-name` in plugin Host and client source and in the settings helper.
   An ordinary import could ship test code. Tests and Vitest configuration legitimately use it.
 

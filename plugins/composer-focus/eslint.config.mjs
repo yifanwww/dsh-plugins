@@ -1,4 +1,4 @@
-import { base, client, host, shared, test } from '../../eslint.config.mjs';
+import { base, client, host, shared, test } from '../../eslint.base.config.mjs';
 
 export default [
   ...base,

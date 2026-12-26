@@ -51,7 +51,7 @@ Keep the [Host and browser](../ARCHITECTURE.md#who-owns-state) independent. Use 
 for requests from the browser. Move portable code and types needed by both sides into
 `src/shared/`. Shared code must not import either side.
 
-The [shared ESLint config](../eslint.config.mjs) exports layers for the source surfaces a package
+The [shared ESLint config](../eslint.base.config.mjs) exports layers for the source surfaces a package
 can contain: Host, browser client, shared and test-only. Each package's `eslint.config.mjs`
 composes the layers that match its layout: dual-face plugins use host, client and shared;
 [Skill creator](../plugins/skill-creator/eslint.config.mjs) omits the client layer; host helper
@@ -103,7 +103,7 @@ its compiler options but does not type-check. The Host type-check config is a di
 the base with NodeNext module resolution and the same options. Relative imports between TypeScript
 modules use `.js` specifiers, which TypeScript, Vite and esbuild resolve to `.ts`/`.tsx` source; no
 project enables `allowImportingTsExtensions`. Each plugin owns an
-`eslint.config.mjs` that imports the root [shared ESLint config](../eslint.config.mjs); its `lint`
+`eslint.config.mjs` that imports the root [shared ESLint config](../eslint.base.config.mjs); its `lint`
 script runs `eslint .`, and the root `lint` script runs the lint scripts in plugins and shared packages.
 ESLint's TypeScript parser needs the TypeScript 6 compiler API. The root `package.json`
 installs it as `typescript` through the official compatibility package. Scripts use the
