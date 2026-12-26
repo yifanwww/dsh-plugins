@@ -72,14 +72,14 @@ Start with the shared rules below, then follow the links for the package you are
 Read the plugin README for user-visible behavior. Keep implementation details with the plugin.
 Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
-| File                                                                                                                 | When to Read                                                                                          |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [Composer focus](plugins/composer-focus/README.md)                                                                   | Changing keyboard routing, IME behavior or [detail artwork](plugins/composer-focus/assets/DETAIL.md). |
-| [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)            | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                           |
-| [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                                     | Changing repository access, CLI errors, item filtering or rendered content.                           |
-| [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)           | Changing session transitions, permissions, preference storage or migration.                           |
-| [Plugin settings](plugins/settings-plugins/README.md) · [Cards](plugins/settings-plugins/docs/cards.md)              | Adding a settings card or changing the page's lifetime.                                               |
-| [Skill creator](plugins/skill-creator/README.md) · [Skill body](plugins/skill-creator/assets/skill/skill-creator.md) | Changing catalog registration, invocation or the instructions delivered to dsh.                       |
+| File                                                                                                           | When to Read                                                                                          |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Composer focus](plugins/composer-focus/README.md)                                                             | Changing keyboard routing, IME behavior or [detail artwork](plugins/composer-focus/assets/DETAIL.md). |
+| [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)      | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                           |
+| [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                               | Changing repository access, CLI errors, item filtering or rendered content.                           |
+| [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)     | Changing session transitions, permissions, preference storage or migration.                           |
+| [Plugin settings](plugins/settings-plugins/README.md) · [Cards](plugins/settings-plugins/docs/cards.md)        | Adding a settings card or changing the page's lifetime.                                               |
+| [Skill creator](plugins/skill-creator/README.md) · [Skill body](plugins/skill-creator/assets/skill-creator.md) | Changing catalog registration, invocation or the instructions delivered to dsh.                       |
 
 ## Commands
 

@@ -4,7 +4,7 @@
  * Registers one bundled skill with the profile's skill registry, so every
  * session lists `skill-creator` in its catalog and loads the instructions on
  * demand through the `skill` tool or `/skill-creator`. The body is read from
- * `assets/skill/skill-creator.md` on each load, so editing that file changes
+ * `assets/skill-creator.md` on each load, so editing that file changes
  * later loads without restarting the app.
  */
 import { readFile } from 'node:fs/promises';
@@ -19,11 +19,11 @@ const SKILL_NAME = 'skill-creator';
 // same-name skill on disk intentionally wins over this one.
 const BUNDLED_SKILL_RANK = 600;
 
-const SKILL_DIR = resolve(import.meta.dirname, '../../assets/skill');
-const SKILL_FILE = join(SKILL_DIR, 'skill-creator.md');
+const ASSETS_DIR = resolve(import.meta.dirname, '../../assets');
+const SKILL_FILE = join(ASSETS_DIR, 'skill-creator.md');
 const RESOURCE_BASE: SkillResourceBase = {
   kind: 'directory',
-  path: `${SKILL_DIR}${sep}`,
+  path: `${ASSETS_DIR}${sep}`,
 };
 
 // Mirrors the skill catalog entry; keep it under 500 characters because the

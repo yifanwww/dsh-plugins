@@ -39,7 +39,7 @@ description.” Review the draft, then invoke the new skill by name to try it.
 ## Development
 
 The Host provider is authored in [TypeScript](src/host/index.ts) and bundled into
-`lib/host/index.js`. It reads [the instructions](assets/skill/skill-creator.md)
+`lib/host/index.js`. It reads [the instructions](assets/skill-creator.md)
 on each load. In a [linked checkout](../../docs/development.md#link-a-checkout), edits to the body apply
 on the next load. Rebuild and restart the Host after changing the provider. Run the build,
 type-check and provider tests from the repository root.

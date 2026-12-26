@@ -66,7 +66,7 @@ Two workflows cover branch pushes on Ubuntu with Node 26.
   including code-only changes. It needs no build.
 - [Regular Jobs](../.github/workflows/regular.yml) runs for changes outside Markdown, root `docs/`
   and `LICENSE`. Plugin assets (`plugins/*/assets/**`) also trigger it, so edits to the
-  [bundled skill](../plugins/skill-creator/assets/skill/skill-creator.md) or
+  [bundled skill](../plugins/skill-creator/assets/skill-creator.md) or
   [detail artwork](../plugins/composer-focus/assets/DETAIL.md) run the build, lint and test jobs.
   The build job runs `build`, `check:plugin` and `typecheck` in order. The lint job runs `pnpm run lint`.
   The test job runs `pnpm run test --coverage` and writes the report to `coverage/` with

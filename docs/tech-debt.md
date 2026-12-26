@@ -55,7 +55,7 @@ entries, patches, locales, icons and detail assets. Neither catches removal of t
 from the publish list. A linked install can still work in that case.
 
 **Done when** release validation catches a package missing
-`assets/skill/skill-creator.md` and accepts the current package. Until then, check the body
+`assets/skill-creator.md` and accepts the current package. Until then, check the body
 in the package contents during [release preparation](testing.md#workspace-checks).
 
 ## Maintaining this list

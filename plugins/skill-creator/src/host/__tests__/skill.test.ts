@@ -52,7 +52,5 @@ test('loads the body from the package assets on each call', async () => {
   expectTruthy(!definition.content.startsWith('---'), 'the loaded body carries no frontmatter');
   expect(definition.content).toMatch(/^# Creating DSH skills/);
   expectTruthy(definition.resourceBase?.kind === 'directory');
-  expectTruthy(
-    definition.resourceBase.path.endsWith('assets\\skill\\') || definition.resourceBase.path.endsWith('assets/skill/'),
-  );
+  expectTruthy(definition.resourceBase.path.endsWith('assets\\') || definition.resourceBase.path.endsWith('assets/'));
 });
