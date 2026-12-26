@@ -178,23 +178,43 @@ client/shared Node-built-in lint boundary.
 
 ## Releases
 
-New packages start at `0.0.0`. While feature and fix work is in progress, the package version and
-`CHANGELOG.md` keep their last released values. Record user-visible updates for a future release in
-`pending-releases/<slug>.md` in the same change that introduces them. The note starts with the
-plugin title as its heading, followed by the applicable `## Added`, `## Changed`, `## Deprecated`,
-`## Removed`, `## Fixed` or `## Security` sections and draft user-facing bullets. Omit empty
-sections, versions and dates. Use one note per plugin and add to it while more changes are waiting.
-Test-only, formatting-only and other internal changes need no note. A note marks queued work, not
-release readiness; `"private": true` still blocks publishing.
+New packages start at `0.0.0`. Until a release is prepared, leave `version` and `CHANGELOG.md` at
+their last released values. Changelogs record released versions only and leave previously released
+entries unchanged.
 
-Prepare a release in a separate commit. Bump `version` (first release `0.1.0`) and turn the waiting
-note into a `## {version} ({date})` section in `CHANGELOG.md`, summarizing user-visible changes
-since the last release under Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty
-sections. Delete the note in the same release commit. Changelogs record only released versions and
-leave previously released entries unchanged. Tag it using the full package name required by the
+Record plugins that need a release in `pending-releases.json`, a JSON array of plugin slugs. Add a
+plugin's slug when a user-visible change makes a release necessary. For example:
+
+```json
+["github"]
+```
+
+The list is a signal, not a changelog draft. Record each plugin at most once, and do not describe
+changes in the list or add to an entry as more changes accumulate. Test-only, formatting-only and
+other internal changes need no entry. If later work removes the last user-visible change, remove the
+slug without releasing. The list records only that a release is pending; it does not mean the
+package is ready to publish, and `"private": true` still blocks publishing.
+
+Prepare a release in a separate commit. Find the newest released version in the plugin's
+`CHANGELOG.md`, then use its release tag or the commit that added that section as the baseline in
+Git history. Inspect what changed between that baseline and the current tree in the plugin and in
+any shared code it bundles. Draft the changelog from the net result: combine related commits, omit
+changes that were later removed or replaced, and leave out internal work. History is evidence for
+what changed, not a list of bullets to copy. If no user-visible change remains, remove the slug
+without releasing.
+
+For a plugin's first release, there is no previous version. Describe the user-facing capabilities
+it provides now, using its README, current behavior, source and tests; do not narrate its
+construction history.
+
+Then bump `version` (first release `0.1.0`) and add a `## {version} ({date})` section to
+`CHANGELOG.md`, grouped under Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty
+sections. Remove the plugin's slug from `pending-releases.json` in the same release commit, leaving
+`[]` if no plugins remain. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
-For an unpublished plugin, use the starter's [local installation instructions](../templates/plugin/README.md#install).
-When preparing the first npm release, switch the README to the published package name as in
+For an unpublished plugin, use the starter's
+[local installation instructions](../templates/plugin/README.md#install). When preparing the first
+npm release, switch the README to the published package name as in
 [Composer focus](../plugins/composer-focus/README.md#install). For dsh compatibility use
 [version gating](reliability.md#version-gating).
 

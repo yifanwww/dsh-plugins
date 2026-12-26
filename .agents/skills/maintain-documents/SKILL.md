@@ -2,7 +2,7 @@
 name: maintain-documents
 description: >-
   Apply dsh-plugins conventions when writing or reviewing the plugin catalog, plugin guides,
-  READMEs, Plugin Manager artwork, templates and changelogs.
+  READMEs, Plugin Manager artwork, templates, release markers and changelogs.
 ---
 
 # Maintaining dsh-plugins documentation
@@ -11,18 +11,18 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 
 ## Where a fact belongs
 
-| Location                                 | Purpose                                                                                                                                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Root README](../../../README.md)        | Help users choose and install a plugin. Give developers a short working example.                                                                                               |
-| [Agent map](../../../AGENTS.md)          | Keep essential constraints, commands and task-based links discoverable in roughly 100 lines.                                                                                   |
-| [Architecture](../../../ARCHITECTURE.md) | Explain runtime boundaries, package loading, communication and state ownership.                                                                                                |
-| [Shared guides](../../../docs/)          | Cover workspace development, testing, conventions and reliability. Keep historical dsh evidence in [references](../../../docs/references/).                                    |
-| `plugins/<slug>/README.md`               | Help a user install, try, configure and troubleshoot one plugin. This can appear in Plugin Manager.                                                                            |
-| `plugins/<slug>/docs/`                   | Keep implementation details, integration contracts and specialized verification with the owning plugin. See the [card guide](../../../plugins/settings-plugins/docs/cards.md). |
-| `plugins/<slug>/docs/DETAIL*.md`         | Supply Plugin Manager artwork when declared by the locale. Follow the [metadata rules](../../../docs/conventions.md#plugin-manager-metadata).                                  |
-| `plugins/<slug>/CHANGELOG.md`            | Record user-visible changes when preparing a release, according to the [release conventions](../../../docs/conventions.md#releases).                                           |
-| `pending-releases/<slug>.md`             | Queue and draft user-visible changes for a future release, according to the [release conventions](../../../docs/conventions.md#releases). Delete the note when releasing.      |
-| [Template](../../../templates/plugin/)   | Keep the generated README and changelog usable after `pnpm new` substitutes the Markdown tokens.                                                                               |
+| Location                                                | Purpose                                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Root README](../../../README.md)                       | Help users choose and install a plugin. Give developers a short working example.                                                                                               |
+| [Agent map](../../../AGENTS.md)                         | Keep essential constraints, commands and task-based links discoverable in roughly 100 lines.                                                                                   |
+| [Architecture](../../../ARCHITECTURE.md)                | Explain runtime boundaries, package loading, communication and state ownership.                                                                                                |
+| [Shared guides](../../../docs/)                         | Cover workspace development, testing, conventions and reliability. Keep historical dsh evidence in [references](../../../docs/references/).                                    |
+| `plugins/<slug>/README.md`                              | Help a user install, try, configure and troubleshoot one plugin. This can appear in Plugin Manager.                                                                            |
+| `plugins/<slug>/docs/`                                  | Keep implementation details, integration contracts and specialized verification with the owning plugin. See the [card guide](../../../plugins/settings-plugins/docs/cards.md). |
+| `plugins/<slug>/docs/DETAIL*.md`                        | Supply Plugin Manager artwork when declared by the locale. Follow the [metadata rules](../../../docs/conventions.md#plugin-manager-metadata).                                  |
+| `plugins/<slug>/CHANGELOG.md`                           | Record user-visible changes when preparing a release, according to the [release conventions](../../../docs/conventions.md#releases).                                           |
+| [pending-releases.json](../../../pending-releases.json) | Record plugin slugs waiting for a release in the shared list. Remove each slug when releasing, according to the [release conventions](../../../docs/conventions.md#releases).  |
+| [Template](../../../templates/plugin/)                  | Keep the generated README and changelog usable after `pnpm new` substitutes the Markdown tokens.                                                                               |
 
 ## Writing and maintenance
 
@@ -40,10 +40,12 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
   Keep short implementation notes with the source and omit design or execution-plan trees.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
-- Record user-visible changes for a future release in `pending-releases/<slug>.md`, following the
-  [release conventions](../../../docs/conventions.md#releases). Update the changelog only when
-  preparing a new release. Changelogs record only released versions. Summarize user-visible
-  changes since the last release in a dated version section, leave published entries unchanged,
-  and check that each bullet tells users what changes for them and includes any required upgrade
-  steps. Delete the pending note in the release commit.
+- Keep changelogs release-only. When a user-visible change means a plugin needs a release, add
+  its slug to `pending-releases.json`; do not record change notes in the list. Update
+  `CHANGELOG.md` only when preparing a release, following the
+  [release conventions](../../../docs/conventions.md#releases). Inspect the history since the
+  last version and summarize the net user-visible result in a dated version section. For a first
+  release, describe the plugin's current user-facing capabilities. Leave published entries
+  unchanged, check that each bullet tells users what changes for them and includes any required
+  upgrade steps, and remove the slug in the release commit.
 - Follow the [workspace checks](../../../docs/testing.md#workspace-checks) for Markdown changes.

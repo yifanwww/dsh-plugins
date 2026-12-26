@@ -19,10 +19,10 @@ Start with the shared rules below, then follow the links for the package you are
   for the development target, every plugin and the starter.
 - **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
   with `pnpm build`. Build before plugin validation, linking or packing. Never clean as a build step.
-- **Keep changelogs release-only.** Record user-visible updates for a future release in
-  `pending-releases/<slug>.md` as the change is made. Leave package versions and `CHANGELOG.md`
-  unchanged until release preparation, which turns the note into a dated changelog section and
-  deletes it. Follow the [release conventions](docs/conventions.md#releases).
+- **Keep changelogs release-only.** Record plugin slugs that need a release in
+  `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
+  preparation, which derives the dated changelog section from the changes since the last release
+  and removes the slug. Follow the [release conventions](docs/conventions.md#releases).
 - **Keep guidance current.** When behavior, commands or boundaries change, update the owning
   guide and its pointers in the same change. Verify them against the implementation.
 - **Learn from recurring mistakes.** Trace why the guidance or checks missed a repeated mistake
@@ -35,7 +35,7 @@ Start with the shared rules below, then follow the links for the package you are
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                                |
 | [packages/](packages/)                                         | Private, source-only helpers shared by plugins; runtime helpers are bundled, test helpers are test-only, and neither is published. |
-| `pending-releases/`                                            | Draft user-visible notes for plugins waiting for a release; delete each note when releasing.                                       |
+| [pending-releases.json](pending-releases.json)                 | Plugin slugs waiting for a release; remove each slug when releasing.                                                               |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown.                |
 | [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation and icon preview.                                                          |
 | [dsh-plugins.config.json](dsh-plugins.config.json)             | Development target and package scope.                                                                                              |

@@ -65,8 +65,30 @@ for (const [file, { links }] of docs) {
       error(file, `missing heading in ${href}`);
     }
   }
-  const note = /^pending-releases\/([^/]+)\.md$/.exec(file);
-  if (note && !plugins.has(note[1])) error(file, 'no corresponding plugin manifest');
+}
+
+const pendingFile = 'pending-releases.json';
+if (!existsSync(pendingFile)) {
+  error(pendingFile, 'missing pending-release list');
+} else {
+  let pending;
+  try {
+    pending = JSON.parse(readFileSync(pendingFile, 'utf8'));
+  } catch (cause) {
+    error(pendingFile, `invalid JSON: ${cause.message}`);
+  }
+  if (pending !== undefined) {
+    if (!Array.isArray(pending) || pending.some((slug) => typeof slug !== 'string')) {
+      error(pendingFile, 'expected a JSON array of plugin slugs');
+    } else {
+      const seen = new Set();
+      for (const slug of pending) {
+        if (seen.has(slug)) error(pendingFile, `duplicate plugin slug "${slug}"`);
+        else if (!plugins.has(slug)) error(pendingFile, `unknown plugin slug "${slug}"`);
+        seen.add(slug);
+      }
+    }
+  }
 }
 
 for (const slug of plugins) {

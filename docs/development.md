@@ -105,7 +105,7 @@ Never recursively delete it. Report unexpected residue separately from the bundl
 - Run the [checks for your change](testing.md#workspace-checks). Review warnings and the final diff.
 - For runtime or bundle changes, [verify the linked bundle](testing.md#live-check) and affected behavior.
   Check both locales, the icon and any declared detail page. For user-visible changes, follow
-  the [release conventions](conventions.md#releases) for pending notes and changelogs.
+  the [release conventions](conventions.md#releases) for the pending-release list and changelogs.
 - Report affected paths, commands run, live observations and remaining gaps. If dsh tools or
   the Plugins page are unavailable, identify the checks you could not run.
 

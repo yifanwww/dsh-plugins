@@ -10,15 +10,15 @@ Use every applicable row. Run the full sequence in order. `pnpm build` comes fir
 `pnpm check` validates generated runtime files; `pnpm test` and `pnpm typecheck` read source and
 need no build.
 
-| Task                  | Verification                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Read-only review      | Compare docs, source and configuration. Report evidence without rewriting files.                                    |
-| Prose only            | Check formatting, run `pnpm check:docs` and verify changed examples. No profile changes.                            |
-| Bundled Markdown      | Treat skill bodies and Plugin Manager detail pages as runtime assets. Run the full sequence and the live check.     |
-| Plugin or tooling     | Run the full sequence. Verify changed plugin behavior in dsh.                                                       |
-| Shared runtime code   | Run the full sequence and verify each affected consumer.                                                            |
-| UI or bundle behavior | Include the [live check](#live-check). Verify `application: "applied"`, the active row and the changed interaction. |
-| Release preparation   | Also verify metadata, changelog and package contents against the [release conventions](conventions.md#releases).    |
+| Task                  | Verification                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Read-only review      | Compare docs, source and configuration. Report evidence without rewriting files.                                                     |
+| Prose only            | Check formatting, run `pnpm check:docs` and verify changed examples. No profile changes.                                             |
+| Bundled Markdown      | Treat skill bodies and Plugin Manager detail pages as runtime assets. Run the full sequence and the live check.                      |
+| Plugin or tooling     | Run the full sequence. Verify changed plugin behavior in dsh.                                                                        |
+| Shared runtime code   | Run the full sequence and verify each affected consumer.                                                                             |
+| UI or bundle behavior | Include the [live check](#live-check). Verify `application: "applied"`, the active row and the changed interaction.                  |
+| Release preparation   | Also verify metadata, the history-derived changelog and package contents against the [release conventions](conventions.md#releases). |
 
 ```sh
 pnpm build
@@ -31,16 +31,16 @@ pnpm check
 Check formatting with `pnpm exec prettier --check <changed-files>`. When using `pnpm format`,
 review the diff and confirm a second pass makes no further edits.
 
-| Command             | What it checks                                                                                                                                                | Limits and side effects                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                 | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
-| `pnpm check:docs`   | [Checks](../scripts/check-docs.mjs) local Markdown links, images, heading fragments, plugin indexes, pending note names, root script examples and dsh ranges. | Uses Git to include tracked and new non-ignored Markdown. Skips remote URLs and filtered package commands.                              |
-| `pnpm check`        | Runs `check:plugin`, then `check:docs` if plugin validation passes.                                                                                           | Requires built runtime files. Run `pnpm build` first.                                                                                   |
-| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                                         | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
-| `pnpm clean`        | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                                | Deletes generated outputs only. Rebuild with `pnpm build` before plugin validation, linking or packing.                                 |
-| `pnpm typecheck`    | Checks [root tooling](../tsconfig.vitest.json), then each plugin and shared package's type-check projects.                                                    | Needs no build. Emits no files and cannot confirm runtime availability.                                                                 |
-| `pnpm lint`         | Runs each plugin's and shared package's `lint` script, excluding the starter.                                                                                 | Needs no build. Checks [runtime imports](conventions.md#runtime-imports) and browser use of Node APIs.                                  |
-| `pnpm test`         | Runs the plugin and shared-package tests in one Vitest process.                                                                                               | Needs no build. Accepts filters or coverage. Uses local fixtures and stand-ins. Does not launch dsh.                                    |
+| Command             | What it checks                                                                                                                                                          | Limits and side effects                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                           | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files. |
+| `pnpm check:docs`   | [Checks](../scripts/check-docs.mjs) local Markdown links, images, heading fragments, plugin indexes, pending-release list entries, root script examples and dsh ranges. | Uses Git to include tracked and new non-ignored Markdown. Skips remote URLs and filtered package commands.                              |
+| `pnpm check`        | Runs `check:plugin`, then `check:docs` if plugin validation passes.                                                                                                     | Requires built runtime files. Run `pnpm build` first.                                                                                   |
+| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                                                   | Errors fail the command; warnings need review. No Loader row runs.                                                                      |
+| `pnpm clean`        | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                                          | Deletes generated outputs only. Rebuild with `pnpm build` before plugin validation, linking or packing.                                 |
+| `pnpm typecheck`    | Checks [root tooling](../tsconfig.vitest.json), then each plugin and shared package's type-check projects.                                                              | Needs no build. Emits no files and cannot confirm runtime availability.                                                                 |
+| `pnpm lint`         | Runs each plugin's and shared package's `lint` script, excluding the starter.                                                                                           | Needs no build. Checks [runtime imports](conventions.md#runtime-imports) and browser use of Node APIs.                                  |
+| `pnpm test`         | Runs the plugin and shared-package tests in one Vitest process.                                                                                                         | Needs no build. Accepts filters or coverage. Uses local fixtures and stand-ins. Does not launch dsh.                                    |
 
 For Markdown changes, also verify template paths after substitution and copied commands against
 package manifests and tags.
