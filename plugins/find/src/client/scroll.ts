@@ -55,15 +55,26 @@ function clippedByNestedScroller(match: ConversationMatch, scroller: HTMLElement
 }
 
 /**
- * Choose the first match visible in the reading band, or the first one below it.
+ * Choose the first match after the current selection boundary when one is
+ * available, wrapping to the first match. Without a selection boundary, choose
+ * the first match visible in the reading band, or the first one below it.
  * When no layout measurements exist (for example in jsdom), start at the top.
  */
 export function pickInitialMatchIndex(
   matches: readonly ConversationMatch[],
   scroller: HTMLElement,
   composer: HTMLElement | null,
+  anchor: Range | null = null,
 ): number {
   if (matches.length === 0) return -1;
+  if (anchor !== null) {
+    for (let index = 0; index < matches.length; index += 1) {
+      const match = matches[index];
+      if (match === undefined) continue;
+      if (anchor.comparePoint(match.range.startContainer, match.range.startOffset) >= 0) return index;
+    }
+    return 0;
+  }
   const box = scroller.getBoundingClientRect();
   if (!(box.width > 0 && box.height > 0)) return 0;
   const top = box.top + READING_INSET;

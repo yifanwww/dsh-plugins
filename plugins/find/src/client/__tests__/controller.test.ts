@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { FindController, preservedMatchIndex } from '../controller.js';
 import { CURRENT_HIGHLIGHT_NAME, MATCH_HIGHLIGHT_NAME } from '../highlight.js';
 import type { ConversationMatch } from '../conversation.js';
-import { fakeHighlights, flowRow, installRangeRects, setupConversation } from './fixtures.js';
+import { domRect, fakeHighlights, flowRow, installRangeRects, setupConversation } from './fixtures.js';
 
 let restoreRects: (() => void) | undefined;
 
@@ -12,6 +12,7 @@ afterEach(() => {
   restoreRects = undefined;
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.getSelection()?.removeAllRanges();
   document.body.innerHTML = '';
 });
 
@@ -34,6 +35,16 @@ function installZeroRects(): void {
 
 function currentRange(highlights: ReturnType<typeof fakeHighlights>): Range | undefined {
   return highlights.registryMap.get(CURRENT_HIGHLIGHT_NAME)?.[0];
+}
+
+function putCaret(text: Text, offset: number): void {
+  const selection = window.getSelection();
+  if (selection === null) throw new Error('test environment has no selection');
+  const range = document.createRange();
+  range.setStart(text, offset);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
 }
 
 test('opens on the conversation, counts matches, wraps navigation and clears on close', () => {
@@ -70,6 +81,100 @@ test('opens on the conversation, counts matches, wraps navigation and clears on 
   controller.close();
   expect(controller.getSnapshot()).toMatchObject({ open: false, total: 0, current: -1 });
   expect(highlights.registryMap.size).toBe(0);
+});
+
+test('reopening with a retained query stays idle until a search is triggered', () => {
+  const { scroller } = setupConversation(`${flowRow('m1', 'needle one')}${flowRow('m2', 'needle two')}`);
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(domRect(0, 100, 600, 400));
+  restoreRects = installRangeRects(() => domRect(10, 800, 40, 20));
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  controller.open();
+  controller.setQuery('needle');
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 2 });
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+
+  controller.close();
+  scroller.scrollTop = 0;
+  expect(controller.open()).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({
+    open: true,
+    query: 'needle',
+    searched: false,
+    current: -1,
+    total: 2,
+  });
+  expect(highlights.registryMap.get(MATCH_HIGHLIGHT_NAME)).toHaveLength(2);
+  expect(highlights.registryMap.get(CURRENT_HIGHLIGHT_NAME)).toBeUndefined();
+  expect(scroller.scrollTop).toBe(0);
+
+  controller.open();
+  expect(controller.getSnapshot()).toMatchObject({ searched: false, total: 2 });
+
+  controller.next();
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 2 });
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+  expect(highlights.registryMap.size).toBe(2);
+});
+
+test('a fresh search starts after the caret in the conversation, then wraps', () => {
+  installZeroRects();
+  const { flow } = setupConversation(flowRow('m1', 'one two one two one'));
+  const text = flow.querySelector('p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  putCaret(text, 9);
+
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  controller.open();
+  controller.setQuery('one');
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 2, total: 3 });
+  expect(currentRange(highlights)?.startOffset).toBe(16);
+
+  controller.close();
+  putCaret(text, text.data.length);
+  controller.open();
+  controller.setQuery('three');
+  controller.setQuery('one');
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 3 });
+  expect(currentRange(highlights)?.startOffset).toBe(0);
+});
+
+test('captures a conversation selection made while the bar is already open', () => {
+  installZeroRects();
+  const { flow } = setupConversation(flowRow('m1', 'one two one two one'));
+  const text = flow.querySelector('p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  controller.open();
+  putCaret(text, 9);
+  document.dispatchEvent(new Event('selectionchange'));
+  controller.setQuery('one');
+  expect(controller.getSnapshot()).toMatchObject({ current: 2, total: 3 });
+  expect(currentRange(highlights)?.startOffset).toBe(16);
+});
+
+test('an idle retained query does not search when the conversation content changes', async () => {
+  vi.useFakeTimers();
+  installZeroRects();
+  setupConversation(flowRow('m1', 'start needle'));
+  const controller = new FindController(document, window, { highlights: null, debounceMs: 25 });
+  controller.open();
+  controller.setQuery('needle');
+  controller.close();
+  controller.open();
+
+  const paragraph = document.querySelector('[data-chat-flow-key="m1"] p');
+  if (paragraph === null) throw new Error('test fixture did not create the conversation row');
+  paragraph.append(document.createTextNode(' needle'));
+  await Promise.resolve();
+  await Promise.resolve();
+  vi.advanceTimersByTime(25);
+  expect(controller.getSnapshot()).toMatchObject({ searched: false, total: 2, current: -1 });
+
+  controller.next();
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, total: 2, current: 0 });
 });
 
 test('returns false without a conversation and marks partial history', () => {

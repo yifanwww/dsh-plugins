@@ -76,6 +76,34 @@ test('Escape from the conversation composer dismisses Find and clears highlights
   expect(highlights.registryMap.size).toBe(0);
 });
 
+test('reopening with a retained query waits for an explicit search trigger', () => {
+  zeroRects();
+  const { conversation } = setupConversation(`${flowRow('m1', 'needle one')}${flowRow('m2', 'needle two')}`);
+  vi.spyOn(conversation, 'getBoundingClientRect').mockReturnValue(domRect(200, 100, 700, 500));
+  const controller = new FindController(document, window, { highlights: fakeHighlights() });
+  controller.open();
+  controller.setQuery('needle');
+  controller.close();
+  controller.open();
+  render(<FindOverlay find={controller} t={t} />);
+
+  const input = screen.getByRole('searchbox', { name: 'Find in conversation' });
+  expect(input).toHaveProperty('value', 'needle');
+  expect(controller.getSnapshot()).toMatchObject({ searched: false, total: 2, current: -1 });
+  expect(screen.getByRole('status').textContent).toBe('');
+  expect(screen.queryByText('0/0')).toBeNull();
+  const next = screen.getByRole('button', { name: 'Next match' });
+  expect(next).toHaveProperty('disabled', false);
+
+  fireEvent.click(next);
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 2 });
+  expect(screen.getByRole('status').textContent).toBe('1 of 2');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(screen.getByRole('status').textContent).toBe('2 of 2');
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(controller.getSnapshot().open).toBe(false);
+});
+
 test('shows a no-match count, a partial-history note and no search through an input method', () => {
   zeroRects();
   const { conversation } = setupConversation(

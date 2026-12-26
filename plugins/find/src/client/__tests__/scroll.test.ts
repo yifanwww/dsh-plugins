@@ -44,6 +44,31 @@ test('uses the first match below the viewport, then wraps to the top', () => {
   expect(pickInitialMatchIndex([matches[0]!], scroller, null)).toBe(0);
 });
 
+test('starts after the selection boundary, then wraps at the end', () => {
+  document.body.innerHTML = '<p id="text">one two one two one</p>';
+  const paragraph = document.getElementById('text');
+  const text = paragraph?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the text node');
+  const matches = [0, 8, 16].map((offset, index): ConversationMatch => {
+    const range = document.createRange();
+    range.setStart(text, offset);
+    range.setEnd(text, offset + 3);
+    return { range, index, ownerKey: 'm1', ownerOffset: offset, blockIndex: 0, ordinal: index };
+  });
+  const cursor = document.createRange();
+  cursor.setStart(text, 9);
+  cursor.collapse(true);
+  expect(pickInitialMatchIndex(matches, document.body, null, cursor)).toBe(2);
+
+  cursor.setStart(text, 19);
+  cursor.collapse(true);
+  expect(pickInitialMatchIndex(matches, document.body, null, cursor)).toBe(0);
+
+  cursor.setStart(text, 0);
+  cursor.collapse(true);
+  expect(pickInitialMatchIndex(matches, document.body, null, cursor)).toBe(0);
+});
+
 test('scrolls just enough to reveal a match and stops above the composer', () => {
   document.body.innerHTML = '<div id="scroller"></div><div id="composer"></div>';
   const scroller = document.getElementById('scroller');

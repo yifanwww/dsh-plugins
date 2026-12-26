@@ -8,8 +8,11 @@ import { FIND_BAR_SELECTOR } from './shortcut.js';
 export interface FindState {
   readonly open: boolean;
   readonly query: string;
+  /** Whether the current query has actually been searched. Reopening with a retained query keeps this false. */
+  readonly searched: boolean;
   /** Zero-based current match, or -1 while there is no match. */
   readonly current: number;
+  /** Active result count, or the passive preview count while `searched` is false. */
   readonly total: number;
   /** The conversation has older messages that are not represented in the DOM. */
   readonly partial: boolean;
@@ -74,6 +77,7 @@ export class FindController {
   private state: FindState = {
     open: false,
     query: '',
+    searched: false,
     current: -1,
     total: 0,
     partial: false,
@@ -84,6 +88,7 @@ export class FindController {
   private blocksFlow: HTMLElement | null = null;
   private matches: ConversationMatch[] = [];
   private currentMatch: ConversationMatch | null = null;
+  private searchAnchor: Range | null = null;
   private previousFocus: HTMLElement | null = null;
   private observer: MutationObserver | null = null;
   private refreshTimer: number | undefined;
@@ -106,6 +111,10 @@ export class FindController {
     };
   };
 
+  private readonly onSelectionChange = (): void => {
+    if (this.state.open && this.surface !== null) this.captureSelectionAnchor(this.surface);
+  };
+
   getSurface(): ConversationSurface | null {
     return this.surface;
   }
@@ -117,6 +126,7 @@ export class FindController {
   open(): boolean {
     if (this.disposed) return false;
     if (this.state.open) {
+      if (this.surface !== null) this.captureSelectionAnchor(this.surface);
       this.update({ focusRequest: this.state.focusRequest + 1 });
       return true;
     }
@@ -125,11 +135,20 @@ export class FindController {
     this.surface = surface;
     this.blocks = null;
     this.blocksFlow = null;
+    this.searchAnchor = null;
     const active = this.doc.activeElement;
     this.previousFocus = active instanceof HTMLElement ? active : null;
+    this.captureSelectionAnchor(surface);
     this.observe(surface);
-    this.update({ open: true, partial: surface.partial, focusRequest: this.state.focusRequest + 1 });
-    this.search('fresh');
+    this.update({
+      open: true,
+      searched: false,
+      current: -1,
+      total: 0,
+      partial: surface.partial,
+      focusRequest: this.state.focusRequest + 1,
+    });
+    this.previewQuery(surface);
     return true;
   }
 
@@ -142,8 +161,9 @@ export class FindController {
     this.clearMatches();
     this.blocks = null;
     this.blocksFlow = null;
+    this.searchAnchor = null;
     this.surface = null;
-    this.update({ open: false, current: -1, total: 0, partial: false });
+    this.update({ open: false, searched: false, current: -1, total: 0, partial: false });
     if (restore && focus !== null && focus.isConnected) {
       focus.focus({ preventScroll: true });
     }
@@ -192,8 +212,60 @@ export class FindController {
     clearHighlights(this.highlightApi);
   }
 
+  private captureSelectionAnchor(surface: ConversationSurface): void {
+    const selection = this.doc.getSelection();
+    if (selection === null || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (!surface.flow.contains(range.startContainer) || !surface.flow.contains(range.endContainer)) return;
+    const anchor = range.cloneRange();
+    anchor.collapse(false);
+    this.searchAnchor = anchor;
+  }
+
+  private matchesFor(surface: ConversationSurface): ConversationMatch[] {
+    let blocks = this.blocks;
+    if (blocks === null || this.blocksFlow !== surface.flow) {
+      blocks = collectSearchBlocks(surface.flow);
+      this.blocks = blocks;
+      this.blocksFlow = surface.flow;
+    }
+    return findMatchesInBlocks(blocks, this.state.query);
+  }
+
+  /** Highlight matches for a retained query without making it an active search. */
+  private previewQuery(surface: ConversationSurface): void {
+    if (this.state.query === '') {
+      this.clearMatches();
+      this.update({ searched: false, current: -1, total: 0, partial: surface.partial });
+      return;
+    }
+    const matches = this.matchesFor(surface);
+    this.matches = matches;
+    this.currentMatch = null;
+    applyHighlights(this.highlightApi, matches, -1);
+    this.update({
+      searched: false,
+      current: -1,
+      total: matches.length,
+      partial: surface.partial,
+    });
+  }
+
+  private validSearchAnchor(surface: ConversationSurface): Range | null {
+    const anchor = this.searchAnchor;
+    if (anchor === null) return null;
+    if (anchor.startContainer.isConnected && surface.flow.contains(anchor.startContainer)) return anchor;
+    this.searchAnchor = null;
+    return null;
+  }
+
   private move(delta: 1 | -1): void {
-    if (!this.state.open || this.state.total === 0) return;
+    if (!this.state.open) return;
+    if (!this.state.searched) {
+      if (this.state.query !== '') this.search('fresh');
+      return;
+    }
+    if (this.state.total === 0) return;
     const total = this.state.total;
     const current = Math.max(0, this.state.current);
     const index = (current + delta + total) % total;
@@ -219,27 +291,30 @@ export class FindController {
       return;
     }
     this.surface = currentSurface;
+    if (mode === 'refresh' && !this.state.searched) {
+      this.previewQuery(currentSurface);
+      return;
+    }
     const query = this.state.query;
     if (query === '') {
       this.clearMatches();
-      this.update({ current: -1, total: 0, partial: currentSurface.partial });
+      this.update({ searched: false, current: -1, total: 0, partial: currentSurface.partial });
       return;
     }
     const previousMatch = this.currentMatch;
     const previousIndex = this.state.current;
-    let blocks = this.blocks;
-    if (blocks === null || this.blocksFlow !== currentSurface.flow) {
-      blocks = collectSearchBlocks(currentSurface.flow);
-      this.blocks = blocks;
-      this.blocksFlow = currentSurface.flow;
-    }
-    const matches = findMatchesInBlocks(blocks, query);
+    const matches = this.matchesFor(currentSurface);
     let index = -1;
     if (matches.length > 0) {
       index =
         mode === 'refresh' && previousMatch !== null
           ? preservedMatchIndex(matches, previousMatch, previousIndex)
-          : pickInitialMatchIndex(matches, currentSurface.scroller, currentSurface.composer);
+          : pickInitialMatchIndex(
+              matches,
+              currentSurface.scroller,
+              currentSurface.composer,
+              this.validSearchAnchor(currentSurface),
+            );
       if (index < 0) index = 0;
     }
     this.matches = matches;
@@ -249,7 +324,7 @@ export class FindController {
     if (mode === 'fresh' && match !== undefined) {
       revealMatch(match, currentSurface.scroller, currentSurface.composer);
     }
-    this.update({ current: index, total: matches.length, partial: currentSurface.partial });
+    this.update({ searched: true, current: index, total: matches.length, partial: currentSurface.partial });
   }
 
   private scheduleRefresh(): void {
@@ -262,6 +337,7 @@ export class FindController {
   }
 
   private observe(surface: ConversationSurface): void {
+    this.doc.addEventListener('selectionchange', this.onSelectionChange);
     if (typeof MutationObserver !== 'undefined') {
       this.observer = new MutationObserver(() => {
         this.blocks = null;
@@ -289,6 +365,7 @@ export class FindController {
   }
 
   private stopObserving(): void {
+    this.doc.removeEventListener('selectionchange', this.onSelectionChange);
     this.observer?.disconnect();
     this.observer = null;
     if (this.refreshTimer !== undefined) {

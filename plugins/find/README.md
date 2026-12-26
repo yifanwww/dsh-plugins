@@ -38,6 +38,16 @@ focus is in the conversation composer. In a menu, dialog, terminal, the right si
 text control outside the conversation, the focused control keeps its own handling of the
 shortcut and Escape.
 
+Opening the bar never runs the query or scrolls the conversation. A retained query appears
+selected with its matches previewed in the ordinary highlight tint, but with no current
+match or count. Change the query, press `Enter` / `Shift+Enter`, or use an arrow button to
+start the search.
+
+When a search starts, it looks first for a match after your current conversation selection or
+caret, wrapping to the beginning when nothing follows it. If the selection is elsewhere or
+there is no selection in the conversation, Find starts from the match nearest the visible
+reading area.
+
 ## Limitations
 
 - Find supports the conversation's Chat view only. Other conversation views, file preview,
@@ -50,7 +60,8 @@ shortcut and Escape.
 - Match highlighting needs the CSS Custom Highlight API (current Chromium-based dsh).
   Without it, counts and navigation still work, but the matches are not coloured.
 - Emptying the query removes the count and highlights. Closing the bar keeps the query in
-  memory for the next time it opens in that browser session.
+  memory for the next time it opens in that browser session; reopening does not search it or
+  move the page.
 - Very large rendered transcripts and queries with many matches have not been performance
   benchmarked. All matches for the query are highlighted.
 

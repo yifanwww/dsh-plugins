@@ -155,13 +155,15 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
 
   const hasQuery = snapshot.query !== '';
   const hasMatches = snapshot.total > 0;
+  const canStartSearch = hasQuery && !snapshot.searched;
+  const canNavigate = hasMatches || canStartSearch;
   const position = hasMatches ? Math.max(0, snapshot.current) + 1 : 0;
-  const visibleCount = hasQuery
+  const visibleCount = snapshot.searched
     ? hasMatches
       ? t('count', { current: position, total: snapshot.total })
       : t('emptyCount')
     : null;
-  const status = !hasQuery
+  const status = !snapshot.searched
     ? ''
     : hasMatches
       ? t('count', { current: position, total: snapshot.total })
@@ -225,7 +227,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
           className={styles.button}
           type="button"
           aria-label={t('previous')}
-          disabled={!hasMatches}
+          disabled={!canNavigate}
           onClick={() => {
             find.previous();
             focusQuery();
@@ -237,7 +239,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
           className={styles.button}
           type="button"
           aria-label={t('next')}
-          disabled={!hasMatches}
+          disabled={!canNavigate}
           onClick={() => {
             find.next();
             focusQuery();

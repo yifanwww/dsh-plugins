@@ -38,13 +38,19 @@ keeps the wider direction for later surfaces.
   `data-chat-flow-key` rows are the stable match owners.
 - **Matching is literal and case-insensitive.** The query is escaped and matched with a Unicode
   case-insensitive expression; there is no regex or whole-word UI. Matches are non-overlapping
-  and in DOM order. The bar shows `3 of 17`, or `0/0` with a "No matches" announcement.
+  and in DOM order. After a search, the bar shows `3 of 17`, or `0/0` with a "No matches"
+  announcement.
 - **Shortcut and focus.** `Ctrl+F` (Windows/Linux) or `Cmd+F` (macOS) opens the bar when a
   rendered conversation exists. It also works from the conversation composer, but not from a
   menu, dialog, terminal, iframe, right-sidebar surface or a text control outside the
   conversation. Outside those conditions the browser's own Find remains untouched. Pressing
-  the shortcut again focuses and selects the query. `Enter` and `Shift+Enter` move and wrap;
-  `Escape` closes, clears highlights and returns focus when focus was still in the bar.
+  the shortcut again focuses and selects the query. **Opening is not a search:** opening or
+  refocusing the bar neither runs a retained query nor scrolls the conversation. A retained
+  query shows a passive preview: all its matches use the ordinary tint, with no current
+  match or count. Editing it or pressing `Enter`, `Shift+Enter` or an arrow starts the search
+  from the current viewport or conversation cursor. After that, `Enter` and `Shift+Enter`
+  move and wrap; `Escape` closes, clears highlights and returns focus when focus was still in
+  the bar.
   The bar sits over the Chat reading column's top-right edge, follows layout changes and is
   not clipped by the conversation scroller. Measuring from the reading column rather than
   the wider conversation container keeps it clear of a floating right sidebar.
@@ -54,14 +60,20 @@ keeps the wider direction for later surfaces.
   The other-match tint is softer in light mode and slightly stronger in dark mode. If the API
   is unavailable, counts and navigation still work without painting. The theme colours live in
   [find.css](../src/client/find.css).
-- **Reveal uses the reading band.** [scroll.ts](../src/client/scroll.ts) selects the first match
-  visible in the conversation's reading band, or the first below it, then scrolls as little as
-  possible. It accounts for the sticky composer at the bottom and for scrollable process
-  groups inside the transcript.
+- **Search starts after the current conversation cursor.** The DOM selection is captured
+  before the bar takes focus and is refreshed by `selectionchange` while the bar is open. If
+  both ends of its range are inside the Chat flow, a fresh search starts at the first match
+  after the selection's end, wrapping to the first match if none follows. A detached or
+  outside selection falls back to the viewport. [scroll.ts](../src/client/scroll.ts) then
+  selects the first match visible in the reading band, or the first below it, and scrolls as
+  little as possible. It accounts for the sticky composer at the bottom and for scrollable
+  process groups inside the transcript.
 - **Changes are debounced.** A `MutationObserver` invalidates the text-run cache and recomputes
-  after 180 ms; typing a new query reuses the cached runs. The current match is preserved by
-  its owner row and offset, falling back to the same result-list position. When the
-  conversation or its flow is replaced, the bar closes instead of searching a different view.
+  an active search after 180 ms; typing a new query reuses the cached runs. While a retained
+  query is idle, a content change refreshes its preview highlights and the history-completeness
+  notice without selecting or scrolling to a match. The current match is preserved by its
+  owner row and offset, falling back to the same result-list position. When the conversation
+  or its flow is replaced, the bar closes instead of searching a different view.
 - **Partial history is visible.** If `[data-chat-history]` is present, the bar says
   **Searches loaded messages only**. Find does not load older pages. Once all history is
   available, the note disappears after the next recompute.
@@ -88,16 +100,20 @@ detail when upgrading dsh too.
 ### Evidence and limits
 
 The conversation implementation is covered by source tests for matching, boundaries,
-exclusions, wrapped navigation, highlight state, debounced refresh, partial history, focus,
-IME, shortcut eligibility, overlay rendering and nested scrolling. The tests run in jsdom
-with stand-ins for layout and highlights.
+exclusions, wrapped navigation, retained-query reopening without searching or scrolling,
+idle-query content changes, highlight state, debounced refresh, partial history, focus, IME,
+shortcut eligibility, overlay rendering and nested scrolling. The tests run in jsdom with
+stand-ins for layout and highlights.
 
 A live Desktop check against dsh 0.3.0-rc.5 on 2026-12-26 confirmed that `Ctrl+F` opens Find,
 a typed query counts and highlights matches including an inline file link, `Enter` and
 `Shift+Enter` wrap, no matches shows `0/0`, pressing the shortcut again replaces the selected
 query, and `Escape` closes the bar and clears its highlights. It also caught and confirmed
 the bar placement fix beside the floating right sidebar. IME handling, highlight fallback
-without the CSS API and large-transcript performance are not covered by a live check.
+without the CSS API and large-transcript performance are not covered by a live check. The
+later behavior that keeps a reopened bar from actively searching or scrolling, previews its
+matches, and starts from the conversation selection is covered by source tests but was not
+part of that live check.
 
 Known limits of this first version:
 
