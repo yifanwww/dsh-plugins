@@ -21,11 +21,15 @@ const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--
 const paths = new Set(files);
 const docs = new Map();
 const plugins = new Set();
+const privatePlugins = new Set();
 
 for (const file of files) {
   for (let dir = path.dirname(file); dir !== '.'; dir = path.dirname(dir)) paths.add(dir);
   const plugin = /^plugins\/([^/]+)\/package\.json$/.exec(file);
-  if (plugin) plugins.add(plugin[1]);
+  if (plugin) {
+    plugins.add(plugin[1]);
+    if (JSON.parse(readFileSync(file, 'utf8')).private === true) privatePlugins.add(plugin[1]);
+  }
   if (!file.endsWith('.md')) continue;
 
   const headings = new Set();
@@ -93,8 +97,14 @@ if (!existsSync(pendingFile)) {
 
 for (const slug of plugins) {
   const readme = `plugins/${slug}/README.md`;
-  for (const index of ['README.md', 'AGENTS.md']) {
-    if (!docs.get(index)?.references.has(readme)) error(index, `add a link to ${readme}`);
+  if (!docs.get('AGENTS.md')?.references.has(readme)) error('AGENTS.md', `add a link to ${readme}`);
+  const listed = docs.get('README.md')?.references.has(readme);
+  if (privatePlugins.has(slug)) {
+    if (listed) {
+      error('README.md', `remove ${readme}: the plugin has "private": true and is not ready to publish on npm`);
+    }
+  } else if (!listed) {
+    error('README.md', `add a link to ${readme}`);
   }
 }
 

@@ -22,7 +22,8 @@ Start with the shared rules below, then follow the links for the package you are
 - **Keep changelogs release-only.** Record plugin slugs that need a release in
   `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
   preparation, which derives the dated changelog section from the changes since the last release
-  and removes the slug. Follow the [release conventions](docs/conventions.md#releases).
+  and removes the slug. Follow the [release conventions](docs/conventions.md#releases). List only
+  publishable plugins in the root README catalog; keep private plugins in this agent map.
 - **Keep guidance current.** When behavior, commands or boundaries change, update the owning
   guide and its pointers in the same change. Verify them against the implementation.
 - **Learn from recurring mistakes.** Trace why the guidance or checks missed a repeated mistake

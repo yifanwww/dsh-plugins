@@ -18,10 +18,11 @@ routes, CSS classes and storage keys use the plugin's own stable identifiers.
 
 `"private"` is an optional release-readiness marker: `"private": true` means the plugin is not ready
 to publish on npm, while `"private": false` or an omitted field means it is ready. The starter keeps
-`true`. List runtime files in `files`, including `lib/`, locales, icon, README, changelog and any
-needed assets, detail pages and notices. Local links expose the whole directory, so a successful
-linked run can hide an omission. Keep tests, developer notes and browser sources out of runtime
-dependencies.
+`true`. List only plugins that are ready to publish in the root README catalog; keep private
+plugins in the [agent map](../AGENTS.md#plugin-documents) instead. List runtime files in `files`,
+including `lib/`, locales, icon, README, changelog and any needed assets, detail pages and notices.
+Local links expose the whole directory, so a successful linked run can hide an omission. Keep
+tests, developer notes and browser sources out of runtime dependencies.
 
 A host-only plugin omits `dsh.client`, `./client`, the client scripts and the browser config.
 [Skill creator](../plugins/skill-creator/package.json) is the host-only example: its Host source

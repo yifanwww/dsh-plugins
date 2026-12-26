@@ -40,6 +40,8 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
   Keep short implementation notes with the source and omit design or execution-plan trees.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
+- List only plugins that are ready to publish on npm in the root README catalog. Keep a plugin
+  with `"private": true` in the agent map and out of the root catalog.
 - Keep changelogs release-only. When a user-visible change means a plugin needs a release, add
   its slug to `pending-releases.json`; do not record change notes in the list. Update
   `CHANGELOG.md` only when preparing a release, following the

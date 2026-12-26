@@ -28,8 +28,10 @@ directory. The starter renders a badge in `conversation.composer.dock`.
    `src/client/index.tsx` and its imports; put code used by both halves under `src/shared/`. For a
    host-only plugin follow the
    [host-only layout](conventions.md#package-layout).
-3. Replace the icon and locale stubs, finish the user README and add the plugin to the root
-   catalog and [agent map](../AGENTS.md#plugin-documents). The starter already has a
+3. Replace the icon and locale stubs, finish the user README and add the plugin to the
+   [agent map](../AGENTS.md#plugin-documents). The starter sets `"private": true`, so it stays
+   out of the root README catalog until it is ready to publish on npm; then remove the marker
+   and add the plugin's row to README.md. The starter already has a
    `vitest.config.ts`, its `test` script, and a
    `src/host/__tests__/metadata.test.ts` that checks the Host name against the package name; it is
    discovered by the [root Vitest config](../vitest.config.ts) after scaffolding. Add focused

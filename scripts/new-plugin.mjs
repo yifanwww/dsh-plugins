@@ -168,7 +168,8 @@ console.log(`
 Next:
   1. Implement src/host/index.ts (Host) and src/client/index.tsx (browser).
      Rebuild both with "pnpm --filter ${packageName} build".
-  2. Add the plugin to README.md and AGENTS.md, then run "pnpm check" from the repo root.
+  2. Add the plugin to AGENTS.md. Once it is ready to publish on npm, remove "private": true
+     and list it in README.md, then run "pnpm check" from the repo root.
   3. Install it into a profile by absolute path (it becomes a linked checkout):
        ${targetDir}
      Use Plugins > Add plugin, or ask an agent to call plugin_manager
