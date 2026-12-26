@@ -2,7 +2,7 @@
 
 ## 0.3.0 (2026-12-23)
 
-### Changed
+### Installation
 
 - Install from npm with `dsh plugin add @dshai/composer-focus`. On Desktop, enter
   `@dshai/composer-focus` in **Plugins → Add plugin**.

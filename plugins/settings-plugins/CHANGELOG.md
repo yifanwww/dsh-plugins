@@ -2,7 +2,7 @@
 
 ## 0.2.0 (2026-12-23)
 
-### Changed
+### Installation
 
 - Install from npm with `dsh plugin add @dshai/settings-plugins`. On Desktop, enter
   `@dshai/settings-plugins` in **Plugins → Add plugin**.

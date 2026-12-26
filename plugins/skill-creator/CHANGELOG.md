@@ -2,7 +2,7 @@
 
 ## 0.2.0 (2026-12-23)
 
-### Changed
+### Installation
 
 - Install from npm with `dsh plugin add @dshai/skill-creator`. On Desktop, enter
   `@dshai/skill-creator` in **Plugins → Add plugin**.
