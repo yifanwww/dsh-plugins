@@ -35,6 +35,12 @@ export interface FindControllerOptions {
 
 type SearchMode = 'fresh' | 'refresh';
 
+/** Turn rendered selection text into a single-line query that the input can hold. */
+function queryFromSelection(text: string): string | null {
+  const query = text.replace(/\s*(?:\r\n?|\n)\s*/g, ' ').trim();
+  return query === '' ? null : query;
+}
+
 /**
  * Keep the match selected by its owner row and offset when content changes.
  * If that row is gone, fall back to the same position in the result list.
@@ -152,12 +158,15 @@ export class FindController {
     if (this.state.open && this.surface !== null) {
       if (sameFindSurface(surface, this.surface)) {
         this.surface = surface;
-        this.captureSelectionAnchor(surface);
+        const previousQuery = this.state.query;
+        const query = this.captureSelectionAnchor(surface) ?? previousQuery;
         this.update({
           focusRequest: this.state.focusRequest + 1,
+          query,
           partial: surface.partial,
           target: surface.kind,
         });
+        if (query !== previousQuery) this.previewQuery(surface);
         return true;
       }
       this.switchSurface(surface);
@@ -169,10 +178,11 @@ export class FindController {
     this.searchAnchor = null;
     const active = this.doc.activeElement;
     this.previousFocus = active instanceof HTMLElement ? active : null;
-    this.captureSelectionAnchor(surface);
+    const selectedText = this.captureSelectionAnchor(surface);
     this.observe(surface);
     this.update({
       open: true,
+      query: selectedText ?? this.state.query,
       searched: false,
       current: -1,
       total: 0,
@@ -252,16 +262,22 @@ export class FindController {
     clearHighlights(this.highlightApi);
   }
 
-  private captureSelectionAnchor(surface: FindSurface): void {
+  /**
+   * Remember where the target surface's selection ends and return its text
+   * when it has non-whitespace content, so the shortcut can seed the query.
+   */
+  private captureSelectionAnchor(surface: FindSurface): string | null {
     const selection = this.doc.getSelection();
-    if (selection === null || selection.rangeCount === 0) return;
+    if (selection === null || selection.rangeCount === 0) return null;
     const range = selection.getRangeAt(0);
     if (!surface.content.contains(range.startContainer) || !surface.content.contains(range.endContainer)) {
-      return;
+      return null;
     }
     const anchor = range.cloneRange();
+    const text = range.toString();
     anchor.collapse(false);
     this.searchAnchor = anchor;
+    return queryFromSelection(text);
   }
 
   private matchesFor(surface: FindSurface): SearchMatch[] {
@@ -317,10 +333,11 @@ export class FindController {
     this.blocksRoot = null;
     this.searchAnchor = null;
     this.surface = surface;
-    this.captureSelectionAnchor(surface);
+    const selectedText = this.captureSelectionAnchor(surface);
     this.observe(surface);
     this.update({
       open: true,
+      query: selectedText ?? this.state.query,
       searched: false,
       current: -1,
       total: 0,

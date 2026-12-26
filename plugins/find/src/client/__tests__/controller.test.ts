@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { FindController, preservedMatchIndex } from '../controller.js';
 import { CURRENT_HIGHLIGHT_NAME, MATCH_HIGHLIGHT_NAME } from '../highlight.js';
 import type { ConversationMatch } from '../conversation.js';
-import { domRect, fakeHighlights, flowRow, installRangeRects, setupConversation } from './fixtures.js';
+import { domRect, fakeHighlights, flowRow, installRangeRects, selectText, setupConversation } from './fixtures.js';
 
 let restoreRects: (() => void) | undefined;
 
@@ -138,6 +138,94 @@ test('a fresh search starts after the caret in the conversation, then wraps', ()
   controller.setQuery('one');
   expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 0, total: 3 });
   expect(currentRange(highlights)?.startOffset).toBe(0);
+});
+
+test('opens with selected conversation text as the query, previews it and searches after the selection', () => {
+  const { scroller, flow } = setupConversation(`${flowRow('m1', 'needle one')}${flowRow('m2', 'needle two')}`);
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(domRect(0, 100, 600, 400));
+  restoreRects = installRangeRects(() => domRect(10, 800, 40, 20));
+  const text = flow.querySelector('[data-chat-flow-key="m1"] p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  controller.open();
+  controller.setQuery('one');
+  controller.close();
+  scroller.scrollTop = 0;
+
+  selectText(text, 0, 6);
+  expect(controller.open()).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({
+    open: true,
+    query: 'needle',
+    searched: false,
+    current: -1,
+    total: 2,
+  });
+  expect(highlights.registryMap.get(MATCH_HIGHLIGHT_NAME)).toHaveLength(2);
+  expect(highlights.registryMap.get(CURRENT_HIGHLIGHT_NAME)).toBeUndefined();
+  expect(scroller.scrollTop).toBe(0);
+
+  controller.next();
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 1, total: 2 });
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+});
+
+test('a selection made in the conversation replaces the query of the open bar', () => {
+  installZeroRects();
+  const { flow } = setupConversation(flowRow('m1', 'needle alpha needle'));
+  const text = flow.querySelector('p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  controller.open();
+  controller.setQuery('needle');
+
+  selectText(text, 7, 12);
+  expect(controller.open(flow)).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({
+    open: true,
+    query: 'alpha',
+    searched: false,
+    current: -1,
+    total: 1,
+  });
+  expect(highlights.registryMap.get(CURRENT_HIGHLIGHT_NAME)).toBeUndefined();
+});
+
+test('a collapsed or composer selection does not replace a retained query', () => {
+  installZeroRects();
+  const { flow, composer } = setupConversation(flowRow('m1', 'needle in conversation'));
+  const text = flow.querySelector('p')?.firstChild;
+  const draft = composer.querySelector('div')?.firstChild;
+  if (!(text instanceof Text) || !(draft instanceof Text)) {
+    throw new Error('test fixture did not create conversation and composer text');
+  }
+  const controller = new FindController(document, window, { highlights: null });
+  controller.open();
+  controller.setQuery('needle');
+  controller.close();
+
+  putCaret(text, 2);
+  expect(controller.open()).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({ query: 'needle', searched: false, total: 1 });
+  controller.close();
+
+  selectText(draft, 0, 5);
+  expect(controller.open(composer)).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({ query: 'needle', searched: false, total: 1 });
+});
+
+test('normalizes a multi-line selection into one query line', () => {
+  installZeroRects();
+  const { flow } = setupConversation(flowRow('m1', '  needle  \n  '));
+  const text = flow.querySelector('p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  selectText(text);
+  const controller = new FindController(document, window, { highlights: null });
+
+  expect(controller.open()).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({ query: 'needle', searched: false, total: 1 });
 });
 
 test('captures a conversation selection made while the bar is already open', () => {

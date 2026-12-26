@@ -12,6 +12,7 @@ import {
   flowRow,
   installRangeRects,
   plainTextPreview,
+  selectText,
   setupConversation,
   setupFilePreview,
 } from './fixtures.js';
@@ -83,6 +84,27 @@ test('Escape from the conversation composer dismisses Find and clears highlights
   expect(controller.getSnapshot().open).toBe(false);
   expect(screen.queryByRole('search')).toBeNull();
   expect(highlights.registryMap.size).toBe(0);
+});
+
+test('Ctrl+F with selected conversation text prefills the query and Enter starts the search', () => {
+  zeroRects();
+  const { conversation, flow } = setupConversation(flowRow('m1', 'one selected two selected'));
+  vi.spyOn(conversation, 'getBoundingClientRect').mockReturnValue(domRect(200, 100, 700, 500));
+  const text = flow.querySelector('p')?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the conversation text');
+  selectText(text, 4, 12);
+  const controller = new FindController(document, window, { highlights: fakeHighlights() });
+  render(<FindOverlay find={controller} t={t} />);
+
+  fireEvent.keyDown(flow, { code: 'KeyF', key: 'f', ctrlKey: true });
+  const input = screen.getByRole('searchbox', { name: 'Find in conversation' });
+  expect(input).toHaveProperty('value', 'selected');
+  expect(controller.getSnapshot()).toMatchObject({ searched: false, current: -1, total: 2 });
+  expect(screen.getByRole('status').textContent).toBe('');
+
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 1, total: 2 });
+  expect(screen.getByRole('status').textContent).toBe('2 of 2');
 });
 
 test('reopening with a retained query waits for an explicit search trigger', () => {

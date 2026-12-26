@@ -8,6 +8,7 @@ import {
   flowRow,
   installRangeRects,
   plainTextPreview,
+  selectText,
   setupConversation,
   setupFilePreview,
 } from './fixtures.js';
@@ -115,6 +116,28 @@ test('an explicit shortcut on another surface moves the bar and previews the ret
   });
 });
 
+test('moving the open bar to another surface takes its selection as the new query', () => {
+  installZeroRects();
+  const { flow } = setupConversation(flowRow('m1', 'conversation needle conversation'));
+  const file = addFilePreview(plainTextPreview(['file needle file']));
+  const line = file.preview.querySelector('[data-textpreview-line="1"]');
+  const text = line?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the preview text');
+  const controller = new FindController(document, window, { highlights: fakeHighlights() });
+  expect(controller.open(flow)).toBe(true);
+  controller.setQuery('conversation');
+
+  selectText(text, 5, 11);
+  expect(controller.open(file.pane)).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({
+    target: 'file',
+    query: 'needle',
+    searched: false,
+    current: -1,
+    total: 1,
+  });
+});
+
 test('the open bar stays on its target when open is called without a new surface', () => {
   installZeroRects();
   setupConversation(flowRow('m1', 'needle'));
@@ -136,6 +159,28 @@ test('starts a file search after the caret in that preview', () => {
   const controller = new FindController(document, window, { highlights: fakeHighlights() });
   expect(controller.open(file.pane)).toBe(true);
   controller.setQuery('one');
+  expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 1, total: 2 });
+});
+
+test('opening file Find uses selected preview text as the query', () => {
+  installZeroRects();
+  const file = setupFilePreview(plainTextPreview(['needle one', 'needle two']));
+  const line = file.preview.querySelector('[data-textpreview-line="1"]');
+  const text = line?.firstChild;
+  if (!(text instanceof Text)) throw new Error('test fixture did not create the preview text');
+  const highlights = fakeHighlights();
+  const controller = new FindController(document, window, { highlights });
+  selectText(text, 0, 6);
+
+  expect(controller.open(file.pane)).toBe(true);
+  expect(controller.getSnapshot()).toMatchObject({
+    target: 'file',
+    query: 'needle',
+    searched: false,
+    current: -1,
+    total: 2,
+  });
+  controller.next();
   expect(controller.getSnapshot()).toMatchObject({ searched: true, current: 1, total: 2 });
 });
 

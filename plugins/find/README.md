@@ -39,7 +39,8 @@ not index sessions or fetch content that is not rendered.
 1. Focus or click the reading surface you want to search, then press `Ctrl+F` (Windows/Linux)
    or `Cmd+F` (macOS). This can be the conversation, its composer, or a supported text file
    preview.
-2. Type the text to look for. Matching is literal and case-insensitive.
+2. If text is selected in the rendered reading content, Find fills the query with that text.
+   Otherwise, type the text to look for. Matching is literal and case-insensitive.
 3. Press `Enter` for the next match or `Shift+Enter` for the previous one. Both wrap at the
    ends. The arrow buttons do the same.
 4. Press `Escape` or the close button to finish. Highlights are removed and focus returns to
@@ -48,7 +49,8 @@ not index sessions or fetch content that is not rendered.
 Press the shortcut while the bar is open to focus and select its query. The target stays
 locked while the bar is open: clicking or focusing another surface does not move its matches.
 Press the shortcut on another supported reading surface to move the bar there. The current
-query moves with it and appears as a passive preview until you start the search with `Enter`,
+query moves with it unless that surface has selected text, which becomes the new query. In
+either case the query appears as a passive preview until you start the search with `Enter`,
 `Shift+Enter`, an arrow button or a change to the query.
 
 In a menu, dialog, terminal, an unsupported file preview, the CodeMirror file preview or a
@@ -56,10 +58,14 @@ text control outside the conversation, the focused control keeps its own handlin
 shortcut and Escape, if any. A file-preview pane that is not a supported text preview does
 not fall back to searching the conversation.
 
-Opening the bar never runs the query or scrolls the conversation. A retained query appears
-selected with its matches previewed in the ordinary highlight tint, but with no current
-match or count. Change the query, press `Enter` / `Shift+Enter`, or use an arrow button to
-start the search; moving the bar to another surface behaves the same way.
+Opening the bar never runs the query or scrolls the conversation. A selection with
+non-whitespace text whose ends are both inside the target surface's rendered content replaces
+any retained query. Find trims outer whitespace and turns line breaks in the selection into
+spaces so it fits the single-line input. A caret, a whitespace-only selection, a selection in
+the composer or a selection outside the target leaves the retained query alone. The query
+appears selected with its matches previewed in the ordinary highlight tint, but with no
+current match or count. Change the query, press `Enter` / `Shift+Enter`, or use an arrow
+button to start the search; moving the bar to another surface behaves the same way.
 
 When a search starts, it looks first for a match after your current selection or caret in the
 target surface, wrapping to the beginning when nothing follows it. If the selection is
@@ -83,7 +89,11 @@ visible reading area.
   Without it, counts and navigation still work, but the matches are not coloured.
 - Emptying the query removes the count and highlights. Closing the bar keeps the query in
   memory for the next time it opens in that browser session, including on another surface;
-  reopening or switching surfaces does not search it or move the view.
+  reopening or switching surfaces without a new selection does not search it or move the
+  view.
+- A selection can seed the query, but matches still cannot span block boundaries. A
+  multi-paragraph selection is normalized to a single line and does not match across the
+  paragraphs.
 - Very large rendered transcripts and queries with many matches have not been performance
   benchmarked. All matches for the query are highlighted.
 

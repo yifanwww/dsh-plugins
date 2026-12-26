@@ -187,3 +187,14 @@ export function installRangeRects(rectFor: (range: Range) => DOMRect): () => voi
     else Object.defineProperty(prototype, 'getBoundingClientRect', previous);
   };
 }
+
+/** Select part of a text node in the current jsdom document. */
+export function selectText(node: Text, start = 0, end = node.data.length): void {
+  const selection = window.getSelection();
+  if (selection === null) throw new Error('test environment has no selection');
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}

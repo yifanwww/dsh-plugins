@@ -62,15 +62,27 @@ renderers.
   case-insensitive expression; there is no regex or whole-word UI. Matches are non-overlapping
   and in DOM order. After a search, the bar shows `3 of 17`, or `0/0` with a "No matches"
   announcement.
+- **A selection seeds the query.** Before the bar takes focus, Find checks both ends of the
+  DOM selection against the resolved surface's content root. A selection with non-whitespace
+  text becomes the query, replacing any retained one. Outer whitespace is trimmed and line
+  breaks become spaces so the single-line input can hold it. A caret, a whitespace-only
+  selection, a composer selection or a selection outside that content leaves the retained
+  query alone. The same rule applies when an explicit shortcut targets another supported
+  surface with selected text, or targets the open bar's surface with a new selection; a
+  shortcut aimed at the bar itself keeps its existing query. Seeding is still not a search:
+  the prefilled query uses the passive preview, and the selection's end remains the search
+  anchor, so a fresh search still starts after the selected range rather than at its
+  beginning.
 - **Target selection and locking.** At shortcut time the event target (or active element)
   decides the surface. A focus or click in the right sidebar stays there: a supported text
   preview is selected (using the preview under the pointer/focus, then that pane's selected
   preview, then the active pane for right-sidebar chrome); an unsupported preview or another
   right-sidebar page blocks the shortcut instead of falling back to the conversation. Focus
   outside the right sidebar keeps the conversation fallback. Pressing the shortcut while the
-  bar is open focuses and selects the query. Moving focus or clicking another reading surface
-  does not move the bar: the open target is locked. Pressing the shortcut on another supported
-  surface moves the bar there, retains the query and previews its matches there without
+  bar itself has focus focuses and selects its query. Moving focus or clicking another
+  reading surface does not move the bar: the open target is locked. Pressing the shortcut on
+  another supported surface moves the bar there: selected text in that surface becomes the
+  query, otherwise the retained query moves with it. Either query is previewed there without
   searching or scrolling. Opening or refocusing the bar never runs the query or scrolls.
 - **Shortcut and focus.** `Ctrl+F` (Windows/Linux) or `Cmd+F` (macOS) opens the bar on a
   Find surface. It works from a supported conversation or file preview, including the
@@ -94,19 +106,21 @@ renderers.
   before the bar takes focus and is refreshed by `selectionchange` while the bar is open,
   both when the selection lies inside the surface's rendered content. A fresh search starts at
   the first match after the selection's end, wrapping to the first match if none follows. A
-  detached, outside or empty selection falls back to the viewport. [scroll.ts](../src/client/scroll.ts)
-  selects the first match visible in the reading band, or the first below it, and scrolls as
-  little as possible. It accounts for the sticky composer at the bottom, scrollable process
-  groups inside the transcript and the default Code preview's inner source scroller.
+  selection that seeded the query keeps that same boundary, so the first search moves past
+  the selected text. A detached, outside or empty selection falls back to the viewport.
+  [scroll.ts](../src/client/scroll.ts) selects the first match visible in the reading band,
+  or the first below it, and scrolls as little as possible. It accounts for the sticky
+  composer at the bottom, scrollable process groups inside the transcript and the default
+  Code preview's inner source scroller.
 - **Changes are debounced.** A `MutationObserver` on the conversation flow or the loaded
   preview frame invalidates the text-run cache and recomputes an active search after 180 ms;
-  typing a new query reuses the cached runs. While a retained query is idle, a content change
-  refreshes its preview highlights and the partial-content notice without selecting or
-  scrolling to a match. The current match is preserved by its owner row and offset for
-  conversation content, or by list position for file content. When the conversation or flow,
-  a file preview or its content root is replaced or hidden, the bar closes instead of
-  searching a different view. Preview loads append loaded pages to the same content root and
-  refresh the count in place.
+  typing a new query reuses the cached runs. While a query is idle, whether retained or
+  prefilled from a selection, a content change refreshes its preview highlights and the
+  partial-content notice without selecting or scrolling to a match. The current match is
+  preserved by its owner row and offset for conversation content, or by list position for
+  file content. When the conversation or flow, a file preview or its content root is
+  replaced or hidden, the bar closes instead of searching a different view. Preview loads
+  append loaded pages to the same content root and refresh the count in place.
 - **Partial content is visible.** If `[data-chat-history]` is present, the bar says
   **Searches loaded messages only**. If a file preview still has a loaded-content control or
   a failure over retained content (`[data-textpreview-more]` or `[data-textpreview-failed]`),
@@ -148,7 +162,10 @@ changes, highlight state, debounced refresh, partial history, focus, IME, shortc
 eligibility, overlay rendering and nested scrolling. File coverage adds plain-text, Markdown
 and default Code roots, target resolution in docked panes and right-sidebar chrome, native
 CodeMirror handoff, unsupported previews, partial page refresh, selection start, target
-switching and file liveness. The tests run in jsdom with stand-ins for layout and highlights.
+switching and file liveness. Selection-prefill coverage checks the conversation and file
+previews, retained-query replacement, the passive preview, the preserved search anchor and
+single-line normalization; it also confirms that a caret or composer selection leaves the
+retained query alone. The tests run in jsdom with stand-ins for layout and highlights.
 
 A live Desktop check against dsh 0.3.0-rc.5 on 2026-12-26 confirmed that `Ctrl+F` opens Find,
 a typed query counts and highlights matches including an inline file link, `Enter` and
@@ -159,7 +176,10 @@ the source tests above; no live Desktop check of the file surfaces is recorded y
 handling, highlight fallback without the CSS API and large-surface performance are not
 covered by a live check. The later behavior that keeps a reopened bar from actively
 searching or scrolling, previews its matches and starts from the selection is covered by
-source tests.
+source tests. A subsequent Desktop check confirmed that selecting `Rebuilt` in a completed
+conversation and pressing `Ctrl+F` fills and selects the query, previews its match without a
+count, and pressing `Enter` shows `1 of 1`. The file-preview selection path has source
+coverage only.
 
 Known limits:
 
