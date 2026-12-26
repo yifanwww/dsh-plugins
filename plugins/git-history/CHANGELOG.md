@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0 (2026-12-26)
+
+### Installation
+
+- Install from npm with `dsh plugin add @dshai/git-history`. On Desktop, enter
+  `@dshai/git-history` in **Plugins → Add plugin**.
+- If you installed `dsh-plugin-git-history` from GitHub, switch to the npm package for future
+  updates. GitHub source installs are no longer supported.
+
+### Added
+
+- Parent hashes in expanded commit details are clickable: selecting one jumps to and expands that
+  commit, loading older pages when needed.
+- Git History refreshes the loaded history when you return to the dsh window, so commits made or
+  fetched in a terminal appear without selecting **Refresh**.
+
+### Changed
+
+- A local branch and its matching remote branch on the same commit now share one label, such as
+  `main | origin`, with a vertical divider between the branch name and the remote name.
+- Expanded commit details now label the full hash as **Commit**, show full parent hashes, list the
+  committer separately, and collapse matching author and committer dates into one **Date** field.
+- The current branch label has a subtler background in both themes, and expanded commits have a
+  darker background in dark theme.
+- Icons in workspace rows, the welcome page and the settings card now match the rest of dsh.
+
+### Fixed
+
+- Commits with more branches, remotes or tags than fit in the summary now show a `+N` counter.
+  Expand the commit to see every reference in the new **References** field.
+- Branch and tag labels that are not the current branch now match the history surface in dark
+  theme instead of appearing black.
+
 ## 0.1.0 (2026-12-21)
 
 ### Added
