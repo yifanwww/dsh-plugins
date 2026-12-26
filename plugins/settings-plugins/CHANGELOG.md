@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+### Changed
+
+- Plugin settings now installs and loads on dsh 0.4.x, including 0.4.0-rc.1. Update to
+  0.2.1 when moving to dsh 0.4 to keep the **Settings → Plugins** page available.
+
 ## 0.2.0 (2026-12-23)
 
 ### Installation

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+### Changed
+
+- Skill creator now installs and loads on dsh 0.4.x, including 0.4.0-rc.1. On dsh
+  0.4.0 and later 0.4 releases, update to 0.2.1 to keep the plugin available.
+
 ## 0.2.0 (2026-12-23)
 
 ### Installation
