@@ -1,7 +1,6 @@
 {
   "name": "@dshai/git-history",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0-alpha.1",
   "description": "Read the Git history of your workspaces in a Git History panel in the left sidebar.",
   "license": "MIT",
   "type": "module",
