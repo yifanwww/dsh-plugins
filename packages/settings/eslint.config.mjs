@@ -1,3 +1,3 @@
-import base, { browserRestrictions } from '../../eslint.config.mjs';
+import { base, client, test } from '../../eslint.config.mjs';
 
-export default [...base, browserRestrictions(['src/**/*.{ts,tsx}'])];
+export default [...base, ...client(['src/**/*.{ts,tsx}']), ...test(['src/**/__tests__/**/*.{ts,tsx}'])];

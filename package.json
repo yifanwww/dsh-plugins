@@ -16,7 +16,7 @@
     "check:plugin": "node scripts/check-plugins.mjs",
     "clean": "rimraf coverage && pnpm run --recursive --no-sort clean",
     "icon-preview": "node scripts/icon-preview.mjs",
-    "lint": "pnpm run --recursive --no-sort --stream lint",
+    "lint": "node scripts/check-eslint-config.mjs && pnpm run --recursive --no-sort --stream lint",
     "format": "prettier --write \"**/*.{cjs,cts,css,html,js,json,jsx,md,mjs,mts,ts,tsx,yaml,yml}\"",
     "new": "node scripts/new-plugin.mjs",
     "prepare": "husky",

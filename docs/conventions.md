@@ -51,17 +51,24 @@ Keep the [Host and browser](../ARCHITECTURE.md#who-owns-state) independent. Use 
 for requests from the browser. Move portable code and types needed by both sides into
 `src/shared/`. Shared code must not import either side.
 
-The [shared ESLint config](../eslint.config.mjs) checks relative imports and re-exports in
-production TypeScript under `src/host/`, `src/client/` and `src/shared/`, including type imports
-and literal dynamic imports. It skips `__tests__/`. Review computed paths and package dependencies
-separately.
+The [shared ESLint config](../eslint.config.mjs) exports layers for the source surfaces a package
+can contain: Host, browser client, shared and test-only. Each package's `eslint.config.mjs`
+composes the layers that match its layout: dual-face plugins use host, client and shared;
+[Skill creator](../plugins/skill-creator/eslint.config.mjs) omits the client layer; host helper
+packages use the host layer for all source under `src/`;
+[settings](../packages/settings/eslint.config.mjs) uses the client layer for its flat browser
+source; [test-support](../packages/test-support/eslint.config.mjs) uses the test layer; and the
+starter applies the dual-face layers.
 
-In client and shared code, ESLint also rejects Node-only globals, `NodeJS` types and static
-or literal dynamic imports of Node built-ins. Browser helper packages with source directly
-under `src/` apply `browserRestrictions` to that tree in their own ESLint config, as
-[settings](../packages/settings/eslint.config.mjs) does. Tests under `__tests__/` can use Node APIs.
-Node types remain visible to the compiler, so an
-inferred type such as the return type of `setTimeout` can still differ from the browser's.
+The host, client and shared layers check relative imports and re-exports in production TypeScript,
+including type imports and literal dynamic imports, and skip `__tests__/`. Host code may import
+shared code but not client code; client code may import shared code but not host code; shared
+code may import neither side. The client and shared layers also reject Node-only globals,
+`NodeJS` types and static or literal dynamic imports of Node built-ins. The test layer applies
+to tests and test-only helpers, adds Node and Vitest globals, and does not apply the production
+boundary rules. Node types remain visible to the compiler, so an inferred type such as the return
+type of `setTimeout` can still differ from the browser's. Review computed paths and package
+dependencies separately.
 
 ## TypeScript configuration
 
@@ -171,8 +178,8 @@ inlines runtime helpers. Test-only helpers such as
 configuration and stay out of runtime bundles. Do not put a private shared package in
 `dependencies` or `peerDependencies`. Keep these packages stateless. Code that needs shared module
 identity or a host-wide singleton is not a bundling candidate: keep it in a DSH service or a
-properly declared runtime package. Environment-specific packages must still respect the
-client/shared Node-built-in lint boundary.
+properly declared runtime package. Environment-specific helpers compose the matching ESLint
+layer: Host helpers use `host`, browser helpers use `client`, and test-only helpers use `test`.
 
 ## Plugin Manager metadata
 
