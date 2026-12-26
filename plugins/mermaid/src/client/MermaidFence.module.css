@@ -1,0 +1,40 @@
+/* The Markdown fence seat owns the spacing around a fence; this card adds none. */
+.diagram {
+  position: relative;
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-markdown-code-block);
+}
+
+.canvas svg {
+  display: block;
+  width: var(--dsh-mermaid-width, 100%);
+  max-width: none;
+  height: auto;
+  margin: 0 auto;
+}
+
+.source {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre-wrap;
+  border: 0;
+}
+
+.error {
+  margin: 0 0 8px;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+}

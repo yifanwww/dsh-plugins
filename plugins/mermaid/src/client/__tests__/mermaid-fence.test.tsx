@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { MermaidFence } from '../MermaidFence.js';
+import type { MermaidFenceProps, ThemeSnapshotLike } from '../MermaidFence.js';
+import type { MermaidApi } from '../mermaid-runtime.js';
+import { en } from '../messages.js';
+
+const t = (key: keyof typeof en): string => en[key];
+
+function useLightTheme<Selected>(selector: (snapshot: ThemeSnapshotLike) => Selected): Selected {
+  return selector({ active: { colorScheme: 'light' } });
+}
+
+function useDarkTheme<Selected>(selector: (snapshot: ThemeSnapshotLike) => Selected): Selected {
+  return selector({ active: { colorScheme: 'dark' } });
+}
+
+function mermaidStub(
+  render = vi.fn(async () => ({
+    svg: '<svg role="img"><text>rendered diagram</text></svg>',
+    width: 320,
+  })),
+): {
+  api: MermaidApi;
+  initialize: ReturnType<typeof vi.fn>;
+  render: typeof render;
+} {
+  const initialize = vi.fn();
+  return { api: { initialize, render }, initialize, render };
+}
+
+function layer(overrides: Partial<MermaidFenceProps> = {}): MermaidFenceProps {
+  return {
+    code: 'flowchart LR\n  A --> B',
+    streaming: false,
+    children: 'fallback source',
+    t,
+    useTheme: useLightTheme,
+    load: async () => mermaidStub().api,
+    ...overrides,
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+test('keeps the code fallback while streaming, then renders the settled diagram', async () => {
+  const { api, initialize, render: renderDiagram } = mermaidStub();
+  const load = vi.fn(async () => api);
+  const view = render(<MermaidFence {...layer({ streaming: true, load })} />);
+
+  expect(screen.getByText('fallback source')).toBeTruthy();
+  expect(load).not.toHaveBeenCalled();
+
+  view.rerender(<MermaidFence {...layer({ streaming: false, load })} />);
+
+  const figure = await screen.findByRole('figure', { name: 'Mermaid diagram' });
+  await waitFor(() => expect(figure.querySelector('svg')).not.toBeNull());
+  expect(screen.queryByText('fallback source')).toBeNull();
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(initialize).toHaveBeenCalledWith({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    suppressErrorRendering: true,
+    theme: 'default',
+  });
+  expect(renderDiagram).toHaveBeenCalledWith(expect.stringMatching(/^dsh-mermaid-/), 'flowchart LR\n  A --> B');
+  expect(figure.textContent).toContain('rendered diagram');
+  expect((figure.firstElementChild as HTMLElement).style.getPropertyValue('--dsh-mermaid-width')).toBe('320px');
+  const describedBy = figure.getAttribute('aria-describedby');
+  expect(describedBy).toBeTruthy();
+  expect(document.getElementById(describedBy ?? '')?.textContent).toBe('flowchart LR\n  A --> B');
+});
+
+test('uses Mermaid’s dark theme when DSH is dark', async () => {
+  const { api, initialize } = mermaidStub();
+  render(<MermaidFence {...layer({ useTheme: useDarkTheme, load: async () => api })} />);
+
+  await screen.findByRole('figure', { name: 'Mermaid diagram' });
+  expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ theme: 'dark' }));
+});
+
+test('shows a notice above the code fallback when Mermaid rejects the source', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { api } = mermaidStub(vi.fn(async () => Promise.reject(new Error('parse failed'))));
+  render(<MermaidFence {...layer({ code: 'not a diagram', load: async () => api })} />);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not render this Mermaid diagram.');
+  expect(screen.getByText('fallback source')).toBeTruthy();
+  expect(screen.queryByRole('figure')).toBeNull();
+});
+
+test('ignores a late result for source that has already changed', async () => {
+  const pending: Array<(result: { svg: string; width: number }) => void> = [];
+  const renderDiagram = vi.fn(
+    () =>
+      new Promise<{ svg: string; width: number }>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  const { api } = mermaidStub(renderDiagram);
+  const load = async (): Promise<MermaidApi> => api;
+  const view = render(<MermaidFence {...layer({ code: 'first source', children: 'first fallback', load })} />);
+
+  await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(1));
+  view.rerender(<MermaidFence {...layer({ code: 'second source', children: 'second fallback', load })} />);
+  await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(2));
+
+  await act(async () => pending[1]?.({ svg: '<svg><text>second diagram</text></svg>', width: 200 }));
+  expect(await screen.findByText('second diagram')).toBeTruthy();
+
+  await act(async () => pending[0]?.({ svg: '<svg><text>first diagram</text></svg>', width: 200 }));
+  expect(screen.queryByText('first diagram')).toBeNull();
+  expect(screen.getByText('second diagram')).toBeTruthy();
+});
+
+test('keeps the previous diagram visible while a theme change renders its replacement', async () => {
+  let scheme: 'light' | 'dark' = 'light';
+  function useChangingTheme<Selected>(selector: (snapshot: ThemeSnapshotLike) => Selected): Selected {
+    return selector({ active: { colorScheme: scheme } });
+  }
+  const pending: Array<(result: { svg: string; width: number }) => void> = [];
+  const renderDiagram = vi.fn(
+    () =>
+      new Promise<{ svg: string; width: number }>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  const { api } = mermaidStub(renderDiagram);
+  const load = async (): Promise<MermaidApi> => api;
+  const view = render(<MermaidFence {...layer({ useTheme: useChangingTheme, load })} />);
+
+  await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(1));
+  await act(async () => pending[0]?.({ svg: '<svg><text>light diagram</text></svg>', width: 200 }));
+  expect(await screen.findByText('light diagram')).toBeTruthy();
+
+  scheme = 'dark';
+  view.rerender(<MermaidFence {...layer({ useTheme: useChangingTheme, load })} />);
+  await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(2));
+  expect(screen.getByText('light diagram')).toBeTruthy();
+
+  await act(async () => pending[1]?.({ svg: '<svg><text>dark diagram</text></svg>', width: 200 }));
+  expect(await screen.findByText('dark diagram')).toBeTruthy();
+  expect(screen.queryByText('light diagram')).toBeNull();
+});

@@ -1,0 +1,14 @@
+/** Client locale namespace and dictionaries for Mermaid fence labels. */
+export const NS = 'mermaid';
+
+export const en = {
+  diagram: 'Mermaid diagram',
+  error: 'Could not render this Mermaid diagram.',
+};
+
+export type MessageKey = keyof typeof en;
+
+export const zh: Record<MessageKey, string> = {
+  diagram: 'Mermaid 图表',
+  error: '无法渲染这个 Mermaid 图表。',
+};

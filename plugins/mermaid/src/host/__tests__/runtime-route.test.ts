@@ -1,0 +1,48 @@
+import { expect, test, vi } from 'vitest';
+
+import { apply } from '../index.js';
+import { createRuntimeRoute } from '../index.js';
+import { RUNTIME_PATH } from '../../shared/runtime.js';
+
+test('serves the bundled Mermaid runtime from the same origin', async () => {
+  const runtime = 'globalThis.mermaid = { initialize() {}, render() {} };';
+  const route = createRuntimeRoute(async () => runtime);
+
+  expect(route.kind).toBe('exact');
+  expect(route.path).toBe(RUNTIME_PATH);
+  expect(route.auth).toBe('anonymous');
+
+  const response = await route.resource(new Request(`http://127.0.0.1${RUNTIME_PATH}`));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  expect(await response.text()).toBe(runtime);
+});
+
+test('registers the runtime route for the lifetime of the plugin', () => {
+  let registered: unknown;
+  const dispose = vi.fn();
+  let effectLabel = '';
+  const ctx = {
+    webServer: {
+      register(route: unknown): () => void {
+        registered = route;
+        return dispose;
+      },
+    },
+    effect(effect: () => () => void, label: string): void {
+      effectLabel = label;
+      expect(effect()).toBe(dispose);
+    },
+  };
+
+  apply(ctx);
+
+  expect(registered).toMatchObject({
+    kind: 'exact',
+    path: RUNTIME_PATH,
+    auth: 'anonymous',
+  });
+  expect(effectLabel).toContain('runtime route');
+});

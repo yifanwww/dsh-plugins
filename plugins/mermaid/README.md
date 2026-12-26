@@ -1,0 +1,63 @@
+# Mermaid diagrams
+
+Render Mermaid graphs inline in chat.
+
+## Install
+
+Install from the npm registry in a CLI-managed profile.
+
+```sh
+dsh plugin add @dshai/mermaid
+```
+
+On Desktop, enter `@dshai/mermaid` in **Plugins → Add plugin**.
+To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/mermaid`.
+
+## What it does
+
+A fenced code block whose language is `mermaid` becomes an SVG diagram once its reply has settled.
+While the reply is still streaming, the ordinary code block stays visible; if Mermaid cannot parse
+the source, the code block stays and a short error notice appears above it.
+
+The diagram follows DSH's light or dark appearance. Mermaid's browser runtime is loaded from a
+same-origin route registered by this plugin, and only when the first diagram needs it. The diagram
+source stays in the conversation.
+
+## Usage
+
+Ask for a Mermaid diagram in a reply, or include a fenced block:
+
+````markdown
+```mermaid
+flowchart LR
+  A[Ask for a diagram] --> B[Mermaid source]
+  B --> C[Rendered graph]
+```
+````
+
+Only the `mermaid` language word is recognized. Rendering starts after the message settles; the
+diagram then replaces the code block. Wide diagrams keep their natural size and scroll inside the
+card. This first version draws the graph only, with no source toggle, editor, zoom, or export
+controls.
+
+## Development
+
+Edit `src/client/MermaidFence.tsx` for the layer, `src/client/mermaid-runtime.ts` for lazy runtime
+loading, and `src/host/index.ts` for the runtime route. Run these commands from the
+[workspace root](../../docs/development.md).
+
+```sh
+pnpm --filter @dshai/mermaid build
+pnpm --filter @dshai/mermaid lint
+pnpm --filter @dshai/mermaid typecheck
+pnpm --filter @dshai/mermaid test
+```
+
+The build copies Mermaid's standalone browser build to `lib/mermaid-runtime.js`; the Host serves
+that file and the browser loads it on demand. After building,
+[link your checkout](../../docs/development.md#link-a-checkout) at `plugins/mermaid` to try local
+changes. Bundled third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Changelog
+
+[Mermaid diagrams release history](CHANGELOG.md)
