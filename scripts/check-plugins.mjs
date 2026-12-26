@@ -196,8 +196,12 @@ function checkLocale(where, dir, manifest, runtime) {
       error(where, `${rel}: meta.detail must be a .md path relative to the package root`);
       continue;
     }
-    runtime.add(packagePath(meta.detail));
-    const detailFile = join(dir, meta.detail);
+    const detailRel = posixPath.normalize(packagePath(meta.detail));
+    if (!detailRel.startsWith('assets/')) {
+      error(where, `${rel}: meta.detail must point under assets/; move the detail document and its image there`);
+    }
+    runtime.add(detailRel);
+    const detailFile = join(dir, detailRel);
     if (!isFile(detailFile)) {
       error(where, `${rel}: meta.detail names ${meta.detail}, which does not exist`);
       continue;
@@ -217,7 +221,11 @@ function checkLocale(where, dir, manifest, runtime) {
         );
       } else {
         const imageFile = join(dirname(detailFile), image);
-        runtime.add(posix(relative(dir, imageFile)));
+        const imageRel = posix(relative(dir, imageFile));
+        runtime.add(imageRel);
+        if (!imageRel.startsWith('assets/')) {
+          error(where, `${meta.detail} references ${image}; keep detail images beside the document under assets/`);
+        }
         if (!isFile(imageFile)) error(where, `${meta.detail} references ${image}, which does not exist`);
       }
     }

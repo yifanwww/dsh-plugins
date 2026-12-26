@@ -2,6 +2,6 @@
   "meta": {
     "title": "输入框聚焦",
     "description": "在窗口任意位置开始打字，即可聚焦聊天输入框。",
-    "detail": "docs/DETAIL.zh.md"
+    "detail": "assets/DETAIL.zh.md"
   }
 }

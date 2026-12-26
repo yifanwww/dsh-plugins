@@ -9,9 +9,8 @@ on:
       - '!**.md'
       - '!docs/**'
       - '!LICENSE'
-      # Bundled skills and Plugin Manager detail pages ship with plugins.
+      # Bundled skill bodies and Plugin Manager detail artwork ship with plugins.
       - 'plugins/*/assets/**'
-      - 'plugins/*/docs/DETAIL*.md'
 
 jobs:
   build:

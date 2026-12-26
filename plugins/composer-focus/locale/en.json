@@ -2,6 +2,6 @@
   "meta": {
     "title": "Composer focus",
     "description": "Focus the chat composer by typing anywhere in the window.",
-    "detail": "docs/DETAIL.md"
+    "detail": "assets/DETAIL.md"
   }
 }

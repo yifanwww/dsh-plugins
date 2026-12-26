@@ -19,6 +19,10 @@ Start with the shared rules below, then follow the links for the package you are
   for the development target, every plugin and the starter.
 - **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
   with `pnpm build`. Build before plugin validation, linking or packing. Never clean as a build step.
+- **Keep plugin assets in `assets/`.** Put files a plugin displays or reads at runtime,
+  including Plugin Manager detail documents, their images and bundled skill bodies, under
+  `plugins/<slug>/assets/`; keep developer notes in `docs/`. Follow the
+  [package layout](docs/conventions.md#package-layout).
 - **Keep changelogs release-only.** Record plugin slugs that need a release in
   `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
   preparation, which derives the dated changelog section from the changes since the last release
@@ -68,14 +72,14 @@ Start with the shared rules below, then follow the links for the package you are
 Read the plugin README for user-visible behavior. Keep implementation details with the plugin.
 Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
-| File                                                                                                                 | When to Read                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Composer focus](plugins/composer-focus/README.md)                                                                   | Changing keyboard routing, IME behavior or the [detail artwork](plugins/composer-focus/docs/DETAIL.md). |
-| [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)            | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                             |
-| [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                                     | Changing repository access, CLI errors, item filtering or rendered content.                             |
-| [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)           | Changing session transitions, permissions, preference storage or migration.                             |
-| [Plugin settings](plugins/settings-plugins/README.md) · [Cards](plugins/settings-plugins/docs/cards.md)              | Adding a settings card or changing the page's lifetime.                                                 |
-| [Skill creator](plugins/skill-creator/README.md) · [Skill body](plugins/skill-creator/assets/skill/skill-creator.md) | Changing catalog registration, invocation or the instructions delivered to dsh.                         |
+| File                                                                                                                 | When to Read                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Composer focus](plugins/composer-focus/README.md)                                                                   | Changing keyboard routing, IME behavior or [detail artwork](plugins/composer-focus/assets/DETAIL.md). |
+| [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)            | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                           |
+| [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                                     | Changing repository access, CLI errors, item filtering or rendered content.                           |
+| [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)           | Changing session transitions, permissions, preference storage or migration.                           |
+| [Plugin settings](plugins/settings-plugins/README.md) · [Cards](plugins/settings-plugins/docs/cards.md)              | Adding a settings card or changing the page's lifetime.                                               |
+| [Skill creator](plugins/skill-creator/README.md) · [Skill body](plugins/skill-creator/assets/skill/skill-creator.md) | Changing catalog registration, invocation or the instructions delivered to dsh.                       |
 
 ## Commands
 

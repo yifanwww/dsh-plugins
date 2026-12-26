@@ -12,15 +12,21 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | `cordis.patch.yml`        | Unique row `id` equal to slug, `name` equal to package name | [Composer focus patch](../plugins/composer-focus/cordis.patch.yml) |
 | Host export `.`           | ESM entry under `lib/` with `apply`; TypeScript is bundled  | `./lib/host/index.js`                                              |
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
+| Plugin assets             | Files displayed or read at runtime live under `assets/`     | `assets/DETAIL.md`                                                 |
 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
 routes, CSS classes and storage keys use the plugin's own stable identifiers.
 
+Plugin assets live under `assets/`: Plugin Manager detail documents (`meta.detail`) and their
+images, bundled skill bodies and other files a plugin displays or reads at runtime. Reference
+them with package-relative paths and include `assets` in `files`. `docs/` holds developer
+documentation. The exported icon (`icon.svg`) stays at the package root.
+
 `"private"` is an optional release-readiness marker: `"private": true` means the plugin is not ready
 to publish on npm, while `"private": false` or an omitted field means it is ready. The starter keeps
 `true`. List only plugins that are ready to publish in the root README catalog; keep private
-plugins in the [agent map](../AGENTS.md#plugin-documents) instead. List runtime files in `files`,
-including `lib/`, locales, icon, README, changelog and any needed assets, detail pages and notices.
+plugins in the [agent map](../AGENTS.md#plugin-documents) instead. List published files in `files`,
+including `lib/`, locales, icon, README, changelog and any needed `assets/` and notices.
 Local links expose the whole directory, so a successful linked run can hide an omission. Keep
 tests, developer notes and browser sources out of runtime dependencies.
 
@@ -175,9 +181,11 @@ client/shared Node-built-in lint boundary.
 - Use `icon.svg` on a 36 × 36 canvas, exported as `./icon`. Keep it within 256 KiB and
   [preview](development.md#preview-icons) it without text or a background tile.
 - Plugin Manager falls back to the README. For a custom preview, `meta.detail` points to a
-  package-relative Markdown file of at most 1 MiB containing one local image. See
-  [English](../plugins/composer-focus/locale/en.json) and [Chinese](../plugins/composer-focus/locale/zh.json)
-  metadata. Keep feature artwork separate from engineering notes in the same plugin.
+  package-relative Markdown document under `assets/`, at most 1 MiB, containing one image kept
+  beside it. See the [Composer focus detail](../plugins/composer-focus/assets/DETAIL.md) and its
+  [English](../plugins/composer-focus/locale/en.json) and
+  [Chinese](../plugins/composer-focus/locale/zh.json) metadata. Keep feature artwork separate
+  from engineering notes in `docs/`.
 - In [template Markdown](../templates/plugin/README.md) use `{{SLUG}}`, `{{PACKAGE_NAME}}`,
   `{{TITLE}}` and `{{DESCRIPTION}}`. Use `__NAME__` tokens in code, JSON and YAML. Prettier can
   interpret paired underscores in Markdown as emphasis.
