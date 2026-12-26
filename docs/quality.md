@@ -8,7 +8,7 @@ cover only in part.
 
 ## How to read the grades
 
-This assessment covers all six plugins, including the private GitHub plugin, and the workspace
+This assessment covers all seven plugins, including the private GitHub and Find plugins, and the workspace
 layers they rely on. It draws on source, fixtures, local checks and the reproductions in
 [technical debt](tech-debt.md). Live dsh behavior, OS delivery and published package contents
 were outside this review. Grades reflect confidence in each area's behavior. For release
@@ -27,6 +27,7 @@ readiness, follow the [release conventions](conventions.md#releases).
 | Area             | Grade | Evidence and next check                                                                                                                                                                                                                                       | Assessed   |
 | ---------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | OS Notifications | C     | [Transition tests](../plugins/os-notify/src/client/__tests__/client-behavior.test.ts) cover focus filtering. Resolve the [stale read](tech-debt.md#notification-settings-after-a-save) before relying on saved toggles across focus changes.                  | 2026-12-26 |
+| Find             | B     | [Client tests](../plugins/find/src/client/__tests__/) cover matching, navigation, highlights, refresh and shortcuts. Live check confirmed highlighting, counting, wrapping, no-match and Escape; only Chat, performance and IME remain.                       | 2026-12-26 |
 | Git History      | B     | [Graph fixtures](../plugins/git-history/src/client/__tests__/graph-layout.test.ts) exercise merges and partial pages. Compare loaded hashes after a [same-count history change](../plugins/git-history/docs/history.md#when-refs-move-between-pages).         | 2026-12-26 |
 | GitHub           | B     | [CLI fixtures](../plugins/github/src/host/__tests__/github.test.ts) cover partial results and fatal failures. Check [late replies](../plugins/github/docs/requests.md#rendering-and-stale-responses) after switching repositories.                            | 2026-12-26 |
 | Composer focus   | B     | [DOM tests](../plugins/composer-focus/src/client/__tests__/focus-dom.test.ts) confirm focus and an uncancelled key. Verify first-character insertion and IME composition in the live editor.                                                                  | 2026-12-26 |

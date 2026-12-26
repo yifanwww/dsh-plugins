@@ -276,6 +276,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/test-support
 
+  plugins/find:
+    devDependencies:
+      '@dshai/test-support':
+        specifier: workspace:*
+        version: link:../../packages/test-support
+
   plugins/git-history:
     devDependencies:
       '@deepseek-ai/cordis':

@@ -79,6 +79,7 @@ UI-primitives stand-in for browser tests. Keep it out of runtime imports. This b
 | Workspace paths and session status                       | dsh workspace registry and client session services                   | Read through dsh at runtime                        |
 | Plugin preferences and GitHub repository list            | Each plugin's host owns `$DSH_HOME/storages/<namespace>/config.json` | Across restarts, shared by clients using that home |
 | Selected panel views, loaded commits and scroll position | Browser module memory                                                | Can survive a panel remount, lost on page reload   |
+| Find query, matches and current match                    | Find browser controller                                              | In page memory; closing clears highlights          |
 | Settings page visibility                                 | Browser `pluginSettings` service                                     | While at least one contributor holds a claim       |
 
 Storage namespaces stay stable across npm package renames. For example,
@@ -111,24 +112,24 @@ owns either plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                      | Implementation to follow                                                                                                               |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.            |
-| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser. |
-| Read workspace data and draw a view       | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.               |
-| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                      |
-| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.              |
-| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.  |
-| Find text while reading a page            | [Find in page](docs/find-in-page.md) proposes a shared controller with page-owned surfaces instead of a search index.                  |
+| Need                                      | Implementation to follow                                                                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module   | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.               |
+| React to a key without changing the draft | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.    |
+| Read workspace data and draw a view       | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                  |
+| Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                         |
+| Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                 |
+| Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.     |
+| Find text in the open conversation        | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat text, owns the bar and highlights, and keeps the surface contract internal. |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.
 Distinguish a proposed connection from an agreed plan. Describe which parts work as each
 component adds support.
 
-The [Find in page design](docs/find-in-page.md) is proposed, not implemented: one find plugin
-would own the browser-style shortcut and bar, while built-in and plugin pages register a
-findable reading surface instead of implementing their own Find.
+[Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view first. A shared
+surface contract for file preview, terminal and plugin pages is still proposed; those pages do
+not register a Find surface yet.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

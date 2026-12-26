@@ -58,7 +58,6 @@ Start with the shared rules below, then follow the links for the package you are
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                             |
 | [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.              |
-| [Find in page](docs/find-in-page.md)                               | Designing or implementing browser-style Ctrl+F Find for reading surfaces and plugin pages.          |
 | [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.              |
 | [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.              |
 | [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
@@ -76,6 +75,7 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 | File                                                                                                           | When to Read                                                                                          |
 | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [Composer focus](plugins/composer-focus/README.md)                                                             | Changing keyboard routing, IME behavior or [detail artwork](plugins/composer-focus/assets/DETAIL.md). |
+| [Find](plugins/find/README.md) · [Find design](plugins/find/docs/find-in-page.md)                              | Changing conversation Find, matching, highlights, shortcut handling or proposed reading surfaces.     |
 | [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)      | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                           |
 | [GitHub](plugins/github/README.md) · [Requests](plugins/github/docs/requests.md)                               | Changing repository access, CLI errors, item filtering or rendered content.                           |
 | [OS Notifications](plugins/os-notify/README.md) · [Notifications](plugins/os-notify/docs/notifications.md)     | Changing session transitions, permissions, preference storage or migration.                           |
