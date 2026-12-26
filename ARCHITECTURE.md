@@ -119,11 +119,16 @@ owns either plugin's preferences.
 | Read external data on the host            | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                      |
 | Observe sessions and persist preferences  | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.              |
 | Offer settings to another plugin          | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.  |
+| Find text while reading a page            | [Find in page](docs/find-in-page.md) proposes a shared controller with page-owned surfaces instead of a search index.                  |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.
 Distinguish a proposed connection from an agreed plan. Describe which parts work as each
 component adds support.
+
+The [Find in page design](docs/find-in-page.md) is proposed, not implemented: one find plugin
+would own the browser-style shortcut and bar, while built-in and plugin pages register a
+findable reading surface instead of implementing their own Find.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

@@ -58,6 +58,7 @@ Start with the shared rules below, then follow the links for the package you are
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                             |
 | [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.              |
+| [Find in page](docs/find-in-page.md)                               | Designing or implementing browser-style Ctrl+F Find for reading surfaces and plugin pages.          |
 | [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.              |
 | [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.              |
 | [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
