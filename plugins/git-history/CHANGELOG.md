@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-27)
+
+### Changed
+
+- Git History now works with dsh 0.4.x, including 0.4.0-rc.1. Update to 0.3.0 when moving to
+  dsh 0.4 to keep the sidebar panel and settings card available.
+- **Breaking:** dsh 0.3.x is no longer supported. Upgrade dsh to 0.4.0-rc.1 or later before
+  updating the plugin.
+
 ## 0.2.0 (2026-12-26)
 
 ### Installation

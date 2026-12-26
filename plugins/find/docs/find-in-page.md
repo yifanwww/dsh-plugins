@@ -88,7 +88,7 @@ Markdown renderers. A CodeMirror code viewer keeps its own Find in file.
 - **Shortcut and focus.** `Ctrl+F` (Windows/Linux) or `Cmd+F` (macOS) opens the bar on a
   Find surface. It works from a supported conversation or file preview, including the
   conversation composer. Menus, dialogs, terminals, iframes, unsupported right-sidebar pages
-  and the CodeMirror preview keep their own shortcut handling, as do text controls outside
+  and CodeMirror code viewers keep their own shortcut handling, as do text controls outside
   the conversation. The bar's accessible name distinguishes conversation and file targets;
   its footer is reserved for the partial-content notice. `Escape` closes from the bar, the
   conversation (including its composer) and a supported file preview; foreign controls keep
@@ -111,8 +111,8 @@ Markdown renderers. A CodeMirror code viewer keeps its own Find in file.
   the selected text. A detached, outside or empty selection falls back to the viewport.
   [scroll.ts](../src/client/scroll.ts) selects the first match visible in the reading band,
   or the first below it, and scrolls as little as possible. It accounts for the sticky
-  composer at the bottom, scrollable process groups inside the transcript and the default
-  Code preview's inner source scroller.
+  composer at the bottom, scrollable process groups inside the transcript and the older
+  default Code preview's inner source scroller.
 - **Changes are debounced.** A `MutationObserver` on the conversation flow or the loaded
   preview frame invalidates the text-run cache and recomputes an active search after 180 ms;
   typing a new query reuses the cached runs. While a query is idle, whether retained or
@@ -184,15 +184,15 @@ coverage only.
 
 Known limits:
 
-- The conversation Chat view and the built-in plain-text, Markdown and default Code
-  previews are Find surfaces. Other conversation views, PDF/image/HTML/spreadsheet/Office
-  previews, the new CodeMirror file preview, terminal and plugin pages are not searched by
-  this bar.
+- The conversation Chat view, built-in plain-text and Markdown previews, and the older default
+  Code preview on dsh 0.3 are Find surfaces. Other conversation views,
+  PDF/image/HTML/spreadsheet/Office previews, CodeMirror code viewers, terminal and plugin
+  pages are not searched by this bar.
 - Only rendered, loaded content is searched. Collapsed reasoning/tool bodies, virtualized or
   unloaded history and unloaded file pages are absent until the page renders them. Find never
   fetches more data. A partial-history or partial-file notice is shown while applicable.
 - Regex, whole-word and case-sensitive options are not implemented in this bar. The
-  CodeMirror preview's own panel keeps its options.
+  CodeMirror code viewer's own Find panel keeps its options.
 - The full match ranges for a query are built synchronously and are not capped. Performance
   on very large transcripts, large rendered files and high-frequency matches is not yet
   measured.
@@ -226,12 +226,12 @@ controller must stay usable with only the built-in adapters.
 
 ## Proposed surfaces
 
-| Surface                | Direction                                                                                                                                                                       | Constraint                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Conversation           | **Implemented** through the Chat flow's DOM ranges and the shared bar.                                                                                                          | Loaded, expanded content only; partial history is called out.                                                              |
-| File preview           | **Implemented for loaded plain text, Markdown and the default Code renderer.** It uses the shared DOM text scan on the renderer's text root; partial page loads are called out. | PDF/image/HTML/spreadsheet/Office renderers are not searchable. The opt-in CodeMirror preview keeps its native Find panel. |
-| Terminal               | Search the terminal buffer, not DOM text. The terminal library or its search add-on should own scrolling and highlighting.                                                      | Only the retained terminal is available: bounded scrollback and Host lifetime, not durable history after restart.          |
-| Git History and GitHub | Register readable roots for the loaded commit or issue/PR list and open detail. Leave toolbars, filters and pickers outside.                                                    | The existing domain filters remain. Searching all commits or all GitHub issues is a separate capability.                   |
+| Surface                | Direction                                                                                                                                                                                        | Constraint                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Conversation           | **Implemented** through the Chat flow's DOM ranges and the shared bar.                                                                                                                           | Loaded, expanded content only; partial history is called out.                                                       |
+| File preview           | **Implemented for loaded plain text, Markdown and the older default Code renderer on dsh 0.3.** It uses the shared DOM text scan on the renderer's text root; partial page loads are called out. | PDF/image/HTML/spreadsheet/Office renderers are not searchable. CodeMirror code viewers keep their own native Find. |
+| Terminal               | Search the terminal buffer, not DOM text. The terminal library or its search add-on should own scrolling and highlighting.                                                                       | Only the retained terminal is available: bounded scrollback and Host lifetime, not durable history after restart.   |
+| Git History and GitHub | Register readable roots for the loaded commit or issue/PR list and open detail. Leave toolbars, filters and pickers outside.                                                                     | The existing domain filters remain. Searching all commits or all GitHub issues is a separate capability.            |
 
 Pages that render ordinary DOM should eventually need only a readable root or several roots,
 a label and an optional completeness flag. A custom adapter is for content that is not
@@ -248,9 +248,9 @@ bar there with the retained query previewed passively; ordinary focus changes ne
 
 Future surfaces should extend this target resolution with their own reading roots, still
 preferring the surface the person last focused or clicked. Terminal input and editor-like
-previews may have their own meaning for `Ctrl+F`: the CodeMirror file preview already keeps
-its native Find panel and Escape. A future adapter should let such a surface own the
-shortcut or reuse its native Find instead of adding a competing handler.
+previews may have their own meaning for `Ctrl+F`: CodeMirror code viewers already keep their
+native Find panel and Escape. A future adapter should let such a surface own the shortcut or
+reuse its native Find instead of adding a competing handler.
 
 ## Open questions
 

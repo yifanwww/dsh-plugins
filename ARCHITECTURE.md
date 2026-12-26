@@ -128,9 +128,9 @@ Distinguish a proposed connection from an agreed plan. Describe which parts work
 component adds support.
 
 [Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view and the
-built-in plain-text, Markdown and default Code file previews. A shared surface contract for
-terminal, other file renderers and plugin pages is still proposed; those pages do not
-register a Find surface yet. The opt-in CodeMirror file preview keeps its own native Find.
+built-in plain-text, Markdown and older default Code file previews. A shared surface contract
+for terminal, other file renderers and plugin pages is still proposed; those pages do not
+register a Find surface yet. CodeMirror code viewers keep their own native Find.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).

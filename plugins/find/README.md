@@ -24,11 +24,12 @@ Find searches the active conversation's Chat view and text previews in the right
 
 - Plain-text files
 - Markdown previews
-- Files shown by the default built-in Code preview
+- Files shown by the older built-in Code preview on dsh 0.3
 
 PDF, image, HTML, spreadsheet and Office previews are not searched. The opt-in **Enable new
-file preview** setting switches Code files to a CodeMirror editor that has its own Find in
-file panel; Find leaves that preview's shortcut and Escape handling to the editor.
+file preview** setting on dsh 0.3 switches Code files to a CodeMirror editor with its own Find
+in file panel; Find leaves its shortcut and Escape handling to that editor. In dsh 0.4, Code
+files use DSH's CodeMirror viewer, which keeps its own Find in file panel.
 
 The bar searches one reading surface at a time. It does not search the composer, sidebar
 chrome, menus, terminal, plugin pages or a mixed selection from several surfaces. It does
@@ -53,10 +54,10 @@ query moves with it unless that surface has selected text, which becomes the new
 either case the query appears as a passive preview until you start the search with `Enter`,
 `Shift+Enter`, an arrow button or a change to the query.
 
-In a menu, dialog, terminal, an unsupported file preview, the CodeMirror file preview or a
-text control outside the conversation, the focused control keeps its own handling of the
-shortcut and Escape, if any. A file-preview pane that is not a supported text preview does
-not fall back to searching the conversation.
+In a menu, dialog, terminal, an unsupported file preview, a CodeMirror code viewer or a text
+control outside the conversation, the focused control keeps its own handling of the shortcut
+and Escape, if any. A file-preview pane that is not a supported text preview does not fall
+back to searching the conversation.
 
 Opening the bar never runs the query or scrolls the conversation. A selection with
 non-whitespace text whose ends are both inside the target surface's rendered content replaces
@@ -74,16 +75,16 @@ visible reading area.
 
 ## Limitations
 
-- Find supports the conversation's Chat view and text previews from the default plain-text,
-  Markdown and Code renderers. Other conversation views, unsupported file previews, the
-  CodeMirror file preview, terminal and plugin pages are not searched.
+- Find supports the conversation's Chat view, plain-text and Markdown previews, and the older
+  default Code preview on dsh 0.3. Other conversation views, unsupported file previews,
+  CodeMirror code viewers, terminal and plugin pages are not searched.
 - Only rendered, loaded content is searched. Collapsed reasoning and tool bodies become
   searchable after you expand them. Older history and unloaded file pages are not loaded
   automatically. When the conversation still has older messages, the bar says **Searches
   loaded messages only**; when a file preview has more pages, it says **Searches loaded
   file content only**.
 - Matching is literal and case-insensitive. Regular expressions, whole-word matching and a
-  case-sensitive option are not available in this bar. The CodeMirror file preview's native
+  case-sensitive option are not available in this bar. The CodeMirror code viewer's native
   Find panel keeps its own options.
 - Match highlighting needs the CSS Custom Highlight API (current Chromium-based dsh).
   Without it, counts and navigation still work, but the matches are not coloured.

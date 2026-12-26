@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 (2026-12-27)
+
+### Changed
+
+- Find now works with dsh 0.4.x alongside dsh 0.3.x.
+- In dsh 0.4, code files use DSH's CodeMirror viewer with its own Find in file. `Ctrl+F` /
+  `Cmd+F` and `Escape` stay with that viewer; the Chat view, plain-text and Markdown previews
+  keep using Find.
+
 ## 0.1.0 (2026-12-26)
 
 ### Installation

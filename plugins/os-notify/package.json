@@ -1,6 +1,6 @@
 {
   "name": "@dshai/os-notify",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "System notifications when a turn finishes or a session waits for you.",
   "license": "MIT",
   "type": "module",
