@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 (2026-12-27)
+
+### Changed
+
+- Settings and the test notification moved from **Settings → Plugins** to the **OS Notifications**
+  page under **Plugins**, in its **Settings** tab. Saved notification preferences carry over, and
+  the separate Plugin settings plugin is no longer needed.
+
+### Fixed
+
+- Notification permission changes made while the settings page is open now take effect when you
+  return to dsh or select **Send**.
+- **Allow notifications** is disabled while the browser's permission prompt is pending.
+
 ## 0.4.0 (2026-12-27)
 
 ### Breaking Changes

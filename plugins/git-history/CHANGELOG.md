@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-27)
+
+### Changed
+
+- Page-size settings moved from **Settings → Plugins** to the **Git History** page under
+  **Plugins**, in its **Settings** tab. Saved values carry over, and the separate Plugin settings
+  plugin is no longer needed.
+
 ## 0.3.0 (2026-12-27)
 
 ### Breaking Changes
