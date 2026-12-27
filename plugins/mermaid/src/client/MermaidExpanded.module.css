@@ -46,12 +46,14 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   padding: 12px 12px 12px 20px;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
 .title {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   color: var(--dsw-alias-label-primary);
   font-size: 16px;
@@ -59,7 +61,33 @@
   line-height: 24px;
 }
 
-.close {
+.headerActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoomControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 8px;
+  border-right: 1px solid var(--dsw-alias-border-l1);
+}
+
+.zoomValue {
+  min-width: 44px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.close,
+.zoomButton {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -75,20 +103,28 @@
 }
 
 @media (hover: hover) {
-  .close:hover {
+  .close:hover,
+  .zoomButton:hover:not([aria-disabled='true']) {
     background: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-2));
     color: var(--dsw-alias-label-primary);
   }
 }
 
-.close:focus-visible {
+.close:focus-visible,
+.zoomButton:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid
     var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)));
   outline-offset: 1px;
 }
 
-.close svg {
+.close svg,
+.zoomButton svg {
   display: block;
+}
+
+.zoomButton[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.35;
 }
 
 .stage {

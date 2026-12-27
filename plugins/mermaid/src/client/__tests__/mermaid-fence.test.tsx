@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createPortal } from 'react-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fitExpandedSize } from '../MermaidExpanded.js';
+import { fitZoomPercent, stepZoomPercent, zoomExpandedSize } from '../MermaidExpanded.js';
 import { MermaidFence } from '../MermaidFence.js';
 import type { DocumentPortal, MermaidFenceProps, ThemeSnapshotLike } from '../MermaidFence.js';
 import type { MermaidApi } from '../mermaid-runtime.js';
@@ -191,9 +191,14 @@ test('closes the enlarged diagram with Escape or a backdrop press and keeps focu
   };
 
   const close = open();
+  close.focus();
+  fireEvent.keyDown(document, { key: 'Tab' });
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zoom out' }));
+  fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement).toBe(close);
   expand.focus();
   fireEvent.keyDown(document, { key: 'Tab' });
-  expect(document.activeElement).toBe(close);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zoom out' }));
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(expand);
@@ -228,14 +233,73 @@ test('renders the enlarged diagram inline when the host supplies no document por
   expect(screen.getByRole('dialog', { name: 'Mermaid diagram' })).toBeTruthy();
 });
 
-test('fits enlarged diagrams to the viewport without shrinking them below natural size', () => {
+test('opens enlarged diagrams at their natural or fitted size, capped at 250%', () => {
   const small = '<svg viewBox="0 0 200 100"></svg>';
   const wide = '<svg viewBox="0 0 400 200"></svg>';
   const tall = '<svg viewBox="0 0 200 400"></svg>';
 
-  expect(fitExpandedSize(small, 200, { width: 800, height: 600 })).toEqual({ width: 800, height: 400 });
-  expect(fitExpandedSize(wide, 400, { width: 300, height: 600 })).toEqual({ width: 400, height: 200 });
-  expect(fitExpandedSize(tall, 200, { width: 800, height: 300 })).toEqual({ width: 200, height: 400 });
-  expect(fitExpandedSize('<svg></svg>', 200, { width: 800, height: 600 })).toBeUndefined();
-  expect(fitExpandedSize(small, 200, { width: 0, height: 600 })).toBeUndefined();
+  expect(fitZoomPercent(small, 200, { width: 800, height: 600 })).toBe(250);
+  expect(fitZoomPercent(wide, 400, { width: 600, height: 400 })).toBe(150);
+  expect(fitZoomPercent(wide, 400, { width: 300, height: 600 })).toBe(100);
+  expect(fitZoomPercent(tall, 200, { width: 800, height: 300 })).toBe(100);
+  expect(fitZoomPercent('<svg></svg>', 200, { width: 800, height: 600 })).toBeUndefined();
+  expect(fitZoomPercent(small, 200, { width: 0, height: 600 })).toBeUndefined();
+});
+
+test('zooms the expanded diagram between 25% and 250%', async () => {
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg: '<svg role="img" viewBox="0 0 400 200"><text>zoomable diagram</text></svg>',
+      width: 400,
+    })),
+  );
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand diagram' }));
+  const dialog = screen.getByRole('dialog', { name: 'Mermaid diagram' });
+  const canvas = dialog.querySelector('svg[role="img"]')?.parentElement;
+  if (!(canvas instanceof HTMLElement)) throw new Error('the enlarged diagram did not render a canvas');
+  const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+  const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+
+  expect(canvas.style.width).toBe('400px');
+  expect(canvas.style.height).toBe('200px');
+  expect(screen.getByText('100%')).toBeTruthy();
+
+  fireEvent.click(zoomIn);
+  expect(screen.getByText('125%')).toBeTruthy();
+  expect(canvas.style.width).toBe('500px');
+  expect(canvas.style.height).toBe('250px');
+
+  for (let step = 0; step < 6; step += 1) fireEvent.click(zoomIn);
+  expect(screen.getByText('250%')).toBeTruthy();
+  expect(canvas.style.width).toBe('1000px');
+  expect(canvas.style.height).toBe('500px');
+  expect(zoomIn.getAttribute('aria-disabled')).toBe('true');
+  zoomIn.focus();
+  fireEvent.click(zoomIn);
+  expect(screen.getByText('250%')).toBeTruthy();
+  expect(document.activeElement).toBe(zoomIn);
+
+  for (let step = 0; step < 9; step += 1) fireEvent.click(zoomOut);
+  expect(screen.getByText('25%')).toBeTruthy();
+  expect(canvas.style.width).toBe('100px');
+  expect(canvas.style.height).toBe('50px');
+  expect(zoomOut.getAttribute('aria-disabled')).toBe('true');
+  zoomOut.focus();
+  fireEvent.click(zoomOut);
+  expect(screen.getByText('25%')).toBeTruthy();
+  expect(document.activeElement).toBe(zoomOut);
+});
+
+test('steps zoom percentages to 25% increments within bounds', () => {
+  expect(fitZoomPercent('<svg viewBox="0 0 400 200"></svg>', 400, { width: 580, height: 290 })).toBe(145);
+  expect(stepZoomPercent(145, -1)).toBe(125);
+  expect(stepZoomPercent(145, 1)).toBe(150);
+  expect(stepZoomPercent(130, -1)).toBe(125);
+  expect(stepZoomPercent(130, 1)).toBe(150);
+  expect(stepZoomPercent(25, -1)).toBe(25);
+  expect(stepZoomPercent(250, 1)).toBe(250);
+  expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 25)).toEqual({ width: 100, height: 50 });
+  expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 250)).toEqual({ width: 1000, height: 500 });
 });
