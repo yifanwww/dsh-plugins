@@ -1,25 +1,23 @@
 import type { ReactNode } from 'react';
-import { C } from './constants.js';
 import { formatDateTime, formatShortDate } from './format.js';
 import { KindIcon } from './icons.js';
 import type { ItemSummary, Translate } from './types.js';
 import { StateBadge } from './ui.js';
+import uiStyles from './ui.module.css';
+import styles from './item-row.module.css';
 
-export function ItemRow({
-  t,
-  item,
-  selected,
-  onSelect,
-}: {
-  t: Translate;
-  item: ItemSummary;
-  selected: boolean;
-  onSelect: (item: ItemSummary, trigger: HTMLElement | null) => void;
-}) {
+export interface ItemRowProps {
+  readonly t: Translate;
+  readonly item: ItemSummary;
+  readonly selected: boolean;
+  readonly onSelect: (item: ItemSummary, trigger: HTMLElement | null) => void;
+}
+
+export function ItemRow({ t, item, selected, onSelect }: ItemRowProps): ReactNode {
   const badges: ReactNode[] = [];
   if (item.draft) {
     badges.push(
-      <span key="draft" className={C('pill')}>
+      <span key="draft" className={uiStyles.pill}>
         {t('draft')}
       </span>,
     );
@@ -34,14 +32,14 @@ export function ItemRow({
   const reasons = Array.isArray(item.needsMe) ? item.needsMe : [];
   if (reasons.includes('review')) {
     badges.push(
-      <span key="review" className={C('pill')}>
+      <span key="review" className={uiStyles.pill}>
         {t('reviewRequested')}
       </span>,
     );
   }
   if (reasons.includes('assigned')) {
     badges.push(
-      <span key="assigned" className={C('pill')}>
+      <span key="assigned" className={uiStyles.pill}>
         {t('assigned')}
       </span>,
     );
@@ -53,19 +51,19 @@ export function ItemRow({
     <li>
       <button
         type="button"
-        className={C('row')}
+        className={styles.row}
         aria-current={selected ? 'true' : undefined}
         onClick={(event) => onSelect(item, event.currentTarget)}
       >
-        <span className={C('row-icon')} aria-hidden="true">
+        <span className={styles.rowIcon} aria-hidden="true">
           <KindIcon kind={item.kind} />
         </span>
-        <span className={C('row-main')}>
-          <span className={C('row-title')}>{item.title || t('untitled')}</span>
-          <span className={C('row-meta')} title={formatDateTime(item.updatedAt)}>
+        <span className={styles.rowMain}>
+          <span className={styles.rowTitle}>{item.title || t('untitled')}</span>
+          <span className={styles.rowMeta} title={formatDateTime(item.updatedAt)}>
             {meta}
           </span>
-          {badges.length > 0 ? <span className={C('row-badges')}>{badges}</span> : null}
+          {badges.length > 0 ? <span className={styles.rowBadges}>{badges}</span> : null}
         </span>
       </button>
     </li>

@@ -3,7 +3,6 @@ import { GitHubPanelIcon } from './icons.js';
 import { PANEL_ID, NS } from './constants.js';
 import { en, zh } from './locales.js';
 import type { ClientContext } from './types.js';
-import './client.css';
 
 export const inject = ['slots', 'locale'];
 

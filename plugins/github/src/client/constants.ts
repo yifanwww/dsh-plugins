@@ -8,4 +8,3 @@ export const ROUTES = Object.freeze({
   items: 'api/dsh-plugin-github/items',
   detail: 'api/dsh-plugin-github/detail',
 });
-export const C = (name: string) => `dsh-plugin-github-${name}`;

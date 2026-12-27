@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { apiRequest, normalizeState } from './api.js';
-import { C, ROUTES } from './constants.js';
+import { ROUTES } from './constants.js';
 import { DetailPane } from './detail-pane.js';
 import { describeError, errorNotice } from './errors.js';
 import { formatDateTime } from './format.js';
@@ -22,6 +22,8 @@ import type {
   Translate,
 } from './types.js';
 import { Notices, PageHeader } from './ui.js';
+import uiStyles from './ui.module.css';
+import styles from './github-panel.module.css';
 import {
   forgetRepository,
   opensOnWelcomePage,
@@ -50,7 +52,11 @@ function useNarrowLayout(): boolean {
   return narrow;
 }
 
-export function GitHubPanel({ t }: { t?: Translate }) {
+export interface GitHubPanelProps {
+  readonly t?: Translate;
+}
+
+export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [state, setState] = useState<PluginState | null>(null);
@@ -108,7 +114,10 @@ export function GitHubPanel({ t }: { t?: Translate }) {
   }, [applyState]);
 
   useEffect(() => {
-    loadState();
+    void loadState();
+    return () => {
+      stateRequest.current += 1;
+    };
   }, [loadState]);
 
   const loadList = useCallback(async () => {
@@ -138,8 +147,11 @@ export function GitHubPanel({ t }: { t?: Translate }) {
   }, [listState, activeRepository]);
 
   useEffect(() => {
-    if (phase !== 'ready' || home || activeRepository === null) return;
-    loadList();
+    if (phase !== 'ready' || home || activeRepository === null) return undefined;
+    void loadList();
+    return () => {
+      listRequest.current += 1;
+    };
   }, [phase, home, activeRepository, listState, refreshTick, loadList]);
 
   useEffect(() => {
@@ -285,18 +297,18 @@ export function GitHubPanel({ t }: { t?: Translate }) {
   let content: ReactNode;
   if (phase === 'loading') {
     content = (
-      <div className={C('state')} role="status">
-        <div className={C('state-card')}>
+      <div className={styles.state} role="status">
+        <div className={styles.stateCard}>
           <p>{tr('loadingSettings')}</p>
         </div>
       </div>
     );
   } else if (phase === 'error') {
     content = (
-      <div className={C('state')}>
-        <div className={C('state-card')}>
+      <div className={styles.state}>
+        <div className={styles.stateCard}>
           <p role="alert">{describeError(stateError, tr)}</p>
-          <button type="button" className={C('button')} onClick={loadState}>
+          <button type="button" className={uiStyles.button} onClick={() => void loadState()}>
             {tr('retry')}
           </button>
         </div>
@@ -317,10 +329,10 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     if (list === null) {
       if (listError !== null) {
         listChildren.push(
-          <div key="load-error" className={C('inline-block')}>
+          <div key="load-error" className={styles.inlineBlock}>
             <Notices t={tr} notices={listNotices} />
-            <div className={C('form-actions')}>
-              <button type="button" className={`${C('button')} ${C('button-primary')}`} onClick={refresh}>
+            <div className={uiStyles.formActions}>
+              <button type="button" className={`${uiStyles.button} ${uiStyles.buttonPrimary}`} onClick={refresh}>
                 {tr('retry')}
               </button>
             </div>
@@ -328,8 +340,8 @@ export function GitHubPanel({ t }: { t?: Translate }) {
         );
       } else {
         listChildren.push(
-          <div key="loading" className={C('state')} role="status">
-            <div className={C('state-card')}>
+          <div key="loading" className={styles.state} role="status">
+            <div className={styles.stateCard}>
               <p>{tr('loadingItems')}</p>
             </div>
           </div>,
@@ -338,28 +350,28 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     } else {
       if (listLoading) {
         listChildren.push(
-          <p key="refreshing" className={C('list-status')} role="status" aria-live="polite">
+          <p key="refreshing" className={styles.listStatus} role="status" aria-live="polite">
             {tr('refreshing')}
           </p>,
         );
       }
       if (listNotices.length > 0) {
         listChildren.push(
-          <div key="notices" className={C('list-notices')}>
+          <div key="notices" className={styles.listNotices}>
             <Notices t={tr} notices={listNotices} />
           </div>,
         );
       }
       if (listError !== null) {
         listChildren.push(
-          <p key="stale" className={C('list-status')}>
+          <p key="stale" className={styles.listStatus}>
             {tr('staleResults')}
           </p>,
         );
       }
       if (visibleItems.length > 0) {
         listChildren.push(
-          <ul key="list" className={C('list')}>
+          <ul key="list" className={styles.list}>
             {visibleItems.map((item) => (
               <ItemRow
                 key={item.key}
@@ -376,22 +388,22 @@ export function GitHubPanel({ t }: { t?: Translate }) {
         let text = needs ? tr('emptyNeeds') : tr('emptyAll');
         if (needs && list.viewer === null) text = tr('emptyViewer');
         listChildren.push(
-          <div key="empty" className={C('empty')}>
-            <span className={C('empty-title')}>{needs ? tr('emptyNeedsTitle') : tr('emptyAllTitle')}</span>
-            <p className={C('empty-text')}>{text}</p>
+          <div key="empty" className={uiStyles.empty}>
+            <span className={uiStyles.emptyTitle}>{needs ? tr('emptyNeedsTitle') : tr('emptyAllTitle')}</span>
+            <p className={uiStyles.emptyText}>{text}</p>
           </div>,
         );
       }
       if (list.truncated) {
         listChildren.push(
-          <p key="truncated" className={C('footer-note')}>
+          <p key="truncated" className={styles.footerNote}>
             {tr('truncated')}
           </p>,
         );
       }
       if (typeof list.fetchedAt === 'string' && formatDateTime(list.fetchedAt) !== '') {
         listChildren.push(
-          <p key="refreshed" className={C('footer-note')}>
+          <p key="refreshed" className={styles.footerNote}>
             {`${tr('refreshed')} ${formatDateTime(list.fetchedAt)}`}
           </p>,
         );
@@ -399,9 +411,9 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     }
 
     const toolbar = (
-      <div key="toolbar" className={C('toolbar')}>
-        <div className={C('toolbar-group')}>
-          <div className={C('segmented')} role="group" aria-label={tr('scopeGroupLabel')}>
+      <div key="toolbar" className={styles.toolbar}>
+        <div className={styles.toolbarGroup}>
+          <div className={styles.segmented} role="group" aria-label={tr('scopeGroupLabel')}>
             <button type="button" aria-pressed={scope === 'all' ? 'true' : 'false'} onClick={() => setScope('all')}>
               {tr('scopeAll')}
             </button>
@@ -416,9 +428,9 @@ export function GitHubPanel({ t }: { t?: Translate }) {
             </button>
           </div>
         </div>
-        <div className={`${C('toolbar-group')} ${C('toolbar-filters')}`}>
+        <div className={`${styles.toolbarGroup} ${styles.toolbarFilters}`}>
           <select
-            className={C('select')}
+            className={styles.select}
             aria-label={tr('filterType')}
             value={kind}
             onChange={(event) => setKind(event.target.value as KindFilter)}
@@ -428,7 +440,7 @@ export function GitHubPanel({ t }: { t?: Translate }) {
             <option value="pull">{tr('kindPull')}</option>
           </select>
           <select
-            className={C('select')}
+            className={styles.select}
             aria-label={tr('filterState')}
             value={listState}
             onChange={(event) => changeListState(event.target.value as ListState)}
@@ -438,7 +450,7 @@ export function GitHubPanel({ t }: { t?: Translate }) {
             <option value="all">{tr('stateAll')}</option>
           </select>
           <input
-            className={C('search')}
+            className={styles.search}
             type="search"
             value={search}
             aria-label={tr('filterSearch')}
@@ -450,11 +462,11 @@ export function GitHubPanel({ t }: { t?: Translate }) {
     );
 
     const layout = (
-      <div key="layout" className={C('layout')} data-detail-open={selected !== null ? 'true' : 'false'}>
-        <section className={C('list-pane')} aria-label={tr('listLabel')} aria-busy={listLoading ? 'true' : undefined}>
+      <div key="layout" className={styles.layout} data-detail-open={selected !== null ? 'true' : 'false'}>
+        <section className={styles.listPane} aria-label={tr('listLabel')} aria-busy={listLoading ? 'true' : undefined}>
           {listChildren}
         </section>
-        <section className={C('detail-pane')} ref={detailPane}>
+        <section className={styles.detailPane} ref={detailPane}>
           <DetailPane
             t={tr}
             selected={selected}
@@ -471,7 +483,7 @@ export function GitHubPanel({ t }: { t?: Translate }) {
   }
 
   return (
-    <div className={C('page')}>
+    <div className={styles.page}>
       <PageHeader
         t={tr}
         repository={home ? null : activeRepository}
