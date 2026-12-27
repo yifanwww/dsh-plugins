@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../constants.js';
 import { en } from '../locales.js';
@@ -131,4 +131,79 @@ test('sends a test notification with the saved sound preference', () => {
     silent: false,
   });
   expect(screen.getByRole('status').textContent).toBe('Test notification sent.');
+});
+
+test('disables the permission action while the request is pending and recovers from a rejection', async () => {
+  let rejectRequest: ((reason?: unknown) => void) | undefined;
+  const pending = new Promise<NotificationPermission>((_resolve, reject) => {
+    rejectRequest = reject;
+  });
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission: vi.fn(() => pending),
+  });
+  const { store } = makeStore();
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
+
+  const allow = screen.getByRole('button', { name: 'Allow notifications' }) as HTMLButtonElement;
+  fireEvent.click(allow);
+  expect(allow.disabled).toBe(true);
+
+  await act(async () => {
+    rejectRequest?.(new Error('permission prompt failed'));
+  });
+  expect(screen.getByRole('status').textContent).toBe('permission prompt failed');
+  expect(allow.disabled).toBe(false);
+});
+
+test('refreshes the permission row when the browser permission changes while the page is open', () => {
+  let permission: NotificationPermission = 'default';
+  class MutableNotification {
+    static get permission(): NotificationPermission {
+      return permission;
+    }
+    static requestPermission = vi.fn(async () => permission);
+  }
+  vi.stubGlobal('Notification', MutableNotification);
+  const { store } = makeStore();
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
+
+  expect(screen.getByRole('button', { name: 'Allow notifications' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(screen.getByRole('status').textContent).toBe('Allow system notifications first.');
+  permission = 'granted';
+  act(() => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  expect(screen.queryByRole('button', { name: 'Allow notifications' })).toBeNull();
+  expect(screen.queryByText('System notifications are not allowed yet.')).toBeNull();
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('re-reads the browser permission before sending a test notification', () => {
+  const shown: Array<{ title: string; options?: NotificationOptions }> = [];
+  let permission: NotificationPermission = 'default';
+  class MutableNotification {
+    static get permission(): NotificationPermission {
+      return permission;
+    }
+    static requestPermission = vi.fn(async () => permission);
+
+    constructor(title: string, options?: NotificationOptions) {
+      shown.push({ title, options });
+    }
+  }
+  vi.stubGlobal('Notification', MutableNotification);
+  const { store } = makeStore();
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
+
+  expect(screen.getByText('System notifications are not allowed yet.')).toBeTruthy();
+  permission = 'granted';
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(shown).toHaveLength(1);
+  expect(screen.getByRole('status').textContent).toBe('Test notification sent.');
+  expect(screen.queryByText('System notifications are not allowed yet.')).toBeNull();
 });

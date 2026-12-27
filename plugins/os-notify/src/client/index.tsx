@@ -24,7 +24,6 @@ import { createEngine } from './notifications.js';
 import { createSettingsForm } from './settings-form.js';
 import { createStore } from './settings.js';
 import type { ClientContext } from './types.js';
-import './client.css';
 
 /** Services this module needs before it is applied. */
 export const inject = ['slots', 'locale', 'uiSession', 'uiSession:sessionStatus', 'sessions', 'uiWorkspace'];

@@ -1,6 +1,6 @@
-/* Settings content on the OS Notifications page under Plugins.
-   Rows come from SettingsRow; this class styles the permission status text. */
-.dsh-plugin-os-notify-settings {
+/* The settings form owns only its layout and permission status styling;
+   SettingsRow supplies the individual rows. */
+.settings {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -9,7 +9,8 @@
   line-height: 20px;
   color: var(--dsw-alias-label-primary, #111417);
 }
-.dsh-plugin-os-notify-statusText {
+
+.statusText {
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary, #4b5563);
