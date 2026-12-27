@@ -22,10 +22,10 @@ images, bundled skill bodies and other files a plugin displays or reads at runti
 them with package-relative paths and include `assets` in `files`. `docs/` holds developer
 documentation. The exported icon (`icon.svg`) stays at the package root.
 
-`"private"` is an optional release-readiness marker: `"private": true` means the plugin is not ready
-to publish on npm, while `"private": false` or an omitted field means it is ready. The starter keeps
-`true`. List only plugins that are ready to publish in the root README catalog; keep private
-plugins in the [agent map](../AGENTS.md#plugin-documents) instead. List published files in `files`,
+The starter sets `"private": true` to block npm publication. On entering
+[release ready](lifecycle.md#release-ready), update the stage, omit the flag or set it to
+`false`, and add the plugin to the root README catalog. Keep every plugin package in the
+[agent map](../AGENTS.md#plugin-documents). List published files in `files`,
 including `lib/`, locales, icon, README, changelog and any needed `assets/` and notices.
 Local links expose the whole directory, so a successful linked run can hide an omission. Keep
 tests, developer notes and browser sources out of runtime dependencies.
@@ -198,6 +198,9 @@ layer: Host helpers use `host`, browser helpers use `client`, and test-only help
   interpret paired underscores in Markdown as emphasis.
 
 ## Releases
+
+Follow the [lifecycle guide](lifecycle.md#release-ready) for the first public release.
+Later releases, including maintenance fixes, keep the existing stage.
 
 New packages start at `0.0.0`. Until a release is prepared, leave `version` and `CHANGELOG.md` at
 their last released values. Changelogs record released versions only and leave previously released

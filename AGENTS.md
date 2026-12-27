@@ -17,6 +17,8 @@ Start with the shared rules below, then follow the links for the package you are
   test-only helpers stay out of runtime bundles.
 - **Update compatibility together.** On a dsh upgrade, follow [version gating](docs/reliability.md#version-gating)
   for the development target, every plugin and the starter.
+- **Check the plugin's stage.** Read [plugin-lifecycle.json](plugin-lifecycle.json) before planning
+  work. Follow the [lifecycle guide](docs/lifecycle.md) when scope or support changes.
 - **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
   with `pnpm build`. Build before plugin validation, linking or packing. Never clean as a build step.
 - **Keep plugin assets in `assets/`.** Put files a plugin displays or reads at runtime,
@@ -43,6 +45,7 @@ Start with the shared rules below, then follow the links for the package you are
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [plugins/](plugins/)                                           | One `@dshai/<slug>` package per directory, with its own manifest, patch, code, tests and user docs.                                |
 | [packages/](packages/)                                         | Private, source-only helpers shared by plugins; runtime helpers are bundled, test helpers are test-only, and neither is published. |
+| [plugin-lifecycle.json](plugin-lifecycle.json)                 | Current proposals and plugin packages grouped by development stage. Remove the slug on deletion.                                   |
 | [pending-releases.json](pending-releases.json)                 | Plugin slugs waiting for a release; remove each slug when releasing.                                                               |
 | [templates/plugin/](templates/plugin/)                         | Starter copied by [new-plugin.mjs](scripts/new-plugin.mjs). Use brace placeholders such as `{{TITLE}}` in Markdown.                |
 | [scripts/](scripts/)                                           | Scaffolding, Host and browser builds, plugin validation, the ESLint layer check and icon preview.                                  |
@@ -58,6 +61,7 @@ Start with the shared rules below, then follow the links for the package you are
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                             |
 | [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.              |
+| [Lifecycle](docs/lifecycle.md)                                     | Proposing a plugin, assessing release readiness, changing support or retiring a plugin.             |
 | [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.              |
 | [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.              |
 | [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
@@ -91,7 +95,7 @@ and [focused tests](docs/testing.md#focused-tests) for package filters.
 
 | Command                                         | Purpose                                                | Prerequisites and effects                              | Agent access |
 | ----------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ | ------------ |
-| `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin                                      | Creates and builds a package                           | Safe         |
+| `pnpm new <slug> --title "…" --description "…"` | Scaffold a plugin                                      | Creates, registers and builds a private plugin         | Safe         |
 | `pnpm build`                                    | Bundle runtime code                                    | Writes generated `lib/` files                          | Safe         |
 | `pnpm clean`                                    | Remove generated output                                | Deletes coverage reports and plugin `lib/` directories | Safe         |
 | `pnpm check`                                    | Run plugin and documentation checks                    | Requires a build                                       | Safe         |

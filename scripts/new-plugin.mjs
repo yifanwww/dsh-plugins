@@ -17,12 +17,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { parseArgs as parseCliArgs } from 'node:util';
+import { format, resolveConfig } from 'prettier';
 import config from '../dsh-plugins.config.json' with { type: 'json' };
+import { lifecycleFile, readLifecycle, slugPattern } from './plugin-lifecycle.mjs';
 
 const root = join(import.meta.dirname, '..');
 const templateDir = join(root, 'templates', 'plugin');
 const pluginsDir = join(root, 'plugins');
-const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 const scope = config.packageScope;
 
@@ -87,7 +88,7 @@ if (help) {
   process.exit(0);
 }
 
-if (!SLUG_PATTERN.test(slug)) {
+if (!slugPattern.test(slug)) {
   fail(
     `"${slug}" is not a slug`,
     'Use lower-case words joined by single hyphens, starting with a letter: composer-badge.',
@@ -105,6 +106,25 @@ if (existsSync(targetDir)) {
 if (!existsSync(templateDir)) {
   fail('template directory templates/plugin does not exist');
 }
+
+let registry;
+try {
+  registry = readLifecycle();
+} catch (cause) {
+  fail(`plugin-lifecycle.json: ${cause.message}`);
+}
+for (const [stage, slugs] of Object.entries(registry)) {
+  if (stage !== 'proposal' && slugs.includes(slug)) {
+    fail(`"${slug}" is already in "${stage}" in plugin-lifecycle.json`);
+  }
+}
+registry.proposal = registry.proposal.filter((name) => name !== slug);
+registry['private-development'].push(slug);
+registry['private-development'].sort();
+const updatedRegistry = await format(JSON.stringify(registry), {
+  ...(await resolveConfig(lifecycleFile)),
+  parser: 'json',
+});
 
 const replacements = new Map([
   ['PACKAGE_NAME', packageName],
@@ -158,18 +178,19 @@ for (const rel of listTemplateFiles(templateDir)) {
   writeFileSync(file, output);
 }
 
+writeFileSync(lifecycleFile, updatedRegistry);
 buildPlugin(targetDir);
 
 const created = listTemplateFiles(targetDir);
-console.log(`Created plugins/${slug} (${packageName})\n`);
+console.log(`Created plugins/${slug} (${packageName}) and recorded private development in plugin-lifecycle.json\n`);
 for (const rel of created) console.log(`  plugins/${slug}/${rel}`);
 
 console.log(`
 Next:
   1. Implement src/host/index.ts (Host) and src/client/index.tsx (browser).
      Rebuild both with "pnpm --filter ${packageName} build".
-  2. Add the plugin to AGENTS.md. Once it is ready to publish on npm, remove "private": true
-     and list it in README.md, then run "pnpm check" from the repo root.
+  2. Add the plugin to AGENTS.md and run "pnpm check" from the repo root.
+     Follow docs/lifecycle.md when it is ready for public release.
   3. Install it into a profile by absolute path (it becomes a linked checkout):
        ${targetDir}
      Use Plugins > Add plugin, or ask an agent to call plugin_manager

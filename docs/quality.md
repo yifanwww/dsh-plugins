@@ -8,8 +8,9 @@ cover only in part.
 
 ## How to read the grades
 
-This assessment covers all seven plugins, including the private GitHub plugin, and the workspace
-layers they rely on. It draws on source, fixtures, local checks and the reproductions in
+The rows below cover the assessed plugins and workspace layers. Mermaid has yet to be assessed.
+Grades are independent of [development stage](lifecycle.md#what-the-stage-controls).
+This assessment draws on source, fixtures, local checks and the reproductions in
 [technical debt](tech-debt.md). Live dsh behavior, OS delivery and published package contents
 were outside this review. Grades reflect confidence in each area's behavior. For release
 readiness, follow the [release conventions](conventions.md#releases).

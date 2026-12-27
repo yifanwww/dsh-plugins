@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import semver from 'semver';
 import config from '../dsh-plugins.config.json' with { type: 'json' };
 import manifest from '../package.json' with { type: 'json' };
+import { readLifecycle } from './plugin-lifecycle.mjs';
 
 function error(file, message) {
   console.error(`${file}: ${message}`);
@@ -69,6 +70,28 @@ for (const [file, { links }] of docs) {
       error(file, `missing heading in ${href}`);
     }
   }
+}
+
+const lifecycleFile = 'plugin-lifecycle.json';
+try {
+  const registry = readLifecycle();
+  const missing = new Set(plugins);
+  for (const [stage, slugs] of Object.entries(registry)) {
+    for (const slug of slugs) {
+      const hasPackage = plugins.has(slug);
+      if (stage === 'proposal') {
+        if (hasPackage) error(lifecycleFile, `"${slug}" has a package and cannot be in "${stage}"`);
+      } else if (!hasPackage) {
+        error(lifecycleFile, `"${slug}" in "${stage}" needs a package`);
+      } else if (privatePlugins.has(slug) !== (stage === 'private-development')) {
+        error(lifecycleFile, `"${slug}" in "${stage}" conflicts with private in plugins/${slug}/package.json`);
+      }
+      missing.delete(slug);
+    }
+  }
+  for (const slug of missing) error(lifecycleFile, `missing lifecycle stage for "${slug}"`);
+} catch (cause) {
+  error(lifecycleFile, cause.message);
 }
 
 const pendingFile = 'pending-releases.json';

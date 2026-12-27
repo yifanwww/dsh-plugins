@@ -1,6 +1,10 @@
 # Adding a plugin settings card
 
-[Plugin settings](../README.md) owns the `plugin-settings` section, navigation icon and
+[Plugin settings](../README.md) is in [maintenance](../../../docs/lifecycle.md#maintenance).
+Work focuses on bug fixes, dependency updates and dsh compatibility for the shared page and
+its existing card API.
+
+The plugin owns the `plugin-settings` section, navigation icon and
 `settings.plugins.card` child slot. Each contributor owns its card content, translations,
 preferences and save behavior; [`@dshai/settings`](../../../packages/settings/README.md)
 supplies the expandable shell around it. Keep the feature usable when the page provider is absent.

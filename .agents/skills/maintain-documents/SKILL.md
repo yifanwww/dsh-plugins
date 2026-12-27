@@ -16,6 +16,7 @@ Keep one `AGENTS.md` and one `ARCHITECTURE.md` at the repository root.
 | [Root README](../../../README.md)                       | Help users choose and install a plugin. Give developers a short working example.                                                                                               |
 | [Agent map](../../../AGENTS.md)                         | Keep essential constraints, commands and task-based links discoverable in roughly 100 lines.                                                                                   |
 | [Architecture](../../../ARCHITECTURE.md)                | Explain runtime boundaries, package loading, communication and state ownership.                                                                                                |
+| [Lifecycle](../../../docs/lifecycle.md)                 | Explain development and support decisions. Track each slug in [plugin-lifecycle.json](../../../plugin-lifecycle.json), independently of grades and pending releases.           |
 | [Shared guides](../../../docs/)                         | Cover workspace development, testing, conventions and reliability. Keep historical dsh evidence in [references](../../../docs/references/).                                    |
 | [Helper packages](../../../packages/)                   | Explain the shared contract and what consumers still own in the package README. See [Host storage](../../../packages/host-storage/README.md).                                  |
 | [Quality](../../../docs/quality.md)                     | Assess current evidence by plugin and shared layer. Follow the [reassessment routine](../../../docs/quality.md#reassessment) when confidence changes.                          |
@@ -73,8 +74,9 @@ connection as proposed until both sides support it.
   Keep short implementation notes with the source and omit design or execution-plan trees.
 - Update the root map, catalog, template and incoming links as applicable when adding, moving
   or removing docs. Check that the generated README works from `plugins/<slug>/`.
-- List only plugins that are ready to publish on npm in the root README catalog. Keep a plugin
-  with `"private": true` in the agent map and out of the root catalog.
+- Follow [lifecycle transitions](../../../docs/lifecycle.md#stages-and-transitions) when changing
+  publication readiness or support. Keep private plugins in the agent map and out of the root
+  catalog. Label deprecated plugins and link migration guidance.
 - Keep changelogs release-only. When a user-visible change means a plugin needs a release, add
   its slug to `pending-releases.json`; do not record change notes in the list. Update
   `CHANGELOG.md` only when preparing a release, following the

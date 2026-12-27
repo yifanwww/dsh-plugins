@@ -1,0 +1,100 @@
+# Plugin development lifecycle
+
+Check [plugin-lifecycle.json](../plugin-lifecycle.json) before planning work on a plugin. Its stage
+describes what the project intends to build or support. Move a slug between lists when that
+commitment changes. Explain the decision in the commit and update the plugin's guide when its
+scope, support or migration advice changes.
+
+## Stages and transitions
+
+```mermaid
+flowchart TD
+    proposal[Proposal] -->|Accept| privateDev[Private development]
+    privateDev -->|Approve for publication| ready[Release ready]
+    ready -->|Further work needed| privateDev
+    ready -->|First public release| active[Active development]
+    active -->|Scope complete| maintenance[Maintenance]
+    maintenance -->|Resume feature work| active
+    active --> deprecated[Deprecated]
+    maintenance --> deprecated
+    deprecated -->|Retire| deleted[Deleted]
+    proposal -->|Reject| deleted
+    privateDev -->|Abandon| deleted
+```
+
+### Proposal
+
+Add the planned slug to `proposal` before a package exists. Record the user need, alternatives,
+proposed [plugin boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and what would settle
+open questions in this guide or the relevant existing design guide. Accept the proposal when the
+scope justifies a plugin and there is a feasible way to test it. If rejected, remove the slug
+from `proposal` and record the reason in the commit.
+
+### Private development
+
+[Scaffold the plugin](development.md#start-a-plugin) once work begins. `pnpm new` moves a proposal
+to `private-development` or adds a new slug there directly. Carry the design into the plugin's
+guide. Keep `"private": true` and the plugin out of the root catalog while implementing, testing
+and trying it in dsh. If work stops permanently, follow [deletion](#deleted) and record why.
+
+### Release ready
+
+Move to `release-ready` when maintainers agree the plugin is ready for public use. Check the
+[definition of done](development.md#definition-of-done), including live behavior. Review known
+limitations and verify the README, compatibility and package contents. Remove `"private": true`
+and add the root README catalog entry in the same change. Mark it as awaiting publication so
+readers know when the npm install command will work.
+
+The first release can wait for a suitable date. If a blocker appears, return to private
+development, restore the flag and remove the catalog entry. Follow the
+[release conventions](conventions.md#releases) when publishing. After confirming the first
+public npm release, move the slug to `active-development` and remove the catalog notice.
+
+### Active development
+
+The plugin is public and open to new features. Develop, test and release improvements and fixes
+in the usual way. Subsequent releases leave the stage unchanged. Move to `maintenance` when the
+intended scope is complete, or to `deprecated` when the project plans to retire the plugin.
+
+### Maintenance
+
+Keep the existing behavior working through fixes, dependency updates and dsh compatibility work.
+Discuss new feature requests against the agreed scope. Return to `active-development` if the
+project resumes feature work. Leave the stage unchanged during quiet periods.
+Move to `deprecated` if support is winding down.
+
+### Deprecated
+
+When retiring a public plugin, move it to `deprecated` and mark it clearly in the catalog and
+plugin README. Explain why, what existing users should do, any replacement, how to handle saved
+data, and when support ends or what will trigger removal. Keep the package available for migration
+guidance and critical fixes until the announced retirement condition is met.
+
+### Deleted
+
+Deletion ends the lifecycle. Remove the slug from the registry and explain the decision in the
+commit. Git preserves the history, and the registry leaves the slug available for reuse.
+
+When removing a package, delete obsolete catalog and agent links, pending-release entries and
+references from other packages and guides. Check the remaining consumers of shared code.
+For a public plugin, preserve any migration guidance users still need in this guide. Removing
+workspace source leaves published npm versions, installed copies and user data alone.
+
+## What the stage controls
+
+The registry tracks six stages, from proposal through deprecation. Keep each current slug in
+exactly one list. A `proposal` has no package. A plugin in `private-development` has a private
+package. The other four stages have publishable packages
+listed in the root README. [Documentation checks](testing.md#workspace-checks) validate this
+snapshot. Maintainers decide transitions and verify publication.
+
+- [Quality grades](quality.md) describe confidence in the evidence. A well-tested plugin can stay
+  private or in maintenance.
+- [Pending releases](../pending-releases.json) track user-visible changes. A private plugin can
+  have a pending release, and a maintenance fix can ship without restarting feature development.
+- Versions and npm distribution tags describe individual releases. The
+  [release workflow](../.github/workflows/release.yml) does not change the lifecycle record.
+
+## See also
+
+[Development](development.md) · [Testing](testing.md) · [Release conventions](conventions.md#releases)
