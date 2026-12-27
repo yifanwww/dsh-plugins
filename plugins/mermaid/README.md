@@ -57,6 +57,20 @@ dialog to step through the zoom presets 25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%
 expand button copies the diagram source as code, copies the diagram as an image, or downloads it
 as a PNG file.
 
+## Limitations
+
+- Only a fenced code block whose language word is exactly `mermaid` is rendered. Mermaid source in
+  prose or under another language label stays as text.
+- Rendering starts only after the reply has settled. While the reply is streaming, the ordinary
+  code block stays visible; if Mermaid cannot parse the source, the code block remains with an
+  error notice above it.
+- Wide diagrams keep their natural size and scroll inside the chat card instead of shrinking to
+  fit.
+- **Copy as image** needs a browser with image clipboard support. If it is unavailable, the
+  action reports a failure and **Download image** remains available.
+- PNG export uses double resolution unless the image would exceed the browser's 16,384 px canvas
+  limit; larger diagrams are scaled down to fit.
+
 ## Development
 
 Edit `src/client/MermaidFence.tsx` for the layer, `src/client/MermaidExpanded.tsx` for the enlarged

@@ -1,7 +1,6 @@
 {
   "name": "@dshai/mermaid",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Render Mermaid graphs inline in chat.",
   "license": "MIT",
   "type": "module",
