@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-27)
+
+### Changed
+
+- The Find bar's search, previous/next and close buttons now use dsh's standard icons.
+
 ## 0.1.1 (2026-12-27)
 
 ### Changed

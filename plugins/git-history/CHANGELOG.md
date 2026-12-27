@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 (2026-12-27)
+
+### Changed
+
+- The **Refresh** button and its loading icon now use dsh's standard icons, as does the checkmark
+  after saving a page size.
+
 ## 0.4.0 (2026-12-27)
 
 ### Changed
