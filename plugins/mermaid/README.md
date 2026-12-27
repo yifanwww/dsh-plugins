@@ -20,7 +20,7 @@ While the reply is still streaming, the ordinary code block stays visible; if Me
 the source, the code block stays and a short error notice appears above it. A rendered diagram has
 an expand button in its top-right corner that opens the graph in a viewport-filling overlay. Close
 the overlay with its close button, `Esc`, or a click on the backdrop outside the dialog. The
-enlarged view has zoom-in and zoom-out controls from 25% to 250%.
+enlarged view has floating zoom-in and zoom-out controls at the bottom from 25% to 250%.
 
 While the plugin is active, it also tells the agent to prefer Mermaid diagrams for flows,
 architecture, relationships, hierarchies, states, and similar connected structure, and to include
@@ -47,9 +47,10 @@ Only the `mermaid` language word is recognized. Rendering starts after the messa
 diagram then replaces the code block. Wide diagrams keep their natural size and scroll inside the
 card. Use the expand button at the top-right corner of a rendered diagram to view the whole graph
 in a larger overlay. The enlarged graph opens at its natural size or a larger fit to the viewport,
-up to 250%, and scrolls when it exceeds the viewport. Use the zoom controls in the dialog header to
-change the zoom between 25% and 250% in 25% steps; the opening fitted or natural size is the
-baseline. This version draws the graph only, with no source toggle, editor, or export controls.
+up to 250%, and scrolls when it exceeds the viewport. Use the floating controls at the bottom of the
+dialog to step through the zoom presets 25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%, 125%, 150%, 175%,
+200%, and 250%; the opening fitted or natural size is the baseline. This version draws the graph
+only, with no source toggle, editor, or export controls.
 
 ## Development
 

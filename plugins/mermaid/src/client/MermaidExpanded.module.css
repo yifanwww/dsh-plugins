@@ -61,24 +61,27 @@
   line-height: 24px;
 }
 
-.headerActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-}
-
 .zoomControls {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 2;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding-right: 8px;
-  border-right: 1px solid var(--dsw-alias-border-l1);
+  padding: 4px 6px;
+  border: 0.5px solid var(--dsw-alias-border-l3, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-elevation-prominent);
+  color: var(--dsw-alias-label-primary);
+  transform: translateX(-50%);
 }
 
 .zoomValue {
   min-width: 44px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 18px;
@@ -142,7 +145,7 @@
   min-width: 0;
   min-height: 0;
   display: flex;
-  padding: 20px;
+  padding: 20px 20px 68px;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -205,6 +208,10 @@
   }
 
   .viewport {
-    padding: 12px;
+    padding: 12px 12px 60px;
+  }
+
+  .zoomControls {
+    bottom: 10px;
   }
 }

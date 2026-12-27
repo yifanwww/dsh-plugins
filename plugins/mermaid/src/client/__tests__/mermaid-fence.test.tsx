@@ -2,7 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createPortal } from 'react-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fitZoomPercent, stepZoomPercent, zoomExpandedSize } from '../MermaidExpanded.js';
+import {
+  fitZoomPercent,
+  stepZoomPercent,
+  ZOOM_LEVELS,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  zoomExpandedSize,
+} from '../MermaidExpanded.js';
 import { MermaidFence } from '../MermaidFence.js';
 import type { DocumentPortal, MermaidFenceProps, ThemeSnapshotLike } from '../MermaidFence.js';
 import type { MermaidApi } from '../mermaid-runtime.js';
@@ -191,14 +198,13 @@ test('closes the enlarged diagram with Escape or a backdrop press and keeps focu
   };
 
   const close = open();
-  close.focus();
-  fireEvent.keyDown(document, { key: 'Tab' });
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zoom out' }));
   fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zoom in' }));
+  fireEvent.keyDown(document, { key: 'Tab' });
   expect(document.activeElement).toBe(close);
   expand.focus();
   fireEvent.keyDown(document, { key: 'Tab' });
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zoom out' }));
+  expect(document.activeElement).toBe(close);
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(expand);
@@ -266,12 +272,10 @@ test('zooms the expanded diagram between 25% and 250%', async () => {
   expect(canvas.style.height).toBe('200px');
   expect(screen.getByText('100%')).toBeTruthy();
 
-  fireEvent.click(zoomIn);
-  expect(screen.getByText('125%')).toBeTruthy();
-  expect(canvas.style.width).toBe('500px');
-  expect(canvas.style.height).toBe('250px');
-
-  for (let step = 0; step < 6; step += 1) fireEvent.click(zoomIn);
+  for (const level of [110, 125, 150, 175, 200, 250]) {
+    fireEvent.click(zoomIn);
+    expect(screen.getByText(`${level}%`)).toBeTruthy();
+  }
   expect(screen.getByText('250%')).toBeTruthy();
   expect(canvas.style.width).toBe('1000px');
   expect(canvas.style.height).toBe('500px');
@@ -281,7 +285,10 @@ test('zooms the expanded diagram between 25% and 250%', async () => {
   expect(screen.getByText('250%')).toBeTruthy();
   expect(document.activeElement).toBe(zoomIn);
 
-  for (let step = 0; step < 9; step += 1) fireEvent.click(zoomOut);
+  for (const level of [200, 175, 150, 125, 110, 100, 90, 80, 67, 50, 33, 25]) {
+    fireEvent.click(zoomOut);
+    expect(screen.getByText(`${level}%`)).toBeTruthy();
+  }
   expect(screen.getByText('25%')).toBeTruthy();
   expect(canvas.style.width).toBe('100px');
   expect(canvas.style.height).toBe('50px');
@@ -292,14 +299,26 @@ test('zooms the expanded diagram between 25% and 250%', async () => {
   expect(document.activeElement).toBe(zoomOut);
 });
 
-test('steps zoom percentages to 25% increments within bounds', () => {
+test('steps zoom percentages through the preset levels within bounds', () => {
   expect(fitZoomPercent('<svg viewBox="0 0 400 200"></svg>', 400, { width: 580, height: 290 })).toBe(145);
   expect(stepZoomPercent(145, -1)).toBe(125);
   expect(stepZoomPercent(145, 1)).toBe(150);
-  expect(stepZoomPercent(130, -1)).toBe(125);
-  expect(stepZoomPercent(130, 1)).toBe(150);
-  expect(stepZoomPercent(25, -1)).toBe(25);
-  expect(stepZoomPercent(250, 1)).toBe(250);
+  expect(stepZoomPercent(100, -1)).toBe(90);
+  expect(stepZoomPercent(100, 1)).toBe(110);
+  expect(stepZoomPercent(67, -1)).toBe(50);
+  expect(stepZoomPercent(67, 1)).toBe(80);
+  const upward = [ZOOM_MIN];
+  while (upward[upward.length - 1] !== ZOOM_MAX) {
+    upward.push(stepZoomPercent(upward[upward.length - 1] ?? ZOOM_MIN, 1));
+  }
+  expect(upward).toEqual([...ZOOM_LEVELS]);
+  const downward = [ZOOM_MAX];
+  while (downward[downward.length - 1] !== ZOOM_MIN) {
+    downward.push(stepZoomPercent(downward[downward.length - 1] ?? ZOOM_MAX, -1));
+  }
+  expect(downward).toEqual([...ZOOM_LEVELS].reverse());
+  expect(stepZoomPercent(ZOOM_MIN, -1)).toBe(ZOOM_MIN);
+  expect(stepZoomPercent(ZOOM_MAX, 1)).toBe(ZOOM_MAX);
   expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 25)).toEqual({ width: 100, height: 50 });
   expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 250)).toEqual({ width: 1000, height: 500 });
 });

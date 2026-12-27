@@ -2,9 +2,10 @@
  * Enlarged view for a rendered Mermaid diagram.
  *
  * The fence mounts this through the host's document portal. It fits the
- * diagram to the viewport, lets the reader zoom from 25% to 250%, closes on
- * Escape, a backdrop press or its close button, keeps keyboard focus inside,
- * and returns focus to the inline expand control on unmount.
+ * diagram to the viewport, lets the reader zoom through preset levels from
+ * 25% to 250%, closes on Escape, a backdrop press or its close button, keeps
+ * keyboard focus inside, and returns focus to the inline expand control on
+ * unmount.
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -27,10 +28,10 @@ export interface DiagramSize {
   readonly height: number;
 }
 
-/** Zoom limits and step, in percent of the diagram's natural size. */
+/** Supported zoom levels, in percent of the diagram's natural size. */
+export const ZOOM_LEVELS = [25, 33, 50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250] as const;
 export const ZOOM_MIN = 25;
 export const ZOOM_MAX = 250;
-export const ZOOM_STEP = 25;
 
 function clampZoom(percent: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, percent));
@@ -67,15 +68,16 @@ export function fitZoomPercent(svg: string, width: number | undefined, viewport:
 }
 
 /**
- * Step the zoom to the next 25% increment in the requested direction, clamped
- * to 25%–250%.
+ * Step the zoom to the next supported level in the requested direction.
  * @param percent - current zoom percentage.
  * @param direction - -1 to zoom out, 1 to zoom in.
  * @returns the next supported zoom percentage.
  */
 export function stepZoomPercent(percent: number, direction: -1 | 1): number {
-  const steps = direction === -1 ? Math.ceil(percent / ZOOM_STEP) - 1 : Math.floor(percent / ZOOM_STEP) + 1;
-  return clampZoom(steps * ZOOM_STEP);
+  if (direction === -1) {
+    return [...ZOOM_LEVELS].reverse().find((level) => level < percent) ?? ZOOM_MIN;
+  }
+  return ZOOM_LEVELS.find((level) => level > percent) ?? ZOOM_MAX;
 }
 
 /**
@@ -275,47 +277,16 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
           <h2 id={titleId} className={styles.title}>
             {t('diagram')}
           </h2>
-          <div className={styles.headerActions}>
-            <div className={styles.zoomControls} role="group" aria-label={t('zoomControls')}>
-              <button
-                type="button"
-                className={styles.zoomButton}
-                aria-label={t('zoomOut')}
-                title={t('zoomOut')}
-                aria-disabled={currentZoom <= ZOOM_MIN || undefined}
-                onClick={() => {
-                  if (currentZoom > ZOOM_MIN) changeZoom(-1);
-                }}
-              >
-                <MinusIcon />
-              </button>
-              <span className={styles.zoomValue} aria-live="polite" aria-atomic="true">
-                {currentZoom}%
-              </span>
-              <button
-                type="button"
-                className={styles.zoomButton}
-                aria-label={t('zoomIn')}
-                title={t('zoomIn')}
-                aria-disabled={currentZoom >= ZOOM_MAX || undefined}
-                onClick={() => {
-                  if (currentZoom < ZOOM_MAX) changeZoom(1);
-                }}
-              >
-                <PlusIcon />
-              </button>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              className={styles.close}
-              aria-label={t('close')}
-              title={t('close')}
-              onClick={onClose}
-            >
-              <CloseIcon />
-            </button>
-          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            className={styles.close}
+            aria-label={t('close')}
+            title={t('close')}
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
         </div>
         <div className={styles.stage}>
           <div ref={viewportRef} className={styles.viewport}>
@@ -325,6 +296,35 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
               style={canvasStyle}
               dangerouslySetInnerHTML={{ __html: svg }}
             />
+          </div>
+          <div className={styles.zoomControls} role="group" aria-label={t('zoomControls')}>
+            <button
+              type="button"
+              className={styles.zoomButton}
+              aria-label={t('zoomOut')}
+              title={t('zoomOut')}
+              aria-disabled={currentZoom <= ZOOM_MIN || undefined}
+              onClick={() => {
+                if (currentZoom > ZOOM_MIN) changeZoom(-1);
+              }}
+            >
+              <MinusIcon />
+            </button>
+            <span className={styles.zoomValue} aria-live="polite" aria-atomic="true">
+              {currentZoom}%
+            </span>
+            <button
+              type="button"
+              className={styles.zoomButton}
+              aria-label={t('zoomIn')}
+              title={t('zoomIn')}
+              aria-disabled={currentZoom >= ZOOM_MAX || undefined}
+              onClick={() => {
+                if (currentZoom < ZOOM_MAX) changeZoom(1);
+              }}
+            >
+              <PlusIcon />
+            </button>
           </div>
         </div>
         <pre id={sourceId} className={styles.source}>
