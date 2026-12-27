@@ -10,22 +10,35 @@ function toDate(value: unknown): Date | null {
   return null;
 }
 
-export function formatDateTime(value: unknown): string {
-  const date = toDate(value);
-  if (date === null) return '';
-  return new Intl.DateTimeFormat(undefined, {
+function formatDate(date: Date, includeTimeZone: boolean): string {
+  const options: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).format(date);
+  };
+  if (includeTimeZone) options.timeZoneName = 'short';
+  return new Intl.DateTimeFormat(undefined, options).format(date);
+}
+
+export function formatDateTime(value: unknown): string {
+  const date = toDate(value);
+  if (date === null) return '';
+  return formatDate(date, false);
 }
 
 /** Git timestamps are seconds since the epoch. */
 export function formatCommitDate(seconds: unknown): string {
   return formatDateTime(seconds);
+}
+
+/** Expanded commit details show the local time zone with each date. */
+export function formatCommitDateWithTimeZone(seconds: unknown): string {
+  const date = toDate(seconds);
+  if (date === null) return '';
+  return formatDate(date, true);
 }
 
 /** The shortened commit hash shown in the history, always eight hex digits. */

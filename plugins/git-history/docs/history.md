@@ -27,7 +27,8 @@ offset. Resolve the working directory on the host.
    folds a remote-tracking branch at the same commit into its same-named local branch label, shown as
    `main | origin` with a vertical divider; unmatched references stay separate. When references exceed
    its width, [the overflow calculation](../src/client/refs-overflow.ts) reserves room for a `+N`
-   indicator using the rendered chips' widths, and expanding the row uses the same grouped labels.
+   indicator using the rendered chips' widths, and expanding the row uses the same grouped labels
+   and shows each date with its local time zone.
 4. [Graph layout](../src/client/graph-layout.ts) tracks the parent hash each lane awaits. A first parent
    continues a lane and additional parents can open others. Unloaded parents leave open ends.
    Recompute over all loaded commits after appending a page.

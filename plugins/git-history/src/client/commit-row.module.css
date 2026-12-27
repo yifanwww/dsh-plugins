@@ -154,7 +154,8 @@ body[data-ds-dark-theme] .commit[data-expanded='true'] {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
+  font-style: italic;
   font-weight: 400;
   text-overflow: ellipsis;
 }
@@ -181,7 +182,7 @@ body[data-ds-dark-theme] .commit[data-expanded='true'] {
   gap: 10px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   white-space: nowrap;
 }
 
@@ -189,7 +190,7 @@ body[data-ds-dark-theme] .commit[data-expanded='true'] {
   padding: 0 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-  border: 1px solid var(--dsw-alias-border-l1);
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 4px;
 }
 
@@ -289,7 +290,6 @@ body[data-ds-dark-theme] .commit[data-expanded='true'] {
 .commitParent:hover:not(:disabled),
 .commitParentsRetry:hover {
   background: var(--dsw-alias-interactive-bg-hover);
-  text-decoration-thickness: 2px;
 }
 
 .commitParent:disabled {

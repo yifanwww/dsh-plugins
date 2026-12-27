@@ -11,7 +11,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CommitRow } from '../commit-row.js';
 import commitRowStyles from '../commit-row.module.css';
-import { formatCommitDate } from '../format.js';
+import { formatCommitDateWithTimeZone } from '../format.js';
 import { en } from '../locales.js';
 import type { Commit } from '../types.js';
 
@@ -94,19 +94,19 @@ test('expanded commit details group fields and show full hashes', () => {
     'Committer uses the same name-and-email format',
   );
   expectTruthy(
-    matchingDates.includes(`<dd>${formatCommitDate(baseCommit.authorDate)}</dd>`),
-    'matching timestamps collapse into one Date row',
+    matchingDates.includes(`<dd>${formatCommitDateWithTimeZone(baseCommit.authorDate)}</dd>`),
+    'matching timestamps collapse into one Date row and include the time zone',
   );
 
   const differentDates = render({ commitDate: baseCommit.commitDate + 86_400 });
   expect(labels(differentDates)).toStrictEqual(['Commit', 'Parents', 'Author', 'Authored', 'Committer', 'Committed']);
   expectTruthy(
-    differentDates.includes(`<dd>${formatCommitDate(baseCommit.authorDate)}</dd>`),
-    'Authored follows Author when the timestamps differ',
+    differentDates.includes(`<dd>${formatCommitDateWithTimeZone(baseCommit.authorDate)}</dd>`),
+    'Authored follows Author when the timestamps differ and includes the time zone',
   );
   expectTruthy(
-    differentDates.includes(`<dd>${formatCommitDate(baseCommit.commitDate + 86_400)}</dd>`),
-    'Committed follows Committer when the timestamps differ',
+    differentDates.includes(`<dd>${formatCommitDateWithTimeZone(baseCommit.commitDate + 86_400)}</dd>`),
+    'Committed follows Committer when the timestamps differ and includes the time zone',
   );
   expect(differentDates.includes('<dt>Date</dt>')).toBe(false);
 

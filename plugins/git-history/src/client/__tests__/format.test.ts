@@ -5,7 +5,7 @@
  * the clock assertions independent of the machine's zone.
  */
 import { expect, test } from 'vitest';
-import { formatCommitDate, formatDateTime, shortCommitHash } from '../format.js';
+import { formatCommitDate, formatCommitDateWithTimeZone, formatDateTime, shortCommitHash } from '../format.js';
 
 test('commit dates use a 24-hour clock', () => {
   const afternoon = new Date(2026, 8, 21, 15, 4, 0);
@@ -22,6 +22,21 @@ test('commit dates accept ISO strings and empty values stay empty', () => {
   expect(formatDateTime('2026-09-21T15:04:00')).toMatch(/15:04/);
   expect(formatCommitDate(undefined)).toBe('');
   expect(formatDateTime('not a date')).toBe('');
+});
+
+test('expanded commit dates include the local time zone', () => {
+  const afternoon = new Date(2026, 8, 21, 15, 4, 0);
+  const dateText = formatCommitDateWithTimeZone(afternoon.getTime() / 1000);
+  const timeZoneName =
+    new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' })
+      .formatToParts(afternoon)
+      .find((part) => part.type === 'timeZoneName')?.value ?? '';
+
+  expect(timeZoneName).not.toBe('');
+  expect(dateText).toMatch(/15:04/);
+  expect(dateText).toContain(timeZoneName);
+  expect(formatCommitDate(afternoon.getTime() / 1000)).not.toContain(timeZoneName);
+  expect(formatCommitDateWithTimeZone(undefined)).toBe('');
 });
 
 test('short commit hashes always use the first eight hex digits', () => {

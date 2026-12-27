@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { formatCommitDate, shortCommitHash } from './format.js';
+import { formatCommitDate, formatCommitDateWithTimeZone, shortCommitHash } from './format.js';
 import { visibleRefCount } from './refs-overflow.js';
 import { mergeCommitRefs } from './refs-merge.js';
 import type { DisplayCommitRef } from './refs-merge.js';
@@ -244,7 +244,7 @@ export function CommitRow({
             {sameDate ? null : (
               <div className={styles.commitFact}>
                 <dt>{t('authored')}</dt>
-                <dd>{formatCommitDate(commit.authorDate)}</dd>
+                <dd>{formatCommitDateWithTimeZone(commit.authorDate)}</dd>
               </div>
             )}
             <div className={styles.commitFact}>
@@ -254,13 +254,13 @@ export function CommitRow({
             {sameDate ? null : (
               <div className={styles.commitFact}>
                 <dt>{t('committed')}</dt>
-                <dd>{formatCommitDate(commit.commitDate)}</dd>
+                <dd>{formatCommitDateWithTimeZone(commit.commitDate)}</dd>
               </div>
             )}
             {sameDate ? (
               <div className={styles.commitFact}>
                 <dt>{t('date')}</dt>
-                <dd>{formatCommitDate(commit.commitDate)}</dd>
+                <dd>{formatCommitDateWithTimeZone(commit.commitDate)}</dd>
               </div>
             ) : null}
           </dl>

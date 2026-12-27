@@ -28,9 +28,10 @@ detached HEAD. A workspace in a subdirectory shows the whole repository.
 
 1. Open **Git History** and choose a workspace. The counter shows loaded commits against the
    total. The outlined graph point and bold subject mark the checked-out commit.
-2. Select a commit to see its full message, hash, references, author, committer, dates and
-   parents. A local branch and its matching remote branch on the same commit share one label,
-   such as `main | origin`, with a vertical divider between the branch name and the remote name.
+2. Select a commit to see its full message, hash, references, author, committer, dates with
+   their local time zone, and parents. A local branch and its matching remote branch on the
+   same commit share one label, such as `main | origin`, with a vertical divider between the
+   branch name and the remote name.
    References that do not fit in the compact summary show a `+N` counter; expand the commit to
    see every branch, remote and tag. Scroll down to load more history. Select a parent hash to
    jump to that commit, expanding it and loading older pages when needed. An unfinished graph
