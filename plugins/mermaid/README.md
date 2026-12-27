@@ -19,6 +19,11 @@ A fenced code block whose language is `mermaid` becomes an SVG diagram once its 
 While the reply is still streaming, the ordinary code block stays visible; if Mermaid cannot parse
 the source, the code block stays and a short error notice appears above it.
 
+While the plugin is active, it also tells the agent to prefer Mermaid diagrams for flows,
+architecture, relationships, hierarchies, states, and similar connected structure, and to include
+them proactively without waiting for an explicit diagram request. The guidance is retired when the
+plugin is disabled or unloaded.
+
 The diagram follows DSH's light or dark appearance. Mermaid's browser runtime is loaded from a
 same-origin route registered by this plugin, and only when the first diagram needs it. The diagram
 source stays in the conversation.

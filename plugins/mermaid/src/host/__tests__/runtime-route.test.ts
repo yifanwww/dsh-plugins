@@ -22,18 +22,23 @@ test('serves the bundled Mermaid runtime from the same origin', async () => {
 
 test('registers the runtime route for the lifetime of the plugin', () => {
   let registered: unknown;
-  const dispose = vi.fn();
-  let effectLabel = '';
+  const routeDispose = vi.fn();
+  const labels: string[] = [];
   const ctx = {
     webServer: {
       register(route: unknown): () => void {
         registered = route;
-        return dispose;
+        return routeDispose;
+      },
+    },
+    systemPrompt: {
+      section(): () => void {
+        return vi.fn();
       },
     },
     effect(effect: () => () => void, label: string): void {
-      effectLabel = label;
-      expect(effect()).toBe(dispose);
+      labels.push(label);
+      effect();
     },
   };
 
@@ -44,5 +49,5 @@ test('registers the runtime route for the lifetime of the plugin', () => {
     path: RUNTIME_PATH,
     auth: 'anonymous',
   });
-  expect(effectLabel).toContain('runtime route');
+  expect(labels).toContain('mermaid: Mermaid runtime route');
 });

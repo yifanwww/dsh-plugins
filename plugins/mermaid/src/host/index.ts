@@ -4,13 +4,15 @@
  * Serves Mermaid's standalone browser runtime from the Host's own origin.
  * The browser half loads this file only when a settled `mermaid` fence first
  * appears, so the diagram engine does not add to the page's startup payload.
+ * It also tells the agent that DSH renders `mermaid` fences, so the agent can
+ * choose a diagram when one would help explain its answer.
  */
 import { readFile } from 'node:fs/promises';
 
 import { RUNTIME_PATH } from '../shared/runtime.js';
 
 export const name = 'mermaid';
-export const inject = ['webServer'];
+export const inject = ['webServer', 'systemPrompt'];
 
 /** The part of a DSH WebServer route this plugin uses. */
 export interface RuntimeRoute {
@@ -20,15 +22,28 @@ export interface RuntimeRoute {
   readonly resource: (request: Request) => Promise<Response>;
 }
 
+/** One system-prompt section this plugin contributes. */
+export interface PromptSection {
+  readonly name: string;
+  readonly order: number;
+  readonly text: string;
+  readonly retirement?: string;
+}
+
 /** The Host services this plugin uses. */
 export interface HostContext {
   readonly webServer: {
     register(route: RuntimeRoute): () => void;
   };
+  readonly systemPrompt: {
+    section(section: PromptSection): () => void;
+  };
   effect(effect: () => () => void, label: string): void;
 }
 
 const RUNTIME_FILE = new URL('../../lib/mermaid-runtime.js', import.meta.url);
+const AGENT_GUIDANCE =
+  'Prefer a Mermaid diagram over prose or ASCII art whenever the answer involves steps, flows, architecture, relationships, hierarchies, states, or other connected structure. Include one proactively as a fenced `mermaid` code block, even if the user did not ask for a diagram; DSH renders it inline once the reply settles. Use the exact language tag `mermaid`.';
 
 /**
  * Create the route that delivers the bundled Mermaid runtime.
@@ -65,4 +80,14 @@ export function createRuntimeRoute(
  */
 export function apply(ctx: HostContext): void {
   ctx.effect(() => ctx.webServer.register(createRuntimeRoute()), 'mermaid: Mermaid runtime route');
+  ctx.effect(
+    () =>
+      ctx.systemPrompt.section({
+        name: 'plugin:mermaid',
+        order: 9100,
+        text: AGENT_GUIDANCE,
+        retirement: 'Mermaid diagram rendering is no longer available; `mermaid` fences remain ordinary code blocks.',
+      }),
+    'mermaid: agent guidance',
+  );
 }
