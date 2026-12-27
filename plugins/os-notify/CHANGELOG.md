@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (2026-12-28)
+
+### Added
+
+- In DSH Desktop, clicking a notification now asks the DSH window to come forward, including when
+  the window is minimized or hidden in the tray. The session still opens when the window cannot be
+  brought forward.
+
+### Changed
+
+- The settings on the **OS Notifications** page now sit closer to the page edges, with less empty
+  space above the first row and below the last, matching other plugin settings pages.
+
 ## 0.5.0 (2026-12-27)
 
 ### Changed

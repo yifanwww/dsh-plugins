@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 (2026-12-28)
+
+### Breaking Changes
+
+- Mermaid diagrams now require dsh 0.4.x, including 0.4.0-rc.1. Upgrade dsh to 0.4.0-rc.1 or later
+  before updating the plugin; dsh 0.3.x is no longer supported.
+
+### Added
+
+- Open **Plugins**, select **Mermaid diagrams**, and open its **Settings** tab to choose the theme
+  used for every rendered diagram. **Default**, **Neo**, **Redux**, **Redux color**, and **Classic**
+  follow DSH's light and dark appearance, while **Forest**, **Neutral**, and **Base** keep their
+  light appearance in both modes. Changes save immediately, update diagrams already in the
+  conversation, and are shared by Web and Desktop clients using the same dsh home.
+
 ## 0.1.0 (2026-12-27)
 
 ### Added
