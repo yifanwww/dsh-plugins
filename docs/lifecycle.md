@@ -15,7 +15,7 @@ flowchart TD
     maintenance -->|Resume feature work| active
     active --> deprecated[Deprecated]
     maintenance --> deprecated
-    deprecated -->|Retire| deleted[Deleted]
+    deprecated -->|EOL + npm deprecate| deleted[Deleted]
     proposal -->|Reject| deleted
     privateDev -->|Abandon| deleted
 ```
@@ -56,20 +56,29 @@ Move to `deprecated` if support is winding down.
 
 ### Deprecated
 
-When retiring a public plugin, move it to `deprecated` and mark it clearly in the catalog and
-plugin README. Explain why, what existing users should do, any replacement, how to handle saved
-data, and when support ends or what will trigger removal. Keep the package available for migration
-guidance and critical fixes until the announced retirement condition is met.
+When winding down support for a public plugin, move its slug to `deprecated` in
+[plugin-lifecycle.json](../plugin-lifecycle.json) and mark it clearly in the catalog and plugin
+README. Explain why the plugin is being retired, how users should migrate and how to handle
+saved data. Name a replacement if one exists.
+
+Announce the date or condition that will end support. This milestone is the plugin's end of
+life (EOL). Until then, continue providing migration guidance and critical fixes. Wait until
+[deletion](#deleted) to deprecate the package on npm.
 
 ### Deleted
 
-Deletion ends the lifecycle. Remove the slug from the registry and explain the decision in the
-commit. Git preserves the history, and the registry leaves the slug available for reuse.
+At EOL, a public plugin moves from Deprecated to Deleted. Run
+[`npm deprecate`](https://docs.npmjs.com/cli/v11/commands/npm-deprecate/) on the entire package
+as part of deletion. Tell users that support has ended and how to migrate. Leave published
+versions available for existing users. Skip this step for rejected proposals and unpublished plugins.
+
+Remove the slug from [plugin-lifecycle.json](../plugin-lifecycle.json) and explain the decision
+in the commit. Git preserves the history, and the local registry leaves the slug available for reuse.
 
 When removing a package, delete obsolete catalog and agent links, pending-release entries and
 references from other packages and guides. Check the remaining consumers of shared code.
 For a public plugin, preserve any migration guidance users still need in this guide. Removing
-workspace source leaves published npm versions, installed copies and user data alone.
+workspace source does not affect installed copies or user data.
 
 ## What the stage controls
 
