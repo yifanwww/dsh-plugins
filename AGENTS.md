@@ -32,7 +32,9 @@ Start with the shared rules below, then follow the links for the package you are
 - **Keep changelogs release-only.** Record plugin slugs that need a release in
   `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
   preparation, which derives the dated changelog section from the changes since the last release
-  and removes the slug. Follow the [release conventions](docs/conventions.md#releases). List only
+  and removes the slug. For `0.x` versions, bump minor only for breaking changes and patch
+  otherwise. Before tagging or pushing a release, get the developer's approval of the new version
+  and changelog. Follow the [release conventions](docs/conventions.md#releases). List only
   publishable plugins in the root README catalog; keep private plugins in this agent map.
 - **Keep guidance current.** Follow the [architecture map](ARCHITECTURE.md#choosing-a-plugin-boundary)
   to the owning guide. Record [intent, decisions and open questions](.agents/skills/maintain-documents/SKILL.md#documenting-a-design)

@@ -87,7 +87,8 @@ connection as proposed until both sides support it.
   last version and summarize the net user-visible result in a dated version section. For a first
   release, describe the plugin's current user-facing capabilities. Leave published entries
   unchanged, check that each bullet tells users what changes for them and includes any required
-  upgrade steps, and remove the slug in the release commit. Use the words users see in the
-  interface, not CSS or design-system vocabulary, and omit implementation details they cannot
-  observe.
+  upgrade steps, and remove the slug in the release commit. For `0.x` versions, bump minor only
+  for breaking changes and patch otherwise. Ask the developer to review the new version and
+  changelog before tagging or pushing. Use the words users see in the interface, not CSS or
+  design-system vocabulary, and omit implementation details they cannot observe.
 - Follow the [workspace checks](../../../docs/testing.md#workspace-checks) for Markdown changes.

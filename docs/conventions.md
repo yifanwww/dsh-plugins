@@ -284,13 +284,21 @@ For a plugin's first release, there is no previous version. Describe the user-fa
 it provides now, using its README, current behavior, source and tests; do not narrate its
 construction history.
 
-Then bump `version` (first release `0.1.0`) and add a `## {version} ({date})` section to
+Use `0.1.0` for a plugin's first release. For a later `0.x` release, bump the minor version only
+when the release includes **Breaking Changes**; bump the patch version for **Added**, **Changed**
+and **Fixed** changes alone. For example, `0.3.0` becomes `0.4.0` for a breaking change and
+`0.3.1` otherwise.
+
+Then bump `version` and add a `## {version} ({date})` section to
 `CHANGELOG.md`, grouped under **Breaking Changes**, **Added**, **Changed** or **Fixed**, in that
 order. Use **Breaking Changes** for updates that require action or remove support, **Added** for
 new capabilities, **Changed** for different existing behavior (including non-breaking removals and
 deprecations), and **Fixed** for corrected behavior (including security fixes). Omit empty sections.
 Remove the plugin's slug from `pending-releases.json` in the same release commit, leaving `[]` if no
-plugins remain. Tag it using the full package name required by the
+plugins remain.
+
+Before tagging or pushing, ask the developer to review the new version and changelog, and wait for
+their confirmation. Tag the release commit using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
 
 Pushing the tag runs the release workflow. Confirm that the workflow completes successfully, then
