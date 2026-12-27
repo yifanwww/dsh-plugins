@@ -10,12 +10,12 @@ export interface SettingsErrorProps {
 }
 
 /** One error row in a settings card, with an optional Retry action. */
-export function SettingsError(props: SettingsErrorProps) {
+export function SettingsError({ message, retry }: SettingsErrorProps): ReactNode {
   return (
-    <SettingsRow feedback={<span role="alert">{props.message}</span>} feedbackTone="error">
-      {props.retry === undefined ? null : (
-        <Button size="sm" variant="outline" onClick={props.retry.onClick}>
-          {props.retry.label}
+    <SettingsRow feedback={<span role="alert">{message}</span>} feedbackTone="error">
+      {retry === undefined ? null : (
+        <Button size="sm" variant="outline" onClick={retry.onClick}>
+          {retry.label}
         </Button>
       )}
     </SettingsRow>

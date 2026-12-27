@@ -1,7 +1,7 @@
 /* One settings row inside a SettingsCard: title and description on the left,
    the plugin's control on the right, and 16px of vertical rhythm. Every row
    but the first draws a divider above itself. */
-.dsh-plugin-settings-row {
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -9,38 +9,47 @@
   padding: 16px 0;
   border-top: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.18));
 }
-.dsh-plugin-settings-row:first-child {
+
+.row:first-child {
   border-top: 0;
 }
-.dsh-plugin-settings-row-text {
+
+.rowText {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.dsh-plugin-settings-row-title {
+
+.rowTitle {
   font-size: 14px;
   line-height: 20px;
 }
-.dsh-plugin-settings-row-description {
+
+.rowDescription {
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary, #4b5563);
 }
-.dsh-plugin-settings-row-title + .dsh-plugin-settings-row-description {
+
+.rowTitle + .rowDescription {
   margin-top: 4px;
 }
-.dsh-plugin-settings-row-description + .dsh-plugin-settings-row-feedback {
+
+.rowDescription + .rowFeedback {
   margin-top: 4px;
 }
-.dsh-plugin-settings-row-feedback {
+
+.rowFeedback {
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary, #6b7280);
 }
-.dsh-plugin-settings-row-feedback[data-tone='error'] {
+
+.rowFeedback[data-tone='error'] {
   color: var(--dsw-alias-state-error-primary, #e5484d);
 }
-.dsh-plugin-settings-row-control {
+
+.rowControl {
   display: flex;
   flex: none;
   align-items: center;

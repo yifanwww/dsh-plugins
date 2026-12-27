@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import './settings-row.css';
+import styles from './settings-row.module.css';
 
 export type SettingsRowFeedbackTone = 'note' | 'error';
 
@@ -27,29 +27,37 @@ export interface SettingsRowProps {
  * Pass a control's id as `htmlFor` when its title should be a native label.
  * `feedback` renders below the description for validation errors or status notes.
  */
-export function SettingsRow(props: SettingsRowProps) {
+export function SettingsRow({
+  title,
+  description,
+  feedback,
+  feedbackTone,
+  htmlFor,
+  descriptionId,
+  children,
+}: SettingsRowProps): ReactNode {
   return (
-    <div className="dsh-plugin-settings-row">
-      <div className="dsh-plugin-settings-row-text">
-        {props.title == null ? null : props.htmlFor === undefined ? (
-          <span className="dsh-plugin-settings-row-title">{props.title}</span>
+    <div className={styles.row}>
+      <div className={styles.rowText}>
+        {title == null ? null : htmlFor === undefined ? (
+          <span className={styles.rowTitle}>{title}</span>
         ) : (
-          <label className="dsh-plugin-settings-row-title" htmlFor={props.htmlFor}>
-            {props.title}
+          <label className={styles.rowTitle} htmlFor={htmlFor}>
+            {title}
           </label>
         )}
-        {props.description == null ? null : (
-          <span id={props.descriptionId} className="dsh-plugin-settings-row-description">
-            {props.description}
+        {description == null ? null : (
+          <span id={descriptionId} className={styles.rowDescription}>
+            {description}
           </span>
         )}
-        {props.feedback == null ? null : (
-          <div className="dsh-plugin-settings-row-feedback" data-tone={props.feedbackTone ?? 'note'}>
-            {props.feedback}
+        {feedback == null ? null : (
+          <div className={styles.rowFeedback} data-tone={feedbackTone ?? 'note'}>
+            {feedback}
           </div>
         )}
       </div>
-      {props.children == null ? null : <div className="dsh-plugin-settings-row-control">{props.children}</div>}
+      {children == null ? null : <div className={styles.rowControl}>{children}</div>}
     </div>
   );
 }

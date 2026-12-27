@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import './settings-card.css';
+import styles from './settings-card.module.css';
 
 export interface SettingsCardProps {
   /** Heading shown in the fold control and used as the section's accessible name. */
@@ -16,25 +16,25 @@ export interface SettingsCardProps {
  * inside it survives folding. The card owns only the folding shell and its
  * styling; each plugin supplies its own rows, controls and saving behavior.
  */
-export function SettingsCard(props: SettingsCardProps) {
+export function SettingsCard({ title, children }: SettingsCardProps): ReactNode {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   return (
-    <section className="dsh-plugin-settings-card" aria-label={props.title}>
+    <section className={styles.card} aria-label={title}>
       <button
         type="button"
-        className="dsh-plugin-settings-card-head"
+        className={styles.head}
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="dsh-plugin-settings-card-title">{props.title}</span>
-        <span className="dsh-plugin-settings-card-chevron" aria-hidden="true">
+        <span className={styles.title}>{title}</span>
+        <span className={styles.chevron} aria-hidden="true">
           {open ? <IconChevronDownOutlineRegular size={16} /> : <IconChevronRightOutlineRegular size={16} />}
         </span>
       </button>
-      <div id={bodyId} className="dsh-plugin-settings-card-body" hidden={!open}>
-        {props.children}
+      <div id={bodyId} className={styles.body} hidden={!open}>
+        {children}
       </div>
     </section>
   );

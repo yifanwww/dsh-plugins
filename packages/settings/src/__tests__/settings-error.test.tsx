@@ -18,7 +18,6 @@ test('renders the localized retry button and calls its handler', () => {
   render(<SettingsError message="Could not load the settings." retry={{ label: 'Retry', onClick: retry }} />);
 
   const button = screen.getByRole('button', { name: 'Retry' });
-  expect(button.parentElement?.className).toBe('dsh-plugin-settings-row-control');
   fireEvent.click(button);
   expect(retry).toHaveBeenCalledTimes(1);
 });

@@ -4,7 +4,7 @@ import { SettingsRow } from '../settings-row.js';
 
 afterEach(cleanup);
 
-test('renders a title, description and right-hand control', () => {
+test('renders a title, description and control', () => {
   render(
     <SettingsRow title="Initial load" description="Commits loaded first." descriptionId="initial-hint">
       <input aria-label="Initial load size" />
@@ -13,15 +13,12 @@ test('renders a title, description and right-hand control', () => {
 
   const title = screen.getByText('Initial load');
   expect(title.tagName).toBe('SPAN');
-  expect(title.className).toBe('dsh-plugin-settings-row-title');
 
   const description = document.getElementById('initial-hint');
   expect(description?.tagName).toBe('SPAN');
-  expect(description?.className).toBe('dsh-plugin-settings-row-description');
   expect(description?.textContent).toBe('Commits loaded first.');
 
-  const control = screen.getByRole('textbox');
-  expect(control.parentElement?.className).toBe('dsh-plugin-settings-row-control');
+  expect(screen.getByRole('textbox')).toBeTruthy();
 });
 
 test('renders the title as a label when htmlFor is set', () => {

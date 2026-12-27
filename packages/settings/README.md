@@ -7,8 +7,8 @@ not published: each consuming plugin lists it in `devDependencies` with `workspa
 
 [`SettingsCard`](src/settings-card.tsx) owns the collapsible shell: the full-width heading button,
 the chevron, `aria-expanded`/`aria-controls`, and the hidden body that stays mounted while folded.
-It imports the [stylesheet](src/settings-card.css) that styles the shell and the title, and is
-used by cards on **Settings → Plugins**.
+It imports its [CSS Module](src/settings-card.module.css) that styles the shell and the title,
+and is used by cards on **Settings → Plugins**.
 
 [`SettingsRow`](src/settings-row.tsx) lays out one row: its title and optional description on the
 left, the plugin's control on the right, and optional `feedback` (a validation error or
