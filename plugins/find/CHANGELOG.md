@@ -11,13 +11,10 @@
 
 ## 0.1.0 (2026-12-26)
 
-### Installation
+### Added
 
 - Install from npm with `dsh plugin add @dshai/find`. On Desktop, enter `@dshai/find` in
   **Plugins → Add plugin**.
-
-### Added
-
 - Press `Ctrl+F` on Windows/Linux or `Cmd+F` on macOS to open Find over the active
   conversation's Chat view or a supported file preview in the right sidebar. Matches are
   highlighted in place, the current match is marked, and the count shows your position.

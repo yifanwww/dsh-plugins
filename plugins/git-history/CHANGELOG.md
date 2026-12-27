@@ -2,24 +2,24 @@
 
 ## 0.3.0 (2026-12-27)
 
-### Changed
+### Breaking Changes
 
 - Git History now works with dsh 0.4.x, including 0.4.0-rc.1. Update to 0.3.0 when moving to
   dsh 0.4 to keep the sidebar panel and settings card available.
-- **Breaking:** dsh 0.3.x is no longer supported. Upgrade dsh to 0.4.0-rc.1 or later before
-  updating the plugin.
+- dsh 0.3.x is no longer supported. Upgrade dsh to 0.4.0-rc.1 or later before updating the
+  plugin.
 
 ## 0.2.0 (2026-12-26)
 
-### Installation
+### Breaking Changes
 
-- Install from npm with `dsh plugin add @dshai/git-history`. On Desktop, enter
-  `@dshai/git-history` in **Plugins → Add plugin**.
 - If you installed `dsh-plugin-git-history` from GitHub, switch to the npm package for future
   updates. GitHub source installs are no longer supported.
 
 ### Added
 
+- Install from npm with `dsh plugin add @dshai/git-history`. On Desktop, enter
+  `@dshai/git-history` in **Plugins → Add plugin**.
 - Parent hashes in expanded commit details are clickable: selecting one jumps to and expands that
   commit, loading older pages when needed.
 - Git History refreshes the loaded history when you return to the dsh window, so commits made or

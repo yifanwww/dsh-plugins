@@ -2,13 +2,13 @@
 
 ## 0.4.0 (2026-12-27)
 
-### Changed
+### Breaking Changes
 
 - OS Notifications now works with dsh 0.4.x, including 0.4.0-rc.1. Update to 0.4.0 when
   moving to dsh 0.4 to keep notifications and the settings card available. Saved notification
   preferences carry over.
-- **Breaking:** dsh 0.3.x is no longer supported. Upgrade dsh to 0.4.0-rc.1 or later before
-  updating the plugin.
+- dsh 0.3.x is no longer supported. Upgrade dsh to 0.4.0-rc.1 or later before updating the
+  plugin.
 
 ### Fixed
 
@@ -16,13 +16,16 @@
 
 ## 0.3.0 (2026-12-23)
 
-### Installation
+### Breaking Changes
 
-- Install from npm with `dsh plugin add @dshai/os-notify`. On Desktop, enter
-  `@dshai/os-notify` in **Plugins → Add plugin**.
 - If you installed `dsh-plugin-os-notify` from GitHub, switch to the npm package for
   future updates. GitHub source installs are no longer supported. Your saved notification
   preferences carry over.
+
+### Added
+
+- Install from npm with `dsh plugin add @dshai/os-notify`. On Desktop, enter
+  `@dshai/os-notify` in **Plugins → Add plugin**.
 
 ## 0.2.2 (2026-12-19)
 

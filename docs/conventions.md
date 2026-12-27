@@ -232,9 +232,12 @@ it provides now, using its README, current behavior, source and tests; do not na
 construction history.
 
 Then bump `version` (first release `0.1.0`) and add a `## {version} ({date})` section to
-`CHANGELOG.md`, grouped under Added, Changed, Deprecated, Removed, Fixed or Security. Omit empty
-sections. Remove the plugin's slug from `pending-releases.json` in the same release commit, leaving
-`[]` if no plugins remain. Tag it using the full package name required by the
+`CHANGELOG.md`, grouped under **Breaking Changes**, **Added**, **Changed** or **Fixed**, in that
+order. Use **Breaking Changes** for updates that require action or remove support, **Added** for
+new capabilities, **Changed** for different existing behavior (including non-breaking removals and
+deprecations), and **Fixed** for corrected behavior (including security fixes). Omit empty sections.
+Remove the plugin's slug from `pending-releases.json` in the same release commit, leaving `[]` if no
+plugins remain. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
 
 Use the [starter's README](../templates/plugin/README.md#install) from the first commit, even
@@ -247,8 +250,8 @@ Write for someone deciding whether to install or update the plugin.
 
 - Lead with what users can do, what works differently or which problem is fixed. Use the
   labels people see in dsh. For a fix, describe when the problem occurred and what happens now.
-- If an update requires action, say who needs to act and give the exact command or menu path.
-  Flag breaking changes and explain what happens to existing settings when relevant.
+- Put updates that require action under **Breaking Changes**, say who needs to act, give the exact
+  command or menu path, and explain what happens to existing settings when relevant.
 - Combine related changes into one outcome. For a first release, describe the features users
   get. Skip intermediate designs, implementation details, refactors, formatting and test-only edits.
 

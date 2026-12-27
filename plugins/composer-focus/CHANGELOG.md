@@ -9,12 +9,15 @@
 
 ## 0.3.0 (2026-12-23)
 
-### Installation
+### Breaking Changes
+
+- If you installed `dsh-plugin-composer-focus` from GitHub, switch to the npm package for
+  future updates. GitHub source installs are no longer supported.
+
+### Added
 
 - Install from npm with `dsh plugin add @dshai/composer-focus`. On Desktop, enter
   `@dshai/composer-focus` in **Plugins → Add plugin**.
-- If you installed `dsh-plugin-composer-focus` from GitHub, switch to the npm package for
-  future updates. GitHub source installs are no longer supported.
 
 ## 0.2.1 (2026-12-13)
 
@@ -25,16 +28,16 @@
 
 ## 0.2.0 (2026-12-12)
 
+### Breaking Changes
+
+- The **Focus message input** application command and its `Ctrl+I` (`Cmd+I` on macOS) default are
+  removed. The plugin no longer registers a command or a shortcut; typing is the only gesture.
+
 ### Changed
 
 - Starting to type anywhere in the window now moves the keyboard into the message input and
   restores the caret the editor last held. Chromium delivers the first character to the newly
   focused editor, so no keystroke is lost.
-
-### Removed
-
-- **Breaking:** the **Focus message input** application command and its `Ctrl+I` (`Cmd+I` on macOS)
-  default. The plugin no longer registers a command or a shortcut; typing is the only gesture.
 
 ## 0.1.1 (2026-12-01)
 
