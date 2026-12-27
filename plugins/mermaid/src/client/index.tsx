@@ -8,7 +8,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import { MermaidFence } from './MermaidFence.js';
-import type { ThemeSelector } from './MermaidFence.js';
+import type { DocumentPortal, ThemeSelector } from './MermaidFence.js';
 import { createMermaidLoader } from './mermaid-runtime.js';
 import { en, NS, zh } from './messages.js';
 import type { MessageKey } from './messages.js';
@@ -20,6 +20,7 @@ interface MermaidFenceLayerProps {
   readonly children?: ReactNode;
   readonly t: (key: MessageKey) => string;
   readonly useTheme: ThemeSelector;
+  readonly useDocumentPortal?: () => DocumentPortal;
 }
 
 interface SlotRegistrationOptions {

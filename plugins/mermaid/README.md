@@ -17,7 +17,9 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/mermai
 
 A fenced code block whose language is `mermaid` becomes an SVG diagram once its reply has settled.
 While the reply is still streaming, the ordinary code block stays visible; if Mermaid cannot parse
-the source, the code block stays and a short error notice appears above it.
+the source, the code block stays and a short error notice appears above it. A rendered diagram has
+an expand button in its top-right corner that opens the graph in a viewport-filling overlay. Close
+the overlay with its close button, `Esc`, or a click on the backdrop outside the dialog.
 
 While the plugin is active, it also tells the agent to prefer Mermaid diagrams for flows,
 architecture, relationships, hierarchies, states, and similar connected structure, and to include
@@ -42,13 +44,16 @@ flowchart LR
 
 Only the `mermaid` language word is recognized. Rendering starts after the message settles; the
 diagram then replaces the code block. Wide diagrams keep their natural size and scroll inside the
-card. This first version draws the graph only, with no source toggle, editor, zoom, or export
-controls.
+card. Use the expand button at the top-right corner of a rendered diagram to view the whole graph
+in a larger overlay. The enlarged graph scales up to fit the viewport and keeps its natural size,
+scrolling when needed. This version draws the graph only, with no source toggle, editor, zoom, or
+export controls.
 
 ## Development
 
-Edit `src/client/MermaidFence.tsx` for the layer, `src/client/mermaid-runtime.ts` for lazy runtime
-loading, and `src/host/index.ts` for the runtime route. Run these commands from the
+Edit `src/client/MermaidFence.tsx` for the layer, `src/client/MermaidExpanded.tsx` for the enlarged
+view, `src/client/mermaid-runtime.ts` for lazy runtime loading, and `src/host/index.ts` for the
+runtime route. Run these commands from the
 [workspace root](../../docs/development.md).
 
 ```sh

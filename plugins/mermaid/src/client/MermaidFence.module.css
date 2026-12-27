@@ -2,12 +2,15 @@
 .diagram {
   position: relative;
   margin: 0;
-  padding: 16px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  padding: 44px 16px 16px;
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-markdown-code-block);
+}
+
+.canvas {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .canvas svg {
@@ -16,6 +19,41 @@
   max-width: none;
   height: auto;
   margin: 0 auto;
+}
+
+.expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .expand:hover {
+    background: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-2));
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.expand:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)));
+  outline-offset: 1px;
+}
+
+.expand svg {
+  display: block;
 }
 
 .source {
