@@ -25,6 +25,10 @@ Start with the shared rules below, then follow the links for the package you are
   including Plugin Manager detail documents, their images and bundled skill bodies, under
   `plugins/<slug>/assets/`; keep developer notes in `docs/`. Follow the
   [package layout](docs/conventions.md#package-layout).
+- **Try DSH's built-in icons first.** For client UI, check
+  `@deepseek-ai/dsh-client-ui-primitives` for a matching glyph before drawing or sharing a custom
+  icon. Create custom artwork only when no built-in fits, following
+  [icon conventions](docs/conventions.md#icons). Plugin Manager `icon.svg` remains package artwork.
 - **Keep changelogs release-only.** Record plugin slugs that need a release in
   `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
   preparation, which derives the dated changelog section from the changes since the last release
@@ -57,19 +61,19 @@ Start with the shared rules below, then follow the links for the package you are
 
 ## Shared documents
 
-| File                                                               | When to Read                                                                                        |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                             |
-| [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.              |
-| [Lifecycle](docs/lifecycle.md)                                     | Proposing a plugin, assessing release readiness, changing support or retiring a plugin.             |
-| [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.              |
-| [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.              |
-| [Conventions](docs/conventions.md)                                 | Naming files and rows, bundling dependencies, editing metadata or cutting a release.                |
-| [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.          |
-| [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.           |
-| [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                            |
-| [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.        |
-| [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs. |
+| File                                                               | When to Read                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                              |
+| [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.               |
+| [Lifecycle](docs/lifecycle.md)                                     | Proposing a plugin, assessing release readiness, changing support or retiring a plugin.              |
+| [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.               |
+| [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.               |
+| [Conventions](docs/conventions.md)                                 | Naming files and rows, choosing icons, bundling dependencies, editing metadata or cutting a release. |
+| [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.           |
+| [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.            |
+| [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                             |
+| [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.         |
+| [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs.  |
 
 ## Plugin documents
 

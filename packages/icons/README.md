@@ -1,7 +1,10 @@
-# Shared plugin icons
+# Shared custom plugin icons
 
-Private, source-only browser icons shared by DSH plugins. The package is not published: each
-consuming plugin lists it in `devDependencies` with `workspace:*`, and
+Private, source-only browser icons for glyphs that DSH's built-in UI primitives do not cover.
+Follow the [icon conventions](../../docs/conventions.md#icons): try the installed
+`@deepseek-ai/dsh-client-ui-primitives` exports first, use this package only for the remaining
+shared glyphs, and keep one-off artwork local until a second plugin needs it. The package is not
+published: each consuming plugin lists it in `devDependencies` with `workspace:*`, and
 [`scripts/build-client.mjs`](../../scripts/build-client.mjs) bundles the used icons into that
 plugin's `lib/client.js`.
 

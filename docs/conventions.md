@@ -188,12 +188,44 @@ configuration and stay out of runtime bundles. Do not put a private shared packa
 identity or a host-wide singleton is not a bundling candidate: keep it in a DSH service or a
 properly declared runtime package. Environment-specific helpers compose the matching ESLint
 layer: Host helpers use `host`, browser helpers use `client`, and test-only helpers use `test`.
-The [icons package](../packages/icons/README.md) owns shared client glyphs; package-root
-`icon.svg` files remain Plugin Manager artwork, not shared runtime assets.
+After checking built-in glyphs through the [icon rules](#icons), the
+[icons package](../packages/icons/README.md) owns the remaining shared client glyphs;
+package-root `icon.svg` files remain Plugin Manager artwork, not shared runtime assets.
 Private helper packages do not carry their own third-party notices. Every published plugin whose
 bundle includes third-party-derived helper code keeps the required notice in its package.
 Use the [brand-icon notice checklist](../packages/icons/README.md#publishing-a-plugin-that-uses-a-brand-icon)
 when a plugin bundles `GitHubMarkIcon` or another third-party icon.
+
+## Icons
+
+Choose client UI glyphs in this order:
+
+1. **DSH built-in.** Check the installed `@deepseek-ai/dsh-client-ui-primitives` package before
+   drawing anything. Its README documents the exported glyph families, and its
+   `src/client/icons/index.tsx` lists every product glyph for that DSH version. Product glyph names
+   end in `Regular` or `Medium`, and `size` controls rendered dimensions. Match the glyph's
+   subject, meaning and role in the interface. Import the exported component rather than copying
+   its SVG into a local component or the [shared icons package](../packages/icons/README.md).
+2. **Existing custom glyph.** When no built-in fits, check the
+   [shared icons package](../packages/icons/README.md) before drawing another copy. Keep a
+   one-off glyph in its plugin; move it to `packages/icons` once a second plugin needs it.
+3. **Custom glyph.** Create original monochrome SVG artwork when the subject or visual role has no
+   suitable built-in. The [shared icons contract](../packages/icons/README.md) describes the
+   component API.
+
+Third-party icon libraries such as `lucide-react` are part of the custom fallback: check DSH's
+built-ins before adding or importing one.
+
+Follow the [browser build dependencies](#browser-build) and [dependency rules](#dependencies) when
+importing `@deepseek-ai/dsh-client-ui-primitives`: list it in `dsh.client.inject` and
+`dsh.client.external`, pin it in the plugin's `devDependencies`, and extend the
+[UI-primitives test stand-in](../packages/test-support/src/ui-primitives.tsx) when a test renders
+another built-in icon.
+
+The built-in-first rule is for client UI glyphs. A plugin's package-root `icon.svg` is static,
+colored Plugin Manager artwork, not a client component; author it following
+[Plugin Manager metadata](#plugin-manager-metadata) and DSH's artwork guidance. Rendered diagrams,
+commit graphs and other content remain the owning plugin's artwork.
 
 ## Plugin Manager metadata
 

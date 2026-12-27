@@ -66,6 +66,9 @@ connection as proposed until both sides support it.
   and removal using the npm package name. Keep checkout instructions under **Development**.
 - Update the guide that owns a fact and link to it from other pages. Verify claims against
   source, configuration and tests. Distinguish checks run locally from those enforced by CI.
+- When changing UI icons or plugin artwork, follow the
+  [icon rules](../../../docs/conventions.md#icons): try DSH's built-in client glyphs first and
+  create custom glyphs or Plugin Manager artwork only when needed.
 - When a topic's decisions and failure modes make its parent hard to use, move the detail
   into a guide and leave a summary and link in the parent. Use `docs/<topic>.md` for shared guidance or
   `plugins/<slug>/docs/<topic>.md` for one plugin. Use lowercase hyphenated filenames,

@@ -32,7 +32,8 @@ The starter renders a badge in `conversation.composer.dock`.
    `src/client/index.tsx` and its imports; put code used by both halves under `src/shared/`. For a
    host-only plugin follow the
    [host-only layout](conventions.md#package-layout).
-3. Replace the icon and locale stubs, finish the user README and add the plugin to the
+3. Use [DSH built-in UI icons](conventions.md#icons) where they fit; replace the Plugin Manager
+   `icon.svg` artwork and locale stubs, finish the user README and add the plugin to the
    [agent map](../AGENTS.md#plugin-documents). Keep `"private": true` until the plugin is
    [ready for public release](lifecycle.md#release-ready). The starter already has a
    `vitest.config.ts`, its `test` script, and a
@@ -63,7 +64,8 @@ pnpm --filter @dshai/composer-badge build
 `pnpm icon-preview` writes `out/icon-preview/icon-preview.png`. Pass slugs or paths to compare
 candidates, for example `pnpm icon-preview composer-focus plugins/github/icon.svg`. Check margins
 and contrast on both backgrounds at card size (36 px), row size (30 px) and enlarged (72 px).
-This previews the artwork only.
+This previews the Plugin Manager artwork only; client UI glyphs start with
+[DSH built-in icons](conventions.md#icons).
 
 ## Link a checkout
 
