@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2 (2026-12-27)
+
+### Changed
+
+- Expanded commit details now show each date with your local time zone.
+- Commit rows are easier to read: author, date and hash details stand out more clearly, remote
+  names shown beside their local branch are italicized, and parent hashes keep their usual
+  underline when hovered.
+
 ## 0.4.1 (2026-12-27)
 
 ### Changed
