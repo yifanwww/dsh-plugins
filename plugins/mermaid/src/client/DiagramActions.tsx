@@ -9,7 +9,12 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { CodeIcon, DownloadIcon, EllipsisIcon, ImageIcon } from '@dshai/icons';
+import {
+  IconDownloadOutlineRegular,
+  IconEllipsisOutlineRegular,
+  IconInspectOutlineRegular,
+  LinkIconRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 
 import type { DocumentPortal } from './MermaidFence.js';
 import type { MessageKey } from './messages.js';
@@ -184,9 +189,9 @@ export function DiagramActions({
   };
 
   const entries: ReadonlyArray<{ readonly id: MenuAction; readonly label: string; readonly icon: ReactNode }> = [
-    { id: 'copy-code', label: t('copyCode'), icon: <CodeIcon size={14} /> },
-    { id: 'copy-image', label: t('copyImage'), icon: <ImageIcon size={14} /> },
-    { id: 'download-image', label: t('downloadImage'), icon: <DownloadIcon size={14} /> },
+    { id: 'copy-code', label: t('copyCode'), icon: <IconInspectOutlineRegular size={14} /> },
+    { id: 'copy-image', label: t('copyImage'), icon: <LinkIconRegular kind="image" size={14} /> },
+    { id: 'download-image', label: t('downloadImage'), icon: <IconDownloadOutlineRegular size={14} /> },
   ];
 
   return (
@@ -204,7 +209,7 @@ export function DiagramActions({
         onClick={toggle}
         onKeyDown={onTriggerKeyDown}
       >
-        <EllipsisIcon />
+        <IconEllipsisOutlineRegular />
       </button>
       {open && position !== undefined && (
         <Portal>

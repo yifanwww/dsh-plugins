@@ -1,6 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { ChevronDownIcon, ChevronUpIcon, CloseIcon, SearchIcon } from '@dshai/icons';
+import {
+  IconChevronDownOutlineMedium,
+  IconChevronUpOutlineMedium,
+  IconCloseOutlineMedium,
+  IconSearchOutlineMedium,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 import type { FindController } from './controller.js';
 import type { FindTranslate } from './messages.js';
 import { canStartFind, escapeDismissesFind, isFindShortcut, isInsideFindBar } from './shortcut.js';
@@ -180,7 +185,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
       onKeyDown={onBarKeyDown}
     >
       <div className={styles.row}>
-        <SearchIcon className={styles.searchIcon} />
+        <IconSearchOutlineMedium className={styles.searchIcon} />
         <input
           ref={inputRef}
           className={styles.input}
@@ -215,7 +220,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             focusQuery();
           }}
         >
-          <ChevronUpIcon />
+          <IconChevronUpOutlineMedium size={16} />
         </button>
         <button
           className={styles.button}
@@ -227,7 +232,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             focusQuery();
           }}
         >
-          <ChevronDownIcon />
+          <IconChevronDownOutlineMedium size={16} />
         </button>
         <button
           className={`${styles.button} ${styles.closeButton}`}
@@ -237,7 +242,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             find.close();
           }}
         >
-          <CloseIcon size={15} />
+          <IconCloseOutlineMedium size={13} />
         </button>
       </div>
       <span className={styles.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">

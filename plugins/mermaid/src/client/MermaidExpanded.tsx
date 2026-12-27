@@ -9,7 +9,8 @@
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { CloseIcon, MinusIcon, PlusIcon } from '@dshai/icons';
+import { IconCloseOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives';
+import { MinusIcon, PlusIcon } from '@dshai/icons';
 
 import { naturalDiagramSize } from './diagram-size.js';
 import type { DiagramSize } from './diagram-size.js';
@@ -244,7 +245,7 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
             title={t('close')}
             onClick={onClose}
           >
-            <CloseIcon size={14} />
+            <IconCloseOutlineMedium size={14} />
           </button>
         </div>
         <div className={styles.stage}>

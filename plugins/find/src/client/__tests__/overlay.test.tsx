@@ -50,6 +50,14 @@ test('Ctrl+F opens the bar, focuses the query, searches and closes with Escape',
   expect(screen.queryByRole('searchbox')).toBeNull();
   fireEvent.keyDown(trigger, { code: 'KeyF', key: 'f', ctrlKey: true });
   const input = screen.getByRole('searchbox', { name: 'Find in conversation' });
+  const searchBar = screen.getByRole('search');
+  expect(searchBar.querySelector('[data-icon="search"]')).not.toBeNull();
+  expect(searchBar.querySelector('[data-icon="chevron-up"]')).not.toBeNull();
+  expect(searchBar.querySelector('[data-icon="chevron-down"]')).not.toBeNull();
+  expect(searchBar.querySelector('[data-icon="chevron-up"]')?.getAttribute('width')).toBe('16');
+  expect(searchBar.querySelector('[data-icon="chevron-down"]')?.getAttribute('width')).toBe('16');
+  expect(searchBar.querySelector('[data-icon="close"]')).not.toBeNull();
+  expect(searchBar.querySelector('[data-icon="close"]')?.getAttribute('width')).toBe('13');
   expect(document.activeElement).toBe(input);
   expect(controller.getSnapshot().open).toBe(true);
   expect(screen.queryByRole('note')).toBeNull();

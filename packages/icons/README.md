@@ -10,19 +10,16 @@ The icons are small, decorative, monochrome SVG components that inherit `current
 sets `aria-hidden="true"` and `focusable="false"`; the consuming control or slot supplies the
 accessible name.
 
-| Group    | Components                                                                                                                       |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Brands   | `GitHubMarkIcon`, `GitHistoryIcon`                                                                                               |
-| Items    | `IssueIcon`, `PullRequestIcon`                                                                                                   |
-| Controls | `SearchIcon`, `ChevronUpIcon`, `ChevronDownIcon`, `CloseIcon`                                                                    |
-| Diagram  | `EllipsisIcon`, `CodeIcon`, `ImageIcon`, `DownloadIcon`, `ExpandIcon`, `CheckCircleIcon`, `WarningIcon`, `MinusIcon`, `PlusIcon` |
+| Group   | Components                         |
+| ------- | ---------------------------------- |
+| Brands  | `GitHubMarkIcon`, `GitHistoryIcon` |
+| Items   | `IssueIcon`, `PullRequestIcon`     |
+| Diagram | `MinusIcon`, `PlusIcon`            |
 
 ```tsx
-import { ChevronDownIcon, CloseIcon } from '@dshai/icons';
+import { GitHubMarkIcon } from '@dshai/icons';
 
-<button type="button" aria-label="Close">
-  <CloseIcon size={15} />
-</button>;
+<GitHubMarkIcon size={16} />;
 ```
 
 Keep [Plugin Manager artwork](../../docs/conventions.md#plugin-manager-metadata) local as each

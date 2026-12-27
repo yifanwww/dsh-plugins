@@ -33,13 +33,38 @@ export const Switch: ComponentType<{
   });
 };
 
-function icon(name: string): ComponentType<{ size?: number }> {
-  return function Icon({ size = 16 }) {
-    return createElement('svg', { 'data-icon': name, width: size, height: size, 'aria-hidden': true });
+function icon(name: string, defaultSize = 16): ComponentType<{ size?: number; className?: string }> {
+  return function Icon({ size = defaultSize, className }) {
+    return createElement('svg', { 'data-icon': name, width: size, height: size, className, 'aria-hidden': true });
   };
 }
 
-export const IconChevronDownOutlineRegular = icon('chevron-down');
+export const IconChevronDownOutlineRegular = icon('chevron-down', 14);
+export const IconChevronDownOutlineMedium = icon('chevron-down', 14);
 export const IconChevronRightOutlineRegular = icon('chevron-right');
+export const IconChevronUpOutlineMedium = icon('chevron-up', 14);
+export const IconCheckCircleOutlineMedium = icon('check-circle');
+export const IconCloseOutlineMedium = icon('close');
+export const IconDownloadOutlineRegular = icon('download');
+export const IconEllipsisOutlineRegular = icon('ellipsis');
 export const IconFolderCloseRegular = icon('folder-close');
+export const IconFullscreenOutlineRegular = icon('fullscreen');
+export const IconInspectOutlineRegular = icon('inspect', 12);
+export const IconWarningTriangleOutlineMedium = icon('warning-triangle');
 export const IconCordisPluginOutlineMedium = icon('cordis-plugin');
+export const IconSearchOutlineMedium = icon('search');
+
+export const LinkIconRegular: ComponentType<{
+  kind: 'url' | 'folder' | 'code' | 'image' | 'document' | 'other';
+  href?: string;
+  size?: number;
+  className?: string;
+}> = function LinkIconRegular({ kind, size = 14, className }) {
+  return createElement('svg', {
+    'data-icon': `link-${kind}`,
+    width: size,
+    height: size,
+    className,
+    'aria-hidden': true,
+  });
+};

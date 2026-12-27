@@ -6,7 +6,11 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ComponentType, ReactNode } from 'react';
-import { CheckCircleIcon, ExpandIcon, WarningIcon } from '@dshai/icons';
+import {
+  IconCheckCircleOutlineMedium,
+  IconFullscreenOutlineRegular,
+  IconWarningTriangleOutlineMedium,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 
 import { DiagramActions } from './DiagramActions.js';
 import { writeClipboardText } from './clipboard.js';
@@ -97,7 +101,7 @@ function DiagramToast({
         className={success ? `${styles.toastIcon} ${styles.toastIconSuccess}` : styles.toastIcon}
         aria-hidden="true"
       >
-        {success ? <CheckCircleIcon /> : <WarningIcon />}
+        {success ? <IconCheckCircleOutlineMedium /> : <IconWarningTriangleOutlineMedium />}
       </span>
       <span className={styles.toastText}>{text}</span>
     </div>
@@ -254,7 +258,7 @@ export function MermaidFence({
               aria-haspopup="dialog"
               onClick={() => setExpanded(true)}
             >
-              <ExpandIcon />
+              <IconFullscreenOutlineRegular />
             </button>
           </div>
           <pre id={sourceId} className={styles.source}>

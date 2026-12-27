@@ -2,46 +2,24 @@ import type { ComponentType } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import {
-  CheckCircleIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CloseIcon,
-  CodeIcon,
-  DownloadIcon,
-  EllipsisIcon,
-  ExpandIcon,
   GitHubMarkIcon,
   GitHistoryIcon,
-  ImageIcon,
   IssueIcon,
   MinusIcon,
   PlusIcon,
   PullRequestIcon,
-  SearchIcon,
-  WarningIcon,
   type IconProps,
 } from '../index.js';
 
 afterEach(cleanup);
 
 const icons: ReadonlyArray<readonly [string, ComponentType<IconProps>]> = [
-  ['CheckCircleIcon', CheckCircleIcon],
-  ['ChevronDownIcon', ChevronDownIcon],
-  ['ChevronUpIcon', ChevronUpIcon],
-  ['CloseIcon', CloseIcon],
-  ['CodeIcon', CodeIcon],
-  ['DownloadIcon', DownloadIcon],
-  ['EllipsisIcon', EllipsisIcon],
-  ['ExpandIcon', ExpandIcon],
   ['GitHubMarkIcon', GitHubMarkIcon],
   ['GitHistoryIcon', GitHistoryIcon],
-  ['ImageIcon', ImageIcon],
   ['IssueIcon', IssueIcon],
   ['MinusIcon', MinusIcon],
   ['PlusIcon', PlusIcon],
   ['PullRequestIcon', PullRequestIcon],
-  ['SearchIcon', SearchIcon],
-  ['WarningIcon', WarningIcon],
 ];
 
 test.each(icons)('%s renders a decorative 16px currentColor SVG', (_name, Icon) => {

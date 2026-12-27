@@ -237,6 +237,7 @@ test('expands a rendered diagram into a dialog and restores focus when closed', 
   render(<MermaidFence {...layer({ load: async () => api })} />);
 
   const expand = await screen.findByRole('button', { name: 'Expand diagram' });
+  expect(expand.querySelector('[data-icon="fullscreen"]')).not.toBeNull();
   const figure = screen.getByRole('figure', { name: 'Mermaid diagram' });
   expand.focus();
   fireEvent.click(expand);
@@ -250,6 +251,7 @@ test('expands a rendered diagram into a dialog and restores focus when closed', 
   expect(describedBy).toBeTruthy();
   expect(document.getElementById(describedBy ?? '')?.textContent).toBe('flowchart LR\n  A --> B');
   const close = screen.getByRole('button', { name: 'Close diagram' });
+  expect(close.querySelector('[data-icon="close"]')).not.toBeNull();
   expect(document.activeElement).toBe(close);
   expect(screen.getByRole('figure', { name: 'Mermaid diagram' })).toBe(figure);
 
@@ -401,12 +403,16 @@ test('opens the diagram actions menu with copy options and supports keyboard nav
   render(<MermaidFence {...layer({ load: async () => api })} />);
 
   const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  expect(trigger.querySelector('[data-icon="ellipsis"]')).not.toBeNull();
   fireEvent.click(trigger);
   expect(trigger.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByRole('menu', { name: 'Diagram actions' })).toBeTruthy();
   const copyCode = screen.getByRole('menuitem', { name: 'Copy as code' });
   const copyImage = screen.getByRole('menuitem', { name: 'Copy as image' });
   const downloadImage = screen.getByRole('menuitem', { name: 'Download image' });
+  expect(copyCode.querySelector('[data-icon="inspect"]')?.getAttribute('width')).toBe('14');
+  expect(copyImage.querySelector('[data-icon="link-image"]')?.getAttribute('width')).toBe('14');
+  expect(downloadImage.querySelector('[data-icon="download"]')?.getAttribute('width')).toBe('14');
   expect(document.activeElement).toBe(copyCode);
 
   fireEvent.keyDown(copyCode, { key: 'ArrowDown' });
@@ -450,6 +456,7 @@ test('copies the Mermaid source as code and announces success', async () => {
   expect(screen.queryByRole('menu')).toBeNull();
   expect(document.activeElement).toBe(trigger);
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Code copied'));
+  expect(screen.getByRole('alert').querySelector('[data-icon="check-circle"]')).not.toBeNull();
 });
 
 test('reports a failed code copy when the clipboard rejects', async () => {
@@ -461,6 +468,7 @@ test('reports a failed code copy when the clipboard rejects', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as code' }));
 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not copy code'));
+  expect(screen.getByRole('alert').querySelector('[data-icon="warning-triangle"]')).not.toBeNull();
 });
 
 test('copies the rendered diagram as a PNG image on the card background', async () => {

@@ -280,9 +280,6 @@ importers:
 
   plugins/find:
     devDependencies:
-      '@dshai/icons':
-        specifier: workspace:*
-        version: link:../../packages/icons
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support

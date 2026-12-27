@@ -67,10 +67,10 @@ contributed to **Settings → Plugins**. Each plugin keeps its own controls, tra
 behavior, and the package's stylesheets are bundled into that plugin's client script.
 
 [icons](packages/icons/README.md) holds the custom monochrome client glyphs used by GitHub, Git
-History, Find and Mermaid: plugin and item marks plus shared navigation, close, menu and diagram
-controls. The components inherit `currentColor` and are bundled into each consumer's client
-script. Plugin Manager `icon.svg` artwork stays local to each plugin, as do rendered diagrams and
-commit graphs.
+History and Mermaid: plugin and item marks plus custom diagram controls. Standard navigation and
+action glyphs come from DSH's shared UI primitives. The components inherit `currentColor` and are
+bundled into each consumer's client script. Plugin Manager `icon.svg` artwork stays local to each
+plugin, as do rendered diagrams and commit graphs.
 
 [test-support](packages/test-support/README.md) holds test-only helpers shared by the plugins:
 Vitest assertions that preserve narrowing, package-name parsing for metadata tests and the
