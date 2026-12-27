@@ -60,6 +60,7 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",
     "@deepseek-ai/dsh-client-connection": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
     "@deepseek-ai/dsh-subprocess": "0.4.0-rc.1",
     "@deepseek-ai/dsh-workspace": "0.4.0-rc.1",
     "@dshai/host-http": "workspace:*",

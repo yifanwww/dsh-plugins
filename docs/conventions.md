@@ -149,8 +149,10 @@ write inline maps, standalone CSS maps, or Host maps: DSH ignores inline maps, C
 - The default external modules are `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`
   and `@tanstack/react-virtual`. List other runtime module-table requests in
   `dsh.client.external`. Confirm the page supplies each one. For shared UI primitives follow the
-  [OS Notifications manifest](../plugins/os-notify/package.json) and
-  [local declarations](../plugins/os-notify/src/client/ui-primitives.d.ts).
+  [OS Notifications manifest](../plugins/os-notify/package.json): add
+  `@deepseek-ai/dsh-client-ui-primitives` to both `dsh.client.inject` and `dsh.client.external`.
+  A package whose source imports it lists it in its own `devDependencies` for its TypeScript
+  declarations; the bundle still resolves the page's shared instance at runtime.
 - Plain `.css` imports are global. Scope selectors to the plugin or import `.module.css` for
   per-plugin, per-file hashed class names. CSS is embedded in `meta().stylesheets`. Supported
   images and fonts become data URLs because the client loader serves a single script.
@@ -170,6 +172,11 @@ Testing Library in the root. Add a browser library bundled into the client to th
 `devDependencies`, as with `lucide-react` in [GitHub](../plugins/github/package.json). Host dependencies that must share dsh's instance belong
 in both `peerDependencies` and `devDependencies`. Independently loaded host libraries and stateless
 utilities such as `@deepseek-ai/schemastery` belong in `dependencies`.
+
+A package whose source imports `@deepseek-ai/dsh-client-ui-primitives` lists it in its own
+`devDependencies`, pinned to the DSH target, for the browser module table's TypeScript declarations.
+Its runtime instance still comes from the page, so keep it out of runtime and peer dependencies and
+declare the request only in `dsh.client` manifest lists.
 
 Private shared packages live under `packages/*`, set `"private": true`, export TypeScript source,
 and are never published. A consumer lists one only in its `devDependencies` with `"workspace:*"`.

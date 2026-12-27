@@ -96,7 +96,8 @@ Coverage is root-level because project configs do not support it; the root confi
 coverage over `plugins/*/src` and `packages/*/src` excluding `__tests__`, and CI runs it with
 `pnpm run test --coverage`. DOM tests use React Testing Library with real React, components, and jsdom;
 [the shared primitives stand-in](../packages/test-support/src/ui-primitives.tsx) replaces only what dsh supplies
-from its runtime module table. The Host type-check project covers `src/host/`, `src/shared/` and
+from its runtime module table; its exports take their prop types from the installed DSH package.
+The Host type-check project covers `src/host/`, `src/shared/` and
 their tests; browser plugins
 add the corresponding client project for `src/client/`, shared source and client tests. Every
 plugin also has a `tsconfig.vitest.json` project covering its Vitest config. These type-check

@@ -9,4 +9,6 @@ bundle.
   after a Vitest truthiness check.
 - `@dshai/test-support/plugin-name` exports `unscopedPackageName` for metadata tests.
 - `@dshai/test-support/ui-primitives` is the React stand-in aliased over
-  `@deepseek-ai/dsh-client-ui-primitives` by browser plugins' Vitest configs.
+  `@deepseek-ai/dsh-client-ui-primitives` by browser plugins' Vitest configs. Its
+  exports take their prop types from the installed DSH package, so an upstream
+  contract change fails typecheck until the stand-in is updated.

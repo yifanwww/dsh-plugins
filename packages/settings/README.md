@@ -33,10 +33,10 @@ Each contributing plugin keeps its own registration, controls, translations, err
 settings and save behavior; see
 [Adding a plugin settings card](../../plugins/settings-plugins/docs/cards.md). The shell requests
 the chevron icons and Retry button from `@deepseek-ai/dsh-client-ui-primitives`, so a consumer
-keeps that module in its browser module-table injection and external lists. The package's
-`ui-primitives.d.ts` supplies those typings to its consumers, so a plugin declares only the
-additional primitives its own source imports. `SettingsRow` and `SettingsError` also work inside
-a bundle's own settings form on the Plugins page, as in
+keeps that module in its browser module-table injection and external lists. Packages that import
+it, including this helper, list it in their own `devDependencies` for TypeScript declarations.
+`SettingsRow` and `SettingsError` also work inside a bundle's own settings form on the Plugins
+page, as in
 [OS Notifications](../../plugins/os-notify/src/client/settings-form.tsx) and
 [Git History](../../plugins/git-history/src/client/settings-form.tsx).
 
