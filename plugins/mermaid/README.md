@@ -18,9 +18,13 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/mermai
 A fenced code block whose language is `mermaid` becomes an SVG diagram once its reply has settled.
 While the reply is still streaming, the ordinary code block stays visible; if Mermaid cannot parse
 the source, the code block stays and a short error notice appears above it. A rendered diagram has
-an expand button in its top-right corner that opens the graph in a viewport-filling overlay. Close
-the overlay with its close button, `Esc`, or a click on the backdrop outside the dialog. The
-enlarged view has floating zoom-in and zoom-out controls at the bottom from 25% to 250%.
+an expand button in its top-right corner that opens the graph in a viewport-filling overlay. Next
+to it is an actions menu with **Copy as code**, **Copy as image**, and **Download image**. The first
+copies the Mermaid source; the other two export a PNG of the diagram on the card's current
+background at double resolution with 16 px of padding. **Download image** opens the system Save As
+dialog on Desktop and starts a browser download on Web. A toast confirms each action. Close the
+overlay with its close button, `Esc`, or a click on the backdrop outside the dialog. The enlarged
+view has floating zoom-in and zoom-out controls at the bottom from 25% to 250%.
 
 While the plugin is active, it also tells the agent to prefer Mermaid diagrams for flows,
 architecture, relationships, hierarchies, states, and similar connected structure, and to include
@@ -49,14 +53,16 @@ card. Use the expand button at the top-right corner of a rendered diagram to vie
 in a larger overlay. The enlarged graph opens at its natural size or a larger fit to the viewport,
 up to 250%, and scrolls when it exceeds the viewport. Use the floating controls at the bottom of the
 dialog to step through the zoom presets 25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%, 125%, 150%, 175%,
-200%, and 250%; the opening fitted or natural size is the baseline. This version draws the graph
-only, with no source toggle, editor, or export controls.
+200%, and 250%; the opening fitted or natural size is the baseline. The actions menu next to the
+expand button copies the diagram source as code, copies the diagram as an image, or downloads it
+as a PNG file.
 
 ## Development
 
 Edit `src/client/MermaidFence.tsx` for the layer, `src/client/MermaidExpanded.tsx` for the enlarged
-view, `src/client/mermaid-runtime.ts` for lazy runtime loading, and `src/host/index.ts` for the
-runtime route. Run these commands from the
+view, `src/client/DiagramActions.tsx` for the actions menu, `src/client/diagram-image.ts` for PNG
+export, `src/client/diagram-download.ts` for the save flow, `src/client/mermaid-runtime.ts` for
+lazy runtime loading, and `src/host/index.ts` for the runtime route. Run these commands from the
 [workspace root](../../docs/development.md).
 
 ```sh

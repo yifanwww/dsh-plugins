@@ -10,8 +10,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { naturalDiagramSize } from './diagram-size.js';
+import type { DiagramSize } from './diagram-size.js';
 import type { MessageKey } from './messages.js';
 import styles from './MermaidExpanded.module.css';
+
+export type { DiagramSize } from './diagram-size.js';
 
 /** Props of the enlarged diagram dialog. */
 export interface MermaidExpandedProps {
@@ -20,12 +24,6 @@ export interface MermaidExpandedProps {
   readonly width?: number | undefined;
   readonly t: (key: MessageKey) => string;
   readonly onClose: () => void;
-}
-
-/** Display dimensions of a diagram inside the enlarged view. */
-export interface DiagramSize {
-  readonly width: number;
-  readonly height: number;
 }
 
 /** Supported zoom levels, in percent of the diagram's natural size. */
@@ -37,21 +35,6 @@ function clampZoom(percent: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, percent));
 }
 
-function naturalSize(svg: string, width: number | undefined): DiagramSize | undefined {
-  const viewBox = /viewBox\s*=\s*["']([^"']+)["']/i.exec(svg)?.[1];
-  if (viewBox === undefined) return undefined;
-  const parts = viewBox
-    .trim()
-    .split(/[\s,]+/)
-    .map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part))) return undefined;
-  const boxWidth = parts[2] ?? 0;
-  const boxHeight = parts[3] ?? 0;
-  if (!(boxWidth > 0) || !(boxHeight > 0)) return undefined;
-  const naturalWidth = width !== undefined && Number.isFinite(width) && width > 0 ? width : boxWidth;
-  return { width: naturalWidth, height: naturalWidth * (boxHeight / boxWidth) };
-}
-
 /**
  * Pick the opening zoom: fit the diagram when that enlarges it, otherwise keep
  * its natural size, clamped to the supported zoom range.
@@ -61,7 +44,7 @@ function naturalSize(svg: string, width: number | undefined): DiagramSize | unde
  * @returns the opening zoom percentage, or undefined when the SVG has no usable viewBox.
  */
 export function fitZoomPercent(svg: string, width: number | undefined, viewport: DiagramSize): number | undefined {
-  const natural = naturalSize(svg, width);
+  const natural = naturalDiagramSize(svg, width);
   if (natural === undefined || !(viewport.width > 0) || !(viewport.height > 0)) return undefined;
   const fit = Math.min(viewport.width / natural.width, viewport.height / natural.height);
   return clampZoom(Math.round(Math.max(1, fit) * 100));
@@ -88,7 +71,7 @@ export function stepZoomPercent(percent: number, direction: -1 | 1): number {
  * @returns the size to draw at, or undefined when the SVG has no usable viewBox.
  */
 export function zoomExpandedSize(svg: string, width: number | undefined, percent: number): DiagramSize | undefined {
-  const natural = naturalSize(svg, width);
+  const natural = naturalDiagramSize(svg, width);
   if (natural === undefined) return undefined;
   const scale = clampZoom(percent) / 100;
   if (scale === 1) return natural;

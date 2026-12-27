@@ -15,6 +15,10 @@ test('registers the mermaid layer in the Chat Markdown fence slot', () => {
       effectLabels.push(label);
       effect();
     },
+    get(name: 'fileActions'): undefined {
+      expect(name).toBe('fileActions');
+      return undefined;
+    },
     locale: {
       register(namespace: string, values: unknown): () => void {
         expect(namespace).toBe(NS);

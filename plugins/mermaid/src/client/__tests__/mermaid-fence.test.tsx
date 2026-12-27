@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createPortal } from 'react-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import type { DiagramFileActionSource, DiagramFileSaveResult } from '../diagram-download.js';
 import {
   fitZoomPercent,
   stepZoomPercent,
@@ -54,9 +55,81 @@ function layer(overrides: Partial<MermaidFenceProps> = {}): MermaidFenceProps {
   };
 }
 
+const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const originalCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+const originalRevokeObjectUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+
+function restoreEnvironment(): void {
+  vi.unstubAllGlobals();
+  if (originalClipboard === undefined) Reflect.deleteProperty(navigator, 'clipboard');
+  else Object.defineProperty(navigator, 'clipboard', originalClipboard);
+  if (originalCreateObjectUrl === undefined) Reflect.deleteProperty(URL, 'createObjectURL');
+  else Object.defineProperty(URL, 'createObjectURL', originalCreateObjectUrl);
+  if (originalRevokeObjectUrl === undefined) Reflect.deleteProperty(URL, 'revokeObjectURL');
+  else Object.defineProperty(URL, 'revokeObjectURL', originalRevokeObjectUrl);
+}
+
+function setClipboard(clipboard: unknown): void {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+}
+
+function stubObjectUrls(): { readonly create: ReturnType<typeof vi.fn>; readonly revoke: ReturnType<typeof vi.fn> } {
+  const create = vi.fn(() => 'blob:mermaid-diagram');
+  const revoke = vi.fn();
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: create });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: revoke });
+  return { create, revoke };
+}
+
+function stubImageDecoding(): void {
+  class FakeImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    #source = '';
+
+    get src(): string {
+      return this.#source;
+    }
+
+    set src(value: string) {
+      this.#source = value;
+      queueMicrotask(() => {
+        this.onload?.();
+      });
+    }
+  }
+  vi.stubGlobal('Image', FakeImage);
+}
+
+function stubPngCanvas(): {
+  readonly context: {
+    fillStyle: string;
+    fillRect: ReturnType<typeof vi.fn>;
+    drawImage: ReturnType<typeof vi.fn>;
+  };
+} {
+  const context = { fillStyle: '', fillRect: vi.fn(), drawImage: vi.fn() };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => context as unknown as CanvasRenderingContext2D,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+    callback(new Blob(['png'], { type: 'image/png' }));
+  });
+  return { context };
+}
+
+class FakeClipboardItem {
+  readonly items: Record<string, unknown>;
+
+  constructor(items: Record<string, unknown>) {
+    this.items = items;
+  }
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  restoreEnvironment();
 });
 
 test('keeps the code fallback while streaming, then renders the settled diagram', async () => {
@@ -321,4 +394,256 @@ test('steps zoom percentages through the preset levels within bounds', () => {
   expect(stepZoomPercent(ZOOM_MAX, 1)).toBe(ZOOM_MAX);
   expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 25)).toEqual({ width: 100, height: 50 });
   expect(zoomExpandedSize('<svg viewBox="0 0 400 200"></svg>', 400, 250)).toEqual({ width: 1000, height: 500 });
+});
+
+test('opens the diagram actions menu with copy options and supports keyboard navigation', async () => {
+  const { api } = mermaidStub();
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByRole('menu', { name: 'Diagram actions' })).toBeTruthy();
+  const copyCode = screen.getByRole('menuitem', { name: 'Copy as code' });
+  const copyImage = screen.getByRole('menuitem', { name: 'Copy as image' });
+  const downloadImage = screen.getByRole('menuitem', { name: 'Download image' });
+  expect(document.activeElement).toBe(copyCode);
+
+  fireEvent.keyDown(copyCode, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(copyImage);
+  fireEvent.keyDown(copyImage, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(downloadImage);
+  fireEvent.keyDown(downloadImage, { key: 'ArrowDown' });
+  expect(document.activeElement).toBe(copyCode);
+  fireEvent.keyDown(copyCode, { key: 'End' });
+  expect(document.activeElement).toBe(downloadImage);
+  fireEvent.keyDown(downloadImage, { key: 'Home' });
+  expect(document.activeElement).toBe(copyCode);
+  fireEvent.keyDown(copyCode, { key: 'Escape' });
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Download image' }));
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab' });
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.click(trigger);
+  expect(screen.getByRole('menu')).toBeTruthy();
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+test('copies the Mermaid source as code and announces success', async () => {
+  const writeText = vi.fn(async (_text: string) => {});
+  setClipboard({ writeText });
+  const { api } = mermaidStub();
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as code' }));
+
+  expect(writeText).toHaveBeenCalledWith('flowchart LR\n  A --> B');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Code copied'));
+});
+
+test('reports a failed code copy when the clipboard rejects', async () => {
+  setClipboard({ writeText: vi.fn(async () => Promise.reject(new Error('denied'))) });
+  const { api } = mermaidStub();
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Diagram actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as code' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not copy code'));
+});
+
+test('copies the rendered diagram as a PNG image on the card background', async () => {
+  const write = vi.fn(async (_items: readonly ClipboardItem[]) => {});
+  setClipboard({ write });
+  vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+  stubImageDecoding();
+  const { context } = stubPngCanvas();
+  const { create, revoke } = stubObjectUrls();
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg:
+        '<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 320 160" style="max-width: 320px;" width="100%">' +
+        '<text>rendered diagram</text></svg>',
+      width: 320,
+    })),
+  );
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Image copied'));
+  expect(write).toHaveBeenCalledTimes(1);
+  const items = (write.mock.calls[0]?.[0] ?? []) as unknown as FakeClipboardItem[];
+  expect(items).toHaveLength(1);
+  const png = items[0]?.items['image/png'] as Promise<Blob>;
+  const blob = await png;
+  expect(blob.type).toBe('image/png');
+  expect(context.fillStyle).toBe('#ffffff');
+  expect(context.fillRect).toHaveBeenCalledWith(0, 0, 704, 384);
+  expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 32, 32, 640, 320);
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(revoke).toHaveBeenCalledWith('blob:mermaid-diagram');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test('reports a failed image copy when the clipboard rejects', async () => {
+  const write = vi.fn(async () => {
+    throw new Error('denied');
+  });
+  setClipboard({ write });
+  vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+  stubImageDecoding();
+  stubPngCanvas();
+  stubObjectUrls();
+  const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg: '<svg viewBox="0 0 320 160"><text>rendered diagram</text></svg>',
+      width: 320,
+    })),
+  );
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy as image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not copy image'));
+  expect(errorLog).toHaveBeenCalled();
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test('downloads the diagram as a PNG through the native Save As flow', async () => {
+  stubImageDecoding();
+  stubPngCanvas();
+  const { create, revoke } = stubObjectUrls();
+  let savedBlob: Blob | undefined;
+  const save = vi.fn(
+    async (source: DiagramFileActionSource, mode: 'download' | 'saveAs'): Promise<DiagramFileSaveResult> => {
+      expect(source.name).toBe('mermaid-diagram.png');
+      expect(source.mediaType).toBe('image/png');
+      expect(mode).toBe('saveAs');
+      savedBlob = await source.read(new AbortController().signal);
+      return { status: 'saved', path: 'C:/tmp/mermaid-diagram.png' };
+    },
+  );
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg: '<svg viewBox="0 0 320 160"><text>rendered diagram</text></svg>',
+      width: 320,
+    })),
+  );
+  render(<MermaidFence {...layer({ load: async () => api, resolveFileActions: () => ({ canSaveAs: true, save }) })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Download image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Image saved'));
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(savedBlob?.type).toBe('image/png');
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(revoke).toHaveBeenCalledWith('blob:mermaid-diagram');
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test('uses a browser download when native Save As is unavailable', async () => {
+  stubImageDecoding();
+  stubPngCanvas();
+  stubObjectUrls();
+  const save = vi.fn(
+    async (_source: DiagramFileActionSource, _mode: 'download' | 'saveAs'): Promise<DiagramFileSaveResult> => ({
+      status: 'requested',
+    }),
+  );
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg: '<svg viewBox="0 0 320 160"><text>rendered diagram</text></svg>',
+      width: 320,
+    })),
+  );
+  render(
+    <MermaidFence {...layer({ load: async () => api, resolveFileActions: () => ({ canSaveAs: false, save }) })} />,
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Diagram actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Download image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Download started'));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'mermaid-diagram.png', mediaType: 'image/png' }),
+    'download',
+  );
+});
+
+test('stays quiet when the Save As dialog is cancelled', async () => {
+  const save = vi.fn(async (): Promise<DiagramFileSaveResult> => ({ status: 'cancelled' }));
+  const { api } = mermaidStub();
+  render(<MermaidFence {...layer({ load: async () => api, resolveFileActions: () => ({ canSaveAs: true, save }) })} />);
+
+  const trigger = await screen.findByRole('button', { name: 'Diagram actions' });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Download image' }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await act(async () => {});
+
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test('reports a failed download when saving rejects', async () => {
+  const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const save = vi.fn(async (): Promise<DiagramFileSaveResult> => {
+    throw new Error('save failed');
+  });
+  const { api } = mermaidStub();
+  render(<MermaidFence {...layer({ load: async () => api, resolveFileActions: () => ({ canSaveAs: true, save }) })} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Diagram actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Download image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not save image'));
+  expect(errorLog).toHaveBeenCalled();
+});
+
+test('falls back to a browser download when file actions are unavailable', async () => {
+  stubImageDecoding();
+  stubPngCanvas();
+  const { create, revoke } = stubObjectUrls();
+  let clicked: { readonly href: string; readonly download: string } | undefined;
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    clicked = { href: this.href, download: this.download };
+  });
+  const { api } = mermaidStub(
+    vi.fn(async () => ({
+      svg: '<svg viewBox="0 0 320 160"><text>rendered diagram</text></svg>',
+      width: 320,
+    })),
+  );
+  render(<MermaidFence {...layer({ load: async () => api })} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Diagram actions' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Download image' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Download started'));
+  expect(create).toHaveBeenCalledTimes(2);
+  expect(clicked).toEqual({ href: 'blob:mermaid-diagram', download: 'mermaid-diagram.png' });
+  expect(revoke).toHaveBeenCalledTimes(2);
+  expect(document.querySelector('a[download]')).toBeNull();
 });

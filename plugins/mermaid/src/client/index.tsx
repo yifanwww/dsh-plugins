@@ -9,6 +9,7 @@ import type { ComponentType, ReactNode } from 'react';
 
 import { MermaidFence } from './MermaidFence.js';
 import type { DocumentPortal, ThemeSelector } from './MermaidFence.js';
+import type { DiagramFileActions } from './diagram-download.js';
 import { createMermaidLoader } from './mermaid-runtime.js';
 import { en, NS, zh } from './messages.js';
 import type { MessageKey } from './messages.js';
@@ -32,6 +33,7 @@ interface SlotRegistrationOptions {
 
 interface ClientContext {
   effect(effect: () => void | (() => void), label: string): void;
+  get(name: 'fileActions'): DiagramFileActions | undefined;
   locale: {
     register(namespace: string, dictionaries: Record<string, Record<string, string>>): () => void;
   };
@@ -49,7 +51,7 @@ export function apply(ctx: ClientContext): void {
   const loader = createMermaidLoader();
 
   function MermaidFenceLayer(props: MermaidFenceLayerProps) {
-    return <MermaidFence {...props} load={loader.load} />;
+    return <MermaidFence {...props} load={loader.load} resolveFileActions={() => ctx.get('fileActions')} />;
   }
 
   ctx.slots.inject('conversation.chat.markdown.fence', () =>
