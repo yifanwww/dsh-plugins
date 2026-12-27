@@ -20,6 +20,7 @@ import { copyDiagramImage } from './diagram-image.js';
 import { MermaidExpanded } from './MermaidExpanded.js';
 import type { MermaidApi } from './mermaid-runtime.js';
 import type { MessageKey } from './messages.js';
+import { resolveThemeName, type ThemePreset } from '../shared/theme.js';
 import styles from './MermaidFence.module.css';
 
 /** The part of a DSH theme snapshot this layer reads. */
@@ -42,6 +43,7 @@ export interface MermaidFenceProps {
   readonly children?: ReactNode;
   readonly t: (key: MessageKey) => string;
   readonly useTheme: ThemeSelector;
+  readonly theme: ThemePreset;
   readonly useDocumentPortal?: () => DocumentPortal;
   readonly load: () => Promise<MermaidApi>;
   readonly resolveFileActions?: () => DiagramFileActions | undefined;
@@ -125,6 +127,7 @@ export function MermaidFence({
   children,
   t,
   useTheme,
+  theme,
   useDocumentPortal,
   load,
   resolveFileActions,
@@ -152,7 +155,7 @@ export function MermaidFence({
           startOnLoad: false,
           securityLevel: 'strict',
           suppressErrorRendering: true,
-          theme: colorScheme === 'dark' ? 'dark' : 'default',
+          theme: resolveThemeName(theme, colorScheme),
         });
         const result = await mermaid.render(diagramId, code);
         if (!cancelled) {
@@ -172,7 +175,7 @@ export function MermaidFence({
     return () => {
       cancelled = true;
     };
-  }, [code, streaming, colorScheme, diagramId, load]);
+  }, [code, streaming, colorScheme, theme, diagramId, load]);
 
   // Keep a diagram on screen while a theme change renders its replacement;
   // only a changed source makes the previous result inapplicable.

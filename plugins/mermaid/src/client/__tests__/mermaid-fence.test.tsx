@@ -49,6 +49,7 @@ function layer(overrides: Partial<MermaidFenceProps> = {}): MermaidFenceProps {
     children: 'fallback source',
     t,
     useTheme: useLightTheme,
+    theme: 'default',
     useDocumentPortal: () => TestPortal,
     load: async () => mermaidStub().api,
     ...overrides,
@@ -166,6 +167,36 @@ test('uses Mermaid’s dark theme when DSH is dark', async () => {
 
   await screen.findByRole('figure', { name: 'Mermaid diagram' });
   expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ theme: 'dark' }));
+});
+
+test('maps the selected preset to its light and dark Mermaid companions', async () => {
+  const neo = mermaidStub();
+  const light = render(<MermaidFence {...layer({ theme: 'neo', load: async () => neo.api })} />);
+  await screen.findByRole('figure', { name: 'Mermaid diagram' });
+  expect(neo.initialize).toHaveBeenCalledWith(expect.objectContaining({ theme: 'neo' }));
+  light.unmount();
+
+  const redux = mermaidStub();
+  render(<MermaidFence {...layer({ theme: 'redux-color', useTheme: useDarkTheme, load: async () => redux.api })} />);
+  await screen.findByRole('figure', { name: 'Mermaid diagram' });
+  expect(redux.initialize).toHaveBeenCalledWith(expect.objectContaining({ theme: 'redux-dark-color' }));
+
+  const forest = mermaidStub();
+  render(<MermaidFence {...layer({ theme: 'forest', useTheme: useDarkTheme, load: async () => forest.api })} />);
+  await waitFor(() => expect(forest.initialize).toHaveBeenCalledWith(expect.objectContaining({ theme: 'forest' })));
+});
+
+test('re-renders when the selected theme preset changes', async () => {
+  const { api, initialize, render: renderDiagram } = mermaidStub();
+  const load = async (): Promise<MermaidApi> => api;
+  const view = render(<MermaidFence {...layer({ load })} />);
+
+  await screen.findByRole('figure', { name: 'Mermaid diagram' });
+  expect(renderDiagram).toHaveBeenCalledTimes(1);
+
+  view.rerender(<MermaidFence {...layer({ theme: 'redux', load })} />);
+  await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(2));
+  expect(initialize).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'redux' }));
 });
 
 test('shows a notice above the code fallback when Mermaid rejects the source', async () => {

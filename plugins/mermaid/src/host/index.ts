@@ -1,8 +1,9 @@
 /**
  * Host half of @dshai/mermaid.
  *
- * Serves Mermaid's standalone browser runtime from the Host's own origin.
- * The browser half loads this file only when a settled `mermaid` fence first
+ * Serves Mermaid's standalone browser runtime from the Host's own origin and
+ * stores the plugin's selected theme behind an authenticated Fetch route. The
+ * browser half loads the runtime only when a settled `mermaid` fence first
  * appears, so the diagram engine does not add to the page's startup payload.
  * It also tells the agent that DSH renders `mermaid` fences, so the agent can
  * choose a diagram when one would help explain its answer.
@@ -10,9 +11,10 @@
 import { readFile } from 'node:fs/promises';
 
 import { RUNTIME_PATH } from '../shared/runtime.js';
+import { createSettingsRoute, settingsDirectory, type SettingsRoute } from './settings.js';
 
 export const name = 'mermaid';
-export const inject = ['webServer', 'systemPrompt'];
+export const inject = ['webServer', 'systemPrompt', 'connection'];
 
 /** The part of a DSH WebServer route this plugin uses. */
 export interface RuntimeRoute {
@@ -37,6 +39,14 @@ export interface HostContext {
   };
   readonly systemPrompt: {
     section(section: PromptSection): () => void;
+  };
+  readonly connection?: {
+    readonly fetch?: {
+      register(route: SettingsRoute): () => void;
+    };
+  };
+  readonly logger?: {
+    warn?: (message: string) => void;
   };
   effect(effect: () => () => void, label: string): void;
 }
@@ -75,8 +85,9 @@ export function createRuntimeRoute(
 }
 
 /**
- * Register the runtime route for the lifetime of this plugin.
- * @param ctx - Host context carrying the Web server.
+ * Register the runtime, guidance and settings route for the lifetime of this
+ * plugin.
+ * @param ctx - Host context carrying the Web server and connection.
  */
 export function apply(ctx: HostContext): void {
   ctx.effect(() => ctx.webServer.register(createRuntimeRoute()), 'mermaid: Mermaid runtime route');
@@ -90,4 +101,13 @@ export function apply(ctx: HostContext): void {
       }),
     'mermaid: agent guidance',
   );
+  const fetch = ctx.connection?.fetch;
+  if (fetch === undefined || typeof fetch.register !== 'function') {
+    ctx.logger?.warn?.('mermaid: connection.fetch is unavailable; the settings route was not registered');
+    return;
+  }
+  const route = createSettingsRoute(settingsDirectory(), (message) => {
+    ctx.logger?.warn?.(message);
+  });
+  ctx.effect(() => fetch.register(route), 'mermaid: settings route');
 }

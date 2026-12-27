@@ -4,6 +4,7 @@
  * the request and the loaded API across every diagram on the page.
  */
 import { RUNTIME_PATH } from '../shared/runtime.js';
+import type { MermaidThemeName } from '../shared/theme.js';
 
 /** The little of Mermaid's API this plugin calls. */
 export interface MermaidApi {
@@ -11,7 +12,7 @@ export interface MermaidApi {
     readonly startOnLoad: boolean;
     readonly securityLevel: 'strict';
     readonly suppressErrorRendering: boolean;
-    readonly theme: 'default' | 'dark';
+    readonly theme: MermaidThemeName;
   }): void;
   render(id: string, source: string): Promise<{ readonly svg: string; readonly width?: number }>;
 }

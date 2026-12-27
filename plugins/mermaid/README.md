@@ -31,9 +31,10 @@ architecture, relationships, hierarchies, states, and similar connected structur
 them proactively without waiting for an explicit diagram request. The guidance is retired when the
 plugin is disabled or unloaded.
 
-The diagram follows DSH's light or dark appearance. Mermaid's browser runtime is loaded from a
-same-origin route registered by this plugin, and only when the first diagram needs it. The diagram
-source stays in the conversation.
+The diagram uses the selected Mermaid theme and follows DSH's light or dark appearance for themes
+with a dark variant. Mermaid's browser runtime is loaded from a same-origin route registered by
+this plugin, and only when the first diagram needs it. The diagram source stays in the
+conversation.
 
 ## Usage
 
@@ -57,6 +58,15 @@ dialog to step through the zoom presets 25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%
 expand button copies the diagram source as code, copies the diagram as an image, or downloads it
 as a PNG file.
 
+### Theme
+
+Open **Plugins**, select **Mermaid diagrams**, and open its **Settings** tab to choose the theme
+used for every rendered diagram. **Default**, **Neo**, **Redux**, **Redux color**, and **Classic**
+follow DSH's light and dark appearance with their matching light or dark Mermaid theme.
+**Forest**, **Neutral**, and **Base** are light-only Mermaid themes and keep their light appearance
+in both modes. Changes save immediately, update diagrams already in the conversation, and are
+shared by Web and Desktop clients using the same dsh home.
+
 ## Limitations
 
 - Only a fenced code block whose language word is exactly `mermaid` is rendered. Mermaid source in
@@ -76,8 +86,10 @@ as a PNG file.
 Edit `src/client/MermaidFence.tsx` for the layer, `src/client/MermaidExpanded.tsx` for the enlarged
 view, `src/client/DiagramActions.tsx` for the actions menu, `src/client/diagram-image.ts` for PNG
 export, `src/client/diagram-download.ts` for the save flow, `src/client/mermaid-runtime.ts` for
-lazy runtime loading, and `src/host/index.ts` for the runtime route. Run these commands from the
-[workspace root](../../docs/development.md).
+lazy runtime loading, `src/client/settings.ts` for the settings store, and
+`src/client/settings-form.tsx` for the Plugins settings form. Theme presets live in
+`src/shared/theme.ts`; the Host routes live in `src/host/index.ts` and `src/host/settings.ts`. Run
+these commands from the [workspace root](../../docs/development.md).
 
 ```sh
 pnpm --filter @dshai/mermaid build
