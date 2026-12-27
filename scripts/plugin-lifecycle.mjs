@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 export const lifecycleFile = new URL('../plugin-lifecycle.json', import.meta.url);
 export const slugPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
-const stages = ['proposal', 'private-development', 'release-ready', 'active-development', 'maintenance', 'deprecated'];
+const stages = ['proposal', 'private-development', 'active-development', 'maintenance', 'deprecated'];
 
 /** Validate before either checking the workspace or rewriting the registry during scaffolding. */
 export function readLifecycle() {

@@ -1,7 +1,6 @@
 {
   "proposal": [],
   "private-development": ["github"],
-  "release-ready": [],
   "active-development": ["find", "git-history", "mermaid", "os-notify"],
   "maintenance": ["composer-focus", "settings-plugins", "skill-creator"],
   "deprecated": []

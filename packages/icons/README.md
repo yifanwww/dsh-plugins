@@ -38,7 +38,7 @@ third-party notice; every published plugin that bundles this icon must carry the
 Only `GitHubMarkIcon` currently comes from third-party artwork (GitHub Octicons, MIT).
 `GitHistoryIcon`, `IssueIcon` and `PullRequestIcon` are original drawings for this workspace.
 
-Before a plugin that bundles `GitHubMarkIcon` becomes release-ready:
+Before publishing a plugin that bundles `GitHubMarkIcon`, check its attribution.
 
 1. Create or extend the plugin's `THIRD_PARTY_NOTICES.md` with the GitHub Octicons attribution,
    source link, modification note and full MIT license. Reuse the Octicons section from

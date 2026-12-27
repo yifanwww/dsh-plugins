@@ -50,7 +50,7 @@ pnpm check:plugin
 Link the new plugin's README from the [agent map](AGENTS.md#plugin-documents), then run
 `pnpm check` to validate the plugins and documentation. The starter sets `"private": true`
 and `pnpm new` records the plugin in [private development](docs/lifecycle.md#private-development).
-Follow the [lifecycle guide](docs/lifecycle.md#release-ready) to prepare for public use.
+The [first release commit](docs/conventions.md#releases) moves it into active development.
 
 To try it locally, give **Plugins → Add plugin** the absolute path to `plugins/composer-badge`.
 This links the checkout. Edit `src/client/index.tsx` inside the plugin and run

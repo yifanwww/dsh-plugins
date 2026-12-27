@@ -10,9 +10,7 @@ scope, support or migration advice changes.
 ```mermaid
 flowchart TD
     proposal[Proposal] -->|Accept| privateDev[Private development]
-    privateDev -->|Approve for publication| ready[Release ready]
-    ready -->|Further work needed| privateDev
-    ready -->|First public release| active[Active development]
+    privateDev -->|First public release 0.1.0| active[Active development]
     active -->|Scope complete| maintenance[Maintenance]
     maintenance -->|Resume feature work| active
     active --> deprecated[Deprecated]
@@ -37,23 +35,16 @@ to `private-development` or adds a new slug there directly. Carry the design int
 guide. Keep `"private": true` and the plugin out of the root catalog while implementing, testing
 and trying it in dsh. If work stops permanently, follow [deletion](#deleted) and record why.
 
-### Release ready
-
-Move to `release-ready` when maintainers agree the plugin is ready for public use. Check the
-[definition of done](development.md#definition-of-done), including live behavior. Review known
-limitations and verify the README, compatibility and package contents. Remove `"private": true`
-and add the root README catalog entry in the same change. Mark it as awaiting publication so
-readers know when the npm install command will work.
-
-The first release can wait for a suitable date. If a blocker appears, return to private
-development, restore the flag and remove the catalog entry. Follow the
-[release conventions](conventions.md#releases) when publishing. After confirming the first
-public npm release, move the slug to `active-development` and remove the catalog notice.
+Stay in private development until users can install the plugin and use its core features.
+Before the first release, check the [definition of done](development.md#definition-of-done),
+including live behavior. Review known limitations and verify the README, compatibility and
+package contents. Move directly to `active-development` in the
+[0.1.0 release commit](conventions.md#releases).
 
 ### Active development
 
-The plugin is public and open to new features. Develop, test and release improvements and fixes
-in the usual way. Subsequent releases leave the stage unchanged. Move to `maintenance` when the
+The first public version, `0.1.0`, can still change as users try it. Use feedback to guide
+new features and fixes. Subsequent releases leave the stage unchanged. Move to `maintenance` when the
 intended scope is complete, or to `deprecated` when the project plans to retire the plugin.
 
 ### Maintenance
@@ -82,10 +73,10 @@ workspace source leaves published npm versions, installed copies and user data a
 
 ## What the stage controls
 
-The registry tracks six stages, from proposal through deprecation. Keep each current slug in
+The registry tracks five stages, from proposal through deprecation. Keep each current slug in
 exactly one list. A `proposal` has no package. A plugin in `private-development` has a private
-package. The other four stages have publishable packages
-listed in the root README. [Documentation checks](testing.md#workspace-checks) validate this
+package. The other three stages have publishable packages listed in the root README.
+[Documentation checks](testing.md#workspace-checks) validate this
 snapshot. Maintainers decide transitions and verify publication.
 
 - [Quality grades](quality.md) describe confidence in the evidence. A well-tested plugin can stay

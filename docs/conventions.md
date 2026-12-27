@@ -22,9 +22,8 @@ images, bundled skill bodies and other files a plugin displays or reads at runti
 them with package-relative paths and include `assets` in `files`. `docs/` holds developer
 documentation. The exported icon (`icon.svg`) stays at the package root.
 
-The starter sets `"private": true` to block npm publication. On entering
-[release ready](lifecycle.md#release-ready), update the stage, omit the flag or set it to
-`false`, and add the plugin to the root README catalog. Keep every plugin package in the
+The starter sets `"private": true` to block npm publication. Keep the flag until the
+[first release commit](#releases). Keep every plugin package in the
 [agent map](../AGENTS.md#plugin-documents). List published files in `files`,
 including `lib/`, locales, icon, README, changelog and any needed `assets/` and notices.
 Local links expose the whole directory, so a successful linked run can hide an omission. Keep
@@ -245,7 +244,15 @@ commit graphs and other content remain the owning plugin's artwork.
 
 ## Releases
 
-Follow the [lifecycle guide](lifecycle.md#release-ready) for the first public release.
+Complete the [private development checks](lifecycle.md#private-development) before the first
+public release. Include these steps in the `0.1.0` release commit alongside the version bump,
+changelog and pending-release update.
+
+- Remove `"private": true` from the plugin manifest.
+- Add the plugin to the root README catalog.
+- Move its slug from `private-development` to `active-development` in
+  [plugin-lifecycle.json](../plugin-lifecycle.json).
+
 Later releases, including maintenance fixes, keep the existing stage.
 
 New packages start at `0.0.0`. Until a release is prepared, leave `version` and `CHANGELOG.md` at

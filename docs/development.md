@@ -34,8 +34,8 @@ The starter renders a badge in `conversation.composer.dock`.
    [host-only layout](conventions.md#package-layout).
 3. Use [DSH built-in UI icons](conventions.md#icons) where they fit; replace the Plugin Manager
    `icon.svg` artwork and locale stubs, finish the user README and add the plugin to the
-   [agent map](../AGENTS.md#plugin-documents). Keep `"private": true` until the plugin is
-   [ready for public release](lifecycle.md#release-ready). The starter already has a
+   [agent map](../AGENTS.md#plugin-documents). Keep `"private": true` until the
+   [first release commit](conventions.md#releases). The starter already has a
    `vitest.config.ts`, its `test` script, and a
    `src/host/__tests__/metadata.test.ts` that checks the Host name against the package name; it is
    discovered by the [root Vitest config](../vitest.config.ts) after scaffolding. Add focused
