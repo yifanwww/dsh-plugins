@@ -3,14 +3,10 @@
  *
  * Two contributions, both started from this entry:
  *
- *   - a card on the **Plugins** page of the Settings panel — five toggles, a
- *     permission line, and a test notification. The page belongs to
- *     `@dshai/settings-plugins`; this module registers the **OS
- *     Notifications** card into the `settings.plugins.card` slot that page
- *     declares, and claims the page through the hub's `pluginSettings` service
- *     so the Settings entry exists only while this plugin is enabled. Without
- *     that bundle the settings are not shown, and the notification engine below
- *     still runs.
+ *   - a settings form on the **OS Notifications** page under **Plugins** —
+ *     five toggles, a permission line, and a test notification. dsh's Plugins
+ *     page declares the bundle configuration slot; this module registers the
+ *     form for its own bundle, so it appears only while this plugin is enabled.
  *   - a notification engine — watches the Session status map and fires one
  *     operating-system notification when a turn finishes or a Session starts
  *     waiting for the user.
@@ -22,10 +18,10 @@
  * React and the shared UI primitives come from the page's module table; the
  * build keeps them external so they stay `require()` calls.
  */
-import { CARD_SLOT, NS } from './constants.js';
+import { BUNDLE_NAME, NS, SETTINGS_SLOT } from './constants.js';
 import { en, zh } from './locales.js';
 import { createEngine } from './notifications.js';
-import { createSettingsCard } from './settings-card.js';
+import { createSettingsForm } from './settings-form.js';
 import { createStore } from './settings.js';
 import type { ClientContext } from './types.js';
 import './client.css';
@@ -50,19 +46,9 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => createEngine(ctx, store, t), 'os-notify: session notifications');
 
-  // The Plugins settings page owns the section and appears only while a
-  // plugin claims it; claim it here so the entry follows this plugin.
-  // Without `@dshai/settings-plugins` this inject never runs and the
-  // plugin simply shows no settings.
-  ctx.inject(['pluginSettings'], (scope) => {
-    scope.effect(() => scope.pluginSettings.contribute(), 'os-notify: settings page claim');
-  });
-
-  // The page declares the card slot; this module adds one card to it.
-  ctx.slots.inject(CARD_SLOT, () =>
-    ctx.slots.register(
-      { name: CARD_SLOT, id: 'os-notify', order: 10, locale: NS, label: () => t('cardTitle') },
-      createSettingsCard(store, t),
-    ),
+  // The Plugins page declares the bundle configuration slot; this module
+  // supplies the settings form for its own bundle while the client is loaded.
+  ctx.slots.inject(SETTINGS_SLOT, () =>
+    ctx.slots.register({ name: SETTINGS_SLOT, key: BUNDLE_NAME, locale: NS }, createSettingsForm(store, t)),
   );
 }

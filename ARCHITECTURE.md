@@ -59,12 +59,12 @@ mechanics shared by GitHub, Git History, and OS Notifications: `$DSH_HOME/storag
 resolution, lenient JSON reads, and atomic writes. Plugin error classes, status mapping, settings
 schemas and validation, legacy fallbacks, and route logic remain local.
 
-[settings](packages/settings/README.md) holds the settings UI shared by Git History and OS
+[settings](packages/settings/README.md) holds browser settings UI shared by Git History and OS
 Notifications: the collapsible card shell, the row with its title, description and right-hand
-control, and the error row with an optional Retry action. The package owns the heading fold,
-accessible expanded state, hidden body and the styles for them. Each plugin keeps its own controls,
-translations and save behavior, and the package's stylesheets are bundled into that plugin's
-client script.
+control, and the error row with an optional Retry action. Git History uses the card shell for its
+**Settings → Plugins** card; OS Notifications uses the rows inside the settings form on its own
+page under **Plugins**. Each plugin keeps its own controls, translations and save behavior, and
+the package's stylesheets are bundled into that plugin's client script.
 
 [test-support](packages/test-support/README.md) holds test-only helpers shared by the plugins:
 Vitest assertions that preserve narrowing, package-name parsing for metadata tests and the
@@ -80,7 +80,7 @@ UI-primitives stand-in for browser tests. Keep it out of runtime imports. This b
 | Plugin preferences and GitHub repository list            | Each plugin's host owns `$DSH_HOME/storages/<namespace>/config.json` | Across restarts, shared by clients using that home |
 | Selected panel views, loaded commits and scroll position | Browser module memory                                                | Can survive a panel remount, lost on page reload   |
 | Find query, matches and current match                    | Find browser controller                                              | In page memory; closing clears highlights          |
-| Settings page visibility                                 | Browser `pluginSettings` service                                     | While at least one contributor holds a claim       |
+| Plugin settings page visibility                          | Browser `pluginSettings` service                                     | While at least one contributor holds a claim       |
 
 Storage namespaces stay stable across npm package renames. For example,
 [`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `dsh-plugin-github`.
@@ -103,24 +103,27 @@ check the values that determine what it will read or change.
 
 ### Sharing a settings page
 
-Git History and OS Notifications each bundle the card UI. Both claim the same page through
-the `pluginSettings` service. The [page provider](plugins/settings-plugins/docs/cards.md#lifetime-and-diagnosis)
-counts claims so disabling one contributor leaves the page available to the other.
-The contributors start their main features outside the optional injection, so disabling the
-provider removes the controls while history and notifications keep working. The provider never
-owns either plugin's preferences.
+OS Notifications registers its settings form through dsh's `plugins.bundle.config` slot, keyed by
+its bundle package name, so its settings live on its own page under **Plugins** without another
+plugin. Git History still contributes a card to the shared
+[Plugin settings](plugins/settings-plugins/docs/cards.md) page and claims that page through the
+`pluginSettings` service. The [page provider](plugins/settings-plugins/docs/cards.md#lifetime-and-diagnosis)
+counts claims so disabling one contributor leaves the page available to the others. Git History
+starts its main feature outside the optional injection, so disabling the provider removes the
+card while history keeps working. The providers never own a plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                        | Implementation to follow                                                                                                                                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module     | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                              |
-| React to a key without changing the draft   | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                   |
-| Read workspace data and draw a view         | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                 |
-| Read external data on the host              | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                        |
-| Observe sessions and persist preferences    | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                                |
-| Offer settings to another plugin            | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                    |
-| Find text in a conversation or file preview | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal. |
+| Need                                        | Implementation to follow                                                                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module     | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                 |
+| React to a key without changing the draft   | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                      |
+| Read workspace data and draw a view         | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                    |
+| Read external data on the host              | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                           |
+| Observe sessions and persist preferences    | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                                   |
+| Offer settings to another plugin            | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                       |
+| Put settings on a plugin's own Plugins page | [OS Notifications](plugins/os-notify/docs/notifications.md) registers a `plugins.bundle.config` form for its bundle and keeps its own store and save route. |
+| Find text in a conversation or file preview | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal.    |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.

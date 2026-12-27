@@ -48,16 +48,10 @@ export interface SnapshotStore<T> {
   subscribe(listener: () => void): () => void;
 }
 
-export interface PluginSettingsService {
-  contribute(): () => void;
-}
-
 export interface SlotRegistrationOptions {
   name: string;
-  id?: string;
-  order?: number;
+  key?: string;
   locale?: string;
-  label?: () => string;
 }
 
 export interface SlotProps {
@@ -66,10 +60,6 @@ export interface SlotProps {
 
 export interface ClientContext {
   effect(effect: () => void | (() => void), label?: string): void;
-  inject(
-    names: readonly string[],
-    callback: (scope: ClientContext & { pluginSettings: PluginSettingsService }) => void,
-  ): () => void;
   locale: {
     register(namespace: string, dictionaries: Record<string, Record<string, string>>): () => void;
     bind(namespace: string): Translate;

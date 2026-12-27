@@ -2,8 +2,10 @@ import type { NotificationConfig, ToggleDefinition } from './types.js';
 
 export const NS = 'os-notify';
 export const ROUTE = '/api/dsh-plugin-os-notify/config';
-/** The list of cards that the Plugins settings page (`@dshai/settings-plugins`) declares. */
-export const CARD_SLOT = 'settings.plugins.card';
+/** The dsh slot that shows a bundle's own settings on its Plugins page. */
+export const SETTINGS_SLOT = 'plugins.bundle.config';
+/** This plugin's bundle key in the settings slot. */
+export const BUNDLE_NAME = '@dshai/os-notify';
 
 /** Mirrors the Host defaults; the engine still runs before the file loads. */
 export const DEFAULT_CONFIG: Readonly<NotificationConfig> = Object.freeze({

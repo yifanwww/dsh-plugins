@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, test, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../constants.js';
 import { en } from '../locales.js';
-import { createSettingsCard } from '../settings-card.js';
+import { createSettingsForm } from '../settings-form.js';
 import type {
   NotificationConfig,
   NotificationPermissionState,
@@ -73,21 +73,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('expands the card and saves a changed switch through the store', async () => {
+test('saves a changed switch through the store', async () => {
   installNotification('granted');
   const { store, save } = makeStore();
-  const Card = createSettingsCard(store, t);
-  render(<Card />);
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
 
-  const header = screen.getByRole('button', { name: 'OS Notifications' });
-  expect(header.getAttribute('aria-expanded')).toBe('false');
-  const body = document.getElementById(header.getAttribute('aria-controls') ?? '');
-  expect(body).not.toBeNull();
-  expect(body?.hidden).toBe(true);
-
-  fireEvent.click(header);
-  expect(header.getAttribute('aria-expanded')).toBe('true');
-  expect(body?.hidden).toBe(false);
   expect(screen.getAllByRole('switch')).toHaveLength(5);
 
   const sound = screen.getByRole('switch', { name: 'Play the system sound' }) as HTMLInputElement;
@@ -100,9 +91,8 @@ test('expands the card and saves a changed switch through the store', async () =
 test('renders the five notification toggles with their stored defaults', () => {
   installNotification('granted');
   const { store } = makeStore();
-  const Card = createSettingsCard(store, t);
-  render(<Card />);
-  fireEvent.click(screen.getByRole('button', { name: 'OS Notifications' }));
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
 
   const switches = screen.getAllByRole('switch') as HTMLInputElement[];
   expect(switches.map((control) => [control.getAttribute('aria-label'), control.checked])).toStrictEqual([
@@ -117,9 +107,8 @@ test('renders the five notification toggles with their stored defaults', () => {
 test('requests permission and removes the prompt when the browser grants it', async () => {
   const { requestPermission } = installNotification('default', 'granted');
   const { store } = makeStore();
-  const Card = createSettingsCard(store, t);
-  render(<Card />);
-  fireEvent.click(screen.getByRole('button', { name: 'OS Notifications' }));
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
 
   expect(screen.getByText('System notifications are not allowed yet.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Allow notifications' }));
@@ -131,9 +120,8 @@ test('requests permission and removes the prompt when the browser grants it', as
 test('sends a test notification with the saved sound preference', () => {
   const { shown } = installNotification('granted');
   const { store } = makeStore({}, { sound: true });
-  const Card = createSettingsCard(store, t);
-  render(<Card />);
-  fireEvent.click(screen.getByRole('button', { name: 'OS Notifications' }));
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
 
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(shown).toHaveLength(1);

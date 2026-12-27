@@ -13,8 +13,8 @@ dsh plugin add @dshai/os-notify
 On Desktop, enter `@dshai/os-notify` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/os-notify`.
 
-For the settings card and test button, also install [Plugin settings](../settings-plugins/README.md).
-Notifications work without the card when the window has permission.
+The settings and test button are on the plugin's own page under **Plugins**; no separate
+settings plugin is needed.
 
 ## What it does
 
@@ -23,8 +23,9 @@ uses the operating system's notifications and sends no messages to external chan
 
 ## Usage
 
-1. Open **Settings → Plugins → OS Notifications**. In a browser, select **Allow notifications**
-   if prompted. If access is blocked, change the site or system permission first.
+1. Open **Plugins**, select **OS Notifications**, and open its **Settings** tab. In a browser,
+   select **Allow notifications** if prompted. If access is blocked, change the site or system
+   permission first.
 2. Click **Send** beside **Test notification** to check delivery.
 3. Start a turn and switch to another app. By default, dsh stays quiet while its window has focus.
 

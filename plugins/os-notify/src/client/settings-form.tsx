@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore, type ComponentType } from 'react';
 import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
-import { SettingsCard, SettingsError, SettingsRow } from '@dshai/settings';
+import { SettingsError, SettingsRow } from '@dshai/settings';
 import { TOGGLES } from './constants.js';
 import { errorMessage } from './errors.js';
 import type {
@@ -13,13 +13,13 @@ import type {
 } from './types.js';
 
 /**
- * The settings inside the OS Notifications card.
+ * The settings shown on the OS Notifications page under Plugins.
  *
  * The permission line matters because the browser surface cannot show a
  * notification before a user gesture asks for it; on Desktop Electron
  * grants the window up front, so the line just confirms it.
  */
-function createSettingsBody(store: SettingsStore, fallbackT: Translate): ComponentType<SlotProps> {
+export function createSettingsForm(store: SettingsStore, fallbackT: Translate): ComponentType<SlotProps> {
   return function OsNotificationsSettings(props: SlotProps) {
     const t = typeof props.t === 'function' ? props.t : fallbackT;
     const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
@@ -122,22 +122,6 @@ function createSettingsBody(store: SettingsStore, fallbackT: Translate): Compone
           <SettingsError message={`${t('saveFailed')}: ${state.error}`} />
         )}
       </div>
-    );
-  };
-}
-
-/**
- * One expandable settings card. The shared shell keeps the body mounted while
- * folded, so a permission request or a test notice survives.
- */
-export function createSettingsCard(store: SettingsStore, fallbackT: Translate): ComponentType<SlotProps> {
-  const SettingsBody = createSettingsBody(store, fallbackT);
-  return function OsNotificationsCard(props: SlotProps) {
-    const t = typeof props.t === 'function' ? props.t : fallbackT;
-    return (
-      <SettingsCard title={t('cardTitle')}>
-        <SettingsBody t={t} />
-      </SettingsCard>
     );
   };
 }

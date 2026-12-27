@@ -1,5 +1,4 @@
 export const en: Record<string, string> = {
-  cardTitle: 'OS Notifications',
   turnEndLabel: 'Enable Turn completion notifications',
   turnEndHint: 'Any Session, when its turn ends.',
   approvalLabel: 'Waiting for you',
@@ -32,7 +31,6 @@ export const en: Record<string, string> = {
 };
 
 export const zh: Record<string, string> = {
-  cardTitle: '系统通知',
   turnEndLabel: '启用回合完成通知',
   turnEndHint: '任一会话的回合结束时提醒。',
   approvalLabel: '等待你处理',

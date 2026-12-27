@@ -3,14 +3,14 @@
 Plugins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh).
 Install the ones you want in your Web or Desktop profile.
 
-|                                        | Plugin                                                | What you can do                                                       |
-| -------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| ![](plugins/composer-focus/icon.svg)   | [Composer focus](plugins/composer-focus/README.md)    | Start typing in a conversation to return to your draft.               |
-| ![](plugins/find/icon.svg)             | [Find](plugins/find/README.md)                        | Find text in the conversation or a supported text file preview.       |
-| ![](plugins/git-history/icon.svg)      | [Git History](plugins/git-history/README.md)          | Trace branches, merges and tags across your Git workspaces.           |
-| ![](plugins/os-notify/icon.svg)        | [OS Notifications](plugins/os-notify/README.md)       | Get a desktop alert when a turn ends or a session needs your input.   |
-| ![](plugins/settings-plugins/icon.svg) | [Plugin settings](plugins/settings-plugins/README.md) | Configure Git History and OS Notifications in **Settings → Plugins**. |
-| ![](plugins/skill-creator/icon.svg)    | [Skill creator](plugins/skill-creator/README.md)      | Turn a workflow into a reusable dsh skill with `/skill-creator`.      |
+|                                        | Plugin                                                | What you can do                                                     |
+| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
+| ![](plugins/composer-focus/icon.svg)   | [Composer focus](plugins/composer-focus/README.md)    | Start typing in a conversation to return to your draft.             |
+| ![](plugins/find/icon.svg)             | [Find](plugins/find/README.md)                        | Find text in the conversation or a supported text file preview.     |
+| ![](plugins/git-history/icon.svg)      | [Git History](plugins/git-history/README.md)          | Trace branches, merges and tags across your Git workspaces.         |
+| ![](plugins/os-notify/icon.svg)        | [OS Notifications](plugins/os-notify/README.md)       | Get a desktop alert when a turn ends or a session needs your input. |
+| ![](plugins/settings-plugins/icon.svg) | [Plugin settings](plugins/settings-plugins/README.md) | Configure Git History in **Settings → Plugins**.                    |
+| ![](plugins/skill-creator/icon.svg)    | [Skill creator](plugins/skill-creator/README.md)      | Turn a workflow into a reusable dsh skill with `/skill-creator`.    |
 
 ## Install a plugin
 

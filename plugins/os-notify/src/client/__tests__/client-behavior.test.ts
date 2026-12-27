@@ -1,23 +1,16 @@
 /**
- * Source-level tests for the browser half's settings contribution and
+ * Source-level tests for the browser half's settings registration and
  * notification engine.
  *
  * They apply the source module to stubbed Client services and page globals.
- * Rendering the settings card is covered by the jsdom test in
- * `settings-card.test.tsx`.
+ * Rendering the settings form is covered by the jsdom test in
+ * `settings-form.test.tsx`.
  */
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
 import { apply, inject } from '../index.js';
-import type {
-  ClientContext,
-  PluginSettingsService,
-  SessionRow,
-  SessionStatusEntry,
-  SlotProps,
-  SlotRegistrationOptions,
-} from '../types.js';
+import type { ClientContext, SessionRow, SessionStatusEntry, SlotProps, SlotRegistrationOptions } from '../types.js';
 
 type NotificationPermissionValue = 'default' | 'denied' | 'granted';
 
@@ -131,32 +124,20 @@ function installWindow({
 
 /** Build a Client context stand-in and capture the slots the module registers into. */
 function makeContext(overrides: Partial<ClientContext> = {}): {
-  ctx: ClientContext & { pluginSettings: PluginSettingsService };
+  ctx: ClientContext;
   effects: EffectRecord[];
   injections: string[];
   registrations: SlotRegistration[];
-  contributions: string[];
   dictionaries: DictionaryRecord[];
 } {
   const effects: EffectRecord[] = [];
   const injections: string[] = [];
   const registrations: SlotRegistration[] = [];
-  const contributions: string[] = [];
   const dictionaries: DictionaryRecord[] = [];
-  const ctx: ClientContext & { pluginSettings: PluginSettingsService } = {
+  const ctx: ClientContext = {
     effect(callback, label) {
       const dispose = callback();
       effects.push({ dispose: typeof dispose === 'function' ? dispose : () => {}, label });
-    },
-    inject(names, callback) {
-      if (names.includes('pluginSettings')) callback(ctx);
-      return () => {};
-    },
-    pluginSettings: {
-      contribute() {
-        contributions.push('contribute');
-        return () => contributions.push('release');
-      },
     },
     locale: {
       register(namespace, dicts) {
@@ -181,7 +162,7 @@ function makeContext(overrides: Partial<ClientContext> = {}): {
     uiWorkspace: { openSession() {} },
   };
   Object.assign(ctx, overrides);
-  return { ctx, effects, injections, registrations, contributions, dictionaries };
+  return { ctx, effects, injections, registrations, dictionaries };
 }
 
 /** Apply the source module, let the settings read settle, and return the captures. */
@@ -237,7 +218,7 @@ function registrationOf(registrations: SlotRegistration[], name: string): SlotRe
   return registration;
 }
 
-test('claims the Plugins settings page and contributes one card', async () => {
+test('registers one settings form on the plugin page in the Plugins page', async () => {
   expect([...inject]).toStrictEqual([
     'slots',
     'locale',
@@ -246,15 +227,12 @@ test('claims the Plugins settings page and contributes one card', async () => {
     'sessions',
     'uiWorkspace',
   ]);
-  const { injections, registrations, contributions } = await start();
-  expect(contributions, 'the page exists while this plugin is enabled').toStrictEqual(['contribute']);
-  expect(injections, 'the card waits for the hub slot').toStrictEqual(['settings.plugins.card']);
-  const card = registrationOf(registrations, 'settings.plugins.card');
-  expect(card.options.id).toBe('os-notify');
-  expect(card.options.order).toBe(10);
-  expect(card.options.locale).toBe('os-notify');
-  expect(card.options.label?.()).toBe('cardTitle');
-  expect(registrations.length, 'the page itself belongs to @dshai/settings-plugins').toBe(1);
+  const { injections, registrations } = await start();
+  expect(injections, 'the form waits for the Plugins page slot').toStrictEqual(['plugins.bundle.config']);
+  const form = registrationOf(registrations, 'plugins.bundle.config');
+  expect(form.options.key).toBe('@dshai/os-notify');
+  expect(form.options.locale).toBe('os-notify');
+  expect(registrations.length, 'the form covers only this plugin').toBe(1);
 });
 
 test('registers matching English and Chinese dictionaries with the setting copy', async () => {

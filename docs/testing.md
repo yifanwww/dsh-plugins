@@ -161,7 +161,7 @@ Pass `--project` or `--coverage` to `pnpm test`; pnpm forwards those arguments t
   [graph geometry](../plugins/git-history/src/client/__tests__/graph-layout.test.ts).
   [Static React rendering](../plugins/git-history/src/client/__tests__/panel-memory.test.ts) checks the first
   paint before effects. Real React/jsdom tests drive the
-  [OS Notifications card](../plugins/os-notify/src/client/__tests__/settings-card.test.tsx),
+  [OS Notifications settings form](../plugins/os-notify/src/client/__tests__/settings-form.test.tsx),
   [Git History settings](../plugins/git-history/src/client/__tests__/settings-card.test.tsx),
   [GitHub repositories](../plugins/github/src/client/__tests__/repositories-home.test.tsx), and
   [Plugins page](../plugins/settings-plugins/src/client/__tests__/page.test.tsx). Use the

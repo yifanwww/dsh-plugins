@@ -211,3 +211,9 @@ Notifications injects `uiSession:sessionStatus`, as the 0.4 upgrade guides requi
 Full interactive rendering of every affected surface and live client HMR were not exercised.
 The reload mechanism above comes from shipped code. See [live checks](../testing.md#live-check)
 to verify a current build.
+
+After OS Notifications moved to dsh's bundle settings slot, the live client slot tree on
+0.4.0-rc.1 shows `plugins.bundle.config` occupied for `@dshai/os-notify`, while
+`settings.plugins.card` holds only Git History's card. Opening **Plugins → OS Notifications →
+Settings** shows the five toggles, the test-notification row and the component list directly
+inside the Settings tab.

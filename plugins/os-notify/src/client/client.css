@@ -1,4 +1,4 @@
-/* Settings content inside the shared expandable card on Settings → Plugins.
+/* Settings content on the OS Notifications page under Plugins.
    Rows come from SettingsRow; this class styles the permission status text. */
 .dsh-plugin-os-notify-settings {
   display: flex;

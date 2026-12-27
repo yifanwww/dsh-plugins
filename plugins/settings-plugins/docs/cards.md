@@ -5,6 +5,11 @@
 preferences and save behavior; [`@dshai/settings`](../../../packages/settings/README.md)
 supplies the expandable shell around it. Keep the feature usable when the page provider is absent.
 
+On dsh 0.4, a bundle can instead register its own settings form through `plugins.bundle.config`
+to show it on that plugin's **Settings** tab under **Plugins**, as
+[OS Notifications](../../os-notify/src/client/index.tsx) does. Use this shared page for cards
+from several plugins that appear together in **Settings → Plugins**.
+
 ## Claim the page and register the card
 
 In the contributing browser module's `apply`, use optional service injection for the claim and
@@ -34,8 +39,7 @@ ctx.slots.inject('settings.plugins.card', () =>
   callback so it starts even when the provider is missing.
 - Return the claim disposer from the effect and the registration disposer from the slot callback.
   Use a stable, unique ID. Duplicate entries at the same priority can conflict.
-- Order cards with `order`. [OS Notifications](../../os-notify/src/client/index.tsx) uses 10 and
-  [Git History](../../git-history/src/client/index.tsx) uses 20.
+- Order cards with `order`. [Git History](../../git-history/src/client/index.tsx) uses 20.
 
 ## Use the shared card and rows
 
@@ -83,6 +87,6 @@ is missing, check the child slot, ID and component. A card with no claim of its 
 while another plugin holds the page open, then vanish when that plugin unloads.
 
 See also [provider tests](../src/client/__tests__/client-behavior.test.ts) and the
-[contributor tests](../../os-notify/src/client/__tests__/client-behavior.test.ts). In a test profile, check one
-contributor alone, both together and withdrawal of the last claim. Confirm that the page
+[contributor tests](../../git-history/src/client/__tests__/client-behavior.test.ts). In a test profile, check one
+contributor alone, several together and withdrawal of the last claim. Confirm that the page
 disappears after the last withdrawal and the contributing features work without the provider.
