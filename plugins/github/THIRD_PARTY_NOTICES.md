@@ -33,13 +33,9 @@ independent and is not affiliated with or endorsed by GitHub.
 
 ## Lucide
 
-The repository remove, switch, and refresh buttons, the repository book icons, and the repository
-open arrows use the
-[trash](https://lucide.dev/icons/trash),
-[arrow-left-right](https://lucide.dev/icons/arrow-left-right),
-[refresh-cw](https://lucide.dev/icons/refresh-cw),
-[loader-circle](https://lucide.dev/icons/loader-circle),
-[book](https://lucide.dev/icons/book), and
+The repository switch button uses the
+[arrow-left-right](https://lucide.dev/icons/arrow-left-right) icon. Stored repository rows and open
+hints use the [book](https://lucide.dev/icons/book) and
 [arrow-right](https://lucide.dev/icons/arrow-right) icons from [Lucide](https://lucide.dev).
 
 ISC License
