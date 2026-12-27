@@ -1,5 +1,5 @@
 import { useId, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
-import { SettingsError, SettingsRow } from '@dshai/settings';
+import { SettingsError, SettingsPanel, SettingsRow } from '@dshai/settings';
 
 import { isThemePreset, THEME_PRESET_IDS, type ThemePreset } from '../shared/theme.js';
 import { en, type MessageKey } from './messages.js';
@@ -45,7 +45,7 @@ export function MermaidSettingsForm({ store, t }: MermaidSettingsFormProps): Rea
     );
 
   return (
-    <div className={styles.settings}>
+    <SettingsPanel>
       <SettingsRow title={t('themeLabel')} htmlFor={selectId} description={t('themeHint')} descriptionId={hintId}>
         <select
           id={selectId}
@@ -66,7 +66,7 @@ export function MermaidSettingsForm({ store, t }: MermaidSettingsFormProps): Rea
         </select>
       </SettingsRow>
       {settingsError}
-    </div>
+    </SettingsPanel>
   );
 }
 

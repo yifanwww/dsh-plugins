@@ -1,15 +1,5 @@
-/* The settings form owns only its layout and permission status styling;
-   SettingsRow supplies the individual rows. */
-.settings {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary, #111417);
-}
-
+/* The settings form owns only its permission status styling; SettingsPanel
+   supplies the container and SettingsRow supplies the individual rows. */
 .statusText {
   font-size: 13px;
   line-height: 20px;

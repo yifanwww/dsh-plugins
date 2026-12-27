@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { IconCheckOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives';
-import { SettingsError, SettingsRow } from '@dshai/settings';
+import { SettingsError, SettingsPanel, SettingsRow } from '@dshai/settings';
 import { apiRequest, normalizeSettings } from './api.js';
 import { DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants.js';
 import { asObject, describeError } from './errors.js';
@@ -291,7 +291,7 @@ export function GitHistorySettingsForm(props: SlotProps): ReactNode {
   const loadMoreNumber = parseCount(loadMoreSize, 'loadMoreSize');
 
   return (
-    <div className={styles.settings}>
+    <SettingsPanel>
       {phase === 'loading' ? (
         <p className={styles.settingsNote} role="status">
           {t('loadingSettings')}
@@ -342,6 +342,6 @@ export function GitHistorySettingsForm(props: SlotProps): ReactNode {
           ) : null}
         </form>
       ) : null}
-    </div>
+    </SettingsPanel>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
-import { SettingsError, SettingsRow } from '@dshai/settings';
+import { SettingsError, SettingsPanel, SettingsRow } from '@dshai/settings';
 import { TOGGLES } from './constants.js';
 import { errorMessage } from './errors.js';
 import styles from './settings-form.module.css';
@@ -149,7 +149,7 @@ export function OsNotificationsSettings({
     );
 
   return (
-    <div className={styles.settings}>
+    <SettingsPanel>
       {TOGGLES.map((toggle) => (
         <SettingsRow key={toggle.key} title={t(toggle.label)} description={t(toggle.hint)}>
           <Switch
@@ -176,7 +176,7 @@ export function OsNotificationsSettings({
         </Button>
       </SettingsRow>
       {settingsError}
-    </div>
+    </SettingsPanel>
   );
 }
 

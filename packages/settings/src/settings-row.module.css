@@ -1,6 +1,10 @@
-/* One settings row inside a SettingsCard: title and description on the left,
-   the plugin's control on the right, and 16px of vertical rhythm. Every row
-   but the first draws a divider above itself. */
+/* One settings row inside a SettingsCard or SettingsPanel: title and
+   description on the left, the plugin's control on the right, and 16px of
+   vertical rhythm. Every row but the first draws a divider above itself.
+   A container that already sits in a padded page can set
+   --dsh-settings-row-outer-top and --dsh-settings-row-outer-bottom to drop the
+   first row's top padding or the last row's bottom padding. SettingsPanel does
+   this for bundle settings forms. */
 .row {
   display: flex;
   align-items: center;
@@ -12,6 +16,11 @@
 
 .row:first-child {
   border-top: 0;
+  padding-top: var(--dsh-settings-row-outer-top, 16px);
+}
+
+.row:last-child {
+  padding-bottom: var(--dsh-settings-row-outer-bottom, 16px);
 }
 
 .rowText {

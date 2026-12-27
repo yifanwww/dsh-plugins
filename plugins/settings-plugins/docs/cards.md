@@ -68,10 +68,15 @@ Pass a control's id as `htmlFor` when its title should be a native label, `descr
 control points `aria-describedby` at the description, and `feedback` for text under the
 description such as a validation error or status note. Feedback uses the muted note tone by
 default; set `feedbackTone="error"` when the text reports a validation error. Rows supply the
-padding and dividers. The card body stays mounted while folded, keeping state such as a test
-result. The plugin still owns its controls, labels, error feedback, preferences and save behavior.
-`SettingsRow` and `SettingsError` also work inside a bundle's own settings form on its Plugins page,
-as in [OS Notifications](../../os-notify/src/client/settings-form.tsx) and
+padding and dividers. A card body keeps the rows' outer padding. On a bundle's own Settings tab,
+wrap the rows in `SettingsPanel` instead of `SettingsCard` so the Plugins detail page's section
+spacing is the only gap above and below them; `SettingsPanel` also owns the shared form typography
+and sets `--dsh-settings-row-outer-top` and `--dsh-settings-row-outer-bottom` to `0px`. The card
+body stays mounted while folded, keeping state such as a test result. The plugin still owns its
+controls, labels, error feedback, preferences and save behavior.
+`SettingsPanel`, `SettingsRow` and `SettingsError` work inside a bundle's own settings form on its
+Plugins page, as in [OS Notifications](../../os-notify/src/client/settings-form.tsx),
+[Mermaid](../../mermaid/src/client/settings-form.tsx), and
 [Git History](../../git-history/src/client/settings-form.tsx).
 
 Use `SettingsError` for an error row. It announces `message` as an alert and adds the shared Retry

@@ -1,14 +1,4 @@
-/* Settings content on the Mermaid diagrams page under Plugins. */
-.settings {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary, #111417);
-}
-
+/* The Mermaid theme control on the Mermaid diagrams page under Plugins. */
 .select {
   box-sizing: border-box;
   min-width: 180px;

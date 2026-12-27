@@ -1,0 +1,14 @@
+/* The vertical container shared by a bundle's own settings form on its Plugins
+   page. It owns the form typography and trims the rows' outer padding because
+   the Plugins detail page already spaces the section. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  --dsh-settings-row-outer-top: 0px;
+  --dsh-settings-row-outer-bottom: 0px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary, #111417);
+}

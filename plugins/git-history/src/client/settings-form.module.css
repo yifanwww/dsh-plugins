@@ -1,14 +1,4 @@
-/* Settings content on the Git History page under Plugins. */
-.settings {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary, #111417);
-}
-
+/* Settings controls on the Git History page under Plugins. */
 .input {
   box-sizing: border-box;
   flex: none;
@@ -45,7 +35,7 @@
 
 .settingsNote {
   margin: 0;
-  padding: 16px 0;
+  padding: 0;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary, #4b5563);
