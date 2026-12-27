@@ -89,7 +89,9 @@ pnpm --filter @dshai/mermaid test
 The build copies Mermaid's standalone browser build to `lib/mermaid-runtime.js`; the Host serves
 that file and the browser loads it on demand. After building,
 [link your checkout](../../docs/development.md#link-a-checkout) at `plugins/mermaid` to try local
-changes. Bundled third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+changes. To compare the runtime's built-in themes, build the plugin and open
+[the theme preview](docs/theme-preview.html). Bundled third-party notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Changelog
 

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mermaid 13 built-in themes</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page-bg: rgb(255, 255, 255);
+        --page-text: rgb(15, 17, 21);
+        --page-muted: rgb(97, 102, 107);
+        --page-border: rgba(0, 0, 0, 0.1);
+        --control-bg: rgb(255, 255, 255);
+        --accent: rgb(65, 118, 230);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+      }
+
+      body {
+        background: var(--page-bg);
+        color: var(--page-text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+          'Helvetica Neue', Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      header {
+        padding: 24px 28px 20px;
+        border-bottom: 1px solid var(--page-border);
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .lede {
+        margin: 0;
+        color: var(--page-muted);
+        font-size: 13px;
+        line-height: 20px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 14px;
+        margin-top: 16px;
+      }
+
+      .control {
+        display: grid;
+        gap: 5px;
+        color: var(--page-muted);
+        font-size: 12px;
+      }
+
+      select {
+        min-width: 180px;
+        height: 32px;
+        padding: 0 28px 0 10px;
+        border: 1px solid var(--page-border);
+        border-radius: 8px;
+        background: var(--control-bg);
+        color: var(--page-text);
+        font: inherit;
+        font-size: 13px;
+      }
+
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      #status {
+        margin-left: auto;
+        padding-bottom: 8px;
+        color: var(--page-muted);
+        font-size: 12px;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+        gap: 20px;
+        padding: 24px 28px 48px;
+      }
+
+      .card {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        background: var(--card-bg);
+        color: var(--card-text);
+      }
+
+      .card[data-surface='light'] {
+        --card-bg: rgb(249, 250, 251);
+        --card-border: rgba(0, 0, 0, 0.1);
+        --card-text: rgb(15, 17, 21);
+        --card-muted: rgb(97, 102, 107);
+        --tag-bg: rgba(0, 0, 0, 0.06);
+      }
+
+      .card[data-surface='dark'] {
+        --card-bg: rgb(27, 27, 28);
+        --card-border: rgba(255, 255, 255, 0.12);
+        --card-text: rgb(249, 250, 251);
+        --card-muted: rgb(207, 211, 214);
+        --tag-bg: rgba(255, 255, 255, 0.1);
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--card-border);
+      }
+
+      .theme-name {
+        margin: 0;
+        font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, monospace;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .tag {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--tag-bg);
+        color: var(--card-muted);
+        font-size: 11px;
+        line-height: 18px;
+      }
+
+      .tag + .tag {
+        margin-left: -4px;
+      }
+
+      .card-note {
+        margin-left: auto;
+        color: var(--card-muted);
+        font-size: 11px;
+        text-align: right;
+      }
+
+      .diagram {
+        min-height: 180px;
+        padding: 20px 16px;
+        overflow-x: auto;
+      }
+
+      .diagram svg {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+      }
+
+      .diagram-error {
+        margin: 0;
+        color: rgb(236, 19, 19);
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+
+      footer {
+        padding: 0 28px 32px;
+        color: var(--page-muted);
+        font-size: 12px;
+        line-height: 18px;
+      }
+
+      @media (max-width: 640px) {
+        header,
+        main,
+        footer {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        #status {
+          margin-left: 0;
+          padding-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Mermaid 13 built-in themes</h1>
+      <p class="lede">
+        Rendered by the standalone runtime bundled with <code>@dshai/mermaid</code> (Mermaid 13.0.0). Each card uses a
+        DSH-like code-block surface in its theme's light or dark mode unless overridden below.
+      </p>
+      <div class="controls">
+        <label class="control">
+          Diagram
+          <select id="diagram-select">
+            <option value="flowchart">Flowchart</option>
+            <option value="sequence">Sequence</option>
+            <option value="state">State</option>
+            <option value="class">Class</option>
+            <option value="er">Entity relationship</option>
+            <option value="pie">Pie</option>
+            <option value="git">Git graph</option>
+          </select>
+        </label>
+        <label class="control">
+          Card surface
+          <select id="surface-select">
+            <option value="theme">Follow theme (light / dark pair)</option>
+            <option value="light">DSH light code-block surface</option>
+            <option value="dark">DSH dark code-block surface</option>
+          </select>
+        </label>
+        <span id="status" role="status">Loading Mermaid…</span>
+      </div>
+    </header>
+    <main id="grid"></main>
+    <footer>
+      <code>forest</code>, <code>neutral</code>, and <code>base</code> ship as light-only themes. The
+      <code>auto</code> theme resolves to <code>default</code> in light mode and <code>dark</code> in dark mode, so it
+      has no separate card here.
+    </footer>
+
+    <script src="../lib/mermaid-runtime.js"></script>
+    <script>
+      const THEMES = [
+        { name: 'default', mode: 'light', note: 'Mermaid 13 default' },
+        { name: 'dark', mode: 'dark', note: 'default dark companion' },
+        { name: 'redux', mode: 'light', note: 'rounded, high contrast' },
+        { name: 'redux-dark', mode: 'dark', note: 'redux dark companion' },
+        { name: 'redux-color', mode: 'light', note: 'color-forward redux' },
+        { name: 'redux-dark-color', mode: 'dark', note: 'redux-color dark companion' },
+        { name: 'classic', mode: 'light', note: 'pre-13-style default' },
+        { name: 'classic-dark', mode: 'dark', note: 'classic dark companion' },
+        { name: 'neo', mode: 'light', note: 'gradient outlines' },
+        { name: 'neo-dark', mode: 'dark', note: 'neo dark companion' },
+        { name: 'forest', mode: 'light', note: 'light only' },
+        { name: 'neutral', mode: 'light', note: 'light only' },
+        { name: 'base', mode: 'light', note: 'configurable, light only' },
+      ];
+
+      const SAMPLES = {
+        flowchart: {
+          label: 'Flowchart',
+          code: [
+            'flowchart LR',
+            '  A[Ask a question] --> B{Needs a diagram?}',
+            '  B -->|yes| C[Render Mermaid]',
+            '  B -->|no| D[Answer in text]',
+            '  C --> E[(Reply)]',
+            '  subgraph Workspace',
+            '    A',
+            '    B',
+            '  end',
+          ].join('\n'),
+        },
+        sequence: {
+          label: 'Sequence',
+          code: [
+            'sequenceDiagram',
+            '  actor User',
+            '  participant App as DSH',
+            '  participant API as Model API',
+            '  User->>App: Ask a question',
+            '  App->>API: Stream request',
+            '  API-->>App: Response tokens',
+            '  App-->>User: Render reply',
+            '  Note over App,API: Themes colour actors, lifelines and notes',
+          ].join('\n'),
+        },
+        state: {
+          label: 'State',
+          code: [
+            'stateDiagram-v2',
+            '  [*] --> Idle',
+            '  Idle --> Working: start',
+            '  Working --> Done: finish',
+            '  Working --> Failed: error',
+            '  Failed --> Working: retry',
+            '  Done --> [*]',
+          ].join('\n'),
+        },
+        class: {
+          label: 'Class',
+          code: [
+            'classDiagram',
+            '  class Plugin {',
+            '    +activate()',
+            '    +deactivate()',
+            '  }',
+            '  class MermaidFence {',
+            '    +code: string',
+            '    +streaming: boolean',
+            '  }',
+            '  class Theme {',
+            '    +colorScheme',
+            '    +tokens',
+            '  }',
+            '  Plugin <|-- MermaidFence',
+            '  MermaidFence --> Theme',
+          ].join('\n'),
+        },
+        er: {
+          label: 'Entity relationship',
+          code: [
+            'erDiagram',
+            '  USER ||--o{ MESSAGE : sends',
+            '  MESSAGE ||--|{ BLOCK : contains',
+            '  BLOCK }o--|| PLUGIN : rendered_by',
+            '  PLUGIN ||--|| THEME : uses',
+          ].join('\n'),
+        },
+        pie: {
+          label: 'Pie',
+          code: ['pie title Replies by kind', '  "Text" : 45', '  "Code" : 30', '  "Diagrams" : 25'].join('\n'),
+        },
+        git: {
+          label: 'Git graph',
+          code: [
+            'gitGraph',
+            '  commit id: "Initial"',
+            '  branch feature',
+            '  checkout feature',
+            '  commit id: "Add theme"',
+            '  commit id: "Tune colours"',
+            '  checkout main',
+            '  merge feature',
+            '  commit id: "Release"',
+          ].join('\n'),
+        },
+      };
+
+      const grid = document.getElementById('grid');
+      const diagramSelect = document.getElementById('diagram-select');
+      const surfaceSelect = document.getElementById('surface-select');
+      const status = document.getElementById('status');
+
+      let renderSeq = 0;
+
+      function createCard(theme, surface) {
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.dataset.surface = surface;
+
+        const head = document.createElement('div');
+        head.className = 'card-head';
+
+        const name = document.createElement('h2');
+        name.className = 'theme-name';
+        name.textContent = theme.name;
+
+        const mode = document.createElement('span');
+        mode.className = 'tag';
+        mode.textContent = theme.mode;
+
+        const note = document.createElement('span');
+        note.className = 'card-note';
+        note.textContent = theme.note;
+
+        head.append(name, mode, note);
+
+        const diagram = document.createElement('div');
+        diagram.className = 'diagram';
+
+        card.append(head, diagram);
+        grid.append(card);
+        return card;
+      }
+
+      async function renderAll() {
+        const seq = ++renderSeq;
+        const sample = SAMPLES[diagramSelect.value];
+        const surfaceChoice = surfaceSelect.value;
+        const mermaid = globalThis.mermaid;
+
+        if (mermaid === undefined) {
+          status.textContent = 'Mermaid runtime did not load';
+          return;
+        }
+
+        grid.replaceChildren();
+        status.textContent = 'Rendering…';
+        const cards = THEMES.map((theme) => {
+          const surface = surfaceChoice === 'theme' ? theme.mode : surfaceChoice;
+          return { theme, card: createCard(theme, surface) };
+        });
+
+        for (const [index, { theme, card }] of cards.entries()) {
+          if (seq !== renderSeq) return;
+          const diagram = card.querySelector('.diagram');
+          try {
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: 'strict',
+              suppressErrorRendering: true,
+              theme: theme.name,
+            });
+            const result = await mermaid.render(`preview-${seq}-${index}-${theme.name}`, sample.code);
+            if (seq !== renderSeq) return;
+            diagram.innerHTML = result.svg;
+          } catch (error) {
+            if (seq !== renderSeq) return;
+            const message = document.createElement('pre');
+            message.className = 'diagram-error';
+            message.textContent = error instanceof Error ? error.message : String(error);
+            diagram.replaceChildren(message);
+          }
+        }
+
+        if (seq === renderSeq) status.textContent = `${THEMES.length} themes · ${sample.label}`;
+      }
+
+      diagramSelect.addEventListener('change', () => {
+        void renderAll();
+      });
+      surfaceSelect.addEventListener('change', () => {
+        void renderAll();
+      });
+
+      void renderAll();
+    </script>
+  </body>
+</html>
