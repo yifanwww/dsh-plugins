@@ -1,7 +1,17 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
-import { C } from './constants.js';
 import type { Translate, WorkspaceEntry } from './types.js';
+import styles from './ui.module.css';
+
+export interface PageHeaderProps {
+  readonly t: Translate;
+  readonly workspace?: WorkspaceEntry | null;
+  readonly count?: number | null;
+  readonly total?: number | null;
+  readonly onSwitch?: (() => void) | null;
+  readonly onRefresh?: (() => void) | null;
+  readonly refreshing?: boolean;
+}
 
 export function PageHeader({
   t,
@@ -11,15 +21,7 @@ export function PageHeader({
   onSwitch = null,
   onRefresh = null,
   refreshing = false,
-}: {
-  t: Translate;
-  workspace?: WorkspaceEntry | null;
-  count?: number | null;
-  total?: number | null;
-  onSwitch?: (() => void) | null;
-  onRefresh?: (() => void) | null;
-  refreshing?: boolean;
-}) {
+}: PageHeaderProps): ReactNode {
   const countText = count === null ? null : total === null ? String(count) : `${count} / ${total}`;
   const countLabel =
     count === null
@@ -29,19 +31,19 @@ export function PageHeader({
         : t('commitProgress').replace('{count}', String(count)).replace('{total}', String(total));
 
   return (
-    <header className={C('header')}>
-      <div className={C('title-row')}>
-        <h1 className={C('title')}>{t('title')}</h1>
+    <header className={styles.header}>
+      <div className={styles.titleRow}>
+        <h1 className={styles.title}>{t('title')}</h1>
         {workspace !== null ? (
-          <div className={C('current-workspace-group')}>
-            <span className={C('current-workspace')} title={workspace.root ?? workspace.path}>
+          <div className={styles.currentWorkspaceGroup}>
+            <span className={styles.currentWorkspace} title={workspace.root ?? workspace.path}>
               {workspace.title || workspace.path}
               {countLabel !== null ? (
                 <>
                   {' '}
-                  <span className={C('current-workspace-count')}>
+                  <span className={styles.currentWorkspaceCount}>
                     <span aria-hidden="true">{countText}</span>
-                    <span className={C('visually-hidden')}>{countLabel}</span>
+                    <span className={styles.visuallyHidden}>{countLabel}</span>
                   </span>
                 </>
               ) : null}
@@ -49,7 +51,7 @@ export function PageHeader({
             {onSwitch !== null ? (
               <button
                 type="button"
-                className={`${C('icon-button')} ${C('switch-workspace')}`}
+                className={styles.iconButton}
                 aria-label={t('switchWorkspace')}
                 title={t('switchWorkspace')}
                 onClick={onSwitch}
@@ -60,7 +62,7 @@ export function PageHeader({
             {onRefresh !== null ? (
               <button
                 type="button"
-                className={`${C('icon-button')} ${C('refresh')}`}
+                className={styles.iconButton}
                 aria-label={refreshing ? t('refreshing') : t('refresh')}
                 title={refreshing ? t('refreshing') : t('refresh')}
                 aria-busy={refreshing ? 'true' : undefined}
@@ -81,10 +83,15 @@ export function PageHeader({
   );
 }
 
-export function PageState({ children }: { children: ReactNode }) {
+export interface PageStateProps {
+  readonly children: ReactNode;
+  readonly className?: string;
+}
+
+export function PageState({ children, className }: PageStateProps): ReactNode {
   return (
-    <div className={C('state')}>
-      <div className={C('state-card')}>{children}</div>
+    <div className={className === undefined ? styles.state : `${styles.state} ${className}`}>
+      <div className={styles.stateCard}>{children}</div>
     </div>
   );
 }

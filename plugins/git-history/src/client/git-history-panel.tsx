@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { apiRequest, normalizeSettings, normalizeState } from './api.js';
-import { C, ROUTES } from './constants.js';
+import { ROUTES } from './constants.js';
 import { describeError } from './errors.js';
 import { GitHistoryView } from './history-view.js';
 import { en } from './locales.js';
 import type { PluginState, Translate } from './types.js';
 import { PageHeader, PageState } from './ui.js';
+import uiStyles from './ui.module.css';
 import {
   forgetWorkspace,
   rememberPluginState,
@@ -16,7 +17,11 @@ import {
 import { GitHistoryWelcome } from './welcome.js';
 import { onSettingsChanged } from './settings-events.js';
 
-export function GitHistoryPanel({ t }: { t?: Translate }) {
+export interface GitHistoryPanelProps {
+  readonly t?: Translate;
+}
+
+export function GitHistoryPanel({ t }: GitHistoryPanelProps): ReactNode {
   const tr: Translate = typeof t === 'function' ? t : (key) => en[key] ?? key;
   // A returning panel already has the plugin state (and, for a selected
   // workspace, its history) in module memory, so it paints the welcome page
@@ -123,7 +128,7 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
 
   if (phase === 'loading') {
     return (
-      <div className={C('page')}>
+      <div className={uiStyles.page}>
         <PageHeader t={tr} />
         <PageState>
           <p role="status">{tr('loading')}</p>
@@ -133,11 +138,11 @@ export function GitHistoryPanel({ t }: { t?: Translate }) {
   }
 
   return (
-    <div className={C('page')}>
+    <div className={uiStyles.page}>
       <PageHeader t={tr} />
       <PageState>
         <p role="alert">{describeError(stateError, tr)}</p>
-        <button type="button" className={C('button')} onClick={() => void loadState()}>
+        <button type="button" className={uiStyles.button} onClick={() => void loadState()}>
           {tr('retry')}
         </button>
       </PageState>

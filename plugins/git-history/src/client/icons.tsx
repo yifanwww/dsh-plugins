@@ -1,5 +1,11 @@
+import type { ReactNode } from 'react';
+
+export interface GitHistoryIconProps {
+  readonly size?: number;
+}
+
 /** The Git History sidebar and welcome glyph: a branch with two commits. */
-export function GitHistoryIcon({ size = 16 }: { size?: number }) {
+export function GitHistoryIcon({ size = 16 }: GitHistoryIconProps): ReactNode {
   return (
     <svg
       width={size}

@@ -1,40 +1,51 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { C } from './constants.js';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatCommitDate, shortCommitHash } from './format.js';
 import { visibleRefCount } from './refs-overflow.js';
 import { mergeCommitRefs } from './refs-merge.js';
 import type { DisplayCommitRef } from './refs-merge.js';
 import type { Commit, CommitRef, Translate } from './types.js';
+import uiStyles from './ui.module.css';
+import styles from './commit-row.module.css';
 
 function formatPerson(name: string, email: string, unknown: string): string {
   return `${name || unknown}${email !== '' ? ` <${email}>` : ''}`;
 }
 
-function RefChip({ entry, concealed = false }: { entry: DisplayCommitRef; concealed?: boolean }) {
+interface RefChipProps {
+  readonly entry: DisplayCommitRef;
+  readonly concealed?: boolean;
+}
+
+function RefChip({ entry, concealed = false }: RefChipProps): ReactNode {
   const remotes = entry.remotes ?? [];
   const label = remotes.length > 0 ? [entry.name, ...remotes].join(' | ') : undefined;
   return (
     <span
-      className={C('commit-ref')}
+      className={styles.commitRef}
       data-kind={entry.kind}
       data-commit-ref={entry.kind}
       data-current={entry.current ? 'true' : undefined}
       data-overflow-hidden={concealed ? 'true' : undefined}
       title={label}
     >
-      <span className={C('commit-ref-name')}>{entry.name}</span>
+      <span className={styles.commitRefName}>{entry.name}</span>
       {remotes.map((remote) => (
         <Fragment key={remote}>
-          <span className={C('commit-ref-divider')} aria-hidden="true" />
-          <span className={C('visually-hidden')}>{' | '}</span>
-          <span className={C('commit-ref-remote')}>{remote}</span>
+          <span className={styles.commitRefDivider} aria-hidden="true" />
+          <span className={uiStyles.visuallyHidden}>{' | '}</span>
+          <span className={styles.commitRefRemote}>{remote}</span>
         </Fragment>
       ))}
     </span>
   );
 }
 
-function CommitRefSummary({ entries, t }: { entries: CommitRef[]; t: Translate }) {
+interface CommitRefSummaryProps {
+  readonly entries: CommitRef[];
+  readonly t: Translate;
+}
+
+function CommitRefSummary({ entries, t }: CommitRefSummaryProps): ReactNode {
   const refs = useMemo(() => mergeCommitRefs(entries), [entries]);
   const refsRef = useRef<HTMLSpanElement>(null);
   const refsOverflowRef = useRef<HTMLSpanElement>(null);
@@ -81,16 +92,12 @@ function CommitRefSummary({ entries, t }: { entries: CommitRef[]; t: Translate }
     hiddenRefCount === 0 ? undefined : t('refsOverflowHint').replace('{count}', String(hiddenRefCount));
 
   return (
-    <span ref={refsRef} className={C('commit-refs')}>
+    <span ref={refsRef} className={styles.commitRefs} data-commit-refs>
       {refs.slice(0, visibleCount).map((ref, index) => (
         <RefChip key={`${ref.kind}:${ref.name}:${index}`} entry={ref} />
       ))}
       {hiddenRefCount > 0 ? (
-        <span
-          className={`${C('commit-ref')} ${C('commit-ref-overflow')}`}
-          title={overflowTitle}
-          aria-label={overflowTitle}
-        >
+        <span className={styles.commitRef} data-commit-ref-overflow title={overflowTitle} aria-label={overflowTitle}>
           +{hiddenRefCount}
         </span>
       ) : null}
@@ -99,13 +106,27 @@ function CommitRefSummary({ entries, t }: { entries: CommitRef[]; t: Translate }
       ))}
       <span
         ref={refsOverflowRef}
-        className={`${C('commit-ref')} ${C('commit-ref-overflow-measure')}`}
+        className={`${styles.commitRef} ${styles.commitRefOverflowMeasure}`}
+        data-commit-ref-overflow-measure
         aria-hidden="true"
       >
         +{refs.length}
       </span>
     </span>
   );
+}
+
+export interface CommitRowProps {
+  readonly t: Translate;
+  readonly commit: Commit;
+  readonly index: number;
+  readonly current: boolean;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly onParentClick: (hash: string) => void;
+  readonly pendingParent?: string | null;
+  readonly parentError?: string | null;
+  readonly onParentRetry?: (() => void) | null;
 }
 
 export function CommitRow({
@@ -119,55 +140,54 @@ export function CommitRow({
   pendingParent = null,
   parentError = null,
   onParentRetry = null,
-}: {
-  t: Translate;
-  commit: Commit;
-  index: number;
-  current: boolean;
-  expanded: boolean;
-  onToggle: () => void;
-  onParentClick: (hash: string) => void;
-  pendingParent?: string | null;
-  parentError?: string | null;
-  onParentRetry?: (() => void) | null;
-}) {
+}: CommitRowProps): ReactNode {
   const sameDate = commit.authorDate === commit.commitDate;
   const displayRefs = mergeCommitRefs(commit.refs);
 
   return (
     <li
-      className={C('commit')}
+      className={styles.commit}
       data-commit-hash={commit.hash}
       data-current={current ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
     >
-      <button type="button" className={C('commit-summary')} aria-expanded={expanded} onClick={onToggle}>
-        <span className={C('commit-anchor')} data-graph-anchor={index} aria-hidden="true" />
-        <span className={C('commit-main')}>
-          <span className={C('commit-subject')} title={commit.subject || t('untitled')}>
+      <button
+        type="button"
+        className={styles.commitSummary}
+        data-commit-summary
+        aria-expanded={expanded}
+        onClick={onToggle}
+      >
+        <span className={styles.commitAnchor} data-graph-anchor={index} aria-hidden="true" />
+        <span className={styles.commitMain}>
+          <span className={styles.commitSubject} data-commit-subject title={commit.subject || t('untitled')}>
             {commit.subject || t('untitled')}
           </span>
           {displayRefs.length > 0 ? <CommitRefSummary entries={commit.refs} t={t} /> : null}
         </span>
-        <span className={C('commit-meta')}>
-          <span className={C('commit-hash')}>{shortCommitHash(commit.hash)}</span>
-          <span className={C('commit-author')}>{commit.authorName || t('unknownAuthor')}</span>
-          <span className={C('commit-date')}>{formatCommitDate(commit.authorDate)}</span>
+        <span className={styles.commitMeta}>
+          <span className={styles.commitHash} data-commit-short-hash>
+            {shortCommitHash(commit.hash)}
+          </span>
+          <span className={styles.commitAuthor}>{commit.authorName || t('unknownAuthor')}</span>
+          <span className={styles.commitDate} data-commit-date>
+            {formatCommitDate(commit.authorDate)}
+          </span>
         </span>
       </button>
       {expanded ? (
-        <div className={C('commit-detail')}>
-          {commit.body !== '' ? <pre className={C('commit-body')}>{commit.body}</pre> : null}
-          <dl className={C('commit-facts')}>
-            <div className={C('commit-fact')}>
+        <div className={styles.commitDetail}>
+          {commit.body !== '' ? <pre className={styles.commitBody}>{commit.body}</pre> : null}
+          <dl className={styles.commitFacts}>
+            <div className={styles.commitFact}>
               <dt>{t('commit')}</dt>
-              <dd className={C('mono')}>{commit.hash}</dd>
+              <dd className={styles.mono}>{commit.hash}</dd>
             </div>
             {displayRefs.length > 0 ? (
-              <div className={C('commit-fact')}>
+              <div className={styles.commitFact}>
                 <dt>{t('references')}</dt>
                 <dd>
-                  <span className={C('commit-ref-list')}>
+                  <span className={styles.commitRefList} data-commit-ref-list>
                     {displayRefs.map((ref, index) => (
                       <RefChip key={`${ref.kind}:${ref.name}:${index}`} entry={ref} />
                     ))}
@@ -176,17 +196,17 @@ export function CommitRow({
               </div>
             ) : null}
             {commit.parents.length > 0 ? (
-              <div className={C('commit-fact')}>
+              <div className={styles.commitFact}>
                 <dt>{t('parents')}</dt>
-                <dd className={C('mono')}>
-                  <span className={C('commit-parents')}>
+                <dd className={styles.mono}>
+                  <span className={styles.commitParents}>
                     {commit.parents.map((parent) => {
                       const pending = pendingParent === parent;
                       return (
                         <button
                           key={parent}
                           type="button"
-                          className={C('commit-parent')}
+                          className={styles.commitParent}
                           aria-label={`${t('jumpToParent')} ${parent}`}
                           aria-busy={pending ? 'true' : undefined}
                           disabled={pending}
@@ -198,47 +218,47 @@ export function CommitRow({
                     })}
                   </span>
                   {parentError !== null ? (
-                    <span className={C('commit-parents-status')} role="alert">
+                    <span className={styles.commitParentsStatus} role="alert">
                       {parentError}
                       {onParentRetry === null ? null : (
                         <>
                           {' '}
-                          <button type="button" className={C('commit-parents-retry')} onClick={onParentRetry}>
+                          <button type="button" className={styles.commitParentsRetry} onClick={onParentRetry}>
                             {t('retry')}
                           </button>
                         </>
                       )}
                     </span>
                   ) : pendingParent !== null && commit.parents.includes(pendingParent) ? (
-                    <span className={C('commit-parents-status')} role="status">
+                    <span className={styles.commitParentsStatus} role="status">
                       {t('loadingCommit')}
                     </span>
                   ) : null}
                 </dd>
               </div>
             ) : null}
-            <div className={C('commit-fact')}>
+            <div className={styles.commitFact}>
               <dt>{t('author')}</dt>
               <dd>{formatPerson(commit.authorName, commit.authorEmail, t('unknownAuthor'))}</dd>
             </div>
             {sameDate ? null : (
-              <div className={C('commit-fact')}>
+              <div className={styles.commitFact}>
                 <dt>{t('authored')}</dt>
                 <dd>{formatCommitDate(commit.authorDate)}</dd>
               </div>
             )}
-            <div className={C('commit-fact')}>
+            <div className={styles.commitFact}>
               <dt>{t('committer')}</dt>
               <dd>{formatPerson(commit.committerName, commit.committerEmail, t('unknownAuthor'))}</dd>
             </div>
             {sameDate ? null : (
-              <div className={C('commit-fact')}>
+              <div className={styles.commitFact}>
                 <dt>{t('committed')}</dt>
                 <dd>{formatCommitDate(commit.commitDate)}</dd>
               </div>
             )}
             {sameDate ? (
-              <div className={C('commit-fact')}>
+              <div className={styles.commitFact}>
                 <dt>{t('date')}</dt>
                 <dd>{formatCommitDate(commit.commitDate)}</dd>
               </div>

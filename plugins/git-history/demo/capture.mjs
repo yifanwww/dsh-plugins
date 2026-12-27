@@ -172,8 +172,8 @@ try {
   };
   const metrics = () =>
     evaluate(`(() => {
-      const list = document.querySelector('.dsh-plugin-git-history-commits');
-      const svg = list?.querySelector('.dsh-plugin-git-history-graph');
+      const list = document.querySelector('[data-commit-list]');
+      const svg = list?.querySelector('[data-commit-graph]');
       const circles = [...(svg?.querySelectorAll('circle') ?? [])];
       const anchors = [...(list?.querySelectorAll('[data-graph-anchor]') ?? [])];
       const listTop = list ? list.getBoundingClientRect().top + list.clientTop : 0;
@@ -185,13 +185,13 @@ try {
         const delta = Math.abs(Number(circle.getAttribute('cy')) - (anchor.getBoundingClientRect().top - listTop));
         if (delta > maxDelta) maxDelta = delta;
       }
-      const content = document.querySelector('.dsh-plugin-git-history-content');
-      const rows = [...document.querySelectorAll('.dsh-plugin-git-history-commit')];
+      const content = document.querySelector('[data-history-content]');
+      const rows = [...document.querySelectorAll('[data-commit-hash]')];
       const overflowIndicators = [
-        ...document.querySelectorAll('.dsh-plugin-git-history-commit-ref-overflow'),
+        ...document.querySelectorAll('[data-commit-ref-overflow]'),
       ];
       const refOverflowBalanced = overflowIndicators.every((indicator) => {
-        const container = indicator.closest('.dsh-plugin-git-history-commit-refs');
+        const container = indicator.closest('[data-commit-refs]');
         const chips = [...(container?.querySelectorAll('[data-commit-ref]') ?? [])];
         const containerRight = container?.getBoundingClientRect().right ?? 0;
         const visible = chips.filter(
@@ -201,7 +201,7 @@ try {
         return Number(indicator.textContent.slice(1)) === chips.length - visible;
       });
       const refOverflowClear = overflowIndicators.every((indicator) => {
-        const container = indicator.closest('.dsh-plugin-git-history-commit-refs');
+        const container = indicator.closest('[data-commit-refs]');
         const indicatorLeft = indicator.getBoundingClientRect().left;
         return [...(container?.querySelectorAll('[data-commit-ref]') ?? [])]
           .filter(
@@ -211,7 +211,7 @@ try {
           )
           .every((chip) => chip.getBoundingClientRect().right <= indicatorLeft + 0.5);
       });
-      const referenceList = document.querySelector('.dsh-plugin-git-history-commit-ref-list');
+      const referenceList = document.querySelector('[data-commit-ref-list]');
       const referenceListBox = referenceList?.getBoundingClientRect();
       const expandedReferences = [...(referenceList?.querySelectorAll('[data-commit-ref]') ?? [])].map(
         (chip) => chip.textContent,
@@ -223,11 +223,11 @@ try {
           return box.left >= referenceListBox.left - 0.5 && box.right <= referenceListBox.right + 0.5;
         });
       const subjectWeight = (row) =>
-        row ? getComputedStyle(row.querySelector('.dsh-plugin-git-history-commit-subject')).fontWeight : null;
+        row ? getComputedStyle(row.querySelector('[data-commit-subject]')).fontWeight : null;
       const currentRow = rows.find((row) => row.dataset.current === 'true');
       const otherRow = rows.find((row) => row.dataset.current !== 'true' && row.dataset.expanded !== 'true');
       const expandedRow = rows.find((row) => row.dataset.expanded === 'true');
-      const more = document.querySelector('.dsh-plugin-git-history-more');
+      const more = document.querySelector('[data-load-more]');
       return {
         rows: rows.length,
         currentRows: rows.filter((row) => row.dataset.current === 'true').length,
@@ -235,11 +235,10 @@ try {
         otherWeight: subjectWeight(otherRow),
         hashLengths: [
           ...new Set(
-            [...document.querySelectorAll('.dsh-plugin-git-history-commit-hash')].map((el) => el.textContent.length),
+            [...document.querySelectorAll('[data-commit-short-hash]')].map((el) => el.textContent.length),
           ),
         ],
-        firstDate: document.querySelector('.dsh-plugin-git-history-commit-date')?.textContent ?? null,
-        chevrons: document.querySelectorAll('.dsh-plugin-git-history-commit-chevron').length,
+        firstDate: document.querySelector('[data-commit-date]')?.textContent ?? null,
         expandedBackground: expandedRow ? getComputedStyle(expandedRow).backgroundColor : null,
         collapsedBackground: otherRow ? getComputedStyle(otherRow).backgroundColor : null,
         paths: svg?.querySelectorAll('path').length ?? 0,
@@ -256,8 +255,8 @@ try {
         contentScrollHeight: content?.scrollHeight ?? 0,
         contentScrollTop: content?.scrollTop ?? 0,
         moreButtons: more ? more.querySelectorAll('button').length : 0,
-        moreStatus: document.querySelector('.dsh-plugin-git-history-more-status')?.textContent ?? null,
-        allLoaded: document.querySelector('.dsh-plugin-git-history-list-note')?.textContent ?? null,
+        moreStatus: more?.querySelector('[role="status"]')?.textContent ?? null,
+        allLoaded: document.querySelector('[data-list-note]')?.textContent ?? null,
         requests: window.__graphHarness?.calls?.length ?? 0,
         clipped: svg?.getAttribute('data-clipped') ?? null,
         refOverflow: overflowIndicators.map((indicator) => indicator.textContent),
@@ -300,7 +299,7 @@ try {
     await send('Page.navigate', { url: url.href });
     await loaded;
     const ready = await waitFor(
-      `document.querySelector('.dsh-plugin-git-history-commits') && document.querySelector('.dsh-plugin-git-history-graph circle')`,
+      `document.querySelector('[data-commit-list]') && document.querySelector('[data-commit-graph] circle')`,
     );
     if (!ready) throw new Error(`${fixture}/${theme}/${width}: graph did not render: ${pageErrors.join(' | ')}`);
     await settle();
@@ -347,18 +346,18 @@ try {
     if (fixture === 'branchy' && width === 1280) {
       // Show the part of the history where the parallel lanes and merges are visible.
       await evaluate(`(() => {
-        const content = document.querySelector('.dsh-plugin-git-history-content');
-        const row = document.querySelectorAll('.dsh-plugin-git-history-commit')[11];
+        const content = document.querySelector('[data-history-content]');
+        const row = document.querySelectorAll('[data-commit-hash]')[11];
         if (content && row) content.scrollTop += row.getBoundingClientRect().top - content.getBoundingClientRect().top - 16;
       })()`);
       await settle();
       await shot(`${name}-branches`);
-      await evaluate(`document.querySelector('.dsh-plugin-git-history-content').scrollTop = 0`);
+      await evaluate(`document.querySelector('[data-history-content]').scrollTop = 0`);
       await settle();
     }
 
     // Open a commit with children to prove the rail stays aligned across the details block.
-    await evaluate(`document.querySelectorAll('.dsh-plugin-git-history-commit-summary')[1]?.click()`);
+    await evaluate(`document.querySelectorAll('[data-commit-summary]')[1]?.click()`);
     await settle();
     const expanded = await metrics();
     if (
@@ -368,7 +367,7 @@ try {
       throw new Error(`${name}: expanding the commit did not show every reference`);
     }
     await shot(`${name}-expanded`);
-    await evaluate(`document.querySelectorAll('.dsh-plugin-git-history-commit-summary')[1]?.click()`);
+    await evaluate(`document.querySelectorAll('[data-commit-summary]')[1]?.click()`);
     await settle();
 
     let afterLoadMore = null;
@@ -376,11 +375,11 @@ try {
       for (let page = 1; page <= scenario.autoLoadPages; page += 1) {
         const before = await metrics();
         await evaluate(`(() => {
-          const content = document.querySelector('.dsh-plugin-git-history-content');
+          const content = document.querySelector('[data-history-content]');
           if (content) content.scrollTop = content.scrollHeight;
         })()`);
         const moreDone = await waitFor(
-          `document.querySelectorAll('.dsh-plugin-git-history-commit').length > ${before.rows}`,
+          `document.querySelectorAll('[data-commit-hash]').length > ${before.rows}`,
           30000,
         );
         if (!moreDone) {
@@ -394,13 +393,13 @@ try {
       }
       // Show the join between page one and page two.
       await evaluate(`(() => {
-        const content = document.querySelector('.dsh-plugin-git-history-content');
-        const row = document.querySelectorAll('.dsh-plugin-git-history-commit')[${initial.rows - 3}];
+        const content = document.querySelector('[data-history-content]');
+        const row = document.querySelectorAll('[data-commit-hash]')[${initial.rows - 3}];
         if (content && row) content.scrollTop += row.getBoundingClientRect().top - content.getBoundingClientRect().top - 20;
       })()`);
       await settle();
       await shot(`${name}-loadmore-join`);
-      await evaluate(`document.querySelector('.dsh-plugin-git-history-content').scrollTop = 0`);
+      await evaluate(`document.querySelector('[data-history-content]').scrollTop = 0`);
       await settle();
       if (afterLoadMore.allLoaded === null) throw new Error(`${name}: all commits did not finish loading`);
     }

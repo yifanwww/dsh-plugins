@@ -1,0 +1,215 @@
+/* Shared page shell, header, buttons and state layout for Git History. */
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  /* Eight lane colours that stay legible on DSH's light and dark surfaces.
+     The graph uses them only for lanes and vertices; text keeps the DSH
+     aliases above. */
+  --dsh-plugin-git-history-graph-0: #0969da;
+  --dsh-plugin-git-history-graph-1: #1a7f37;
+  --dsh-plugin-git-history-graph-2: #bc4c00;
+  --dsh-plugin-git-history-graph-3: #8250df;
+  --dsh-plugin-git-history-graph-4: #bf3989;
+  --dsh-plugin-git-history-graph-5: #1b7c83;
+  --dsh-plugin-git-history-graph-6: #9a6700;
+  --dsh-plugin-git-history-graph-7: #57606a;
+}
+
+body[data-ds-dark-theme] .page {
+  --dsh-plugin-git-history-graph-0: #4493f8;
+  --dsh-plugin-git-history-graph-1: #3fb950;
+  --dsh-plugin-git-history-graph-2: #f0883e;
+  --dsh-plugin-git-history-graph-3: #ab7df8;
+  --dsh-plugin-git-history-graph-4: #f778ba;
+  --dsh-plugin-git-history-graph-5: #39c5cf;
+  --dsh-plugin-git-history-graph-6: #d29922;
+  --dsh-plugin-git-history-graph-7: #8b949e;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 28px clamp(20px, 4vw, 48px) 14px;
+}
+
+html[data-platform='darwin'] .header {
+  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.currentWorkspaceGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.currentWorkspace {
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
+
+.currentWorkspaceCount {
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.iconButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.iconButton[aria-busy='true'] svg {
+  animation: refreshSpin 0.8s linear infinite;
+}
+
+@keyframes refreshSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.button:focus-visible,
+.iconButton:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px clamp(20px, 4vw, 48px) 48px;
+}
+
+.state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 32px;
+}
+
+.stateCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.stateCard p {
+  margin: 0;
+}
+
+.emptyTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.emptyText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}

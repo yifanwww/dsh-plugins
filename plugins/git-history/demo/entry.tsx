@@ -2,7 +2,6 @@
 import { createRoot } from 'react-dom/client';
 import { GitHistoryView } from '../src/client/history-view.js';
 import { en } from '../src/client/locales.js';
-import '../src/client/client.css';
 import fixtures from './data/fixtures.json';
 
 const params = new URLSearchParams(location.search);

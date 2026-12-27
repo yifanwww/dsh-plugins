@@ -10,6 +10,7 @@ import { expectTruthy } from '@dshai/test-support/assertions';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CommitRow } from '../commit-row.js';
+import commitRowStyles from '../commit-row.module.css';
 import { formatCommitDate } from '../format.js';
 import { en } from '../locales.js';
 import type { Commit } from '../types.js';
@@ -27,6 +28,8 @@ const baseCommit: Commit = {
   body: 'Detailed commit body.',
   refs: [],
 };
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 interface CommitRowProps {
   t: (key: string) => string;
@@ -57,7 +60,9 @@ test('expanded commit details group fields and show full hashes', () => {
     );
   const labels = (markup: string): string[] => [...markup.matchAll(/<dt>(.*?)<\/dt>/g)].map((match) => match[1]);
   const parentButtons = (markup: string) => [
-    ...markup.matchAll(/<button\b[^>]*class="dsh-plugin-git-history-commit-parent"[^>]*>([^<]*)<\/button>/g),
+    ...markup.matchAll(
+      new RegExp(`<button\\b[^>]*class="${escapeRegExp(commitRowStyles.commitParent)}"[^>]*>([^<]*)</button>`, 'g'),
+    ),
   ];
 
   const matchingDates = render();
@@ -67,7 +72,7 @@ test('expanded commit details group fields and show full hashes', () => {
     'the body stays before the fact rows',
   );
   expect(matchingDates, 'Commit shows the full hash').toMatch(
-    new RegExp(`<dd class="dsh-plugin-git-history-mono">${baseCommit.hash}</dd>`),
+    new RegExp(`<dd class="${escapeRegExp(commitRowStyles.mono)}">${baseCommit.hash}</dd>`),
   );
   const parentButtonMatches = parentButtons(matchingDates);
   expect(
@@ -120,12 +125,15 @@ test('expanded commit details group fields and show full hashes', () => {
   });
   expect(labels(tagged)).toStrictEqual(['Commit', 'References', 'Parents', 'Author', 'Committer', 'Date']);
   const references = tagged.match(
-    /<dt>References<\/dt><dd><span class="dsh-plugin-git-history-commit-ref-list">(.*?)<\/span><\/dd>/,
+    /<dt>References<\/dt><dd><span[^>]*data-commit-ref-list[^>]*>(.*?)<\/span><\/dd>/,
   )?.[1];
   expectTruthy(references, 'expanded commit details list references after the full hash');
   const referenceNames = [
     ...references.matchAll(
-      /data-kind="[^"]+"[^>]*><span class="dsh-plugin-git-history-commit-ref-name">([^<]+)<\/span>/g,
+      new RegExp(
+        `data-kind="[^"]+"[^>]*><span class="${escapeRegExp(commitRowStyles.commitRefName)}">([^<]+)</span>`,
+        'g',
+      ),
     ),
   ].map((match) => match[1]);
   expect(referenceNames).toStrictEqual([
@@ -135,7 +143,11 @@ test('expanded commit details group fields and show full hashes', () => {
   expect(
     tagged,
     'the summary reserves space for the widest overflow count without relying on a browser measurement',
-  ).toMatch(/commit-ref-overflow-measure"[^>]*aria-hidden="true">\+13<\/span>/);
+  ).toMatch(
+    new RegExp(
+      `class="[^"]*${escapeRegExp(commitRowStyles.commitRefOverflowMeasure)}[^"]*"[^>]*aria-hidden="true">\\+13</span>`,
+    ),
+  );
 
   const pending = render({}, { pendingParent: baseCommit.parents[0] });
   const pendingButtons = parentButtons(pending);
@@ -153,7 +165,7 @@ test('expanded commit details group fields and show full hashes', () => {
     },
   );
   expect(failed).toMatch(/role="alert">Could not load more commits\. Synthetic page failure <button/);
-  expect(failed).toMatch(/class="dsh-plugin-git-history-commit-parents-retry"[^>]*>Retry<\/button>/);
+  expect(failed).toMatch(new RegExp(`class="${escapeRegExp(commitRowStyles.commitParentsRetry)}"[^>]*>Retry</button>`));
   expect(failed, 'the error replaces the loading status').not.toMatch(/role="status">Loading commit…/);
 
   const clicked: string[] = [];
@@ -189,9 +201,7 @@ test('expanded commit details group fields and show full hashes', () => {
     walk(node.props.children);
   };
   walk(tree);
-  const clickableParents = elements.filter(
-    (element) => element.props.className === 'dsh-plugin-git-history-commit-parent',
-  );
+  const clickableParents = elements.filter((element) => element.props.className === commitRowStyles.commitParent);
   expect(clickableParents.length).toBe(baseCommit.parents.length);
   for (const button of clickableParents) {
     const onClick = button.props.onClick;
@@ -232,7 +242,7 @@ test('matching local and remote branches share one label in the summary and deta
     'tag',
   ]);
   expect(collapsed).toContain('title="main | origin | upstream"');
-  expect(collapsed.match(/dsh-plugin-git-history-commit-ref-divider/g)?.length).toBe(2);
+  expect(collapsed.split(commitRowStyles.commitRefDivider)).toHaveLength(3);
   expect(collapsed).toContain('> | <');
   expect(collapsed).toContain('>origin</span>');
   expect(collapsed).toContain('>upstream</span>');
@@ -249,5 +259,5 @@ test('matching local and remote branches share one label in the summary and deta
     'remote',
     'tag',
   ]);
-  expect(expanded.match(/dsh-plugin-git-history-commit-ref-divider/g)?.length).toBe(4);
+  expect(expanded.split(commitRowStyles.commitRefDivider)).toHaveLength(5);
 });

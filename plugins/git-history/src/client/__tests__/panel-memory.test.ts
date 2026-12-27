@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { GitHistoryPanel } from '../git-history-panel.js';
 import { en } from '../locales.js';
 import type { Commit } from '../types.js';
+import welcomeStyles from '../welcome.module.css';
 import {
   rememberHistory,
   rememberPluginState,
@@ -61,7 +62,7 @@ test('the panel paints remembered welcome data and history on its first render',
 
   rememberWelcomePage();
   const cold = render();
-  expect(cold, 'a cold start shows the welcome icon').toMatch(/class="dsh-plugin-git-history-home-mark"/);
+  expect(cold, 'a cold start shows the welcome icon').toContain(`class="${welcomeStyles.homeMark}"`);
   expect(cold, 'the welcome icon uses its 48px size').toMatch(/width="48"/);
   expect(cold, 'a cold start shows the welcome title').toMatch(/Welcome to Git History/);
   expect(cold, 'a cold start shows the welcome intro').toMatch(
@@ -110,7 +111,7 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   const render = (state: GitHistoryWelcomeState) =>
     renderToStaticMarkup(createElement(GitHistoryWelcome, { t: translate, state, onOpen: () => {} }));
   const hero = (markup: string): void => {
-    expect(markup, 'the welcome icon is visible').toMatch(/class="dsh-plugin-git-history-home-mark"/);
+    expect(markup, 'the welcome icon is visible').toContain(`class="${welcomeStyles.homeMark}"`);
     expect(markup, 'the welcome icon uses its 48px size').toMatch(/width="48"/);
     expect(markup, 'the welcome title is visible').toMatch(/Welcome to Git History/);
     expect(markup, 'the welcome intro is visible').toMatch(
@@ -122,14 +123,12 @@ test('the welcome page keeps its icon, title, and help text while the workspace 
   const loading = render({ phase: 'loading' });
   hero(loading);
   expect(loading, 'loading is announced in the workspace section').toMatch(/role="status">Loading workspaces…/);
-  expect(loading, 'the loading status has its own area').toMatch(/class="dsh-plugin-git-history-home-loading"/);
-  expect(loading, 'the loading area does not use the bordered state card').not.toMatch(
-    /dsh-plugin-git-history-home-state/,
-  );
+  expect(loading, 'the loading status has its own area').toContain(`class="${welcomeStyles.homeLoading}"`);
+  expect(loading, 'the loading area does not use the bordered state card').not.toContain(welcomeStyles.homeState);
 
   const failed = render({ phase: 'error', error: new Error('State unavailable'), onRetry: () => {} });
   hero(failed);
-  expect(failed, 'the error keeps the bordered state card').toMatch(/class="dsh-plugin-git-history-home-state"/);
+  expect(failed, 'the error keeps the bordered state card').toContain(`class="${welcomeStyles.homeState}"`);
   expect(failed, 'the error replaces the loading status in the section').toMatch(/role="alert">State unavailable/);
   expect(failed, 'a failed load offers Retry').toMatch(/<button[^>]*>Retry<\/button>/);
   expect(failed).not.toMatch(/Loading workspaces…/);

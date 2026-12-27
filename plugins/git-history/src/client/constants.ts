@@ -4,7 +4,6 @@ export const PANEL_ID = 'git-history';
 export const SETTINGS_SLOT = 'plugins.bundle.config';
 /** This plugin's bundle key in the settings slot. */
 export const BUNDLE_NAME = '@dshai/git-history';
-export const C = (name: string) => `dsh-plugin-git-history-${name}`;
 
 // Document-relative on purpose: DSH serves the page with `<base href="./">`,
 // so these follow a deployment mounted under a path prefix.

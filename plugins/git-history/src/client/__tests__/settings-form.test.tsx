@@ -67,3 +67,43 @@ test('rejects an out-of-range load size without sending a save request', async (
   expect(screen.getByRole('alert').textContent).toBe('Enter a whole number from 1 to 5000.');
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+test('queues an edit made while another save is still in flight', async () => {
+  let releaseFirstSave: (() => void) | undefined;
+  const firstSave = new Promise<void>((resolve) => {
+    releaseFirstSave = resolve;
+  });
+  const saved: Settings[] = [];
+  const fetchMock = vi.fn(async (_input: unknown, init?: RequestInit) => {
+    if (init?.method !== 'POST') {
+      return jsonResponse({ ok: true, settings: { initialLoadSize: 50, loadMoreSize: 30 } });
+    }
+    const settings = (JSON.parse(String(init.body)) as { settings: Settings }).settings;
+    if (saved.length === 0) await firstSave;
+    saved.push(settings);
+    return jsonResponse({ ok: true, settings });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<GitHistorySettingsForm t={t} />);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+  const initialLoad = screen.getByLabelText('Initial load') as HTMLInputElement;
+  const loadMore = screen.getByLabelText('Load more') as HTMLInputElement;
+  fireEvent.change(initialLoad, { target: { value: '80' } });
+  fireEvent.blur(initialLoad);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+  fireEvent.change(loadMore, { target: { value: '40' } });
+  fireEvent.blur(loadMore);
+  expect(initialLoad.value).toBe('80');
+  expect(loadMore.value).toBe('40');
+
+  releaseFirstSave?.();
+  await waitFor(() => expect(saved).toHaveLength(2));
+  expect(saved).toStrictEqual([
+    { initialLoadSize: 80, loadMoreSize: 30 },
+    { initialLoadSize: 80, loadMoreSize: 40 },
+  ]);
+  expect(initialLoad.value).toBe('80');
+  expect(loadMore.value).toBe('40');
+});

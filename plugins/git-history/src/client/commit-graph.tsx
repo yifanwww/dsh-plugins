@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
-import type { RefObject } from 'react';
-import { C } from './constants.js';
+import type { ReactNode, RefObject } from 'react';
 import { GRAPH_PALETTE_SIZE, buildGraphPaths } from './graph-layout.js';
 import type { CommitGraphLayout, GraphRail } from './graph-layout.js';
+import styles from './commit-graph.module.css';
 
 /** Width of the graph rail, read by the commit row CSS. */
 export const GRAPH_GUTTER_VARIABLE = '--dsh-plugin-git-history-gutter';
@@ -75,6 +75,14 @@ export function graphColour(colour: number): string {
   return `var(--dsh-plugin-git-history-graph-${colour % GRAPH_PALETTE_SIZE})`;
 }
 
+export interface CommitGraphOverlayProps {
+  readonly layout: CommitGraphLayout;
+  readonly rail: GraphRail;
+  readonly geometry: CommitGraphGeometry | null;
+  readonly headIndex: number | null;
+  readonly expandedIndex: number | null;
+}
+
 /**
  * The SVG rail drawn over the commit list. It is decorative: the commit
  * buttons beside it carry all of the text, so assistive technology skips it.
@@ -85,13 +93,7 @@ export function CommitGraphOverlay({
   geometry,
   headIndex,
   expandedIndex,
-}: {
-  layout: CommitGraphLayout;
-  rail: GraphRail;
-  geometry: CommitGraphGeometry | null;
-  headIndex: number | null;
-  expandedIndex: number | null;
-}) {
+}: CommitGraphOverlayProps): ReactNode {
   const paths = useMemo(
     () =>
       geometry === null || geometry.ys.length !== layout.vertices.length
@@ -103,7 +105,8 @@ export function CommitGraphOverlay({
 
   return (
     <svg
-      className={C('graph')}
+      className={styles.graph}
+      data-commit-graph
       width={rail.width}
       height={geometry.height}
       viewBox={`0 0 ${rail.width} ${geometry.height}`}
@@ -111,12 +114,12 @@ export function CommitGraphOverlay({
       aria-hidden="true"
       focusable="false"
     >
-      <g className={C('graph-lines')}>
+      <g>
         {paths.map((path, index) => (
           <path key={index} d={path.d} stroke={graphColour(path.colour)} />
         ))}
       </g>
-      <g className={C('graph-vertices')}>
+      <g>
         {layout.vertices.map((vertex, index) => {
           const current = headIndex === index;
           const expanded = expandedIndex === index;

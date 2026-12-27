@@ -1,0 +1,316 @@
+.commit {
+  min-width: 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.commit:last-child {
+  border-bottom: 0;
+}
+
+.commit[data-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+body[data-ds-dark-theme] .commit[data-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.commitSummary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 12px 6px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.commitSummary:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.commitAnchor {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.commitMain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.commitSubject {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commit[data-current='true'] .commitSubject {
+  font-weight: 600;
+}
+
+.commit[data-expanded='true'] .commitSubject {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.commitRefs {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+}
+
+.commitRef {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commitRef[data-overflow-hidden='true'] {
+  opacity: 0;
+}
+
+.commitRef[data-kind='branch'] {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.commitRef[data-kind='remote'] {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.commitRef[data-kind='tag'] {
+  border-color: var(--dsw-alias-state-warn-primary);
+}
+
+.commitRef[data-current='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+  font-weight: 600;
+}
+
+.commitRefOverflowMeasure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.commitRefName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commitRefDivider {
+  flex: none;
+  width: 1px;
+  height: 10px;
+  margin: 0 4px;
+  background: var(--dsw-alias-label-secondary);
+}
+
+.commitRefRemote {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.commitRefList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.commitRefList .commitRef {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.commitMeta {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.commitHash {
+  padding: 0 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 4px;
+}
+
+/* Keep the summary itself on one line. As the DSH panel narrows, drop the
+   least important metadata first so subject and refs keep their space. */
+@container (max-width: 900px) {
+  .commitAuthor {
+    display: none;
+  }
+}
+
+@container (max-width: 720px) {
+  .commitDate {
+    display: none;
+  }
+}
+
+@container (max-width: 460px) {
+  .commitMeta {
+    display: none;
+  }
+}
+
+.commitDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 14px calc(var(--dsh-plugin-git-history-gutter, 0px) + 10px);
+}
+
+.commitBody {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+}
+
+.commitFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.commitFact {
+  display: grid;
+  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.commitFact dt {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.commitFact dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.commitParents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.commitParent,
+.commitParentsRetry {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--dsw-alias-brand-primary);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.commitParent:hover:not(:disabled),
+.commitParentsRetry:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  text-decoration-thickness: 2px;
+}
+
+.commitParent:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.commitSummary:focus-visible,
+.commitParent:focus-visible,
+.commitParentsRetry:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.commitParentsStatus {
+  display: block;
+  margin-top: 2px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}

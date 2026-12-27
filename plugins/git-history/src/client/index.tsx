@@ -4,7 +4,6 @@ import { GitHistoryIcon } from './icons.js';
 import { en, zh } from './locales.js';
 import { GitHistorySettingsForm } from './settings-form.js';
 import type { ClientContext } from './types.js';
-import './client.css';
 
 export const inject = ['slots', 'locale'];
 

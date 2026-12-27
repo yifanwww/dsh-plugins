@@ -1,29 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { apiRequest, normalizeCommitPage } from './api.js';
 import { useAutoLoadMore } from './auto-load-more.js';
 import { nextCommitJumpAction } from './commit-jump.js';
 import { CommitRow } from './commit-row.js';
 import { CommitGraphOverlay, GRAPH_GUTTER_VARIABLE, useCommitGraphGeometry } from './commit-graph.js';
-import { C, ROUTES } from './constants.js';
+import { ROUTES } from './constants.js';
 import { describeError, RequestError } from './errors.js';
 import { graphRail, layoutCommitGraph } from './graph-layout.js';
 import type { Commit, Settings, Translate, WorkspaceEntry } from './types.js';
 import { PageHeader, PageState } from './ui.js';
+import uiStyles from './ui.module.css';
+import styles from './history-view.module.css';
 import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory.js';
 import { onWindowReturn } from './window-return.js';
 
-export function GitHistoryView({
-  t,
-  workspace,
-  settings,
-  onSwitchWorkspace,
-}: {
-  t: Translate;
-  workspace: WorkspaceEntry;
-  settings: Settings;
-  onSwitchWorkspace: () => void;
-}) {
+export interface GitHistoryViewProps {
+  readonly t: Translate;
+  readonly workspace: WorkspaceEntry;
+  readonly settings: Settings;
+  readonly onSwitchWorkspace: () => void;
+}
+
+export function GitHistoryView({ t, workspace, settings, onSwitchWorkspace }: GitHistoryViewProps): ReactNode {
   // Every loaded commit stays in page memory, so opening the view again paints
   // the whole list on the first render; the mount effect below immediately
   // refreshes that loaded range in the background.
@@ -102,7 +101,7 @@ export function GitHistoryView({
     }
     if (row === undefined) return;
     row.scrollIntoView({ block: 'center', inline: 'nearest' });
-    row.querySelector<HTMLButtonElement>(`.${C('commit-summary')}`)?.focus({ preventScroll: true });
+    row.querySelector<HTMLButtonElement>('[data-commit-summary]')?.focus({ preventScroll: true });
   }, [expandedHash]);
 
   const onContentScroll = useCallback(() => {
@@ -363,7 +362,7 @@ export function GitHistoryView({
     jumpTarget !== null && !commits.some((commit) => commit.hash === jumpTarget) ? jumpTarget : null;
 
   return (
-    <div className={C('page')}>
+    <div className={uiStyles.page}>
       <PageHeader
         t={t}
         workspace={workspace}
@@ -373,17 +372,17 @@ export function GitHistoryView({
         onRefresh={() => void refresh()}
         refreshing={refreshing || firstPageBusy || listState === 'loading'}
       />
-      <div ref={contentRef} className={C('content')} onScroll={onContentScroll}>
-        <div className={C('history')}>
+      <div ref={contentRef} className={uiStyles.content} data-history-content onScroll={onContentScroll}>
+        <div className={styles.history}>
           {listState === 'loading' ? (
-            <PageState>
+            <PageState className={styles.historyState}>
               <p role="status">{t('loadingCommits')}</p>
             </PageState>
           ) : null}
           {listState === 'error' ? (
-            <PageState>
+            <PageState className={styles.historyState}>
               <p role="alert">{describeError(listError, t)}</p>
-              <button type="button" className={C('button')} onClick={() => void loadFirstPage()}>
+              <button type="button" className={uiStyles.button} onClick={() => void loadFirstPage()}>
                 {t('retry')}
               </button>
             </PageState>
@@ -391,27 +390,27 @@ export function GitHistoryView({
           {listState === 'ready' ? (
             <>
               {reloadError !== null ? (
-                <div className={C('notice')} role="alert">
+                <div className={styles.notice} role="alert">
                   {t('reloadFailed')} {describeError(reloadError, t)}
                 </div>
               ) : null}
               {expandedHash === null && jumpErrorText !== null ? (
-                <div className={C('notice')} role="alert">
+                <div className={styles.notice} role="alert">
                   {jumpErrorText}{' '}
                   {jumpCanRetry ? (
-                    <button type="button" className={C('button')} onClick={retryLoadMore}>
+                    <button type="button" className={uiStyles.button} onClick={retryLoadMore}>
                       {t('retry')}
                     </button>
                   ) : null}
                 </div>
               ) : null}
               {commits.length === 0 ? (
-                <div className={C('empty')}>
-                  <span className={C('empty-title')}>{t('emptyCommitsTitle')}</span>
-                  <p className={C('empty-text')}>{t('emptyCommits')}</p>
+                <div className={styles.empty}>
+                  <span className={uiStyles.emptyTitle}>{t('emptyCommitsTitle')}</span>
+                  <p className={uiStyles.emptyText}>{t('emptyCommits')}</p>
                 </div>
               ) : (
-                <ul ref={listRef} className={C('commits')} style={listStyle}>
+                <ul ref={listRef} className={styles.commits} style={listStyle} data-commit-list>
                   <CommitGraphOverlay
                     layout={graphLayout}
                     rail={graphPathRail}
@@ -441,24 +440,26 @@ export function GitHistoryView({
                 </ul>
               )}
               {hasMore ? (
-                <div ref={moreMarkerRef} className={C('more')}>
+                <div ref={moreMarkerRef} className={styles.more} data-load-more>
                   {moreError !== null && jumpTarget === null ? (
                     <>
-                      <p className={C('more-error')} role="alert">
+                      <p className={styles.moreError} role="alert">
                         {t('loadMoreFailed')} {describeError(moreError, t)}
                       </p>
-                      <button type="button" className={C('button')} onClick={retryLoadMore}>
+                      <button type="button" className={uiStyles.button} onClick={retryLoadMore}>
                         {t('retry')}
                       </button>
                     </>
                   ) : loadingMore ? (
-                    <p className={C('more-status')} role="status">
+                    <p className={styles.moreStatus} role="status">
                       {t('loadingMore')}
                     </p>
                   ) : null}
                 </div>
               ) : commits.length > 0 && (total === null || commits.length === total) ? (
-                <p className={C('list-note')}>{t('allLoaded')}</p>
+                <p className={styles.listNote} data-list-note>
+                  {t('allLoaded')}
+                </p>
               ) : null}
             </>
           ) : null}
