@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, Book, Trash as TrashIcon } from 'lucide-react';
+import { GitHubMarkIcon } from '@dshai/icons';
 import { describeError } from './errors.js';
-import { GitHubPanelIcon } from './icons.js';
 import type { PluginState, Translate } from './types.js';
 import { GhStatus } from './ui.js';
 import uiStyles from './ui.module.css';
@@ -91,7 +91,7 @@ export function RepositoriesHome({ t, state, onOpen, onAdd, onRemove }: Reposito
       >
         <div className={styles.homeHero}>
           <span className={styles.homeMark} aria-hidden="true">
-            <GitHubPanelIcon size={48} />
+            <GitHubMarkIcon size={48} />
           </span>
           <h2 id="dsh-plugin-github-home-title" className={styles.homeTitle}>
             {t('homeTitle')}

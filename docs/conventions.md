@@ -56,9 +56,10 @@ can contain: Host, browser client, shared and test-only. Each package's `eslint.
 composes the layers that match its layout: dual-face plugins use host, client and shared;
 [Skill creator](../plugins/skill-creator/eslint.config.mjs) omits the client layer; host helper
 packages use the host layer for all source under `src/`;
-[settings](../packages/settings/eslint.config.mjs) uses the client layer for its flat browser
-source; [test-support](../packages/test-support/eslint.config.mjs) uses the test layer; and the
-starter applies the dual-face layers.
+[settings](../packages/settings/eslint.config.mjs) and
+[icons](../packages/icons/eslint.config.mjs) use the client layer for their flat browser source;
+[test-support](../packages/test-support/eslint.config.mjs) uses the test layer; and the starter
+applies the dual-face layers.
 
 The host, client and shared layers check relative imports and re-exports in production TypeScript,
 including type imports and literal dynamic imports, and skip `__tests__/`. Host code may import
@@ -180,6 +181,12 @@ configuration and stay out of runtime bundles. Do not put a private shared packa
 identity or a host-wide singleton is not a bundling candidate: keep it in a DSH service or a
 properly declared runtime package. Environment-specific helpers compose the matching ESLint
 layer: Host helpers use `host`, browser helpers use `client`, and test-only helpers use `test`.
+The [icons package](../packages/icons/README.md) owns shared client glyphs; package-root
+`icon.svg` files remain Plugin Manager artwork, not shared runtime assets.
+Private helper packages do not carry their own third-party notices. Every published plugin whose
+bundle includes third-party-derived helper code keeps the required notice in its package.
+Use the [brand-icon notice checklist](../packages/icons/README.md#publishing-a-plugin-that-uses-a-brand-icon)
+when a plugin bundles `GitHubMarkIcon` or another third-party icon.
 
 ## Plugin Manager metadata
 

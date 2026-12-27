@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { IssueIcon, PullRequestIcon } from '@dshai/icons';
 import { formatDateTime, formatShortDate } from './format.js';
-import { KindIcon } from './icons.js';
 import type { ItemSummary, Translate } from './types.js';
 import { StateBadge } from './ui.js';
 import uiStyles from './ui.module.css';
@@ -56,7 +56,7 @@ export function ItemRow({ t, item, selected, onSelect }: ItemRowProps): ReactNod
         onClick={(event) => onSelect(item, event.currentTarget)}
       >
         <span className={styles.rowIcon} aria-hidden="true">
-          <KindIcon kind={item.kind} />
+          {item.kind === 'pull' ? <PullRequestIcon size={14} /> : <IssueIcon size={14} />}
         </span>
         <span className={styles.rowMain}>
           <span className={styles.rowTitle}>{item.title || t('untitled')}</span>

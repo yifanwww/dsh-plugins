@@ -9,6 +9,7 @@
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { CloseIcon, MinusIcon, PlusIcon } from '@dshai/icons';
 
 import { naturalDiagramSize } from './diagram-size.js';
 import type { DiagramSize } from './diagram-size.js';
@@ -86,31 +87,6 @@ function contentSize(element: HTMLElement): DiagramSize {
   const width = element.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
   const height = element.clientHeight - parseFloat(style.paddingTop || '0') - parseFloat(style.paddingBottom || '0');
   return { width: Math.max(0, width), height: Math.max(0, height) };
-}
-
-function CloseIcon(): ReactNode {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M2.5 2.5L13.5 13.5" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      <path d="M13.5 2.5L2.5 13.5" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function MinusIcon(): ReactNode {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M2 8h12" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function PlusIcon(): ReactNode {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M2 8h12M8 2v12" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
 }
 
 /**
@@ -268,7 +244,7 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
             title={t('close')}
             onClick={onClose}
           >
-            <CloseIcon />
+            <CloseIcon size={14} />
           </button>
         </div>
         <div className={styles.stage}>
@@ -291,7 +267,7 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
                 if (currentZoom > ZOOM_MIN) changeZoom(-1);
               }}
             >
-              <MinusIcon />
+              <MinusIcon size={14} />
             </button>
             <span className={styles.zoomValue} aria-live="polite" aria-atomic="true">
               {currentZoom}%
@@ -306,7 +282,7 @@ export function MermaidExpanded({ svg, code, width, t, onClose }: MermaidExpande
                 if (currentZoom < ZOOM_MAX) changeZoom(1);
               }}
             >
-              <PlusIcon />
+              <PlusIcon size={14} />
             </button>
           </div>
         </div>

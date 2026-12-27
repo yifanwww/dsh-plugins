@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ComponentType, ReactNode } from 'react';
+import { CheckCircleIcon, ExpandIcon, WarningIcon } from '@dshai/icons';
 
 import { DiagramActions } from './DiagramActions.js';
 import { writeClipboardText } from './clipboard.js';
@@ -54,29 +55,6 @@ type RenderState =
       readonly code: string;
     };
 
-function ExpandIcon(): ReactNode {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path
-        d="M2.33154 9.40576V13.1685C2.3318 13.4444 2.55556 13.6685 2.83154 13.6685H6.49463V14.6685H2.83154C2.00328 14.6685 1.3318 13.9967 1.33154 13.1685V9.40576H2.33154ZM13.1685 1.33154C13.9964 1.33199 14.6683 2.00352 14.6685 2.83154V6.40576H13.6685V2.83154C13.6683 2.5558 13.4441 2.33199 13.1685 2.33154H9.49463V1.33154H13.1685Z"
-        fill="currentColor"
-      />
-      <path
-        d="M9.4292 6.57077L13.914 2.08594"
-        stroke="currentColor"
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-      <path
-        d="M6.57077 9.4292L2.08594 13.914"
-        stroke="currentColor"
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
 const InlinePortal: DocumentPortal = ({ children }) => <>{children}</>;
 
 const TOAST_HOLD_MS = 3000;
@@ -86,30 +64,6 @@ interface DiagramNotice {
   readonly id: number;
   readonly text: string;
   readonly success: boolean;
-}
-
-function CheckIcon(): ReactNode {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.2" />
-      <path
-        d="m5.3 8.2 1.8 1.8 3.6-3.8"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function WarningIcon(): ReactNode {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M8 2 14.2 13H1.8L8 2Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M8 6.2v3.4M8 11.4v.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 function DiagramToast({
@@ -143,7 +97,7 @@ function DiagramToast({
         className={success ? `${styles.toastIcon} ${styles.toastIconSuccess}` : styles.toastIcon}
         aria-hidden="true"
       >
-        {success ? <CheckIcon /> : <WarningIcon />}
+        {success ? <CheckCircleIcon /> : <WarningIcon />}
       </span>
       <span className={styles.toastText}>{text}</span>
     </div>

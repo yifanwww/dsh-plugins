@@ -51,6 +51,7 @@
     }
   },
   "devDependencies": {
+    "@dshai/icons": "workspace:*",
     "@dshai/test-support": "workspace:*"
   }
 }

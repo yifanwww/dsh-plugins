@@ -2,7 +2,7 @@
 
 ## GitHub Octicons
 
-The plugin icon (`icon.svg`) and the sidebar glyph use the
+The plugin icon (`icon.svg`) and the bundled sidebar and welcome glyph use the
 [GitHub mark](https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg) from
 [GitHub Octicons](https://github.com/primer/octicons), recolored and scaled for DSH.
 

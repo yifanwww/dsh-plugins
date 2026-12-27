@@ -1,5 +1,5 @@
+import { GitHubMarkIcon } from '@dshai/icons';
 import { GitHubPanel } from './github-panel.js';
-import { GitHubPanelIcon } from './icons.js';
 import { PANEL_ID, NS } from './constants.js';
 import { en, zh } from './locales.js';
 import type { ClientContext } from './types.js';
@@ -28,7 +28,7 @@ export function apply(ctx: ClientContext): void {
         locale: NS,
         label: () => t('panel'),
       },
-      GitHubPanelIcon,
+      GitHubMarkIcon,
     ),
   );
 }

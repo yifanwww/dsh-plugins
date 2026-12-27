@@ -55,6 +55,7 @@
     }
   },
   "devDependencies": {
+    "@dshai/icons": "workspace:*",
     "@dshai/test-support": "workspace:*",
     "mermaid": "13.0.0"
   }

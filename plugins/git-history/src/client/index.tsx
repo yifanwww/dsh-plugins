@@ -1,6 +1,6 @@
+import { GitHistoryIcon } from '@dshai/icons';
 import { BUNDLE_NAME, NS, PANEL_ID, SETTINGS_SLOT } from './constants.js';
 import { GitHistoryPanel } from './git-history-panel.js';
-import { GitHistoryIcon } from './icons.js';
 import { en, zh } from './locales.js';
 import { GitHistorySettingsForm } from './settings-form.js';
 import type { ClientContext } from './types.js';

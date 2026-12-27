@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, SearchIcon } from '@dshai/icons';
 import type { FindController } from './controller.js';
 import type { FindTranslate } from './messages.js';
 import { canStartFind, escapeDismissesFind, isFindShortcut, isInsideFindBar } from './shortcut.js';
@@ -52,37 +53,6 @@ function measureBar(find: FindController, bar: HTMLElement): BarGeometry | null 
   const anchorTop = viewport.height > 0 ? viewport.top : frame.top;
   const top = Math.max(8, Math.min(anchorTop + inset, view.innerHeight - barHeight - 8));
   return { top, left, width };
-}
-
-function SearchIcon(): ReactNode {
-  return (
-    <svg className={styles.searchIcon} aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.4" />
-      <path d="m10.5 10.5 3.25 3.25" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChevronIcon({ direction }: { readonly direction: 'up' | 'down' }): ReactNode {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path
-        d={direction === 'up' ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'}
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CloseIcon(): ReactNode {
-  return (
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none">
-      <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 /** The frame-wide browser-style Find bar for the active reading surface. */
@@ -210,7 +180,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
       onKeyDown={onBarKeyDown}
     >
       <div className={styles.row}>
-        <SearchIcon />
+        <SearchIcon className={styles.searchIcon} />
         <input
           ref={inputRef}
           className={styles.input}
@@ -245,7 +215,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             focusQuery();
           }}
         >
-          <ChevronIcon direction="up" />
+          <ChevronUpIcon />
         </button>
         <button
           className={styles.button}
@@ -257,7 +227,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             focusQuery();
           }}
         >
-          <ChevronIcon direction="down" />
+          <ChevronDownIcon />
         </button>
         <button
           className={`${styles.button} ${styles.closeButton}`}
@@ -267,7 +237,7 @@ export function FindOverlay({ find, t }: FindOverlayProps): ReactNode {
             find.close();
           }}
         >
-          <CloseIcon />
+          <CloseIcon size={15} />
         </button>
       </div>
       <span className={styles.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { GitHistoryIcon } from '@dshai/icons';
 import { IconFolderCloseRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { describeError } from './errors.js';
-import { GitHistoryIcon } from './icons.js';
 import type { Translate, WorkspaceEntry } from './types.js';
 import { PageHeader } from './ui.js';
 import uiStyles from './ui.module.css';

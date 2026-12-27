@@ -262,6 +262,8 @@ importers:
 
   packages/host-storage: {}
 
+  packages/icons: {}
+
   packages/settings:
     devDependencies:
       '@dshai/test-support':
@@ -278,6 +280,9 @@ importers:
 
   plugins/find:
     devDependencies:
+      '@dshai/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -302,6 +307,9 @@ importers:
       '@dshai/host-storage':
         specifier: workspace:*
         version: link:../../packages/host-storage
+      '@dshai/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@dshai/settings':
         specifier: workspace:*
         version: link:../../packages/settings
@@ -335,6 +343,9 @@ importers:
       '@dshai/host-storage':
         specifier: workspace:*
         version: link:../../packages/host-storage
+      '@dshai/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -344,6 +355,9 @@ importers:
 
   plugins/mermaid:
     devDependencies:
+      '@dshai/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
