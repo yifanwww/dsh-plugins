@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Book, Trash as TrashIcon } from 'lucide-react';
+import { IconTrashOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives';
+import { ArrowRight, Book } from 'lucide-react';
 import { GitHubMarkIcon } from '@dshai/icons';
 import { describeError } from './errors.js';
 import type { PluginState, Translate } from './types.js';
@@ -192,7 +193,7 @@ export function RepositoriesHome({ t, state, onOpen, onAdd, onRemove }: Reposito
                     title={removing === repository ? t('removing') : `${t('removeRepository')} ${repository}`}
                     onClick={() => void remove(repository)}
                   >
-                    <TrashIcon size={16} strokeWidth={2} aria-hidden="true" focusable="false" />
+                    <IconTrashOutlineMedium size={16} />
                   </button>
                 </li>
               ))}

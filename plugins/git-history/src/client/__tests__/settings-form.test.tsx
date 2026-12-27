@@ -51,7 +51,8 @@ test('loads settings, saves an edited load size, and confirms the persisted valu
     settings: { initialLoadSize: 80, loadMoreSize: 30 },
   });
   await waitFor(() => expect(stored()).toEqual({ initialLoadSize: 80, loadMoreSize: 30 }));
-  expect(await screen.findByRole('status', { name: 'Saved.' })).toBeTruthy();
+  const saved = await screen.findByRole('status', { name: 'Saved.' });
+  expect(saved.querySelector('[data-icon="check"]')).not.toBeNull();
 });
 
 test('rejects an out-of-range load size without sending a save request', async () => {

@@ -32,7 +32,9 @@ test('opens a stored repository and removes it through the rendered controls', a
   fireEvent.click(screen.getByRole('button', { name: 'octo/demo' }));
   expect(onOpen).toHaveBeenCalledWith('octo/demo');
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove octo/demo' }));
+  const remove = screen.getByRole('button', { name: 'Remove octo/demo' });
+  expect(remove.querySelector('[data-icon="trash"]')).not.toBeNull();
+  fireEvent.click(remove);
   await waitFor(() => expect(onRemove).toHaveBeenCalledWith('octo/demo'));
 });
 

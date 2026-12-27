@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftRight, LoaderCircle, RefreshCw } from 'lucide-react';
+import { IconLoadingOutlineMedium, IconRefreshOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives';
+import { ArrowLeftRight } from 'lucide-react';
 import type { Translate, WorkspaceEntry } from './types.js';
 import styles from './ui.module.css';
 
@@ -69,11 +70,7 @@ export function PageHeader({
                 disabled={refreshing}
                 onClick={onRefresh}
               >
-                {refreshing ? (
-                  <LoaderCircle size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
-                ) : (
-                  <RefreshCw size={14} strokeWidth={2} aria-hidden="true" focusable="false" />
-                )}
+                {refreshing ? <IconLoadingOutlineMedium size={14} /> : <IconRefreshOutlineMedium size={14} />}
               </button>
             ) : null}
           </div>

@@ -56,16 +56,20 @@ export const IconChevronDownOutlineMedium: DshPrimitives['IconChevronDownOutline
 export const IconChevronRightOutlineRegular: DshPrimitives['IconChevronRightOutlineRegular'] = icon('chevron-right');
 export const IconChevronUpOutlineMedium: DshPrimitives['IconChevronUpOutlineMedium'] = icon('chevron-up', 14);
 export const IconCheckCircleOutlineMedium: DshPrimitives['IconCheckCircleOutlineMedium'] = icon('check-circle');
+export const IconCheckOutlineMedium: DshPrimitives['IconCheckOutlineMedium'] = icon('check');
 export const IconCloseOutlineMedium: DshPrimitives['IconCloseOutlineMedium'] = icon('close');
 export const IconDownloadOutlineRegular: DshPrimitives['IconDownloadOutlineRegular'] = icon('download');
 export const IconEllipsisOutlineRegular: DshPrimitives['IconEllipsisOutlineRegular'] = icon('ellipsis');
 export const IconFolderCloseRegular: DshPrimitives['IconFolderCloseRegular'] = icon('folder-close');
 export const IconFullscreenOutlineRegular: DshPrimitives['IconFullscreenOutlineRegular'] = icon('fullscreen');
 export const IconInspectOutlineRegular: DshPrimitives['IconInspectOutlineRegular'] = icon('inspect', 12);
+export const IconLoadingOutlineMedium: DshPrimitives['IconLoadingOutlineMedium'] = icon('loading');
+export const IconRefreshOutlineMedium: DshPrimitives['IconRefreshOutlineMedium'] = icon('refresh');
 export const IconWarningTriangleOutlineMedium: DshPrimitives['IconWarningTriangleOutlineMedium'] =
   icon('warning-triangle');
 export const IconCordisPluginOutlineMedium: DshPrimitives['IconCordisPluginOutlineMedium'] = icon('cordis-plugin');
 export const IconSearchOutlineMedium: DshPrimitives['IconSearchOutlineMedium'] = icon('search');
+export const IconTrashOutlineMedium: DshPrimitives['IconTrashOutlineMedium'] = icon('trash');
 
 export const LinkIconRegular: DshPrimitives['LinkIconRegular'] = function LinkIconRegular({
   kind,

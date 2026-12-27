@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Check as CheckIcon } from 'lucide-react';
+import { IconCheckOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives';
 import { SettingsError, SettingsRow } from '@dshai/settings';
 import { apiRequest, normalizeSettings } from './api.js';
 import { DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants.js';
@@ -80,7 +80,7 @@ function CountSettingRow({
         role={confirmed ? 'status' : undefined}
         aria-label={confirmed ? savedLabel : undefined}
       >
-        {confirmed ? <CheckIcon size={16} aria-hidden="true" /> : null}
+        {confirmed ? <IconCheckOutlineMedium size={16} /> : null}
       </span>
       <input
         id={id}
