@@ -293,6 +293,10 @@ Remove the plugin's slug from `pending-releases.json` in the same release commit
 plugins remain. Tag it using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
 
+Pushing the tag runs the release workflow. Confirm that the workflow completes successfully, then
+report the tag and run; do not wait for the new version to appear on npm. The developer verifies
+the published package on the registry.
+
 Use the [starter's README](../templates/plugin/README.md#install) from the first commit, even
 while the plugin is private. Show the npm package name in the CLI and Desktop installation
 instructions. Keep [local linking](development.md#link-a-checkout) under **Development**.
@@ -307,8 +311,14 @@ Write for someone deciding whether to install or update the plugin.
   command or menu path, and explain what happens to existing settings when relevant.
 - Combine related changes into one outcome. For a first release, describe the features users
   get. Skip intermediate designs, implementation details, refactors, formatting and test-only edits.
+- Describe changes with the words users see in the interface, not source or design vocabulary.
+  Name the affected control, label, text or visible result; leave out CSS properties, design
+  tokens, component names and internal data terms. For a subtle visual change, say where users
+  see it and what looks different, and omit implementation details they cannot observe.
 
 For example, “Git History refreshes when you switch back to dsh after a fetch in your terminal”
 tells users when they’ll see new commits. “Added a window focus listener” leaves that unclear.
+“Remote names beside their local branch are italicized” describes what users see; “paired remote
+names use the primary text color” relies on design-system vocabulary users do not share.
 
 See also [architecture](../ARCHITECTURE.md) and [what validation enforces](testing.md#workspace-checks).
