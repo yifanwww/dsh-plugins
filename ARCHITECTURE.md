@@ -61,10 +61,10 @@ schemas and validation, legacy fallbacks, and route logic remain local.
 
 [settings](packages/settings/README.md) holds browser settings UI shared by Git History and OS
 Notifications: the collapsible card shell, the row with its title, description and right-hand
-control, and the error row with an optional Retry action. Git History uses the card shell for its
-**Settings → Plugins** card; OS Notifications uses the rows inside the settings form on its own
-page under **Plugins**. Each plugin keeps its own controls, translations and save behavior, and
-the package's stylesheets are bundled into that plugin's client script.
+control, and the error row with an optional Retry action. Both plugins use the rows and error row
+inside the settings form on their own page under **Plugins**; the card shell serves cards
+contributed to **Settings → Plugins**. Each plugin keeps its own controls, translations and save
+behavior, and the package's stylesheets are bundled into that plugin's client script.
 
 [test-support](packages/test-support/README.md) holds test-only helpers shared by the plugins:
 Vitest assertions that preserve narrowing, package-name parsing for metadata tests and the
@@ -103,27 +103,28 @@ check the values that determine what it will read or change.
 
 ### Sharing a settings page
 
-OS Notifications registers its settings form through dsh's `plugins.bundle.config` slot, keyed by
-its bundle package name, so its settings live on its own page under **Plugins** without another
-plugin. Git History still contributes a card to the shared
-[Plugin settings](plugins/settings-plugins/docs/cards.md) page and claims that page through the
-`pluginSettings` service. The [page provider](plugins/settings-plugins/docs/cards.md#lifetime-and-diagnosis)
-counts claims so disabling one contributor leaves the page available to the others. Git History
-starts its main feature outside the optional injection, so disabling the provider removes the
-card while history keeps working. The providers never own a plugin's preferences.
+OS Notifications and Git History register their settings forms through dsh's
+`plugins.bundle.config` slot, keyed by their bundle package names, so their settings live on their
+own pages under **Plugins** without another plugin. [Plugin settings](plugins/settings-plugins/docs/cards.md)
+still provides a shared **Settings → Plugins** page for cards from several plugins: a contributor
+claims the page through the `pluginSettings` service, and the page declares the
+`settings.plugins.card` slot for the cards. The
+[page provider](plugins/settings-plugins/docs/cards.md#lifetime-and-diagnosis) counts claims so
+disabling one contributor leaves the page available to the others. The providers never own a
+plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                        | Implementation to follow                                                                                                                                    |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module     | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                 |
-| React to a key without changing the draft   | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                      |
-| Read workspace data and draw a view         | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                    |
-| Read external data on the host              | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                           |
-| Observe sessions and persist preferences    | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                                   |
-| Offer settings to another plugin            | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                       |
-| Put settings on a plugin's own Plugins page | [OS Notifications](plugins/os-notify/docs/notifications.md) registers a `plugins.bundle.config` form for its bundle and keeps its own store and save route. |
-| Find text in a conversation or file preview | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal.    |
+| Need                                        | Implementation to follow                                                                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module     | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                                                                          |
+| React to a key without changing the draft   | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                                                                               |
+| Read workspace data and draw a view         | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                                                                             |
+| Read external data on the host              | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                                                                                    |
+| Observe sessions and persist preferences    | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state and saves preferences through the host.                                                                                            |
+| Offer settings to another plugin            | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                                                                                |
+| Put settings on a plugin's own Plugins page | [OS Notifications](plugins/os-notify/docs/notifications.md) and [Git History](plugins/git-history/docs/history.md) register a `plugins.bundle.config` form for their bundle and keep their own store and save route. |
+| Find text in a conversation or file preview | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal.                                                             |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.

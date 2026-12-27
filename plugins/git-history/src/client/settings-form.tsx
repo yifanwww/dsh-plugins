@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check as CheckIcon } from 'lucide-react';
-import { SettingsCard, SettingsError, SettingsRow } from '@dshai/settings';
+import { SettingsError, SettingsRow } from '@dshai/settings';
 import { apiRequest, normalizeSettings } from './api.js';
 import { C, DEFAULT_SETTINGS, ROUTES, SETTINGS_LIMITS } from './constants.js';
 import { asObject, describeError } from './errors.js';
@@ -26,7 +26,8 @@ function settingsKey(settings: Settings): string {
   return `${settings.initialLoadSize}:${settings.loadMoreSize}`;
 }
 
-export function GitHistorySettingsCard(props: SlotProps) {
+/** The settings shown on the Git History page under Plugins. */
+export function GitHistorySettingsForm(props: SlotProps) {
   const t: Translate = typeof props.t === 'function' ? props.t : (key) => en[key] ?? key;
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -199,7 +200,7 @@ export function GitHistorySettingsCard(props: SlotProps) {
   const loadMoreNumber = parseCount(loadMoreSize, 'loadMoreSize');
 
   return (
-    <SettingsCard title={t('cardTitle')}>
+    <div className={C('settings')}>
       {phase === 'loading' ? (
         <p className={C('settings-note')} role="status">
           {t('loadingSettings')}
@@ -212,7 +213,7 @@ export function GitHistorySettingsCard(props: SlotProps) {
         />
       ) : null}
       {phase === 'ready' ? (
-        <form className={C('settings')} onSubmit={submit} noValidate>
+        <form onSubmit={submit} noValidate>
           <SettingsRow
             title={t('initialLoadSizeLabel')}
             htmlFor={initialLoadId}
@@ -292,6 +293,6 @@ export function GitHistorySettingsCard(props: SlotProps) {
           ) : null}
         </form>
       ) : null}
-    </SettingsCard>
+    </div>
   );
 }

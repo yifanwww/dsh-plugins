@@ -1,8 +1,8 @@
-import { CARD_SLOT, NS, PANEL_ID } from './constants.js';
+import { BUNDLE_NAME, NS, PANEL_ID, SETTINGS_SLOT } from './constants.js';
 import { GitHistoryPanel } from './git-history-panel.js';
 import { GitHistoryIcon } from './icons.js';
 import { en, zh } from './locales.js';
-import { GitHistorySettingsCard } from './settings-card.js';
+import { GitHistorySettingsForm } from './settings-form.js';
 import type { ClientContext } from './types.js';
 import './client.css';
 
@@ -36,24 +36,9 @@ export function apply(ctx: ClientContext): void {
     ),
   );
 
-  // The Plugins settings page owns the section and appears only while a
-  // plugin claims it. Without `@dshai/settings-plugins` this inject never
-  // runs and the plugin simply shows no settings surface.
-  ctx.inject(['pluginSettings'], (scope) => {
-    scope.effect(() => scope.pluginSettings.contribute(), 'git-history: settings page claim');
-  });
-
-  // The Plugins page declares the card slot; this module adds one card to it.
-  ctx.slots.inject(CARD_SLOT, () =>
-    ctx.slots.register(
-      {
-        name: CARD_SLOT,
-        id: PANEL_ID,
-        order: 20,
-        locale: NS,
-        label: () => t('cardTitle'),
-      },
-      GitHistorySettingsCard,
-    ),
+  // The Plugins page declares the bundle configuration slot; this module
+  // supplies the settings form for its own bundle while the client is loaded.
+  ctx.slots.inject(SETTINGS_SLOT, () =>
+    ctx.slots.register({ name: SETTINGS_SLOT, key: BUNDLE_NAME, locale: NS }, GitHistorySettingsForm),
   );
 }

@@ -1,7 +1,9 @@
 export const NS = 'dsh-plugin-git-history';
 export const PANEL_ID = 'git-history';
-/** The list of expandable cards declared by `@dshai/settings-plugins`. */
-export const CARD_SLOT = 'settings.plugins.card';
+/** The dsh slot that shows a bundle's own settings on its Plugins page. */
+export const SETTINGS_SLOT = 'plugins.bundle.config';
+/** This plugin's bundle key in the settings slot. */
+export const BUNDLE_NAME = '@dshai/git-history';
 export const C = (name: string) => `dsh-plugin-git-history-${name}`;
 
 // Document-relative on purpose: DSH serves the page with `<base href="./">`,

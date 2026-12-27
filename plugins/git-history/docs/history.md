@@ -79,9 +79,10 @@ extra work on an unchanged repository before choosing a detection strategy. The
 
 Settings live in `$DSH_HOME/storages/dsh-plugin-git-history/config.json`. The old `pageSize`
 can supply both counts. Keep the host limits in sync with the client constants.
-[The card](../src/client/settings-card.tsx) validates both fields, queues edits during a save and
-[announces](../src/client/settings-events.ts) successful saves. A changed initial size reloads the
-first page. A changed load-more size applies to subsequent requests.
+[The settings form](../src/client/settings-form.tsx) is registered in dsh's
+`plugins.bundle.config` slot for the `@dshai/git-history` bundle. It validates both fields, queues
+edits during a save and [announces](../src/client/settings-events.ts) successful saves. A changed
+initial size reloads the first page. A changed load-more size applies to subsequent requests.
 
 ## Browser preview
 

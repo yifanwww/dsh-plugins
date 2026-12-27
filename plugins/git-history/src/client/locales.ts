@@ -42,7 +42,6 @@ export const en: Record<string, string> = {
   jumpToParent: 'Jump to parent commit',
   loadingCommit: 'Loading commit…',
 
-  cardTitle: 'Git History',
   initialLoadSizeLabel: 'Initial load',
   initialLoadSizeHint: 'How many commits to load when a history view opens.',
   loadMoreSizeLabel: 'Load more',
@@ -114,7 +113,6 @@ export const zh: Record<string, string> = {
   jumpToParent: '跳转到父提交',
   loadingCommit: '正在加载提交…',
 
-  cardTitle: 'Git 历史',
   initialLoadSizeLabel: '首次加载',
   initialLoadSizeHint: '打开 Git 历史时加载多少个提交。',
   loadMoreSizeLabel: '加载更多',

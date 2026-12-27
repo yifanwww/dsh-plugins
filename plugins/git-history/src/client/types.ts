@@ -71,11 +71,6 @@ export interface CommitPage {
   commits: Commit[];
 }
 
-/** The Plugins settings page service that lets this plugin claim the page. */
-export interface PluginSettingsService {
-  contribute(): () => void;
-}
-
 export interface SlotRegistrationOptions {
   name: string;
   key?: string;
@@ -92,10 +87,6 @@ export interface SlotProps {
 
 export interface ClientContext {
   effect(effect: () => void | (() => void), label?: string): void;
-  inject(
-    names: readonly string[],
-    callback: (scope: ClientContext & { pluginSettings: PluginSettingsService }) => void,
-  ): () => void;
   locale: {
     register(namespace: string, dictionaries: Record<string, Record<string, string>>): () => void;
     bind(namespace: string): Translate;
@@ -104,5 +95,4 @@ export interface ClientContext {
     inject(owner: string, callback: () => void | (() => void)): () => void;
     register(options: SlotRegistrationOptions, component: ComponentType<SlotProps>): () => void;
   };
-  pluginSettings?: PluginSettingsService;
 }

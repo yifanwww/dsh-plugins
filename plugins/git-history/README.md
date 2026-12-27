@@ -5,7 +5,6 @@ Follow branches, tags and merges in a read-only commit graph for your dsh worksp
 ## Install
 
 Git must be on the dsh host's `PATH` and the dsh subprocess service must be available.
-Install [Plugin settings](../settings-plugins/README.md) if you want to change page sizes.
 
 Install from the npm registry in a CLI-managed profile:
 
@@ -15,6 +14,9 @@ dsh plugin add @dshai/git-history
 
 On Desktop, enter `@dshai/git-history` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/git-history`.
+
+The page-size settings are on the plugin's own page under **Plugins**; no separate settings plugin
+is needed.
 
 ## What it does
 
@@ -42,10 +44,10 @@ detached HEAD. A workspace in a subdirectory shows the whole repository.
 
 ### Page sizes
 
-Under **Settings → Plugins → Git History**, **Initial load** and **Load more** each default to
-300 commits. Enter whole numbers from 1 to 5000 in both fields. Press Enter or leave a field
-to save. A check mark confirms the change. Changing **Initial load** restarts the open history
-at its first page. **Load more** takes effect on the next page.
+Open **Plugins**, select **Git History**, and open its **Settings** tab. **Initial load** and
+**Load more** each default to 300 commits. Enter whole numbers from 1 to 5000 in both fields.
+Press Enter or leave a field to save. A check mark confirms the change. Changing **Initial load**
+restarts the open history at its first page. **Load more** takes effect on the next page.
 
 ## Limitations
 

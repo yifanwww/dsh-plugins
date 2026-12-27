@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { en } from '../locales.js';
-import { GitHistorySettingsCard } from '../settings-card.js';
+import { GitHistorySettingsForm } from '../settings-form.js';
 import type { Settings } from '../types.js';
 
 const t = (key: string): string => en[key] ?? key;
@@ -36,13 +36,9 @@ afterEach(() => {
 
 test('loads settings, saves an edited load size, and confirms the persisted value', async () => {
   const { fetchMock, stored } = installSettings({ initialLoadSize: 50, loadMoreSize: 30 });
-  render(<GitHistorySettingsCard t={t} />);
+  render(<GitHistorySettingsForm t={t} />);
 
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-  const header = screen.getByRole('button', { name: 'Git History' });
-  expect(header.getAttribute('aria-expanded')).toBe('false');
-  fireEvent.click(header);
-
   const initialLoad = screen.getByLabelText('Initial load') as HTMLInputElement;
   expect(initialLoad.value).toBe('50');
   fireEvent.change(initialLoad, { target: { value: '80' } });
@@ -60,9 +56,8 @@ test('loads settings, saves an edited load size, and confirms the persisted valu
 
 test('rejects an out-of-range load size without sending a save request', async () => {
   const { fetchMock } = installSettings({ initialLoadSize: 50, loadMoreSize: 30 });
-  render(<GitHistorySettingsCard t={t} />);
+  render(<GitHistorySettingsForm t={t} />);
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-  fireEvent.click(screen.getByRole('button', { name: 'Git History' }));
 
   const loadMore = screen.getByLabelText('Load more') as HTMLInputElement;
   fireEvent.change(loadMore, { target: { value: '0' } });

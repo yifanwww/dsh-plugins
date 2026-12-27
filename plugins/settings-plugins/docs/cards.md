@@ -7,8 +7,9 @@ supplies the expandable shell around it. Keep the feature usable when the page p
 
 On dsh 0.4, a bundle can instead register its own settings form through `plugins.bundle.config`
 to show it on that plugin's **Settings** tab under **Plugins**, as
-[OS Notifications](../../os-notify/src/client/index.tsx) does. Use this shared page for cards
-from several plugins that appear together in **Settings → Plugins**.
+[OS Notifications](../../os-notify/src/client/index.tsx) and
+[Git History](../../git-history/src/client/index.tsx) do. Use this shared page for cards from
+several plugins that appear together in **Settings → Plugins**.
 
 ## Claim the page and register the card
 
@@ -39,7 +40,7 @@ ctx.slots.inject('settings.plugins.card', () =>
   callback so it starts even when the provider is missing.
 - Return the claim disposer from the effect and the registration disposer from the slot callback.
   Use a stable, unique ID. Duplicate entries at the same priority can conflict.
-- Order cards with `order`. [Git History](../../git-history/src/client/index.tsx) uses 20.
+- Order cards with `order`.
 
 ## Use the shared card and rows
 
@@ -65,6 +66,9 @@ description such as a validation error or status note. Feedback uses the muted n
 default; set `feedbackTone="error"` when the text reports a validation error. Rows supply the
 padding and dividers. The card body stays mounted while folded, keeping state such as a test
 result. The plugin still owns its controls, labels, error feedback, preferences and save behavior.
+`SettingsRow` and `SettingsError` also work inside a bundle's own settings form on its Plugins page,
+as in [OS Notifications](../../os-notify/src/client/settings-form.tsx) and
+[Git History](../../git-history/src/client/settings-form.tsx).
 
 Use `SettingsError` for an error row. It announces `message` as an alert and adds the shared Retry
 button at the right when given `retry={{ label, onClick }}`; without `retry` it shows only the
@@ -86,7 +90,8 @@ If the page is missing, inspect the service and claim first. If the page is pres
 is missing, check the child slot, ID and component. A card with no claim of its own can appear
 while another plugin holds the page open, then vanish when that plugin unloads.
 
-See also [provider tests](../src/client/__tests__/client-behavior.test.ts) and the
-[contributor tests](../../git-history/src/client/__tests__/client-behavior.test.ts). In a test profile, check one
-contributor alone, several together and withdrawal of the last claim. Confirm that the page
-disappears after the last withdrawal and the contributing features work without the provider.
+See also [provider tests](../src/client/__tests__/client-behavior.test.ts) and
+[card shell tests](../../../packages/settings/src/__tests__/settings-card.test.tsx). In a test
+profile, check one contributor alone, several together and withdrawal of the last claim. Confirm
+that the page disappears after the last withdrawal and the contributing features work without the
+provider.

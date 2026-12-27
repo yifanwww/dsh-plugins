@@ -212,8 +212,11 @@ Full interactive rendering of every affected surface and live client HMR were no
 The reload mechanism above comes from shipped code. See [live checks](../testing.md#live-check)
 to verify a current build.
 
-After OS Notifications moved to dsh's bundle settings slot, the live client slot tree on
-0.4.0-rc.1 shows `plugins.bundle.config` occupied for `@dshai/os-notify`, while
-`settings.plugins.card` holds only Git History's card. Opening **Plugins → OS Notifications →
-Settings** shows the five toggles, the test-notification row and the component list directly
-inside the Settings tab.
+After OS Notifications and Git History moved to dsh's bundle settings slot, the live client slot
+tree on 0.4.0-rc.1 shows `plugins.bundle.config` occupied for `@dshai/os-notify` and
+`@dshai/git-history`, while `settings.plugins.card` is unavailable because no bundled plugin
+claims the shared [Plugin settings](../../plugins/settings-plugins/README.md) page. Opening
+**Plugins → OS Notifications → Settings** shows the five toggles, the test-notification row and
+the component list directly inside the Settings tab. Git History's
+[form tests](../../plugins/git-history/src/client/__tests__/settings-form.test.tsx) cover its two
+fields; its Plugins page was not opened interactively during that check.

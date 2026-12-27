@@ -694,7 +694,7 @@ body[data-ds-dark-theme] .dsh-plugin-git-history-commit[data-expanded='true'] {
   text-align: center;
   color: var(--dsw-alias-label-secondary);
 }
-/* Settings content inside the shared expandable card on Settings → Plugins. */
+/* Settings content on the Git History page under Plugins. */
 .dsh-plugin-git-history-settings {
   display: flex;
   flex-direction: column;

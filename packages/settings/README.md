@@ -37,8 +37,10 @@ keeps that module in its browser module-table injection and external lists. The 
 `ui-primitives.d.ts` supplies those typings to its consumers, so a plugin declares only the
 additional primitives its own source imports. `SettingsRow` and `SettingsError` also work inside
 a bundle's own settings form on the Plugins page, as in
-[OS Notifications](../../plugins/os-notify/src/client/settings-form.tsx).
+[OS Notifications](../../plugins/os-notify/src/client/settings-form.tsx) and
+[Git History](../../plugins/git-history/src/client/settings-form.tsx).
 
-Used by [Git History](../../plugins/git-history/src/client/settings-card.tsx) for the expandable
-card and by [OS Notifications](../../plugins/os-notify/src/client/settings-form.tsx) for the rows
-and error row inside its bundle settings form.
+Used by [Git History](../../plugins/git-history/src/client/settings-form.tsx) and
+[OS Notifications](../../plugins/os-notify/src/client/settings-form.tsx) for the rows and error row
+inside their bundle settings forms. `SettingsCard` is the expandable shell for cards contributed
+to **Settings → Plugins**.

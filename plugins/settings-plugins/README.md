@@ -1,6 +1,6 @@
 # Plugin settings
 
-Configure supported dsh plugins from a single **Settings → Plugins** page.
+Collect plugin settings cards on a single **Settings → Plugins** page.
 
 ## Install
 
@@ -13,27 +13,24 @@ dsh plugin add @dshai/settings-plugins
 On Desktop, enter `@dshai/settings-plugins` in **Plugins → Add plugin**.
 To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/settings-plugins`.
 
-Enable at least one plugin that supplies a card, such as [Git History](../git-history/README.md).
+Enable at least one plugin that supplies a card to this page.
 
 ## What it does
 
 The page collects expandable cards from enabled plugins. Each plugin saves its own preferences.
-The separate **Plugins** manager still handles installation and removal. OS Notifications
-shows its settings on its own page under **Plugins**, so it does not need this plugin.
+The separate **Plugins** manager still handles installation and removal. OS Notifications and
+Git History show their settings on their own pages under **Plugins**, so they do not need this
+plugin.
 
 ## Usage
 
 Open **Settings → Plugins** and expand a card.
 
-| Card            | What you can change                                      |
-| --------------- | -------------------------------------------------------- |
-| **Git History** | Set how many commits load initially and when you scroll. |
-
 ## Limitations
 
 The page hides when no plugin requests it. If it is missing, check that this plugin and a
-contributor are enabled in the same profile. Disabling this plugin hides the cards. Git History
-can continue using its saved preferences.
+contributor are enabled in the same profile. Disabling this plugin hides the cards. The
+contributing plugins keep their saved preferences.
 
 ## Development
 

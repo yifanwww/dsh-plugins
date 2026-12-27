@@ -2,7 +2,7 @@ import type { Settings } from './types.js';
 
 const SETTINGS_CHANGED_EVENT = 'dsh-plugin-git-history:settings-changed';
 
-/** Tell an open Git History view that the settings card saved new values. */
+/** Tell an open Git History view that the settings form saved new values. */
 export function announceSettings(settings: Settings): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<Settings>(SETTINGS_CHANGED_EVENT, { detail: settings }));

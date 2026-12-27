@@ -54,7 +54,7 @@ read-only outside the supported plugin controls.
   repositories and delegates sign-in to `gh`. Use fixture data in diagnostics and tests to avoid
   disclosing tokens, private content or local paths.
 - A successful settings read can reflect defaults or legacy data. Check the result of saving
-  and reopening a card. [OS Notifications](../plugins/os-notify/docs/notifications.md) also
+  and reopening the settings. [OS Notifications](../plugins/os-notify/docs/notifications.md) also
   reverts optimistic changes when a write fails.
 
 See also [live checks](testing.md#live-check) and [the dsh reference](references/plugin-development-notes.md).
