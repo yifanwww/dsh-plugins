@@ -9,7 +9,7 @@
 
 import { homedir } from 'node:os';
 
-import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
+import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
 
 import { GitError } from './git.js';
 

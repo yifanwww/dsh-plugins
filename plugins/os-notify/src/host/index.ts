@@ -15,7 +15,7 @@ import { join } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-connection';
-import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
+import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
 
 export const name = 'os-notify';
 

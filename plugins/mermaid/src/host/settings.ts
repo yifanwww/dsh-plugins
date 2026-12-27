@@ -7,7 +7,7 @@
  */
 import { homedir } from 'node:os';
 
-import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
+import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
 
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ROUTE, type MermaidSettings } from '../shared/settings.js';
 import { isThemePreset } from '../shared/theme.js';

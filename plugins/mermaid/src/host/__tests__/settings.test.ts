@@ -32,8 +32,8 @@ const storage = vi.hoisted(() => {
   };
 });
 
-vi.mock('@dshai/host-storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@dshai/host-storage')>();
+vi.mock('@dshai/host/storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dshai/host/storage')>();
   return {
     ...actual,
     readSettingsFile: storage.readSettingsFile,

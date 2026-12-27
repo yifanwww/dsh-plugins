@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '../index.js';
+import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '../storage.js';
 
 const memory = vi.hoisted(() => ({
   files: new Map<string, string>(),

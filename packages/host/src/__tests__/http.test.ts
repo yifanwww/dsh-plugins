@@ -8,7 +8,7 @@ import {
   okResponse,
   readJsonBody,
   requestUrl,
-} from '../index.js';
+} from '../http.js';
 
 function context(properties: Record<string, unknown> = {}): Context {
   return properties as unknown as Context;

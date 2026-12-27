@@ -251,7 +251,7 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
-  packages/host-http:
+  packages/host:
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: ~4.3.0
@@ -259,8 +259,6 @@ importers:
       '@deepseek-ai/dsh-subprocess':
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-http-proxy@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))
-
-  packages/host-storage: {}
 
   packages/icons: {}
 
@@ -311,12 +309,9 @@ importers:
       '@deepseek-ai/dsh-workspace':
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-session-persistence@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-session@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))))(@deepseek-ai/dsh-timeout@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))(@deepseek-ai/dsh-session@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))))(@deepseek-ai/dsh-storage-domain@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-storage@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))(@deepseek-ai/dsh-storage@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-typert-protocol@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))
-      '@dshai/host-http':
+      '@dshai/host':
         specifier: workspace:*
-        version: link:../../packages/host-http
-      '@dshai/host-storage':
-        specifier: workspace:*
-        version: link:../../packages/host-storage
+        version: link:../../packages/host
       '@dshai/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -350,12 +345,9 @@ importers:
       '@deepseek-ai/dsh-subprocess':
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-http-proxy@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))
-      '@dshai/host-http':
+      '@dshai/host':
         specifier: workspace:*
-        version: link:../../packages/host-http
-      '@dshai/host-storage':
-        specifier: workspace:*
-        version: link:../../packages/host-storage
+        version: link:../../packages/host
       '@dshai/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -371,9 +363,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
-      '@dshai/host-storage':
+      '@dshai/host':
         specifier: workspace:*
-        version: link:../../packages/host-storage
+        version: link:../../packages/host
       '@dshai/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -398,9 +390,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
-      '@dshai/host-storage':
+      '@dshai/host':
         specifier: workspace:*
-        version: link:../../packages/host-storage
+        version: link:../../packages/host
       '@dshai/settings':
         specifier: workspace:*
         version: link:../../packages/settings

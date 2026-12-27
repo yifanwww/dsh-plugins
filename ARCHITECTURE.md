@@ -52,12 +52,12 @@ Those copies cannot coordinate state across plugins. If two plugins must see the
 use a dsh service or a runtime dependency that provides the required identity. See the
 [dependency rules](docs/conventions.md#dependencies) for manifest and bundling details.
 
-[host-http](packages/host-http/README.md) holds stateless Fetch-route plumbing shared by GitHub
-and Git History: JSON responses, guarded handlers, request parsing, optional subprocess lookup, and
-bounded concurrency. [host-storage](packages/host-storage/README.md) holds the settings-file
-mechanics shared by GitHub, Git History, and OS Notifications: `$DSH_HOME/storages/<namespace>`
-resolution, lenient JSON reads, and atomic writes. Plugin error classes, status mapping, settings
-schemas and validation, legacy fallbacks, and route logic remain local.
+[host](packages/host/README.md) holds stateless Host plumbing in two subpaths. `./http` supplies
+Fetch-route JSON responses, guarded handlers, request parsing, optional subprocess lookup, and
+bounded concurrency for GitHub and Git History. `./storage` supplies
+`$DSH_HOME/storages/<namespace>` resolution, lenient JSON reads, and atomic writes for GitHub,
+Git History, OS Notifications, and Mermaid. Plugin error classes, status mapping, settings schemas
+and validation, legacy fallbacks, and route logic remain local.
 
 [settings](packages/settings/README.md) holds browser settings UI shared by Git History and OS
 Notifications: the collapsible card shell, the row with its title, description and right-hand

@@ -13,8 +13,8 @@ import { homedir } from 'node:os';
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
-import { createRouteGuard, getSubprocess, jsonResponse, okResponse, readJsonBody, requestUrl } from '@dshai/host-http';
-import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host-storage';
+import { createRouteGuard, getSubprocess, jsonResponse, okResponse, readJsonBody, requestUrl } from '@dshai/host/http';
+import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
 
 import {
   GH_HOST,

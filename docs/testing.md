@@ -103,8 +103,8 @@ add the corresponding client project for `src/client/`, shared source and client
 plugin also has a `tsconfig.vitest.json` project covering its Vitest config. These type-check
 projects emit nothing, pass the tests through strict `tsc`, import source through `.js` specifiers,
 and set `erasableSyntaxOnly`.
-`packages/host-http` and `packages/host-storage` follow the same editor solution-file pattern:
-each `tsconfig.json` references `tsconfig.host.json` for source and tests and
+`packages/host` follows the same editor solution-file pattern: its `tsconfig.json` references
+`tsconfig.host.json` for source and tests and
 `tsconfig.vitest.json` for its Vitest config; the `typecheck` script invokes those projects
 directly. `packages/settings` has a browser `tsconfig.client.json` for its TSX source and
 jsdom tests, plus a `tsconfig.vitest.json` for its Vitest config; its `typecheck` script invokes

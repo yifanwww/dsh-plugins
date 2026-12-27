@@ -19,7 +19,7 @@ import {
   okResponse,
   readJsonBody,
   requestUrl,
-} from '@dshai/host-http';
+} from '@dshai/host/http';
 
 import { GitError, createGitRunner, probeWorkspace, publicError, readRepository, type GitRunner } from './git.js';
 import { readSettings, settingsDirectory, updateSettings } from './settings.js';
