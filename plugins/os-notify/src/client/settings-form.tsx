@@ -3,6 +3,7 @@ import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import { SettingsError, SettingsPanel, SettingsRow } from '@dshai/settings';
 import { TOGGLES } from './constants.js';
 import { errorMessage } from './errors.js';
+import { focusWindowFromNotification } from './notifications.js';
 import styles from './settings-form.module.css';
 import type {
   ConfigKey,
@@ -36,11 +37,15 @@ function sendTestNotification(permission: NotificationPermissionState, sound: bo
   if (permission === 'denied') return t('permissionDenied');
   if (permission !== 'granted') return t('permissionNeeded');
   try {
-    new Notification(t('testTitle'), {
+    const notification = new Notification(t('testTitle'), {
       body: t('testBody'),
       silent: !sound,
       tag: `dsh-plugin-os-notify-test-${Date.now().toString(36)}`,
     });
+    notification.onclick = () => {
+      focusWindowFromNotification();
+      notification.close();
+    };
     return t('testSent');
   } catch (error) {
     return errorMessage(error);

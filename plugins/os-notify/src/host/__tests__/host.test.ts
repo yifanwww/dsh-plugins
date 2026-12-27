@@ -3,6 +3,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import {
   DEFAULT_CONFIG,
+  FOCUS_ROUTE,
+  ROUTE,
+  apply,
   configDirectory,
   legacyConfigDirectories,
   normalizeConfig,
@@ -119,4 +122,31 @@ test('readConfig falls back to the pre-rename file until this plugin saves', asy
   const own = await readConfig(configDirectory(env), legacyConfigDirectories(env));
   expect(own.turnEnd).toBe(true);
   expect(own.approval).toBe(true);
+});
+
+test('apply registers the settings and window-focus routes', () => {
+  const routes = new Map<string, { methods?: readonly string[] }>();
+  const ctx = {
+    connection: {
+      fetch: {
+        register(route: { path: string; methods?: readonly string[] }) {
+          routes.set(route.path, route);
+          return () => {
+            routes.delete(route.path);
+          };
+        },
+      },
+    },
+    effect(run: () => void | (() => void)) {
+      const dispose = run();
+      return typeof dispose === 'function' ? dispose : () => {};
+    },
+    logger: { warn() {} },
+  } as unknown as Parameters<typeof apply>[0];
+
+  apply(ctx);
+
+  expect(routes.size).toBe(2);
+  expect(routes.has(ROUTE)).toBe(true);
+  expect(routes.get(FOCUS_ROUTE)?.methods).toStrictEqual(['POST']);
 });

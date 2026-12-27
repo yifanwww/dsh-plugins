@@ -1,3 +1,4 @@
+import { FOCUS_ROUTE } from './constants.js';
 import type { ClientContext, NotificationConfig, PendingInteraction, SettingsStore, Translate } from './types.js';
 
 /** `abcd1234` for a Session id whose title is missing. */
@@ -18,6 +19,51 @@ function isAway(): boolean {
   const document = window.document;
   if (document.visibilityState === 'hidden') return true;
   return typeof document.hasFocus === 'function' && !document.hasFocus();
+}
+
+/**
+ * Ask the plugin Host to wake DSH Desktop after the page-level `window.focus()`
+ * could not restore a minimized or tray-hidden window.
+ *
+ * Desktop pages either expose the `dshDesktop` bridge or run on the `dsh-app:`
+ * scheme, so ordinary browser notifications keep using the browser's own focus
+ * behavior. The request is fire-and-forget: changing to the right Session must
+ * not wait for the window to come forward.
+ */
+function requestDesktopWindowFocus(): void {
+  const desktop = (window as Window & { dshDesktop?: unknown }).dshDesktop;
+  const protocol = (window as { location?: { protocol?: unknown } }).location?.protocol;
+  if ((desktop === undefined || desktop === null) && protocol !== 'dsh-app:') return;
+  try {
+    void fetch(FOCUS_ROUTE, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    }).catch(() => {
+      // A browser or an older Host may not serve this route. Navigation still runs.
+    });
+  } catch {
+    // Window activation is best effort; the Session still opens below.
+  }
+}
+
+/**
+ * Bring the DSH window forward after the user clicks a notification.
+ *
+ * The page-level focus request stays best effort; DSH Desktop also needs the
+ * Host's `dsh://open` handoff.
+ */
+export function focusWindowFromNotification(): void {
+  try {
+    window.focus();
+  } catch {
+    // A window hidden to the tray may refuse focus; navigation still runs.
+  }
+  // Desktop's page-level focus request cannot restore a minimized or hidden
+  // BrowserWindow, and focus state at notification-click time is unreliable.
+  // Ask the Host to open Desktop's activation link on every Desktop click.
+  requestDesktopWindowFocus();
 }
 
 /**
@@ -47,12 +93,7 @@ function showNotification(
     return;
   }
   notification.onclick = () => {
-    try {
-      window.focus();
-    } catch {
-      // A window hidden to the tray may refuse focus; the notification
-      // still opened the Session below.
-    }
+    focusWindowFromNotification();
     if (typeof sessionId === 'string' && sessionId !== '') {
       try {
         ctx.uiWorkspace?.openSession?.(sessionId);

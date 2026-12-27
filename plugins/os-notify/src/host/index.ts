@@ -16,6 +16,9 @@ import { join } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-connection';
 import { CONFIG_FILE, readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
+import { FOCUS_ROUTE, createFocusHandler } from './focus.js';
+
+export { FOCUS_ROUTE } from './focus.js';
 
 export const name = 'os-notify';
 
@@ -203,5 +206,16 @@ export function apply(ctx: Context): void {
         fetch: handle,
       }),
     'os-notify: settings route',
+  );
+
+  ctx.effect(
+    () =>
+      ctx.connection.fetch.register({
+        path: FOCUS_ROUTE,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: createFocusHandler(),
+      }),
+    'os-notify: window focus route',
   );
 }

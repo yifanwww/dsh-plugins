@@ -9,6 +9,7 @@
 import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
 import { expectTruthy } from '@dshai/test-support/assertions';
+import { FOCUS_ROUTE } from '../constants.js';
 import { apply, inject } from '../index.js';
 import type { ClientContext, SessionRow, SessionStatusEntry, SlotProps, SlotRegistrationOptions } from '../types.js';
 
@@ -30,10 +31,14 @@ interface DictionaryRecord {
 }
 
 interface TestWindow {
+  dshDesktop?: unknown;
+  location: { protocol: string };
   document: {
     visibilityState: string;
     hasFocus(): boolean;
   };
+  focus(): void;
+  focusCalls: number;
   listeners: Map<string, () => void>;
   addEventListener(type: string, listener: () => void): void;
   removeEventListener(type: string, listener: () => void): void;
@@ -43,11 +48,14 @@ interface ShownNotification {
   title: string;
   body: string | undefined;
   silent: boolean | undefined;
+  click(): void;
 }
 
 interface WindowOptions {
   visibility?: string;
   hasFocus?: boolean;
+  desktop?: boolean;
+  protocol?: string;
   config?: Record<string, unknown>;
   notifications?: ShownNotification[];
   permission?: NotificationPermissionValue;
@@ -67,16 +75,32 @@ const testGlobals = globalThis as unknown as {
 /** The settings file the stubbed route reports. */
 const SETTINGS_FILE = '/home/user/.dsh/storages/dsh-plugin-os-notify/config.json';
 
+interface FetchRecord {
+  url: string;
+  method: string;
+}
+
+/** Requests made by the most recently loaded client bundle. */
+let fetchRecords: FetchRecord[] = [];
+
 /** Notification constructor stand-in that records every toast the engine fires. */
 function installNotifications(record: ShownNotification[], permission: NotificationPermissionValue = 'granted'): void {
   class RecordingNotification {
     static permission: NotificationPermissionValue = permission;
     static requestPermission = async (): Promise<NotificationPermissionValue> =>
       RecordingNotification.permission === 'default' ? 'granted' : RecordingNotification.permission;
+    onclick: (() => void) | null = null;
     close = () => {};
 
     constructor(title: string, init?: { body?: string; silent?: boolean }) {
-      record.push({ title, body: init?.body, silent: init?.silent });
+      record.push({
+        title,
+        body: init?.body,
+        silent: init?.silent,
+        click: () => {
+          this.onclick?.();
+        },
+      });
     }
   }
   testGlobals.Notification = RecordingNotification;
@@ -87,6 +111,8 @@ function installNotifications(record: ShownNotification[], permission: Notificat
  *
  * @param options.visibility - the `document.visibilityState` the engine sees.
  * @param options.hasFocus - what `document.hasFocus()` reports.
+ * @param options.desktop - whether the page exposes the `dshDesktop` bridge.
+ * @param options.protocol - the page's URL protocol.
  * @param options.config - the settings the stubbed route answers with.
  * @param options.notifications - array receiving each shown notification.
  * @param options.permission - the Notification API permission the window reports.
@@ -94,15 +120,25 @@ function installNotifications(record: ShownNotification[], permission: Notificat
 function installWindow({
   visibility = 'visible',
   hasFocus = true,
+  desktop = false,
+  protocol = 'http:',
   config = {},
   notifications = [],
   permission = 'granted',
 }: WindowOptions = {}): TestWindow {
   const listeners = new Map<string, () => void>();
+  let focused = hasFocus;
   const window: TestWindow = {
+    ...(desktop ? { dshDesktop: { protocolVersion: 1 } } : {}),
+    location: { protocol },
     document: {
       visibilityState: visibility,
-      hasFocus: () => hasFocus,
+      hasFocus: () => focused,
+    },
+    focusCalls: 0,
+    focus() {
+      this.focusCalls += 1;
+      focused = true;
     },
     addEventListener(type, listener) {
       listeners.set(type, listener);
@@ -114,11 +150,13 @@ function installWindow({
   };
   testGlobals.window = window;
   installNotifications(notifications, permission);
-  testGlobals.fetch = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ ok: true, config, file: SETTINGS_FILE }),
-  });
+  fetchRecords = [];
+  testGlobals.fetch = async (input: unknown, init?: { method?: string }) => {
+    const url = String(input);
+    fetchRecords.push({ url, method: init?.method ?? 'GET' });
+    if (url === FOCUS_ROUTE) return { ok: true, status: 202, json: async () => ({ ok: true }) };
+    return { ok: true, status: 200, json: async () => ({ ok: true, config, file: SETTINGS_FILE }) };
+  };
   return window;
 }
 
@@ -277,7 +315,9 @@ test('notifies for a finished turn while the window is focused when the toggle i
   });
   engine.turn(true);
   engine.turn(false);
-  expect(notifications).toStrictEqual([{ title: 'Ship the toggle', body: 'turnEndBody', silent: false }]);
+  expect(notifications.map(({ title, body, silent }) => ({ title, body, silent }))).toStrictEqual([
+    { title: 'Ship the toggle', body: 'turnEndBody', silent: false },
+  ]);
 });
 
 test('notifies for a finished turn while the window is unfocused, even with the toggle off', async () => {
@@ -300,4 +340,97 @@ test('honors a settings reply from a Host that still serves the retired switch',
   engine.turn(true);
   engine.turn(false);
   expect(notifications.length, 'the old "off" means notify while focused').toBe(1);
+});
+
+test('clicking a Desktop notification asks the Host to surface the window and opens its session', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, desktop: true, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+  expect(notifications).toHaveLength(1);
+
+  notifications[0].click();
+
+  expect(opened).toStrictEqual(['s1']);
+  expect((testGlobals.window as TestWindow).focusCalls).toBe(1);
+  expect(fetchRecords.filter((entry) => entry.url === FOCUS_ROUTE)).toStrictEqual([
+    { url: FOCUS_ROUTE, method: 'POST' },
+  ]);
+});
+
+test('clicking a browser notification focuses the page without calling the Desktop focus route', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+
+  notifications[0].click();
+
+  expect(opened).toStrictEqual(['s1']);
+  expect((testGlobals.window as TestWindow).focusCalls).toBe(1);
+  expect(fetchRecords.some((entry) => entry.url === FOCUS_ROUTE)).toBe(false);
+});
+
+test('a Desktop page on the dsh-app scheme requests focus without the bridge', async () => {
+  const notifications: ShownNotification[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, protocol: 'dsh-app:', notifications },
+    context: engine.context,
+  });
+  engine.turn(true);
+  engine.turn(false);
+
+  notifications[0].click();
+
+  expect(fetchRecords.filter((entry) => entry.url === FOCUS_ROUTE)).toStrictEqual([
+    { url: FOCUS_ROUTE, method: 'POST' },
+  ]);
+});
+
+test('clicking a Desktop notification requests focus even when the page reports itself focused', async () => {
+  const notifications: ShownNotification[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: true, desktop: true, config: { whenFocused: true }, notifications },
+    context: engine.context,
+  });
+  engine.turn(true);
+  engine.turn(false);
+
+  notifications[0].click();
+
+  expect(fetchRecords.filter((entry) => entry.url === FOCUS_ROUTE)).toStrictEqual([
+    { url: FOCUS_ROUTE, method: 'POST' },
+  ]);
+});
+
+test('a failed Desktop focus request does not prevent the notification from opening its session', async () => {
+  const notifications: ShownNotification[] = [];
+  const opened: string[] = [];
+  const engine = createEngineHarness();
+  await start({
+    window: { hasFocus: false, desktop: true, notifications },
+    context: { ...engine.context, uiWorkspace: { openSession: (sessionId) => opened.push(sessionId) } },
+  });
+  engine.turn(true);
+  engine.turn(false);
+  testGlobals.fetch = async () => {
+    throw new Error('offline');
+  };
+
+  notifications[0].click();
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  expect(opened).toStrictEqual(['s1']);
 });

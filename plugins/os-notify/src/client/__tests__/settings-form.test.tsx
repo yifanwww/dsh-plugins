@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { DEFAULT_CONFIG } from '../constants.js';
+import { DEFAULT_CONFIG, FOCUS_ROUTE } from '../constants.js';
 import { en } from '../locales.js';
 import { createSettingsForm } from '../settings-form.js';
 import type {
@@ -50,17 +50,36 @@ function installNotification(
   permission: NotificationPermissionState = 'granted',
   next: NotificationPermission = 'granted',
 ): {
-  shown: Array<{ title: string; options?: NotificationOptions }>;
+  shown: Array<{
+    title: string;
+    options?: NotificationOptions;
+    click(): void;
+    close: ReturnType<typeof vi.fn>;
+  }>;
   requestPermission: ReturnType<typeof vi.fn<() => Promise<NotificationPermission>>>;
 } {
-  const shown: Array<{ title: string; options?: NotificationOptions }> = [];
+  const shown: Array<{
+    title: string;
+    options?: NotificationOptions;
+    click(): void;
+    close: ReturnType<typeof vi.fn>;
+  }> = [];
   const requestPermission = vi.fn(async () => next);
   class StubNotification {
     static permission: NotificationPermission = permission === 'unsupported' ? 'denied' : permission;
     static requestPermission = requestPermission;
+    onclick: (() => void) | null = null;
+    close = vi.fn();
 
     constructor(title: string, options?: NotificationOptions) {
-      shown.push({ title, options });
+      shown.push({
+        title,
+        options,
+        click: () => {
+          this.onclick?.();
+        },
+        close: this.close,
+      });
     }
   }
   vi.stubGlobal('Notification', StubNotification);
@@ -131,6 +150,32 @@ test('sends a test notification with the saved sound preference', () => {
     silent: false,
   });
   expect(screen.getByRole('status').textContent).toBe('Test notification sent.');
+});
+
+test('clicking the test notification asks DSH Desktop to focus its window', () => {
+  const { shown } = installNotification('granted');
+  vi.stubGlobal('dshDesktop', { protocolVersion: 1 });
+  const fetchMock = vi.fn(async () => ({ ok: true, status: 202, json: async () => ({ ok: true }) }));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.spyOn(window, 'focus').mockImplementation(() => {});
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+  const { store } = makeStore();
+  const SettingsForm = createSettingsForm(store, t);
+  render(<SettingsForm />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(shown).toHaveLength(1);
+  expect(fetchMock, 'sending the test notification does not request focus yet').not.toHaveBeenCalled();
+
+  shown[0]?.click();
+
+  expect(fetchMock).toHaveBeenCalledWith(FOCUS_ROUTE, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  expect(shown[0]?.close).toHaveBeenCalledTimes(1);
 });
 
 test('disables the permission action while the request is pending and recovers from a rejection', async () => {
