@@ -1,7 +1,7 @@
 {
   "proposal": [],
   "private-development": ["github"],
-  "active-development": ["find", "git-history", "mermaid", "os-notify"],
-  "maintenance": ["composer-focus", "settings-plugins", "skill-creator"],
+  "active-development": ["find", "git-history", "mermaid"],
+  "maintenance": ["composer-focus", "os-notify", "settings-plugins", "skill-creator"],
   "deprecated": []
 }
