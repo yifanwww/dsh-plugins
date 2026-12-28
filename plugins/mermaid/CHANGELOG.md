@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+### Fixed
+
+- Wide diagrams now shrink proportionally to fit the chat card instead of scrolling horizontally.
+  Diagrams that already fit keep their natural size.
+
 ## 0.2.0 (2026-12-28)
 
 ### Breaking Changes
