@@ -326,6 +326,17 @@ function checkPlugin(directoryName, config) {
   }
   if (!semver.valid(manifest.version)) warn(where, 'set a semver "version"; installation reports it');
   if (manifest.type !== 'module') error(where, '"type": "module" is required: the Host imports the plugin as ESM');
+  const keywords = manifest.keywords;
+  if (!Array.isArray(keywords) || keywords.length === 0) {
+    warn(where, 'add "keywords" with the plugin\'s feature terms for npm and plugin-market search');
+  } else {
+    for (const [index, keyword] of keywords.entries()) {
+      if (typeof keyword !== 'string' || keyword.trim() === '') {
+        error(where, `keywords[${index}] must be a non-empty string`);
+      }
+    }
+    if (new Set(keywords).size !== keywords.length) warn(where, 'keywords repeats a term');
+  }
 
   // dsh evaluates engines.dsh with includePrerelease, so a cap above a line
   // admits that line's prereleases and stable release alike; mirror that here.

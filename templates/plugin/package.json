@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "description": "__DESCRIPTION__",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "__SLUG__"
+  ],
   "license": "MIT",
   "type": "module",
   "author": "yifanwww <yifanw1101@gmail.com> (https://github.com/yifanwww)",

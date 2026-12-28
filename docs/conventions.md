@@ -230,6 +230,9 @@ commit graphs and other content remain the owning plugin's artwork.
 
 - Export `./locale/*.json`. Supply translated `meta.title` and `meta.description` in both
   `locale/en.json` and `locale/zh.json`. Page dictionaries registered in the client are separate.
+- Give each manifest a lowercase `keywords` list with the shared `dsh`, `dsh-plugin` and
+  `deepseek-harness` tags plus feature terms and synonyms, so npm search and the DSH plugin market
+  can match queries.
 - Use `icon.svg` on a 36 × 36 canvas, exported as `./icon`. Keep it within 256 KiB and
   [preview](development.md#preview-icons) it without text or a background tile.
 - Plugin Manager falls back to the README. For a custom preview, `meta.detail` points to a
