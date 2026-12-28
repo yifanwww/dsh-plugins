@@ -8,12 +8,12 @@ replaces the list of repositories. Actions that change GitHub content happen on 
 Keep [host routes](../src/host/index.ts) and [client paths](../src/client/constants.ts) aligned under
 `/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
 
-| Request         | Inputs and result                                                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET state`     | Read stored repositories and probe `gh auth status --hostname github.com`. Return readiness, missing CLI, unavailable service or sign-in instructions.                                 |
-| `POST settings` | Parse `repositories`, normalize names, deduplicate case-insensitively and reject invalid entries or more than 20 unique names. Save the full list and probe sign-in again.             |
-| `GET items`     | Accept `open` (default), `closed` or `all`. The panel sends a configured `repo`. Omitting it reads all configured repos. Look up the viewer and return summaries, errors and warnings. |
-| `GET detail`    | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                                          |
+| Request         | Inputs and result                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET state`     | Read stored repositories and probe `gh auth status --hostname github.com`. Return readiness, missing CLI, unavailable service or sign-in instructions.                     |
+| `POST settings` | Parse `repositories`, normalize names, deduplicate case-insensitively and reject invalid entries or more than 20 unique names. Save the full list and probe sign-in again. |
+| `GET items`     | Accept `open` (default), `closed` or `all`. The panel sends a configured `repo`. Omitting it reads all configured repos. Return summaries, errors and warnings.            |
+| `GET detail`    | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                              |
 
 `$DSH_HOME/storages/dsh-plugin-github/config.json` contains the repository list. An unreadable
 or malformed file yields an empty list. Writes use a temporary sibling and rename.
@@ -26,10 +26,12 @@ panel mounts. A page reload drops the selection.
 passes argument arrays and noninteractive environment options. It sets a 30-second deadline and
 an 8 MiB stdout limit per invocation. Keep credentials out of plugin settings and browser inputs.
 
-The issue list includes pull requests. Join pull metadata by number to identify direct review
-requests. A failed pull lookup leaves the issues useful but can hide a direct review request
-from **Needs me**. Preserve the warning so users can tell when this filter is incomplete. A repository
-failure can yield partial results alongside warnings. Authentication, rate limits and other
+The issue list includes pull requests. Join pull metadata by number for draft and merged details.
+A failed pull lookup leaves the issues useful but can hide draft or merged details. Preserve the
+warning so users can tell when that metadata is incomplete. The items response contains both
+issues and pull requests; the panel's **Issues** and **Pull requests** views filter the loaded
+summaries by kind without another request. A repository failure can yield partial results
+alongside warnings. Authentication, rate limits and other
 [fatal read errors](../src/host/github.ts) stop the list read. A failed comment or pull lookup in
 the detail view leaves the issue readable.
 
@@ -37,10 +39,11 @@ the detail view leaves the issue readable.
 
 [The panel](../src/client/github-panel.tsx) keeps separate request counters for state, list and detail.
 A list and an open detail can refresh together. Starting one must not discard the other's reply.
-Switching repository or state invalidates older list requests and clears selection. To check
-this ordering, delay the first repository's reply until the second list appears. The second list
-should remain visible even if the delayed request fails. Scope, item type and text filters
-operate on loaded results.
+Switching repository or state invalidates older list requests and clears selection. Switching
+between the **Issues** and **Pull requests** views filters the loaded results and clears the open
+detail. To check this ordering, delay the first repository's reply until the second list appears.
+The second list should remain visible even if the delayed request fails. The state and text
+filters also operate on loaded results.
 Check narrow layouts for focus moving to the detail heading and back to the selected row.
 
 GitHub supplies rendered descriptions and comments. [RichText](../src/client/ui.tsx) passes HTML

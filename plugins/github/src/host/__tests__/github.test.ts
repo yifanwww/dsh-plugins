@@ -11,7 +11,6 @@ import {
   createGitHubClient,
   fetchItemDetail,
   fetchItems,
-  fetchViewer,
   normalizeRepository,
   parseRepositories,
 } from '../github.js';
@@ -276,31 +275,8 @@ describe('createGitHubClient', () => {
   });
 });
 
-describe('fetchViewer', () => {
-  test('returns the login and rethrows CLI failures', async () => {
-    expect(await fetchViewer(fakeClient(() => ({ login: 'viewer' })))).toStrictEqual({ login: 'viewer' });
-    expect(await fetchViewer(fakeClient(() => ({ message: 'no login' })))).toBe(undefined);
-
-    await expect(() =>
-      fetchViewer(
-        fakeClient(() => {
-          throw new GitHubError('nope', { code: 'gh-unauthenticated', status: 401 });
-        }),
-      ),
-    ).rejects.toSatisfy((error) => error instanceof GitHubError && error.code === 'gh-unauthenticated');
-
-    expect(
-      await fetchViewer(
-        fakeClient(() => {
-          throw new GitHubError('no access', { code: 'forbidden', status: 403 });
-        }),
-      ),
-    ).toBe(undefined);
-  });
-});
-
 describe('fetchItems', () => {
-  test('merges issues and pull requests, marks needs-me reasons, and sorts by update time', async () => {
+  test('merges issues and pull requests and sorts by update time', async () => {
     const paths: string[] = [];
     const issue = (number: number, title: string, updatedAt: string, extra: Record<string, unknown> = {}) => ({
       number,
@@ -332,12 +308,12 @@ describe('fetchItems', () => {
         ];
       }
       if (path.startsWith('/repos/octo/demo/pulls?')) {
-        return [{ number: 2, draft: true, requested_reviewers: [{ login: 'viewer' }], merged_at: null }];
+        return [{ number: 2, draft: true, merged_at: null }];
       }
       throw new Error(`unexpected path ${path}`);
     });
 
-    const result: FetchItemsResult = await fetchItems(client, ['octo/demo'], 'open', { login: 'viewer' });
+    const result: FetchItemsResult = await fetchItems(client, ['octo/demo'], 'open');
     expect(result.errors.length).toBe(0);
     expect(result.warnings.length).toBe(0);
     expect(result.truncated).toBe(false);
@@ -345,10 +321,9 @@ describe('fetchItems', () => {
     const pull = result.items[0];
     expect(pull.kind).toBe('pull');
     expect(pull.draft).toBe(true);
-    expect(pull.needsMe).toStrictEqual(['review']);
     const assigned = result.items[1];
     expect(assigned.kind).toBe('issue');
-    expect(assigned.needsMe).toStrictEqual(['assigned']);
+    expect('needsMe' in assigned).toBe(false);
     expect(assigned.labels.map((label) => label.name)).toStrictEqual(['bug', 'priority']);
     expectTruthy(paths.some((path) => path.includes('/pulls?state=open&per_page=100')));
   });

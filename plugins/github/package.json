@@ -13,10 +13,7 @@
     "pr",
     "gh",
     "review",
-    "review requests",
-    "assignments",
-    "repositories",
-    "needs me"
+    "repositories"
   ],
   "license": "MIT",
   "type": "module",

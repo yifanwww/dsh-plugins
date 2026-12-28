@@ -1,6 +1,6 @@
 # GitHub
 
-Read issues and pull requests in dsh. Use **Needs me** to find assignments and review requests.
+Read issues and pull requests in dsh, with separate **Issues** and **Pull requests** views.
 
 ## Install
 
@@ -22,17 +22,17 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/github
 
 ## What it does
 
-The **GitHub** sidebar shows a repository's issues and pull requests, with descriptions,
-comments, labels, assignees and pull request details. **Open on GitHub** takes you to the
-original item to reply, review or merge.
+The **GitHub** sidebar shows a repository's issues and pull requests in separate **Issues** and
+**Pull requests** views, with descriptions, comments, labels, assignees and pull request details.
+**Open on GitHub** takes you to the original item to reply, review or merge.
 
 ## Usage
 
 1. Open **GitHub → Add repository**. Enter `owner/name`, a GitHub URL or an SSH repository
    address, then choose **Add**. If the panel reports a sign-in problem, sign in on the host
    and reopen it.
-2. Select a repository. Filter by state or item type, or search loaded items by title, number
-   or author. **Needs me** includes direct assignments and direct review requests.
+2. Select a repository, then choose **Issues** or **Pull requests**. Filter by state or search
+   loaded items by title, number or author.
 3. Select an item to read it. In a narrow window, use **Back to the list** to return.
 4. Use **Refresh** for new results or **Switch repository** to manage the saved list.
    **Remove** only removes the entry from that list.
@@ -47,7 +47,7 @@ page until you reload the page or restart the app. There is no background pollin
   Metadata on the selected repositories. The plugin has no token field.
 - The list covers the 100 most recently updated items per repository and state. Details show
   the first 100 comments. Open GitHub for older entries, review threads, diffs and CI checks.
-- **Needs me** excludes team review requests and failing checks. The panel is read-only.
+- The panel is read-only.
 
 ## Development
 

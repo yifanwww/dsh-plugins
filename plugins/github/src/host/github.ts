@@ -61,7 +61,6 @@ export interface ItemSummary {
   updatedAt: string | null;
   createdAt: string | null;
   url: string | null;
-  needsMe: string[];
 }
 
 export interface DetailIssue extends ItemSummary {
@@ -117,10 +116,6 @@ export interface FetchItemsResult {
   errors: ApiProblem[];
   warnings: ApiProblem[];
   truncated: boolean;
-}
-
-export interface GitHubViewer {
-  login: string;
 }
 
 export interface GhRunOutput {
@@ -547,21 +542,6 @@ function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/**
- * Read the signed-in user's login, when GitHub reports it.
- * @param client - a createGitHubClient result.
- * @returns `{ login }`, or undefined for non-fatal failures.
- */
-export async function fetchViewer(client: GitHubClient): Promise<GitHubViewer | undefined> {
-  try {
-    const user = await client.request('/user');
-    return isRecord(user) && typeof user.login === 'string' && user.login !== '' ? { login: user.login } : undefined;
-  } catch (error) {
-    if (error instanceof GitHubError && FATAL_READ_CODES.has(error.code)) throw error;
-    return undefined;
-  }
-}
-
 function loginList(value: unknown): string[] {
   return Array.isArray(value)
     ? value
@@ -585,20 +565,12 @@ function mapLabels(value: unknown): GitHubLabel[] {
 
 interface IssueSummaryOptions {
   pull?: RawPull | null | undefined;
-  viewerLogin?: string | undefined;
 }
 
-function mapIssueSummary(issue: RawIssue, repo: string, { pull, viewerLogin }: IssueSummaryOptions = {}): ItemSummary {
+function mapIssueSummary(issue: RawIssue, repo: string, { pull }: IssueSummaryOptions = {}): ItemSummary {
   const isPull = Boolean(issue.pull_request) || pull !== undefined;
-  const requestedReviewers = loginList(pull?.requested_reviewers);
   const assignees = loginList(issue.assignees);
   const mergedAt = pull?.merged_at ?? issue.pull_request?.merged_at;
-  const viewer = typeof viewerLogin === 'string' ? viewerLogin.toLowerCase() : undefined;
-  const reasons: string[] = [];
-  if (viewer !== undefined) {
-    if (assignees.some((login) => login.toLowerCase() === viewer)) reasons.push('assigned');
-    if (requestedReviewers.some((login) => login.toLowerCase() === viewer)) reasons.push('review');
-  }
   return {
     key: `${repo}#${issue.number}`,
     repo,
@@ -614,7 +586,6 @@ function mapIssueSummary(issue: RawIssue, repo: string, { pull, viewerLogin }: I
     updatedAt: typeof issue.updated_at === 'string' ? issue.updated_at : null,
     createdAt: typeof issue.created_at === 'string' ? issue.created_at : null,
     url: typeof issue.html_url === 'string' ? issue.html_url : null,
-    needsMe: reasons,
   };
 }
 
@@ -655,24 +626,21 @@ async function mapWithConcurrency<T, R>(
  * Repositories are read at most four at a time. A repository that fails is
  * reported in `errors` and does not hide the other repositories. A failed Pull
  * requests metadata read is only a warning: the issues list already includes
- * pull requests, so the rows remain visible, but `needsMe` review requests may
+ * pull requests, so the rows remain visible, but draft and merged details may
  * be incomplete for that repository. An authentication or rate-limit failure
  * aborts the whole read, because every later request would fail the same way.
  *
  * @param client - GitHub REST client.
  * @param repositories - normalized repositories.
  * @param state - open, closed, or all.
- * @param viewer - `{ login }` from fetchViewer, when available.
  * @returns flattened items, per-repository errors, warnings, and truncation.
  */
 export async function fetchItems(
   client: GitHubClient,
   repositories: readonly string[],
   state: unknown,
-  viewer?: GitHubViewer,
 ): Promise<FetchItemsResult> {
   assertState(state);
-  const viewerLogin = viewer?.login;
   let fatalError: GitHubError | undefined;
 
   const reports = await mapWithConcurrency<string, FetchItemsResult>(
@@ -710,9 +678,7 @@ export async function fetchItems(
         const repoItems: ItemSummary[] = [];
         for (const issue of issues) {
           if (issue === null || typeof issue !== 'object') continue;
-          repoItems.push(
-            mapIssueSummary(issue as RawIssue, repo, { pull: pullByNumber.get(issue.number), viewerLogin }),
-          );
+          repoItems.push(mapIssueSummary(issue as RawIssue, repo, { pull: pullByNumber.get(issue.number) }));
         }
         return {
           items: repoItems,

@@ -56,7 +56,7 @@ interface ErrorBody {
   };
 }
 
-type ItemsBody = { ok: boolean; viewer: string | null } & FetchItemsResult;
+type ItemsBody = { ok: boolean } & FetchItemsResult;
 type DetailBody = { ok: boolean } & DetailData;
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -158,7 +158,6 @@ describe('Host routes', () => {
         if (spec.argv.includes('auth') && spec.argv.includes('status')) return ghOutput();
         if (spec.argv.includes('api')) {
           const endpoint = endpointOf(spec);
-          if (endpoint === 'user') return jsonOutput({ login: 'viewer' });
           if (endpoint.startsWith('repos/octo/demo/issues?')) return jsonOutput([issue]);
           if (endpoint === 'repos/octo/demo/issues/1') return jsonOutput(issue);
           if (endpoint.startsWith('repos/octo/demo/issues/1/comments')) return jsonOutput([]);
@@ -227,10 +226,10 @@ describe('Host routes', () => {
       const items = await itemsRoute.fetch(new Request(`http://127.0.0.1${ROUTES.items}?state=open`));
       const itemsBody = await readJson<ItemsBody>(items);
       expect(itemsBody.ok).toBe(true);
-      expect(itemsBody.viewer).toBe('viewer');
+      expect('viewer' in itemsBody).toBe(false);
       expect(itemsBody.items.length).toBe(1);
       expect(itemsBody.items[0].title).toBe('Read-only first');
-      expect(itemsBody.items[0].needsMe).toStrictEqual(['assigned']);
+      expect('needsMe' in itemsBody.items[0]).toBe(false);
 
       const detailRoute = routeOf(routes, ROUTES.detail);
       const detail = await detailRoute.fetch(new Request(`http://127.0.0.1${ROUTES.detail}?repo=octo/demo&number=1`));
@@ -263,17 +262,6 @@ describe('Host routes', () => {
           (spec) => spec.argv.includes('auth') && spec.argv.includes('status') && spec.argv.includes(GH_HOST),
         ),
       );
-      const userCall = spawned.find((spec) => endpointOf(spec) === 'user');
-      expectTruthy(userCall);
-      expect(userCall.argv).toStrictEqual([
-        'gh.exe',
-        'api',
-        '--hostname',
-        GH_HOST,
-        '-H',
-        'Accept: application/vnd.github+json',
-        'user',
-      ]);
     });
   });
 
@@ -301,7 +289,6 @@ describe('Host routes', () => {
       const { subprocess, spawned } = fakeProcessSubprocess((spec) => {
         if (spec.argv.includes('auth')) return ghOutput();
         const endpoint = endpointOf(spec);
-        if (endpoint === 'user') return jsonOutput({ login: 'viewer' });
         if (endpoint.startsWith('repos/octo/one/issues?')) return jsonOutput([issueFor('octo/one', 1, 'One')]);
         if (endpoint.startsWith('repos/octo/two/issues?')) return jsonOutput([issueFor('octo/two', 2, 'Two')]);
         return ghOutput({ exitCode: 1, stderr: 'gh: Not Found (HTTP 404)' });

@@ -4,8 +4,6 @@ export type Translate = (key: string) => string;
 export type ItemKind = 'issue' | 'pull';
 export type ItemState = 'open' | 'closed' | 'merged';
 export type ListState = 'open' | 'closed' | 'all';
-export type Scope = 'all' | 'needs';
-export type KindFilter = 'all' | ItemKind;
 
 export type GhStatus = 'ready' | 'unauthenticated' | 'missing' | 'unavailable';
 
@@ -63,7 +61,6 @@ export interface ItemSummary {
   updatedAt: string | null;
   createdAt: string | null;
   url: string | null;
-  needsMe: string[];
 }
 
 export interface DetailIssue extends ItemSummary {
@@ -107,7 +104,6 @@ export interface DetailData {
 
 export interface ListData {
   items: ItemSummary[];
-  viewer: string | null;
   errors: ApiProblem[];
   warnings: ApiProblem[];
   truncated: boolean;
@@ -116,7 +112,6 @@ export interface ListData {
 
 export interface ListResponse {
   items?: ItemSummary[];
-  viewer?: string | null;
   errors?: ApiProblem[];
   warnings?: ApiProblem[];
   truncated?: boolean;

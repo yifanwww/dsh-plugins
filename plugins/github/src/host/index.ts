@@ -25,7 +25,6 @@ import {
   createGitHubClient,
   fetchItemDetail,
   fetchItems,
-  fetchViewer,
   firstGhDiagnostic,
   normalizeRepository,
   parseRepositories,
@@ -261,9 +260,8 @@ async function handleItems(ctx: Context, directory: string, request: Request): P
   }
 
   const client = createGhClient(ctx, request.signal);
-  const viewer = await fetchViewer(client);
-  const list = await fetchItems(client, repositories, state, viewer);
-  return okResponse({ viewer: viewer?.login ?? null, ...list, fetchedAt: new Date().toISOString() });
+  const list = await fetchItems(client, repositories, state);
+  return okResponse({ ...list, fetchedAt: new Date().toISOString() });
 }
 
 async function handleDetail(ctx: Context, directory: string, request: Request): Promise<Response> {

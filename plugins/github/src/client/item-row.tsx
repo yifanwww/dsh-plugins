@@ -29,21 +29,6 @@ export function ItemRow({ t, item, selected, onSelect }: ItemRowProps): ReactNod
       </span>,
     );
   }
-  const reasons = Array.isArray(item.needsMe) ? item.needsMe : [];
-  if (reasons.includes('review')) {
-    badges.push(
-      <span key="review" className={uiStyles.pill}>
-        {t('reviewRequested')}
-      </span>,
-    );
-  }
-  if (reasons.includes('assigned')) {
-    badges.push(
-      <span key="assigned" className={uiStyles.pill}>
-        {t('assigned')}
-      </span>,
-    );
-  }
   const meta = [`${item.repo}#${item.number}`, `@${item.author}`, formatShortDate(item.updatedAt)]
     .filter((part) => part !== '')
     .join(' · ');

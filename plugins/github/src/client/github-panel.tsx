@@ -10,15 +10,14 @@ import { RepositoriesHome } from './repositories-home.js';
 import type {
   DetailData,
   DetailState,
+  ItemKind,
   ItemSummary,
-  KindFilter,
   ListData,
   ListResponse,
   ListState,
   Notice,
   PluginState,
   RepositoriesPayload,
-  Scope,
   Translate,
 } from './types.js';
 import { Notices, PageHeader } from './ui.js';
@@ -67,8 +66,7 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<unknown>(null);
   const [listState, setListState] = useState<ListState>('open');
-  const [scope, setScope] = useState<Scope>('all');
-  const [kind, setKind] = useState<KindFilter>('all');
+  const [page, setPage] = useState<ItemKind>('issue');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<ItemSummary | null>(null);
   const [detail, setDetail] = useState<DetailState | null>(null);
@@ -132,7 +130,6 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
       if (id !== listRequest.current) return;
       setList({
         items: Array.isArray(body.items) ? body.items : [],
-        viewer: typeof body.viewer === 'string' ? body.viewer : null,
         errors: Array.isArray(body.errors) ? body.errors : [],
         warnings: Array.isArray(body.warnings) ? body.warnings : [],
         truncated: body.truncated === true,
@@ -219,6 +216,15 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
     [listState],
   );
 
+  const changePage = useCallback(
+    (value: ItemKind) => {
+      if (value === page) return;
+      setPage(value);
+      setSelected(null);
+    },
+    [page],
+  );
+
   const refresh = useCallback(() => {
     setRefreshTick((tick) => tick + 1);
   }, []);
@@ -284,13 +290,12 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
     const query = search.trim().toLowerCase();
     return items.filter((item) => {
       if (activeRepository === null || item.repo.toLowerCase() !== activeRepository.toLowerCase()) return false;
-      if (scope === 'needs' && !(Array.isArray(item.needsMe) && item.needsMe.length > 0)) return false;
-      if (kind !== 'all' && item.kind !== kind) return false;
+      if (item.kind !== page) return false;
       if (query === '') return true;
       const haystack = `${item.repo ?? ''}#${item.number ?? ''} ${item.title ?? ''} ${item.author ?? ''}`.toLowerCase();
       return haystack.includes(query);
     });
-  }, [list, activeRepository, scope, kind, search]);
+  }, [list, activeRepository, page, search]);
 
   const canRefresh = phase === 'ready' && !home && activeRepository !== null;
 
@@ -342,7 +347,7 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
         listChildren.push(
           <div key="loading" className={styles.state} role="status">
             <div className={styles.stateCard}>
-              <p>{tr('loadingItems')}</p>
+              <p>{tr(page === 'pull' ? 'loadingPulls' : 'loadingIssues')}</p>
             </div>
           </div>,
         );
@@ -384,13 +389,12 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
           </ul>,
         );
       } else if (list.items.length > 0 || listNotices.length === 0) {
-        const needs = scope === 'needs';
-        let text = needs ? tr('emptyNeeds') : tr('emptyAll');
-        if (needs && list.viewer === null) text = tr('emptyViewer');
+        const emptyTitle = page === 'pull' ? tr('emptyPullsTitle') : tr('emptyIssuesTitle');
+        const emptyText = page === 'pull' ? tr('emptyPulls') : tr('emptyIssues');
         listChildren.push(
           <div key="empty" className={uiStyles.empty}>
-            <span className={uiStyles.emptyTitle}>{needs ? tr('emptyNeedsTitle') : tr('emptyAllTitle')}</span>
-            <p className={uiStyles.emptyText}>{text}</p>
+            <span className={uiStyles.emptyTitle}>{emptyTitle}</span>
+            <p className={uiStyles.emptyText}>{emptyText}</p>
           </div>,
         );
       }
@@ -413,32 +417,20 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
     const toolbar = (
       <div key="toolbar" className={styles.toolbar}>
         <div className={styles.toolbarGroup}>
-          <div className={styles.segmented} role="group" aria-label={tr('scopeGroupLabel')}>
-            <button type="button" aria-pressed={scope === 'all' ? 'true' : 'false'} onClick={() => setScope('all')}>
-              {tr('scopeAll')}
-            </button>
+          <div className={styles.segmented} role="group" aria-label={tr('viewGroupLabel')}>
             <button
               type="button"
-              aria-pressed={scope === 'needs' ? 'true' : 'false'}
-              aria-label={`${tr('scopeNeeds')} — ${tr('scopeNeedsHint')}`}
-              title={tr('scopeNeedsHint')}
-              onClick={() => setScope('needs')}
+              aria-pressed={page === 'issue' ? 'true' : 'false'}
+              onClick={() => changePage('issue')}
             >
-              {tr('scopeNeeds')}
+              {tr('viewIssues')}
+            </button>
+            <button type="button" aria-pressed={page === 'pull' ? 'true' : 'false'} onClick={() => changePage('pull')}>
+              {tr('viewPulls')}
             </button>
           </div>
         </div>
         <div className={`${styles.toolbarGroup} ${styles.toolbarFilters}`}>
-          <select
-            className={styles.select}
-            aria-label={tr('filterType')}
-            value={kind}
-            onChange={(event) => setKind(event.target.value as KindFilter)}
-          >
-            <option value="all">{tr('kindAll')}</option>
-            <option value="issue">{tr('kindIssue')}</option>
-            <option value="pull">{tr('kindPull')}</option>
-          </select>
           <select
             className={styles.select}
             aria-label={tr('filterState')}
@@ -463,7 +455,11 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
 
     const layout = (
       <div key="layout" className={styles.layout} data-detail-open={selected !== null ? 'true' : 'false'}>
-        <section className={styles.listPane} aria-label={tr('listLabel')} aria-busy={listLoading ? 'true' : undefined}>
+        <section
+          className={styles.listPane}
+          aria-label={tr(page === 'pull' ? 'viewPulls' : 'viewIssues')}
+          aria-busy={listLoading ? 'true' : undefined}
+        >
           {listChildren}
         </section>
         <section className={styles.detailPane} ref={detailPane}>
