@@ -49,14 +49,14 @@ flowchart LR
 ````
 
 Only the `mermaid` language word is recognized. Rendering starts after the message settles; the
-diagram then replaces the code block. Wide diagrams keep their natural size and scroll inside the
-card. Use the expand button at the top-right corner of a rendered diagram to view the whole graph
-in a larger overlay. The enlarged graph opens at its natural size or a larger fit to the viewport,
-up to 250%, and scrolls when it exceeds the viewport. Use the floating controls at the bottom of the
-dialog to step through the zoom presets 25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%, 125%, 150%, 175%,
-200%, and 250%; the opening fitted or natural size is the baseline. The actions menu next to the
-expand button copies the diagram source as code, copies the diagram as an image, or downloads it
-as a PNG file.
+diagram then replaces the code block. A diagram keeps its natural size when it fits the chat card
+and scales down proportionally to fit when it is wider. Use the expand button at the top-right
+corner of a rendered diagram to view the whole graph in a larger overlay. The enlarged graph opens
+at its natural size or a larger fit to the viewport, up to 250%, and scrolls when it exceeds the
+viewport. Use the floating controls at the bottom of the dialog to step through the zoom presets
+25%, 33%, 50%, 67%, 80%, 90%, 100%, 110%, 125%, 150%, 175%, 200%, and 250%; the opening fitted or
+natural size is the baseline. The actions menu next to the expand button copies the diagram source
+as code, copies the diagram as an image, or downloads it as a PNG file.
 
 ### Theme
 
@@ -74,8 +74,8 @@ shared by Web and Desktop clients using the same dsh home.
 - Rendering starts only after the reply has settled. While the reply is streaming, the ordinary
   code block stays visible; if Mermaid cannot parse the source, the code block remains with an
   error notice above it.
-- Wide diagrams keep their natural size and scroll inside the chat card instead of shrinking to
-  fit.
+- Diagrams wider than the chat card are scaled down proportionally to fit instead of scrolling
+  horizontally.
 - **Copy as image** needs a browser with image clipboard support. If it is unavailable, the
   action reports a failure and **Download image** remains available.
 - PNG export uses double resolution unless the image would exceed the browser's 16,384 px canvas

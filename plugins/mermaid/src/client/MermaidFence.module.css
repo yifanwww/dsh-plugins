@@ -16,7 +16,8 @@
 .canvas svg {
   display: block;
   width: var(--dsh-mermaid-width, 100%);
-  max-width: none;
+  /* Mermaid puts max-width on the SVG as an inline style, so the card cap must override it. */
+  max-width: 100% !important;
   height: auto;
   margin: 0 auto;
 }
