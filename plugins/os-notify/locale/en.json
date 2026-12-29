@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "OS Notifications",
-    "description": "System notifications when a turn finishes or a session waits for your confirmation, question, or plan review."
+    "description": "System notifications when a turn finishes or a session waits for your confirmation, question, or plan review.",
+    "detail": "assets/DETAIL.md"
   }
 }

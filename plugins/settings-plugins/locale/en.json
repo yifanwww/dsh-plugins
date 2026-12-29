@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Plugin settings",
-    "description": "The Plugins page in Settings, where each plugin expands its own settings card."
+    "description": "The Plugins page in Settings, where each plugin expands its own settings card.",
+    "detail": "assets/DETAIL.md"
   }
 }

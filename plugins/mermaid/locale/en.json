@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Mermaid diagrams",
-    "description": "Render Mermaid graphs inline in chat."
+    "description": "Render Mermaid graphs inline in chat.",
+    "detail": "assets/DETAIL.md"
   }
 }

@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Git History",
-    "description": "Read the Git history of your workspaces in a Git History panel in the left sidebar."
+    "description": "Read the Git history of your workspaces in a Git History panel in the left sidebar.",
+    "detail": "assets/DETAIL.md"
   }
 }

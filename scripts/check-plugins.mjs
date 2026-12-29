@@ -191,7 +191,10 @@ function checkLocale(where, dir, manifest, runtime) {
         warn(where, `${rel} still says TODO in meta.${field}`);
       }
     }
-    if (meta?.detail === undefined) continue;
+    if (meta?.detail === undefined) {
+      warn(where, `${rel}: add meta.detail for a localized Plugin Manager overview`);
+      continue;
+    }
     if (typeof meta.detail !== 'string' || !/\.md$/i.test(meta.detail)) {
       error(where, `${rel}: meta.detail must be a .md path relative to the package root`);
       continue;
@@ -211,7 +214,7 @@ function checkLocale(where, dir, manifest, runtime) {
     }
     const images = [...readFileSync(detailFile, 'utf8').matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);
     if (images.length !== 1) {
-      warn(where, `${meta.detail} should hold exactly one image line; found ${images.length}`);
+      warn(where, `${meta.detail} should include one overview image; found ${images.length}`);
     }
     for (const image of images) {
       if (/^(?:https?:|data:)/.test(image)) {

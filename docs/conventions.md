@@ -235,12 +235,15 @@ commit graphs and other content remain the owning plugin's artwork.
   can match queries.
 - Use `icon.svg` on a 36 × 36 canvas, exported as `./icon`. Keep it within 256 KiB and
   [preview](development.md#preview-icons) it without text or a background tile.
-- Plugin Manager falls back to the README. For a custom preview, `meta.detail` points to a
-  package-relative Markdown document under `assets/`, at most 1 MiB, containing one image kept
-  beside it. See the [Composer focus detail](../plugins/composer-focus/assets/DETAIL.md) and its
-  [English](../plugins/composer-focus/locale/en.json) and
-  [Chinese](../plugins/composer-focus/locale/zh.json) metadata. Keep feature artwork separate
-  from engineering notes in `docs/`.
+- Give each plugin a user-facing **Overview**. Set `meta.detail` to `assets/DETAIL.md` in
+  [English](../plugins/composer-focus/locale/en.json) and `assets/DETAIL.zh.md` in
+  [Chinese](../plugins/composer-focus/locale/zh.json). Without a declared document, Plugin Manager
+  can fall back to the README, which also covers installation and development.
+- Show what users can do, where to start and what to expect. Mention prerequisites or limits
+  that matter on the first try. Keep each document within 1 MiB and include one illustration
+  beside it with localized alt text. Both languages can share a text-free SVG. See
+  [Composer focus](../plugins/composer-focus/assets/DETAIL.md) and its
+  [Chinese overview](../plugins/composer-focus/assets/DETAIL.zh.md).
 - In [template Markdown](../templates/plugin/README.md) use `{{SLUG}}`, `{{PACKAGE_NAME}}`,
   `{{TITLE}}` and `{{DESCRIPTION}}`. Use `__NAME__` tokens in code, JSON and YAML. Prettier can
   interpret paired underscores in Markdown as emphasis.

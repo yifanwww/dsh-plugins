@@ -196,4 +196,5 @@ Next:
      Use Plugins > Add plugin, or ask an agent to call plugin_manager
      install_bundle with that path.
   4. Use DSH built-in UI icons where they fit (docs/conventions.md#icons), replace the
-     Plugin Manager icon.svg, and translate locale/zh.json.`);
+     Plugin Manager icon.svg, translate locale/zh.json and customize both
+     Overview documents and preview.svg in assets/.`);
