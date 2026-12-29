@@ -1,5 +1,5 @@
 {
-  "proposal": [],
+  "proposal": ["command-palette"],
   "private-development": ["github"],
   "active-development": ["find", "git-history", "mermaid"],
   "maintenance": ["composer-focus", "os-notify", "settings-plugins", "skill-creator"],

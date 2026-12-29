@@ -22,11 +22,11 @@ flowchart TD
 
 ### Proposal
 
-Add the planned slug to `proposal` before a package exists. Record the user need, alternatives,
-proposed [plugin boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and what would settle
-open questions in this guide or the relevant existing design guide. Accept the proposal when the
-scope justifies a plugin and there is a feasible way to test it. If rejected, remove the slug
-from `proposal` and record the reason in the commit.
+Add the planned slug to `proposal` before a package exists. Write its proposal in
+`docs/proposals/<slug>.md`, recording the user need, alternatives, proposed
+[plugin boundary](../ARCHITECTURE.md#choosing-a-plugin-boundary) and what would settle open
+questions. Accept the proposal when the scope justifies a plugin and there is a feasible way to
+test it. If rejected, remove the slug from `proposal` and record the reason in the commit.
 
 ### Private development
 

@@ -75,6 +75,7 @@ Start with the shared rules below, then follow the links for the package you are
 | [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.            |
 | [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                             |
 | [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.         |
+| [Command palette (proposed)](docs/proposals/command-palette.md)    | Designing the palette, its command contributions, view navigation or session-search integration.     |
 | [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs.  |
 
 ## Plugin documents
