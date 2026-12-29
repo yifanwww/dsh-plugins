@@ -131,14 +131,15 @@ plugin's preferences.
 | Offer settings to another plugin                 | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                                                                                |
 | Put settings on a plugin's own Plugins page      | [OS Notifications](plugins/os-notify/docs/notifications.md) and [Git History](plugins/git-history/docs/history.md) register a `plugins.bundle.config` form for their bundle and keep their own store and save route. |
 | Find text in a conversation or file preview      | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal.                                                             |
-| Go to a view or find a session from the keyboard | [Command palette](docs/proposals/command-palette.md) (proposed) composes existing shortcuts, slot, layout, navigation and session-search services in the browser.                                                    |
+| Go to a view or find a session from the keyboard | [Command palette](plugins/command-palette/docs/design.md) (private development) is planned to compose existing shortcuts, slot, layout, navigation and session-search services in the browser.                       |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.
 Distinguish a proposed connection from an agreed plan. Describe which parts work as each
 component adds support.
 
-[Command palette](docs/proposals/command-palette.md) is proposed, not implemented. It would be
+[Command palette](plugins/command-palette/docs/design.md) is in private development. The
+package is scaffolded, but no palette behavior is implemented. It is planned to be
 browser-only and would not introduce a new Host contract.
 
 [Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view and the

@@ -277,6 +277,12 @@ importers:
         specifier: 0.4.0-rc.1
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
 
+  plugins/command-palette:
+    devDependencies:
+      '@dshai/test-support':
+        specifier: workspace:*
+        version: link:../../packages/test-support
+
   plugins/composer-focus:
     devDependencies:
       '@dshai/test-support':

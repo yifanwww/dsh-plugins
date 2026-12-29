@@ -1,6 +1,6 @@
 {
-  "proposal": ["command-palette"],
-  "private-development": ["github"],
+  "proposal": [],
+  "private-development": ["command-palette", "github"],
   "active-development": ["find", "git-history", "mermaid"],
   "maintenance": ["composer-focus", "os-notify", "settings-plugins", "skill-creator"],
   "deprecated": []

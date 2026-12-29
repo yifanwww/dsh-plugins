@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "命令面板",
+    "description": "从键盘面板切换视图、运行命令和查找会话（开发中）。",
+    "detail": "assets/DETAIL.zh.md"
+  }
+}

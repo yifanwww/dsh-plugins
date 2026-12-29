@@ -1,13 +1,15 @@
-# Command palette proposal
+# Command palette design
 
-The command palette is proposed, not implemented. It would be a browser-first plugin
-that opens a keyboard palette with one query over three result groups: **Go to** views,
-**Commands**, and **Sessions**. This guide owns the proposal: the goal, the agreed MVP
-boundaries, the dsh contracts it relies on, and the questions left for real use to settle.
+The command palette is in private development and is not implemented. The
+`@dshai/command-palette` package is scaffolded with an inert Host entry and browser module;
+it adds no palette UI or behavior yet. The planned plugin is browser-first and opens a
+keyboard palette with one query over three result groups: **Go to** views, **Commands**, and
+**Sessions**. This guide owns the design: the goal, the agreed MVP boundaries, the dsh
+contracts it relies on, and the questions left for real use to settle.
 
 The dsh client details below were checked against the running **dsh 0.4.0-rc.2** Desktop
-profile; the workspace development target remains 0.4.0-rc.1. No package exists yet, and
-the checks in [Verification](#verification) are planned.
+profile; the workspace development target remains 0.4.0-rc.1. No palette behavior has been
+implemented or verified yet, and the checks in [Verification](#verification) are planned.
 
 ## Goal
 
@@ -69,10 +71,10 @@ Commands and Sessions are deliberately deferred; see [Open questions](#open-ques
 
 ## From package to palette
 
-When scaffolded, the plugin will use slug `command-palette` and package name
-`@dshai/command-palette`. Like [Composer focus](../../plugins/composer-focus/README.md), it
-is browser behavior with a minimal no-op Host entry so the profile can load an enabled row.
-It adds no Host service, HTTP route, storage namespace or session-log event.
+The plugin uses slug `command-palette` and package name `@dshai/command-palette`. Like
+[Composer focus](../../composer-focus/README.md), it is browser behavior with a minimal
+no-op Host entry so the profile can load an enabled row. It adds no Host service, HTTP
+route, storage namespace or session-log event.
 
 ```mermaid
 flowchart TB
@@ -89,7 +91,7 @@ flowchart TB
   sessions --> open[Open session]
 ```
 
-All connections in this diagram are proposed. The Host session search index and the
+All connections in this diagram are planned. The Host session search index and the
 client navigation and layout services already exist; this plugin only composes them.
 
 The browser module owns only transient interaction state: query, active row, current
@@ -231,10 +233,10 @@ no-match and error states must be distinguishable in text.
 
 ## Lifecycle and next steps
 
-The slug is in the `proposal` list in [plugin-lifecycle.json](../../plugin-lifecycle.json)
-with no package directory. Accepting it means scaffolding `plugins/command-palette` with
-`"private": true`, building and linking it, and moving the slug to `private-development`
-per the [lifecycle guide](../lifecycle.md). Do not add it to the root README catalog, add
+The slug is in `private-development` in
+[plugin-lifecycle.json](../../../plugin-lifecycle.json) and the private package lives at
+`plugins/command-palette`. The package is built and linked into the development profile;
+no palette behavior exists yet. Do not add the plugin to the root README catalog, add
 release entries or write a changelog before release preparation.
 
 A first prototype should settle the shortcut binding on Desktop and Web, prove automatic
@@ -263,10 +265,10 @@ No behavior has been implemented or verified yet. Planned coverage:
   message/thinking/tool-call snippets, archived exclusion, metadata-only fallback and
   both locales. A test profile can use a small index; full production index timing and
   browser shortcut interception remain explicit manual checks.
-- **Workspace checks for documentation only:** `pnpm check:docs` and Prettier.
-  Implementation will additionally require the checks in the
-  [testing guide](../testing.md#workspace-checks) and the
-  [definition of done](../development.md#definition-of-done).
+- **Workspace checks for the scaffold:** `pnpm build`, `pnpm lint`, `pnpm test`,
+  `pnpm typecheck`, `pnpm check` and Prettier. Implementation will additionally require the
+  checks in the [testing guide](../../../docs/testing.md#workspace-checks) and the
+  [definition of done](../../../docs/development.md#definition-of-done).
 
 ## Open questions
 
@@ -280,11 +282,12 @@ No behavior has been implemented or verified yet. Planned coverage:
 
 ## See also
 
-- [Architecture](../../ARCHITECTURE.md#choosing-a-plugin-boundary) for how the palette fits
+- [Architecture](../../../ARCHITECTURE.md#choosing-a-plugin-boundary) for how the palette fits
   the plugin boundaries.
-- [Lifecycle](../lifecycle.md#proposal) for the proposal-to-package transition.
-- [Testing](../testing.md#workspace-checks) and
-  [development](../development.md#definition-of-done) for implementation checks.
-- [Find design](../../plugins/find/docs/find-in-page.md) for the existing overlay and
+- [Lifecycle](../../../docs/lifecycle.md#private-development) for the private-development
+  stage.
+- [Testing](../../../docs/testing.md#workspace-checks) and
+  [development](../../../docs/development.md#definition-of-done) for implementation checks.
+- [Find design](../../find/docs/find-in-page.md) for the existing overlay and
   keyboard-surface interactions, noting that the palette uses `ctx.shortcuts` instead of
   Find's direct key handling.

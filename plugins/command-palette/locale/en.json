@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Command palette",
+    "description": "Keyboard palette for navigating views, running commands and finding sessions (in development).",
+    "detail": "assets/DETAIL.md"
+  }
+}

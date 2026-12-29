@@ -75,7 +75,6 @@ Start with the shared rules below, then follow the links for the package you are
 | [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.            |
 | [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                             |
 | [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.         |
-| [Command palette (proposed)](docs/proposals/command-palette.md)    | Designing the palette, its command contributions, view navigation or session-search integration.     |
 | [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs.  |
 
 ## Plugin documents
@@ -85,6 +84,7 @@ Only the root has `AGENTS.md` and `ARCHITECTURE.md`.
 
 | File                                                                                                           | When to Read                                                                                              |
 | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [Command palette](plugins/command-palette/README.md) · [Design](plugins/command-palette/docs/design.md)        | Planning the palette's shortcut, view navigation, commands or session search.                             |
 | [Composer focus](plugins/composer-focus/README.md)                                                             | Changing keyboard routing, IME behavior or [detail artwork](plugins/composer-focus/assets/DETAIL.md).     |
 | [Find](plugins/find/README.md) · [Find design](plugins/find/docs/find-in-page.md)                              | Changing conversation or file Find, matching, highlights, shortcut handling or proposed reading surfaces. |
 | [Git History](plugins/git-history/README.md) · [History and preview](plugins/git-history/docs/history.md)      | Changing Git reads, pagination, view memory, graph layout or demo fixtures.                               |
