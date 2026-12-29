@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.3 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager shows how to trace a merge, identify your current
+  checkout and jump to a parent commit. It’s available in English and Chinese.
+
+### Changed
+
+- The settings on the Git History page now take up less space above the first option and
+  below the last.
+
 ## 0.4.2 (2026-12-27)
 
 ### Changed

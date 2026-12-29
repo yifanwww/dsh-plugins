@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 (2026-12-29)
+
+### Changed
+
+- The Plugin Manager overview now includes a new illustration and explains in English and
+  Chinese when typing returns you to your draft and when it stays in another text field or
+  the terminal.
+
 ## 0.3.1 (2026-12-27)
 
 ### Changed

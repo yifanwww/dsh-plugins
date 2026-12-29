@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager shows how to try a flowchart in chat, zoom in,
+  export a PNG and change themes. It’s available in English and Chinese.
+
 ## 0.2.1 (2026-12-29)
 
 ### Fixed

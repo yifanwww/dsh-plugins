@@ -1,6 +1,6 @@
 {
   "name": "@dshai/find",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Find text in the conversation or a text file preview with Ctrl+F or Cmd+F.",
   "keywords": [
     "dsh",

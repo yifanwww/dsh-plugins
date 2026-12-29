@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager explains when alerts appear, why they may stay
+  quiet and how to send a test notification. It’s available in English and Chinese.
+
 ## 0.6.0 (2026-12-28)
 
 ### Added

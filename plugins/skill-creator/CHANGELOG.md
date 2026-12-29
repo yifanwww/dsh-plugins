@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager includes a `/skill-creator` example for turning
+  a release checklist into a reusable project skill. It’s available in English and Chinese.
+
 ## 0.2.1 (2026-12-27)
 
 ### Changed

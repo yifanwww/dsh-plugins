@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager shows how to search conversations and file
+  previews, jump between matches and clear highlights. It’s available in English and Chinese.
+
 ## 0.1.2 (2026-12-27)
 
 ### Changed

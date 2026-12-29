@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 (2026-12-29)
+
+### Added
+
+- A new illustrated guide in Plugin Manager explains when **Settings → Plugins** appears,
+  how to expand a settings card and where to find plugins with their own settings pages.
+  It’s available in English and Chinese.
+
 ## 0.2.1 (2026-12-27)
 
 ### Changed
