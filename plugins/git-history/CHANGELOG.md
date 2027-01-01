@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (2027-01-01)
+
+### Breaking Changes
+
+- Saved **Initial load** and **Load more** sizes no longer carry over from earlier versions. To
+  keep them, copy `$DSH_HOME/storages/dsh-plugin-git-history/config.json` to
+  `$DSH_HOME/storages/@dshai-git-history/config.json` before opening
+  **Plugins → Git History → Settings**, or set both again there. Otherwise both return to 300.
+
+### Added
+
+- Reloading the page or updating the plugin's page code now keeps the selected workspace, loaded
+  history and scroll position. Returning to the workspace list, disabling Git History or
+  restarting dsh clears them.
+
 ## 0.4.3 (2026-12-29)
 
 ### Added

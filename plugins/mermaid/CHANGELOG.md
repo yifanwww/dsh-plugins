@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+### Breaking Changes
+
+- The selected theme no longer carries over from earlier versions. To keep it, copy
+  `$DSH_HOME/storages/dsh-plugin-mermaid/config.json` to
+  `$DSH_HOME/storages/@dshai-mermaid/config.json` before opening
+  **Plugins → Mermaid diagrams → Settings**, or choose the theme again there. Otherwise the
+  theme returns to **Default**.
+
 ## 0.2.2 (2026-12-29)
 
 ### Added

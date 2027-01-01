@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (2027-01-01)
+
+### Breaking Changes
+
+- Saved notification preferences no longer carry over from earlier versions. To keep settings
+  saved by 0.6.x, copy `$DSH_HOME/storages/dsh-plugin-os-notify/config.json` to
+  `$DSH_HOME/storages/@dshai-os-notify/config.json` before opening
+  **Plugins → OS Notifications → Settings**; otherwise review every switch there. Without the
+  file, notifications and sound return to their defaults.
+
 ## 0.6.1 (2026-12-29)
 
 ### Added

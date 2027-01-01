@@ -1,6 +1,6 @@
 {
   "name": "@dshai/mermaid",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Render Mermaid graphs inline in chat.",
   "keywords": [
     "dsh",
