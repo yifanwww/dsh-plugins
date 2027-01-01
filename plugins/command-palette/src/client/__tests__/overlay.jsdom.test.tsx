@@ -16,6 +16,7 @@ import {
   makeCommand,
   makeCommandsObservable,
   makeSessionList,
+  makeShortcutCatalog,
   makeWorkspaceSnapshot,
   scriptedSearchClient,
 } from './fixtures.js';
@@ -36,11 +37,13 @@ function props(
     startSession: vi.fn(),
   }),
   renderFactorySlot: DirectoryFlowRenderer = () => null,
+  shortcuts: CommandPaletteOverlayProps['shortcuts'] = makeShortcutCatalog(),
 ): CommandPaletteOverlayProps {
   return {
     palette,
     sessions,
     commands,
+    shortcuts,
     workspaceAdd,
     renderFactorySlot,
     openSession,
@@ -429,6 +432,74 @@ describe('command palette overlay', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(palette.getSnapshot().open).toBe(false);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows effective shortcuts on matching command rows and updates live bindings', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const shortcuts = makeShortcutCatalog([
+      { id: 'settings.open', keys: ['Ctrl', '+', 'Shift', '+', ','], aria: 'Control+Shift+Comma' },
+      { id: 'session.new', keys: ['Ctrl', '+', 'N'], aria: 'Control+N' },
+      { id: 'workspace.add', keys: [], aria: undefined },
+    ]);
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:settings',
+        shortcutId: 'settings.open',
+        title: 'Go to Settings',
+        target: 'Settings',
+      }),
+      makeCommand({
+        id: 'action:newSession',
+        shortcutId: 'session.new',
+        title: 'New session',
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'action:newSessionInWorkspace:ws',
+        title: 'New session in Alpha',
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'action:addWorkspace',
+        shortcutId: 'workspace.add',
+        title: 'Add workspace',
+        kind: 'action',
+      }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(harness.client, sessionList, workspaceSnapshot, commands, undefined, undefined, shortcuts)}
+      />,
+    );
+
+    const settingsOption = screen.getByRole('option', { name: 'Go to Settings' });
+    expect(settingsOption.getAttribute('aria-keyshortcuts')).toBe('Control+Shift+Comma');
+    expect(settingsOption.querySelector('[aria-hidden="true"]')?.textContent).toBe('Ctrl+Shift+,');
+    const newSessionOption = screen.getByRole('option', { name: 'New session' });
+    expect(newSessionOption.querySelector('[aria-hidden="true"]')?.textContent).toBe('Ctrl+N');
+    const workspaceOption = screen.getByRole('option', { name: 'New session in Alpha' });
+    expect(workspaceOption.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(workspaceOption.querySelector('[aria-hidden="true"]')).toBeNull();
+    const addWorkspaceOption = screen.getByRole('option', { name: 'Add workspace' });
+    expect(addWorkspaceOption.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(addWorkspaceOption.querySelector('[aria-hidden="true"]')).toBeNull();
+
+    act(() => {
+      shortcuts.set([
+        { id: 'settings.open', keys: ['Ctrl', '+', ','], aria: 'Control+Comma' },
+        { id: 'session.new', keys: ['Alt', '+', 'N'], aria: 'Alt+N' },
+        { id: 'workspace.add', keys: ['Ctrl', '+', 'O'], aria: 'Control+O' },
+      ]);
+    });
+    expect(
+      screen.getByRole('option', { name: 'Go to Settings' }).querySelector('[aria-hidden="true"]')?.textContent,
+    ).toBe('Ctrl+,');
+    expect(screen.getByRole('option', { name: 'New session' }).getAttribute('aria-keyshortcuts')).toBe('Alt+N');
+    expect(
+      screen.getByRole('option', { name: 'Add workspace' }).querySelector('[aria-hidden="true"]')?.textContent,
+    ).toBe('Ctrl+O');
   });
 
   test('hosts the existing directory flow Factory for Add workspace', async () => {

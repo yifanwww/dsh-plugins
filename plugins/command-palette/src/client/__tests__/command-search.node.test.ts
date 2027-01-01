@@ -161,6 +161,9 @@ describe('Go to command registry', () => {
     ]);
     expect(commands[0]?.keywords).toContain('plugins');
     expect(commands[5]?.target).toBe('Settings');
+    expect(commands[5]?.shortcutId).toBe('settings.open');
+    expect(commands[6]?.shortcutId).toBe('session.new');
+    expect(commands[7]?.shortcutId).toBe('sidebar.left.toggle');
   });
 
   test('adds Settings only while settingsNavigation is available and opens its general section', () => {
@@ -179,6 +182,7 @@ describe('Go to command registry', () => {
     const settings = withSettings.find((command) => command.id === 'goto:settings');
     expect(settings).toMatchObject({
       id: 'goto:settings',
+      shortcutId: 'settings.open',
       title: 'Go to Settings',
       target: 'Settings',
       current: false,
@@ -223,6 +227,7 @@ describe('Go to command registry', () => {
     const action = setup.snapshot().find((command) => command.id === 'action:toggleRightSidebar');
     expect(action).toMatchObject({
       title: 'Toggle right sidebar',
+      shortcutId: 'sidebar.right.toggle',
       target: 'Toggle right sidebar',
       kind: 'action',
       current: false,
@@ -262,8 +267,16 @@ describe('Go to command registry', () => {
     expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
     const newSessionAction = setup.snapshot().find((command) => command.id === 'action:newSession');
     const toggleLeftAction = setup.snapshot().find((command) => command.id === 'action:toggleLeftSidebar');
-    expect(newSessionAction).toMatchObject({ title: 'New session', kind: 'action' });
-    expect(toggleLeftAction).toMatchObject({ title: 'Toggle left sidebar', kind: 'action' });
+    expect(newSessionAction).toMatchObject({
+      title: 'New session',
+      shortcutId: 'session.new',
+      kind: 'action',
+    });
+    expect(toggleLeftAction).toMatchObject({
+      title: 'Toggle left sidebar',
+      shortcutId: 'sidebar.left.toggle',
+      kind: 'action',
+    });
     newSessionAction?.run();
     toggleLeftAction?.run();
     expect(newSession).toHaveBeenCalledTimes(1);
@@ -277,7 +290,11 @@ describe('Go to command registry', () => {
       'action:toggleLeftSidebar',
     ]);
     const addAction = setup.snapshot().find((command) => command.id === 'action:addWorkspace');
-    expect(addAction).toMatchObject({ title: 'Add workspace', kind: 'action' });
+    expect(addAction).toMatchObject({
+      title: 'Add workspace',
+      shortcutId: 'workspace.add',
+      kind: 'action',
+    });
     expect(addAction?.canRun()).toBe(true);
     addAction?.run();
     expect(addWorkspace).toHaveBeenCalledTimes(1);
@@ -336,6 +353,8 @@ describe('Go to command registry', () => {
       kind: 'action',
       current: false,
     });
+    expect(defaultAction?.shortcutId).toBe('session.new');
+    expect(alphaAction?.shortcutId).toBeUndefined();
     expect(alphaAction?.keywords).toEqual(
       expect.arrayContaining(['new session', 'workspace', 'Alpha', '/work/alpha', 'ws-alpha']),
     );

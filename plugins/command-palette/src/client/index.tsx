@@ -20,7 +20,7 @@ import {
 } from './CommandPaletteOverlay.js';
 import { en, NS, zh, type PaletteMessageKey, type PaletteTranslate } from './messages.js';
 import { PaletteController, type PaletteMode } from './palette-controller.js';
-import type { ObservableSnapshot, SessionSearchClient } from './types.js';
+import type { ObservableSnapshot, SessionSearchClient, ShortcutCatalogEntry } from './types.js';
 import { WorkspaceAddController } from './workspace-add.js';
 
 interface ShortcutResolution {
@@ -91,6 +91,7 @@ interface ClientContext {
     subscribe(listener: () => void): () => void;
   };
   shortcuts: {
+    readonly catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
     register(command: ShortcutCommand): () => void;
   };
   sessions: SessionSearchClient;
@@ -249,6 +250,7 @@ export function apply(ctx: ClientContext): void {
           palette,
           sessions,
           commands,
+          shortcuts: ctx.shortcuts.catalog,
           workspaceAdd,
           openSession: (sessionId) => {
             uiWorkspace.openSession(sessionId);

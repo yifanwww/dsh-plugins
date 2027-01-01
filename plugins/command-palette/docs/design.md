@@ -93,6 +93,8 @@ can be typed, pasted and deleted like any other character.
   Toggle left sidebar and Toggle right sidebar, each through an existing public client
   service. The workspace-targeted actions follow the live Workspace list. Toggle right
   sidebar is available while an on-screen session exists, including a blank Session.
+- Shortcut keycaps on command rows whose command has a corresponding dsh shortcut, read from
+  the live `ctx.shortcuts.catalog` so the display follows rebinding in Settings.
 - Session matches from local metadata and streamed Host full-text search. Searching an
   empty session query does not contact the Host; command search does not contact the Host
   either.
@@ -224,12 +226,18 @@ session-scoped slash commands. The palette therefore cannot populate command sea
 automatically from either registry.
 
 For the MVP, the palette keeps a small private registry of command definitions: stable id,
-localized title, optional aliases/keywords and description, an availability check with a
-reason, and an action callback. The implemented registry contains the Go to entries
-generated from current panel registrations and Settings, plus the palette-owned New
-session, New session in {workspace}, Add workspace, Toggle left sidebar and Toggle right
-sidebar actions. New session calls `uiWorkspace.startSession()`, inheriting dsh's current
-Session Workspace and then most-recent-Workspace fallback, and Toggle left sidebar calls
+localized title, optional aliases/keywords and description, an optional dsh shortcut id, an
+availability check with a reason, and an action callback. The implemented registry contains
+the Go to entries generated from current panel registrations and Settings, plus the
+palette-owned New session, New session in {workspace}, Add workspace, Toggle left sidebar
+and Toggle right sidebar actions. Commands with a corresponding shortcut carry its id: **Go
+to Settings** uses `settings.open`, **New session** uses `session.new`, **Add workspace**
+uses `workspace.add`, **Toggle left sidebar** uses `sidebar.left.toggle`, and **Toggle right
+sidebar** uses `sidebar.right.toggle`. The overlay joins these ids with `ctx.shortcuts.catalog`
+and displays the effective keycaps and `aria-keyshortcuts` when the shortcut is bound;
+unbound shortcuts, missing catalog rows and workspace-targeted New session commands show no
+keys. New session calls `uiWorkspace.startSession()`, inheriting dsh's current Session
+Workspace and then most-recent-Workspace fallback, and Toggle left sidebar calls
 `ctx.layout.toggleSidebar()`. The registry reads and subscribes to the live `workspaces.list`
 snapshot: each registered Workspace contributes a **New session in {workspace}** action with
 a stable namespaced id, its display label (including dsh's automatic first-use default
@@ -256,6 +264,11 @@ substring and subsequence matches. A command that opens another surface closes t
 first, then runs; a Go to command selects its panel through the layout service or opens
 Settings, and an action runs its public service. Commands must never fake a keyboard event
 to trigger a shortcut.
+
+Shortcut keys displayed on command rows come from the live `ctx.shortcuts.catalog`, so
+rebinding or restoring defaults in **Settings → Keyboard shortcuts** updates an open palette
+without rebuilding the command registry. A row without a bound shortcut omits the keycaps;
+the command still runs through its own public service, never by synthesizing shortcut input.
 
 Exposing a palette service to other plugins is deferred until the UX and command shape
 settle. If dsh adds a public browser command registry, or exposes execution for its
@@ -326,6 +339,10 @@ reaching the end of the list reveals the next page. Command-search caps, whether
 destinations or actions lead on the same match, and whether either mode should favor
 recents are tuning decisions for use, not MVP blockers.
 
+Command rows with a bound shortcut show its keycaps right-aligned beside the title. The
+keycaps do not replace the title in the accessible option name; the effective shortcut is
+also exposed through `aria-keyshortcuts`, and rows without a bound shortcut omit both.
+
 Keyboard focus stays in the shared input. Arrow keys move one active row within the current
 mode, Enter activates it, Escape closes and restores focus, and IME composition owns its
 keys. The leading `>` visibly changes the input, and mode-specific placeholder and status
@@ -365,7 +382,8 @@ Automated client tests cover:
   token ranking across labels, titles and keywords, default New session and explicit
   workspace-targeted New session service calls, live Workspace list additions and removals,
   localized default Workspace naming and path fallback, same-titled Workspace path-suffix and
-  Workspace-id disambiguation, stale Workspace guards, Toggle left sidebar service calls, Add
+  Workspace-id disambiguation, stale Workspace guards, corresponding dsh shortcut ids and the
+  absence of one on workspace-targeted new sessions, Toggle left sidebar service calls, Add
   workspace availability and directory-flow hosting/adoption/error state, Toggle right sidebar
   attach, mounted-session availability (including a blank Session), service invocation,
   disposal and omission without a session.
@@ -376,14 +394,21 @@ Automated client tests cover:
   shortcut-driven mode switching, leading `>` switching with preserved text and Host
   cancellation, command activation closing the palette first for Go to, Settings and action
   rows, Action-kind presentation, the directory-flow host and workspace error dialog,
-  dynamic command updates while open, and slot registration.
+  dynamic command updates while open, effective shortcut keycaps and `aria-keyshortcuts` on
+  linked rows, omission for unbound or unlinked commands, live shortcut catalog updates while
+  open, and slot registration.
 
 Live check history (dsh 0.4.0-rc.2 Desktop): on 2027-01-02, command search opened with
 `Ctrl+Shift+P`, showed the `>`-prefixed query and all command entries, including **New
 session** and **New session in {workspace}** for every registered workspace; selecting **New
 session in tradee** closed the palette and opened a blank New Session under `tradee`, with
-the workspace picker showing `tradee`. The earlier session-search slice live check on
-2027-01-01 opened session search with `Ctrl+Shift+K` and showed the empty-query hint;
+the workspace picker showing `tradee`. A later check on the same day confirmed bound command
+rows showed `Ctrl+,` for **Go to Settings**, `Ctrl+N` for **New session**, `Ctrl+O` for **Add
+workspace**, `Ctrl+B` for **Toggle left sidebar** and `Ctrl+Alt+B` for **Toggle right
+sidebar**, while workspace-targeted **New session** rows showed none; filtering with `>toggle`
+and `>add` updated the rows, and `Escape` closed the palette. The earlier session-search
+slice live check on 2027-01-01 opened session search with `Ctrl+Shift+K` and showed the
+empty-query hint;
 `Escape` closed the palette, and `Ctrl+Shift+P` did not open the palette at that time. An
 earlier check on 2026-12-30 verified empty-query Host idle, metadata rows for `p`, streamed
 snippets for `palette` with the indexing warning, arrow/`End` + `Enter` navigation,
@@ -395,6 +420,8 @@ need a live check.
 Still unverified live:
 
 - rebinding the two shortcut labels in Settings, including the Web binding defaults;
+- rebinding a mapped action shortcut while the palette is open and seeing its keycaps refresh
+  live (covered by the automated live-catalog overlay test), and restoring the default;
 - switching modes with both palette shortcuts while the palette is open;
 - the leading `>` switch in both directions with preserved query, paste and IME
   boundaries, empty-query Host idle in command search, and active-row/focus checks;

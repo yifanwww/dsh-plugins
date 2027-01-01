@@ -36,6 +36,8 @@ export interface WorkspacesService {
 export interface PaletteCommand {
   /** Stable namespaced id, separate between generated Go to and action commands. */
   readonly id: string;
+  /** Matching dsh shortcut command id, when this action has a keyboard shortcut. */
+  readonly shortcutId?: string;
   readonly title: string;
   readonly target: string;
   readonly keywords: readonly string[];
@@ -200,6 +202,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
     if (settingsNavigation !== undefined) {
       commands.push({
         id: 'goto:settings',
+        shortcutId: 'settings.open',
         title: t('goToSettings'),
         target: t('settingsDestination'),
         keywords: ['settings', 'preferences', 'go to', 'goto'],
@@ -220,6 +223,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
 
     commands.push({
       id: 'action:newSession',
+      shortcutId: 'session.new',
       title: t('newSession'),
       target: t('newSession'),
       keywords: ['new session', 'new chat', 'session', 'conversation'],
@@ -301,6 +305,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
     if (this.options.canAddWorkspace()) {
       commands.push({
         id: 'action:addWorkspace',
+        shortcutId: 'workspace.add',
         title: t('addWorkspace'),
         target: t('addWorkspace'),
         keywords: ['add workspace', 'open folder', 'workspace', 'project', 'folder'],
@@ -320,6 +325,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
 
     commands.push({
       id: 'action:toggleLeftSidebar',
+      shortcutId: 'sidebar.left.toggle',
       title: t('toggleLeftSidebar'),
       target: t('toggleLeftSidebar'),
       keywords: ['left sidebar', 'sidebar', 'toggle left sidebar', 'navigation'],
@@ -339,6 +345,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
     if (sidebarRight !== undefined && sidebarRight.mounted.getSnapshot() !== undefined) {
       commands.push({
         id: 'action:toggleRightSidebar',
+        shortcutId: 'sidebar.right.toggle',
         title: t('toggleRightSidebar'),
         target: t('toggleRightSidebar'),
         keywords: ['right sidebar', 'right panel', 'toggle right sidebar', 'sidebar'],

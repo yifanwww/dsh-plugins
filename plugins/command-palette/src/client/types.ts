@@ -77,4 +77,11 @@ export interface ObservableSnapshot<T> {
   subscribe(listener: () => void): () => void;
 }
 
+/** Effective shortcut rows published by dsh's shortcut service. */
+export interface ShortcutCatalogEntry {
+  readonly id: string;
+  readonly keys: readonly string[];
+  readonly aria?: string;
+}
+
 export type SnapshotSelectorHook<T> = <Selected>(selector: (snapshot: T) => Selected) => Selected;

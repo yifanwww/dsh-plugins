@@ -55,6 +55,10 @@ describe('command palette client wiring', () => {
     const registeredShortcuts: Array<Record<string, unknown>> = [];
     const registeredLocales: Array<{ namespace: string; dictionaries: unknown }> = [];
     const registeredSlots: Array<{ options: Record<string, unknown>; component: unknown }> = [];
+    const shortcutCatalog = {
+      getSnapshot: () => [],
+      subscribe: () => () => {},
+    };
     const ctx = {
       effect(effect: () => void | (() => void)) {
         cleanup.push(effect());
@@ -125,6 +129,7 @@ describe('command palette client wiring', () => {
         },
       },
       shortcuts: {
+        catalog: shortcutCatalog,
         register(command: Record<string, unknown>) {
           registeredShortcuts.push(command);
           return () => {};
@@ -190,6 +195,7 @@ describe('command palette client wiring', () => {
           commands: {
             getSnapshot(): readonly RegisteredCommand[];
           };
+          shortcuts: unknown;
           workspaceAdd: {
             getSnapshot(): { open: boolean; busy: boolean; error: string | null };
             picked(path: string): void;
@@ -206,6 +212,7 @@ describe('command palette client wiring', () => {
     });
     const injected = slot.options.inject();
     expect(injected.sessions).toBe(scripts.client);
+    expect(injected.shortcuts).toBe(shortcutCatalog);
 
     const commands = injected.commands.getSnapshot();
     expect(commands.map((command) => command.title)).toEqual([

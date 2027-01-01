@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CompositionEvent as ReactCompositionEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { IconCloseOutlineMedium, IconSearchOutlineMedium, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
+import {
+  IconCloseOutlineMedium,
+  IconSearchOutlineMedium,
+  Modal,
+  ShortcutKeys,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 import { filterCommands } from './command-search.js';
 import type { PaletteCommand } from './command-registry.js';
 import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
@@ -16,6 +21,7 @@ import type {
   SessionSearchClient,
   ObservableSnapshot,
   SnapshotSelectorHook,
+  ShortcutCatalogEntry,
   WorkspaceSnapshot,
 } from './types.js';
 import { useSessionSearch } from './use-session-search.js';
@@ -40,6 +46,7 @@ export interface CommandPaletteOverlayInjected {
   readonly palette: PaletteController;
   readonly sessions: SessionSearchClient;
   readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
+  readonly shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly workspaceAdd: WorkspaceAddController;
   readonly openSession: (sessionId: SessionId) => void;
 }
@@ -111,6 +118,7 @@ function PaletteDialog({
   palette,
   sessions,
   commands: commandRegistry,
+  shortcuts: shortcutCatalog,
   openSession,
   useSessions,
   useWorkspaces,
@@ -125,6 +133,11 @@ function PaletteDialog({
     commandRegistry.subscribe,
     commandRegistry.getSnapshot,
     commandRegistry.getSnapshot,
+  );
+  const registeredShortcuts = useSyncExternalStore(
+    shortcutCatalog.subscribe,
+    shortcutCatalog.getSnapshot,
+    shortcutCatalog.getSnapshot,
   );
   const [rawQuery, setRawQuery] = useState(initialInput);
   const [mode, setMode] = useState<PaletteMode>(() => paletteModeForInput(initialInput));
@@ -161,6 +174,10 @@ function PaletteDialog({
   const commandResults = useMemo(
     () => filterCommands(registeredCommands, commandQuery),
     [registeredCommands, commandQuery],
+  );
+  const shortcutsById = useMemo(
+    () => new Map(registeredShortcuts.map((shortcut) => [shortcut.id, shortcut])),
+    [registeredShortcuts],
   );
   const entries = useMemo<readonly Entry[]>(() => {
     if (mode === 'commands') {
@@ -385,6 +402,8 @@ function PaletteDialog({
                 const active = position === activeIndex;
                 if (entry.kind === 'command') {
                   const command = entry.command;
+                  const shortcut = command.shortcutId === undefined ? undefined : shortcutsById.get(command.shortcutId);
+                  const shortcutKeys = shortcut !== undefined && shortcut.keys.length > 0 ? shortcut.keys : undefined;
                   const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(
                     ' — ',
                   );
@@ -402,6 +421,7 @@ function PaletteDialog({
                       role="option"
                       aria-selected={active}
                       aria-label={accessibilityLabel}
+                      aria-keyshortcuts={shortcutKeys === undefined ? undefined : shortcut?.aria}
                       className={styles.row}
                       data-active={active ? 'true' : undefined}
                       onMouseDown={(event) => {
@@ -424,6 +444,11 @@ function PaletteDialog({
                           </span>
                         )}
                       </span>
+                      {shortcutKeys !== undefined && (
+                        <span className={styles.rowShortcut} aria-hidden="true">
+                          <ShortcutKeys keys={shortcutKeys} />
+                        </span>
+                      )}
                     </div>
                   );
                 }

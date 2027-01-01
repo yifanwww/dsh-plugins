@@ -51,6 +51,10 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   flow, then opens a new Session in the added or reused Workspace. Toggle left sidebar uses
   the layout service. Toggle right sidebar appears whenever a session is on screen, including
   a blank new session, and is absent on the no-session hero screen.
+- Shows the current shortcut keys on commands that have a corresponding dsh shortcut: **Go to
+  Settings**, **New session**, **Add workspace**, **Toggle left sidebar** and **Toggle right
+  sidebar**. The display follows live changes from **Settings → Keyboard shortcuts**; commands
+  without a corresponding shortcut, such as **New session in {workspace}**, show none.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
   highlighted session, navigates to the highlighted view or Settings, or runs the
   highlighted action; Escape or an outside press closes the palette and restores focus. IME
@@ -70,7 +74,8 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
    workspace name or path, `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and
    `Enter`, or click a row, to close the palette and navigate or run the action. Select **New
    session** for the current Workspace or **New session in {workspace}** for a specific one.
-   Typing or deleting the leading `>` switches modes and keeps the remaining query text.
+   Commands with a corresponding dsh shortcut show its current keys on the right. Typing or
+   deleting the leading `>` switches modes and keeps the remaining query text.
 
 On Web, first assign shortcuts to **Search sessions in palette** and **Search commands in
 palette** in **Settings → Keyboard shortcuts**.

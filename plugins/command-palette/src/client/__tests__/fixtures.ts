@@ -6,6 +6,7 @@ import type {
   SessionSearchFrame,
   SessionSearchStreamRequest,
   SessionSummary,
+  ShortcutCatalogEntry,
   WorkspaceSnapshot,
   WorkspaceView,
 } from '../types.js';
@@ -176,6 +177,28 @@ export function makeCommandsObservable(initial: readonly PaletteCommand[] = []):
     },
     set: (commands) => {
       snapshot = commands;
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+export interface MutableShortcutCatalog extends ObservableSnapshot<readonly ShortcutCatalogEntry[]> {
+  set(shortcuts: readonly ShortcutCatalogEntry[]): void;
+}
+
+export function makeShortcutCatalog(initial: readonly ShortcutCatalogEntry[] = []): MutableShortcutCatalog {
+  let snapshot = initial;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: (shortcuts) => {
+      snapshot = shortcuts;
       for (const listener of [...listeners]) listener();
     },
   };

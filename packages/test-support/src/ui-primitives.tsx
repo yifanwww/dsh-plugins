@@ -99,6 +99,16 @@ export const Modal: DshPrimitives['Modal'] = function Modal({ open, onClose, tit
   );
 };
 
+export const ShortcutKeys: DshPrimitives['ShortcutKeys'] = function ShortcutKeys({ keys, className }) {
+  return (
+    <span className={className}>
+      {keys.map((key, index) => (
+        <kbd key={index}>{key}</kbd>
+      ))}
+    </span>
+  );
+};
+
 function icon(name: string, defaultSize = 16): IconComponent {
   return function Icon({ size = defaultSize, className }) {
     return <svg data-icon={name} width={size} height={size} className={className} aria-hidden={true} />;

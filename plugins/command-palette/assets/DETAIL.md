@@ -9,6 +9,7 @@ Settings**, **New session** in the current workspace, **New session in {workspac
 registered workspace, **Add workspace**, **Toggle left sidebar** and **Toggle right
 sidebar**; type to filter and press Enter to navigate or run it. Toggle right sidebar is
 available while a session is on screen, including a blank new session. Typing or deleting
-the leading `>` switches modes and keeps the remaining text.
+the leading `>` switches modes and keeps the remaining text. Commands with a corresponding
+shortcut show its current keys on the right, and rebinding it in Settings updates them.
 
 ![Placeholder illustration for the planned palette](preview.svg)
