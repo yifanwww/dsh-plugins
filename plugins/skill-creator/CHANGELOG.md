@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 (2027-01-01)
+
+### Changed
+
+- The bundled guidance now covers supporting files and testing: the agent adds scripts,
+  references, or assets only when they help, checks trigger descriptions against realistic
+  requests and near misses, and tries non-trivial skills with a fresh subagent when warranted.
+- Skill drafts now stay within the requested scope, ask only questions that change the skill,
+  and keep model and `/name` invocation enabled unless you ask to restrict them. Unrelated
+  edits preserve an existing skill's invocation settings.
+
 ## 0.2.2 (2026-12-29)
 
 ### Added
