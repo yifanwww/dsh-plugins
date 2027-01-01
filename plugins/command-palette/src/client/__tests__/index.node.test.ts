@@ -7,10 +7,34 @@ function translate(template: string, params: Record<string, unknown> = {}): stri
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''));
 }
 
+interface RegisteredShortcut {
+  id: string;
+  label: () => string;
+  aliases: readonly string[];
+  defaults: Record<string, unknown>;
+  regions: readonly string[];
+  modals: readonly string[];
+  resolve(context: { modal: string | null }): {
+    status: string;
+    reason?: string;
+    run?: () => void;
+  };
+}
+
+interface RegisteredCommand {
+  id: string;
+  title: string;
+  current: boolean;
+  canRun(): boolean;
+  run(): void;
+}
+
 describe('command palette client wiring', () => {
-  test('registers the shortcut, dictionaries and overlay, and gates opening on modals', () => {
+  test('registers both shortcuts, commands, dictionaries and overlay, and gates opening on modals', () => {
     const scripts = scriptedSearchClient();
     const openSession = vi.fn();
+    const selectPanel = vi.fn();
+    const openSettings = vi.fn();
     const cleanup: Array<void | (() => void)> = [];
     const registeredShortcuts: Array<Record<string, unknown>> = [];
     const registeredLocales: Array<{ namespace: string; dictionaries: unknown }> = [];
@@ -19,7 +43,19 @@ describe('command palette client wiring', () => {
       effect(effect: () => void | (() => void)) {
         cleanup.push(effect());
       },
+      get(name: string) {
+        return name === 'settingsNavigation' ? { open: openSettings } : undefined;
+      },
       slots: {
+        entriesOfSlot() {
+          return [
+            { options: { id: 'plugins', order: 0, label: 'Plugins' } },
+            { options: { id: 'git-history', order: 30, label: 'Git History' } },
+          ];
+        },
+        subscribe() {
+          return () => {};
+        },
         inject(_owner: string, callback: () => void | (() => void)) {
           cleanup.push(callback());
         },
@@ -36,6 +72,9 @@ describe('command palette client wiring', () => {
         bind() {
           return (key: keyof typeof en, params?: Record<string, unknown>) => translate(en[key], params);
         },
+        subscribe() {
+          return () => {};
+        },
       },
       shortcuts: {
         register(command: Record<string, unknown>) {
@@ -45,34 +84,44 @@ describe('command palette client wiring', () => {
       },
       sessions: scripts.client,
       uiWorkspace: { openSession },
+      layout: {
+        selectPanel,
+        panelInfo: {
+          getSnapshot: () => ({ activePanelId: 'plugins' }),
+          subscribe: () => () => {},
+        },
+      },
     };
 
-    expect(inject).toEqual(['slots', 'locale', 'shortcuts', 'sessions', 'uiWorkspace']);
+    expect(inject).toEqual(['slots', 'locale', 'shortcuts', 'sessions', 'uiWorkspace', 'layout']);
     apply(ctx as never);
 
     expect(registeredLocales).toEqual([{ namespace: NS, dictionaries: { en, zh } }]);
-    expect(registeredShortcuts).toHaveLength(1);
-    const shortcut = registeredShortcuts[0] as {
-      id: string;
-      label: () => string;
-      aliases: readonly string[];
-      defaults: Record<string, unknown>;
-      modals: readonly string[];
-      resolve(context: { modal: string | null }): {
-        status: string;
-        reason?: string;
-        run?: () => void;
-      };
-    };
-    expect(shortcut.id).toBe('palette.searchSessions');
-    expect(shortcut.label()).toBe('Search sessions in palette');
-    expect(shortcut.aliases).toEqual(['command palette', 'session search', 'quick open']);
-    expect(shortcut.defaults).toEqual({
+    expect(registeredShortcuts).toHaveLength(2);
+    const sessionShortcut = registeredShortcuts[0] as unknown as RegisteredShortcut;
+    const commandShortcut = registeredShortcuts[1] as unknown as RegisteredShortcut;
+
+    expect(sessionShortcut.id).toBe('palette.searchSessions');
+    expect(sessionShortcut.label()).toBe('Search sessions in palette');
+    expect(sessionShortcut.aliases).toEqual(['command palette', 'session search', 'quick open']);
+    expect(sessionShortcut.defaults).toEqual({
       'desktop:macos': { code: 'KeyK', modifiers: ['primary', 'shift'] },
       'desktop:windows': { code: 'KeyK', modifiers: ['primary', 'shift'] },
       'desktop:linux': { code: 'KeyK', modifiers: ['primary', 'shift'] },
     });
-    expect(shortcut.modals).toEqual(['commandPalette']);
+    expect(sessionShortcut.regions).toEqual(['page', 'editable']);
+    expect(sessionShortcut.modals).toEqual(['commandPalette']);
+
+    expect(commandShortcut.id).toBe('palette.searchCommands');
+    expect(commandShortcut.label()).toBe('Search commands in palette');
+    expect(commandShortcut.aliases).toEqual(['command palette', 'command search', 'quick commands', 'go to']);
+    expect(commandShortcut.defaults).toEqual({
+      'desktop:macos': { code: 'KeyP', modifiers: ['primary', 'shift'] },
+      'desktop:windows': { code: 'KeyP', modifiers: ['primary', 'shift'] },
+      'desktop:linux': { code: 'KeyP', modifiers: ['primary', 'shift'] },
+    });
+    expect(commandShortcut.regions).toEqual(['page', 'editable']);
+    expect(commandShortcut.modals).toEqual(['commandPalette']);
 
     expect(registeredSlots).toHaveLength(1);
     const slot = registeredSlots[0] as {
@@ -81,8 +130,17 @@ describe('command palette client wiring', () => {
         id: string;
         locale: string;
         inject: () => {
-          palette: { getSnapshot(): { open: boolean } };
+          palette: {
+            getSnapshot(): {
+              open: boolean;
+              mode: string;
+              initialInput: string;
+            };
+          };
           sessions: unknown;
+          commands: {
+            getSnapshot(): readonly RegisteredCommand[];
+          };
           openSession(id: string): void;
         };
       };
@@ -95,18 +153,69 @@ describe('command palette client wiring', () => {
     });
     const injected = slot.options.inject();
     expect(injected.sessions).toBe(scripts.client);
+
+    const commands = injected.commands.getSnapshot();
+    expect(commands.map((command) => command.title)).toEqual(['Go to Plugins', 'Go to Git History', 'Go to Settings']);
+    expect(commands.map((command) => command.current)).toEqual([true, false, false]);
+    expect(commands[0]?.canRun()).toBe(true);
+    commands[0]?.run();
+    expect(selectPanel).toHaveBeenCalledWith('plugins');
+    commands[2]?.run();
+    expect(openSettings).toHaveBeenCalledWith({ section: 'general' });
+
     injected.openSession('session-1');
     expect(openSession).toHaveBeenCalledWith('session-1');
 
-    expect(shortcut.resolve({ modal: 'other' })).toEqual({
+    expect(sessionShortcut.resolve({ modal: 'other' })).toEqual({
       status: 'blocked',
       reason: 'Close the open dialog first',
     });
-    const open = shortcut.resolve({ modal: null });
-    expect(open.status).toBe('handled');
-    open.run?.();
-    expect(injected.palette.getSnapshot().open).toBe(true);
-    const closeInsidePalette = shortcut.resolve({ modal: 'commandPalette' });
+    expect(commandShortcut.resolve({ modal: 'other' })).toEqual({
+      status: 'blocked',
+      reason: 'Close the open dialog first',
+    });
+
+    const openSessions = sessionShortcut.resolve({ modal: null });
+    expect(openSessions.status).toBe('handled');
+    openSessions.run?.();
+    expect(injected.palette.getSnapshot()).toMatchObject({
+      open: true,
+      mode: 'sessions',
+      initialInput: '',
+    });
+
+    const switchToCommands = commandShortcut.resolve({ modal: 'commandPalette' });
+    expect(switchToCommands.status).toBe('handled');
+    switchToCommands.run?.();
+    expect(injected.palette.getSnapshot()).toMatchObject({
+      open: true,
+      mode: 'commands',
+      initialInput: '>',
+    });
+
+    const closeCommands = commandShortcut.resolve({ modal: 'commandPalette' });
+    expect(closeCommands.status).toBe('handled');
+    closeCommands.run?.();
+    expect(injected.palette.getSnapshot().open).toBe(false);
+
+    const openCommands = commandShortcut.resolve({ modal: null });
+    expect(openCommands.status).toBe('handled');
+    openCommands.run?.();
+    expect(injected.palette.getSnapshot()).toMatchObject({
+      open: true,
+      mode: 'commands',
+      initialInput: '>',
+    });
+
+    const switchToSessions = sessionShortcut.resolve({ modal: 'commandPalette' });
+    switchToSessions.run?.();
+    expect(injected.palette.getSnapshot()).toMatchObject({
+      open: true,
+      mode: 'sessions',
+      initialInput: '',
+    });
+
+    const closeInsidePalette = sessionShortcut.resolve({ modal: 'commandPalette' });
     expect(closeInsidePalette.status).toBe('handled');
     closeInsidePalette.run?.();
     expect(injected.palette.getSnapshot().open).toBe(false);

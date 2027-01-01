@@ -6,7 +6,9 @@ import {
   IconSearchOutlineMedium,
   Modal,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { PaletteController } from './palette-controller.js';
+import { filterCommands } from './command-search.js';
+import type { PaletteCommand } from './command-registry.js';
+import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
 import { metadataSegments, snippetSegments } from './highlight.js';
 import type { TextSegment } from './highlight.js';
 import type { PaletteTranslate } from './messages.js';
@@ -17,6 +19,7 @@ import type {
   SessionId,
   SessionListState,
   SessionSearchClient,
+  ObservableSnapshot,
   SnapshotSelectorHook,
   WorkspaceSnapshot,
 } from './types.js';
@@ -26,6 +29,7 @@ import styles from './CommandPaletteOverlay.module.css';
 export interface CommandPaletteOverlayInjected {
   readonly palette: PaletteController;
   readonly sessions: SessionSearchClient;
+  readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
   readonly openSession: (sessionId: SessionId) => void;
 }
 
@@ -37,6 +41,7 @@ export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjecte
 
 type Entry =
   | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
+  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
   | { readonly key: '__more__'; readonly kind: 'more' };
 
 function Segments({ segments }: { readonly segments: readonly TextSegment[] }): ReactNode {
@@ -86,21 +91,39 @@ function statusText(state: SessionSearchState, resultCount: number, hasMore: boo
   return t('statusCount', { count: resultCount });
 }
 
+interface PaletteDialogProps extends CommandPaletteOverlayProps {
+  readonly initialInput: string;
+  readonly requestId: number;
+}
+
 function PaletteDialog({
   palette,
   sessions,
+  commands: commandRegistry,
   openSession,
   useSessions,
   useWorkspaces,
   t,
-}: CommandPaletteOverlayProps): ReactNode {
+  initialInput,
+  requestId,
+}: PaletteDialogProps): ReactNode {
   const search = useSessionSearch(sessions);
   const sessionList = useSessions((snapshot) => snapshot);
   const workspaceSnapshot = useWorkspaces((snapshot) => snapshot);
-  const [rawQuery, setRawQuery] = useState('');
+  const registeredCommands = useSyncExternalStore(
+    commandRegistry.subscribe,
+    commandRegistry.getSnapshot,
+    commandRegistry.getSnapshot,
+  );
+  const [rawQuery, setRawQuery] = useState(initialInput);
+  const [mode, setMode] = useState<PaletteMode>(() => paletteModeForInput(initialInput));
+  const [commandQuery, setCommandQuery] = useState(() =>
+    paletteModeForInput(initialInput) === 'commands' ? initialInput.slice(COMMAND_PREFIX.length) : '',
+  );
   const [composing, setComposing] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeRef = useRef<HTMLElement | null>(null);
+  const requestIdRef = useRef(requestId);
   const listId = useId();
   const optionId = (index: number): string => `${listId}-option-${index}`;
 
@@ -113,24 +136,55 @@ function PaletteDialog({
   const local = useMemo(() => matchSessionMetadata(index, query), [index, query]);
   const results = useMemo(
     () => deriveSearchResults(local, search.state, search.state.visibleLimit),
-    [local, search.state.items, search.state.hasMore, search.state.visibleLimit],
+    [
+      local,
+      search.state.query,
+      search.state.status,
+      search.state.items,
+      search.state.hasMore,
+      search.state.complete,
+      search.state.visibleLimit,
+    ],
+  );
+  const commandResults = useMemo(
+    () => filterCommands(registeredCommands, commandQuery),
+    [registeredCommands, commandQuery],
   );
   const entries = useMemo<readonly Entry[]>(() => {
+    if (mode === 'commands') {
+      return commandResults.map((command) => ({
+        key: `command:${command.id}`,
+        kind: 'command',
+        command,
+      }));
+    }
     const sessionEntries: Entry[] = results.items.map((result) => ({
       key: `session:${result.id}`,
       kind: 'session',
       result,
     }));
     return results.hasMore ? [...sessionEntries, { key: '__more__', kind: 'more' }] : sessionEntries;
-  }, [results]);
+  }, [mode, commandResults, results]);
 
   const foundIndex = activeKey === null ? -1 : entries.findIndex((entry) => entry.key === activeKey);
   const activeIndex = entries.length === 0 ? -1 : foundIndex >= 0 ? foundIndex : 0;
-  const hasQuery = query !== '';
-  const hasResults = results.items.length > 0;
-  const loading = search.state.status === 'loading';
-  const tone = statusTone(search.state, hasResults);
-  const status = hasQuery ? statusText(search.state, results.items.length, results.hasMore, t) : '';
+  const hasSessionQuery = query !== '';
+  const showContent = mode === 'commands' || hasSessionQuery;
+  const loading = mode === 'sessions' && search.state.status === 'loading';
+  const tone =
+    mode === 'commands'
+      ? commandResults.length === 0
+        ? 'warning'
+        : 'muted'
+      : statusTone(search.state, results.items.length > 0);
+  const status =
+    mode === 'commands'
+      ? commandResults.length === 0
+        ? t('statusNoCommands')
+        : t('statusCount', { count: commandResults.length })
+      : hasSessionQuery
+        ? statusText(search.state, results.items.length, results.hasMore, t)
+        : '';
 
   useEffect(() => {
     const active = activeRef.current;
@@ -150,6 +204,12 @@ function PaletteDialog({
         search.showMore();
         return;
       }
+      if (entry.kind === 'command') {
+        if (!entry.command.canRun()) return;
+        palette.close();
+        entry.command.run();
+        return;
+      }
       palette.close();
       openSession(entry.result.id);
     },
@@ -159,12 +219,22 @@ function PaletteDialog({
   const applyQuery = useCallback(
     (value: string): void => {
       const sanitized = sanitizeSearchQuery(value);
+      const nextMode = paletteModeForInput(sanitized);
       setRawQuery(sanitized);
+      setMode(nextMode);
+      setCommandQuery(nextMode === 'commands' ? sanitized.slice(COMMAND_PREFIX.length) : '');
       setActiveKey(null);
-      search.setQuery(sanitized);
+      palette.setMode(nextMode);
+      search.setQuery(nextMode === 'sessions' ? sanitized : '');
     },
-    [search],
+    [palette, search],
   );
+
+  useEffect(() => {
+    if (requestIdRef.current === requestId) return;
+    requestIdRef.current = requestId;
+    applyQuery(initialInput);
+  }, [applyQuery, initialInput, requestId]);
 
   const onInputChange = (value: string): void => {
     if (composing) {
@@ -232,12 +302,12 @@ function PaletteDialog({
           className={styles.input}
           type="text"
           role="combobox"
-          aria-label={t('searchLabel')}
+          aria-label={mode === 'commands' ? t('searchCommandsLabel') : t('searchLabel')}
           aria-expanded={entries.length > 0}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          placeholder={t('placeholder')}
+          placeholder={mode === 'commands' ? t('placeholderCommands') : t('placeholder')}
           value={rawQuery}
           spellCheck={false}
           autoComplete="off"
@@ -263,7 +333,7 @@ function PaletteDialog({
         </button>
       </div>
 
-      {!hasQuery ? (
+      {!showContent ? (
         <div className={styles.intro}>
           <span className={styles.introGlyph} aria-hidden="true">
             <IconSearchOutlineMedium size={22} />
@@ -273,14 +343,19 @@ function PaletteDialog({
       ) : (
         <>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>{t('sessions')}</h2>
+            <h2 className={styles.sectionTitle}>{mode === 'commands' ? t('commands') : t('sessions')}</h2>
           </div>
           <div className={styles.statusRow} data-tone={tone} role="status" aria-live="polite">
             <span className={styles.statusText}>{status}</span>
           </div>
           <div className={styles.body}>
             {entries.length > 0 && (
-              <div id={listId} className={styles.list} role="listbox" aria-label={t('resultsLabel')}>
+              <div
+                id={listId}
+                className={styles.list}
+                role="listbox"
+                aria-label={mode === 'commands' ? t('commandResultsLabel') : t('resultsLabel')}
+              >
                 {entries.map((entry, position) => {
                   const active = position === activeIndex;
                   if (entry.kind === 'more') {
@@ -315,6 +390,61 @@ function PaletteDialog({
                         </span>
                         <span className={styles.moreLabel}>{t('showMore')}</span>
                       </button>
+                    );
+                  }
+                  if (entry.kind === 'command') {
+                    const command = entry.command;
+                    const accessibilityLabel = [
+                      command.title,
+                      t('navigationKind'),
+                      ...(command.current ? [t('currentView')] : []),
+                    ].join(' — ');
+                    return (
+                      <div
+                        key={entry.key}
+                        id={optionId(position)}
+                        ref={
+                          active
+                            ? (node) => {
+                                activeRef.current = node;
+                              }
+                            : undefined
+                        }
+                        role="option"
+                        aria-selected={active}
+                        aria-label={accessibilityLabel}
+                        className={styles.row}
+                        data-active={active ? 'true' : undefined}
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                        }}
+                        onMouseMove={() => {
+                          setActive(entry.key);
+                        }}
+                        onClick={() => {
+                          activate(entry);
+                        }}
+                      >
+                        <span className={styles.activeMarker} aria-hidden="true">
+                          {active && <IconChevronRightOutlineRegular size={14} />}
+                        </span>
+                        <span className={styles.rowContent}>
+                          <span className={styles.rowTitle}>
+                            <Segments segments={metadataSegments(command.title, commandQuery)} />
+                          </span>
+                          <span className={styles.rowMeta}>
+                            <span>{t('navigationKind')}</span>
+                            {command.current && (
+                              <>
+                                <span className={styles.metaDot} aria-hidden="true">
+                                  ·
+                                </span>
+                                <span className={styles.currentView}>{t('currentView')}</span>
+                              </>
+                            )}
+                          </span>
+                        </span>
+                      </div>
                     );
                   }
                   const result = entry.result;
@@ -416,5 +546,5 @@ function PaletteDialog({
 export function CommandPaletteOverlay(props: CommandPaletteOverlayProps): ReactNode {
   const snapshot = useSyncExternalStore(props.palette.subscribe, props.palette.getSnapshot, props.palette.getSnapshot);
   if (!snapshot.open) return null;
-  return <PaletteDialog {...props} />;
+  return <PaletteDialog {...props} initialInput={snapshot.initialInput} requestId={snapshot.requestId} />;
 }

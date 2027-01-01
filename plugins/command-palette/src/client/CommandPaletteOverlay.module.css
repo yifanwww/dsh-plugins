@@ -235,6 +235,10 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.currentView {
+  color: var(--dsw-alias-brand-primary);
+}
+
 .metaDot {
   margin: 0 5px;
   color: var(--dsw-alias-label-secondary);

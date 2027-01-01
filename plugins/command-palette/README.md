@@ -1,9 +1,10 @@
 # Command palette
 
-Search sessions from a keyboard palette with Desktop `Ctrl+Shift+K` (`Cmd+Shift+K` on
-macOS). The palette is in private development: session search is implemented, while
-planned command search (`Ctrl+Shift+P` with a leading `>`) and switching modes by typing or
-deleting `>` are still planned.
+Search sessions and jump to views from a keyboard palette with Desktop `Ctrl+Shift+K`
+(`Cmd+Shift+K` on macOS) for session search and `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS)
+for command search. The palette is in private development: session search, **Go to**
+commands generated from current sidebar views and **Go to Settings** are implemented;
+palette-owned action commands such as New session are still planned.
 
 ## Install
 
@@ -30,9 +31,18 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   deduplicated by session.
 - Shows content snippets with highlighted terms, a **Show more** row instead of flooding
   the list, and explicit loading, indexing, metadata-only, no-match and error states.
+- Opens command search in the same palette from **Search commands in palette**, with Desktop
+  default `primary+shift+CodeP` and the same Web binding caveat. A leading `>` in the shared
+  input switches to command search; deleting `>` switches back while preserving the
+  remaining text.
+- Lists **Go to** commands generated from the current `sidebar.panellist` registrations,
+  including unpinned panels and panels added by other plugins, plus **Go to Settings** when
+  Settings navigation is available. The list updates while the palette is open, marks the
+  current view, and filters and ranks destinations locally without contacting the Host.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
-  highlighted session, Escape or an outside press closes the palette and restores focus.
-  IME composition is not interrupted by search or navigation keys.
+  highlighted session or navigates to the highlighted view or Settings, Escape or an outside
+  press closes the palette and restores focus. IME composition is not interrupted by search
+  or navigation keys and switches mode only when it commits.
 
 ## Usage
 
@@ -41,14 +51,23 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
 3. Use `↑`/`↓` and `Enter`, or click a row, to open the session. The matched message is not
    scrolled to or highlighted.
 4. Use **Show more** when session results have additional rows.
+5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
+   leading `>` into session search. Type part of a view name or `settings`; use `↑`/`↓` and
+   `Enter`, or click a row, to close the palette and select that view or open Settings.
+   Typing or deleting the leading `>` switches modes and keeps the remaining query text.
 
-On Web, first assign a shortcut to **Search sessions in palette** in
-**Settings → Keyboard shortcuts**.
+On Web, first assign shortcuts to **Search sessions in palette** and **Search commands in
+palette** in **Settings → Keyboard shortcuts**.
 
 ## Limitations
 
-- Only session search is implemented. Command search, including **Go to** entries for views
-  and Settings, its `Ctrl+Shift+P` shortcut and the leading `>` mode switch are planned.
+- Palette-owned action commands such as New session and Toggle left sidebar are not
+  implemented yet; command search currently contains Go to view and Go to Settings entries.
+- **Go to Settings** opens top-level Settings, not a specific Settings section.
+- Commands from other plugins are not accepted; only current sidebar panel registrations and
+  Settings are surfaced.
+- A session query beginning with `>` cannot be searched literally because the leading
+  character switches to command search.
 - Opening a content hit opens its session; message-level jump and highlighting are outside
   this slice.
 - Archived sessions are excluded and there is no archived filter. Workspace files and
@@ -59,7 +78,8 @@ On Web, first assign a shortcut to **Search sessions in palette** in
 ## Development
 
 The implementation lives under `src/client/`: local matching and result merging in
-`session-search.ts`, the Host stream state machine in `search-controller.ts`, and the
+`session-search.ts`, the Host stream state machine in `search-controller.ts`, the private
+Go to registry in `command-registry.ts`, command ranking in `command-search.ts`, and the
 overlay in `CommandPaletteOverlay.tsx`. Run these commands from the
 [workspace root](../../docs/development.md).
 

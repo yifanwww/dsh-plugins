@@ -6,7 +6,14 @@ import { en } from '../messages.js';
 import type { PaletteTranslate } from '../messages.js';
 import { PaletteController } from '../palette-controller.js';
 import type { SessionListState, WorkspaceSnapshot } from '../types.js';
-import { createSearchHarness, makeSessionList, makeWorkspaceSnapshot, scriptedSearchClient } from './fixtures.js';
+import {
+  createSearchHarness,
+  makeCommand,
+  makeCommandsObservable,
+  makeSessionList,
+  makeWorkspaceSnapshot,
+  scriptedSearchClient,
+} from './fixtures.js';
 
 const t: PaletteTranslate = (key, params = {}) =>
   en[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''));
@@ -18,10 +25,12 @@ function props(
   sessions: CommandPaletteOverlayProps['sessions'],
   sessionList: SessionListState,
   workspaceSnapshot: WorkspaceSnapshot,
+  commands: CommandPaletteOverlayProps['commands'] = makeCommandsObservable(),
 ): CommandPaletteOverlayProps {
   return {
     palette,
     sessions,
+    commands,
     openSession,
     useSessions: (selector) => selector(sessionList),
     useWorkspaces: (selector) => selector(workspaceSnapshot),
@@ -268,5 +277,185 @@ describe('command palette overlay', () => {
     expect(harness.calls).toHaveLength(1);
     expect(harness.calls[0]?.request.query).toBe('alpha');
     expect(screen.getByRole('option', { name: /Alpha guide/ })).toBeTruthy();
+  });
+
+  test('opens command search with >, filters Go to entries and runs a panel after closing', async () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const runPlugins = vi.fn(() => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:panel:plugins',
+        title: 'Go to Plugins',
+        target: 'Plugins',
+        keywords: ['plugins'],
+        current: true,
+        run: runPlugins,
+      }),
+      makeCommand({
+        id: 'goto:panel:git-history',
+        title: 'Go to Git History',
+        target: 'Git History',
+        keywords: ['git-history'],
+      }),
+      makeCommand({
+        id: 'goto:settings',
+        title: 'Go to Settings',
+        target: 'Settings',
+        keywords: ['settings'],
+      }),
+    ]);
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    expect((input as HTMLInputElement).value).toBe('>');
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(screen.getByRole('option', { name: 'Go to Plugins — Navigation — Current view' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('3 shown');
+
+    fireEvent.change(input, { target: { value: '>git' } });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Go to Git HistoryNavigation']);
+    await advance(500);
+    expect(harness.calls).toHaveLength(0);
+
+    fireEvent.change(input, { target: { value: '>plugins' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(runPlugins).toHaveBeenCalledTimes(1);
+  });
+
+  test('runs Go to Settings after closing the palette', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const runSettings = vi.fn(() => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:settings',
+        title: 'Go to Settings',
+        target: 'Settings',
+        keywords: ['settings'],
+        run: runSettings,
+      }),
+    ]);
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>settings' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(runSettings).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps the palette open when a command becomes unavailable before activation', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const run = vi.fn();
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:panel:plugins',
+        title: 'Go to Plugins',
+        target: 'Plugins',
+        canRun: () => false,
+        run,
+      }),
+    ]);
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  test('switches modes from a leading > while preserving text and cancels Host search', async () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:panel:alpha',
+        title: 'Go to Alpha',
+        target: 'Alpha',
+      }),
+    ]);
+    palette.open();
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search sessions' });
+    fireEvent.change(input, { target: { value: 'alpha' } });
+    expect(harness.calls).toHaveLength(0);
+    await advance(150);
+    expect(harness.calls).toHaveLength(1);
+    const firstSignal = harness.calls[0]?.signal;
+
+    fireEvent.change(input, { target: { value: '>alpha' } });
+    expect((input as HTMLInputElement).value).toBe('>alpha');
+    expect(screen.getByRole('combobox', { name: 'Search commands' })).toBe(input);
+    expect(palette.getSnapshot().mode).toBe('commands');
+    expect(firstSignal?.aborted).toBe(true);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: /Go to Alpha/ })).toBeTruthy();
+    await advance(500);
+    expect(harness.calls).toHaveLength(1);
+
+    fireEvent.change(input, { target: { value: 'alpha' } });
+    expect(screen.getByRole('combobox', { name: 'Search sessions' })).toBe(input);
+    expect(palette.getSnapshot().mode).toBe('sessions');
+    await advance(150);
+    expect(harness.calls).toHaveLength(2);
+    expect(harness.calls[1]?.request.query).toBe('alpha');
+    expect(screen.getByRole('option', { name: /Alpha guide/ })).toBeTruthy();
+  });
+
+  test('switches to command mode only when a composing > commits', async () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'goto:panel:alpha',
+        title: 'Go to Alpha',
+        target: 'Alpha',
+      }),
+    ]);
+    palette.open();
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search sessions' });
+
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '>alpha' } });
+    expect(palette.getSnapshot().mode).toBe('sessions');
+    expect(screen.getByRole('combobox', { name: 'Search sessions' })).toBe(input);
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    await advance(300);
+    expect(harness.calls).toHaveLength(0);
+
+    fireEvent.compositionEnd(input, { data: '>alpha' });
+    expect(palette.getSnapshot().mode).toBe('commands');
+    expect(screen.getByRole('combobox', { name: 'Search commands' })).toBe(input);
+    expect(screen.getByRole('option', { name: /Go to Alpha/ })).toBeTruthy();
+    expect(harness.calls).toHaveLength(0);
+  });
+
+  test('updates command results when registrations change while open', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const commands = makeCommandsObservable([
+      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
+    ]);
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+
+    act(() => {
+      commands.set([
+        makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
+        makeCommand({ id: 'goto:panel:notes', title: 'Go to Notes', target: 'Notes' }),
+      ]);
+    });
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(screen.getByRole('option', { name: /Go to Notes/ })).toBeTruthy();
   });
 });

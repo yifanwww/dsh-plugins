@@ -1,4 +1,6 @@
+import type { PaletteCommand } from '../command-registry.js';
 import type {
+  ObservableSnapshot,
   SessionListState,
   SessionSearchClient,
   SessionSearchFrame,
@@ -142,5 +144,39 @@ export function makeWorkspaceSnapshot(
       sessionIds: workspace.sessionIds ?? [],
     })),
     archivedSessionIds,
+  };
+}
+
+export function makeCommand(overrides: Partial<PaletteCommand> & Pick<PaletteCommand, 'id' | 'title'>): PaletteCommand {
+  return {
+    target: overrides.title,
+    keywords: [],
+    kind: 'navigate',
+    current: false,
+    canRun: () => true,
+    run: () => {},
+    ...overrides,
+  };
+}
+
+export interface MutableCommands extends ObservableSnapshot<readonly PaletteCommand[]> {
+  set(commands: readonly PaletteCommand[]): void;
+}
+
+export function makeCommandsObservable(initial: readonly PaletteCommand[] = []): MutableCommands {
+  let snapshot = initial;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: (commands) => {
+      snapshot = commands;
+      for (const listener of [...listeners]) listener();
+    },
   };
 }

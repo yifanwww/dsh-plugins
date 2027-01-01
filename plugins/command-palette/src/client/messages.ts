@@ -2,11 +2,15 @@ export const NS = 'commandPalette';
 
 export type PaletteMessageKey =
   | 'sessionSearchOpen'
+  | 'commandSearchOpen'
   | 'blockedDialog'
   | 'title'
   | 'searchLabel'
+  | 'searchCommandsLabel'
   | 'placeholder'
+  | 'placeholderCommands'
   | 'sessions'
+  | 'commands'
   | 'emptyHint'
   | 'statusLoading'
   | 'statusUnavailable'
@@ -14,6 +18,7 @@ export type PaletteMessageKey =
   | 'statusIncomplete'
   | 'statusError'
   | 'statusNoMatches'
+  | 'statusNoCommands'
   | 'statusCount'
   | 'showMore'
   | 'untitled'
@@ -21,17 +26,27 @@ export type PaletteMessageKey =
   | 'defaultWorkspace'
   | 'close'
   | 'resultsLabel'
+  | 'commandResultsLabel'
+  | 'goToPanel'
+  | 'goToSettings'
+  | 'settingsDestination'
+  | 'navigationKind'
+  | 'currentView'
   | 'hintNavigate'
   | 'hintOpen'
   | 'hintClose';
 
 export const en: Record<PaletteMessageKey, string> = {
   sessionSearchOpen: 'Search sessions in palette',
+  commandSearchOpen: 'Search commands in palette',
   blockedDialog: 'Close the open dialog first',
   title: 'Command palette',
   searchLabel: 'Search sessions',
+  searchCommandsLabel: 'Search commands',
   placeholder: 'Search sessions by title, workspace, ID or message content',
+  placeholderCommands: 'Search commands and Go to views',
   sessions: 'Sessions',
+  commands: 'Commands',
   emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
   statusLoading: 'Searching sessions…',
   statusUnavailable: 'Message search is unavailable. Showing title, workspace and ID matches only.',
@@ -39,6 +54,7 @@ export const en: Record<PaletteMessageKey, string> = {
   statusIncomplete: 'Some session history is not indexed yet.',
   statusError: 'Message search failed. Showing available metadata matches only.',
   statusNoMatches: 'No sessions found.',
+  statusNoCommands: 'No commands found.',
   statusCount: '{count} shown',
   showMore: 'Show more',
   untitled: 'Untitled',
@@ -46,6 +62,12 @@ export const en: Record<PaletteMessageKey, string> = {
   defaultWorkspace: 'Default workspace',
   close: 'Close command palette',
   resultsLabel: 'Session results',
+  commandResultsLabel: 'Command results',
+  goToPanel: 'Go to {name}',
+  goToSettings: 'Go to Settings',
+  settingsDestination: 'Settings',
+  navigationKind: 'Navigation',
+  currentView: 'Current view',
   hintNavigate: 'Navigate',
   hintOpen: 'Open',
   hintClose: 'Close',
@@ -53,11 +75,15 @@ export const en: Record<PaletteMessageKey, string> = {
 
 export const zh: Record<PaletteMessageKey, string> = {
   sessionSearchOpen: '在面板中搜索会话',
+  commandSearchOpen: '在面板中搜索命令',
   blockedDialog: '请先关闭当前对话框',
   title: '命令面板',
   searchLabel: '搜索会话',
+  searchCommandsLabel: '搜索命令',
   placeholder: '按标题、工作区、ID 或消息内容搜索会话',
+  placeholderCommands: '搜索命令和可前往的视图',
   sessions: '会话',
+  commands: '命令',
   emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
   statusLoading: '正在搜索会话…',
   statusUnavailable: '消息全文搜索不可用，仅显示标题、工作区和 ID 匹配结果。',
@@ -65,6 +91,7 @@ export const zh: Record<PaletteMessageKey, string> = {
   statusIncomplete: '部分会话历史尚未建立索引。',
   statusError: '消息搜索失败，仅显示可用的元数据匹配结果。',
   statusNoMatches: '未找到会话。',
+  statusNoCommands: '未找到命令。',
   statusCount: '已显示 {count} 个',
   showMore: '显示更多',
   untitled: '未命名',
@@ -72,6 +99,12 @@ export const zh: Record<PaletteMessageKey, string> = {
   defaultWorkspace: '默认工作区',
   close: '关闭命令面板',
   resultsLabel: '会话结果',
+  commandResultsLabel: '命令结果',
+  goToPanel: '前往 {name}',
+  goToSettings: '前往设置',
+  settingsDestination: '设置',
+  navigationKind: '导航',
+  currentView: '当前视图',
   hintNavigate: '选择',
   hintOpen: '打开',
   hintClose: '关闭',
