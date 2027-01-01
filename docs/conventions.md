@@ -319,9 +319,11 @@ Before tagging or pushing, ask the developer to review the new version and chang
 their confirmation. Tag the release commit using the full package name required by the
 [release workflow](../.github/workflows/release.yml), for example `@dshai/composer-focus_v0.3.0`.
 
-Pushing the tag runs the release workflow. Confirm that the workflow completes successfully, then
-report the tag and run; do not wait for the new version to appear on npm. The developer verifies
-the published package on the registry.
+Pushing the tag runs the release workflow. GitHub does not create push events when more than three
+tags are pushed at once, so push release tags individually or in batches of at most three to
+trigger every run; see [GitHub's push event documentation](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push).
+Confirm that the workflow completes successfully, then report the tag and run; do not wait for the
+new version to appear on npm. The developer verifies the published package on the registry.
 
 Use the [starter's README](../templates/plugin/README.md#install) from the first commit, even
 while the plugin is private. Show the npm package name in the CLI and Desktop installation
