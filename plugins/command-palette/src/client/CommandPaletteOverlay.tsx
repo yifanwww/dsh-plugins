@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CompositionEvent as ReactCompositionEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import {
-  IconChevronRightOutlineRegular,
-  IconCloseOutlineMedium,
-  IconSearchOutlineMedium,
-  Modal,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconCloseOutlineMedium, IconSearchOutlineMedium, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { filterCommands } from './command-search.js';
 import type { PaletteCommand } from './command-registry.js';
 import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
@@ -105,7 +100,7 @@ function statusText(state: SessionSearchState, resultCount: number, hasMore: boo
     return state.progress?.state === 'indexing' ? t('statusIndexing') : t('statusIncomplete');
   }
   if (resultCount === 0 && !hasMore) return t('statusNoMatches');
-  return t('statusCount', { count: resultCount });
+  return '';
 }
 
 interface PaletteDialogProps extends CommandPaletteOverlayProps {
@@ -198,7 +193,7 @@ function PaletteDialog({
     mode === 'commands'
       ? commandResults.length === 0
         ? t('statusNoCommands')
-        : t('statusCount', { count: commandResults.length })
+        : ''
       : hasSessionQuery
         ? statusText(search.state, results.items.length, results.hasMore, t)
         : '';
@@ -358,113 +353,50 @@ function PaletteDialog({
           <p className={styles.introText}>{t('emptyHint')}</p>
         </div>
       ) : (
-        <>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>{mode === 'commands' ? t('commands') : t('sessions')}</h2>
-          </div>
-          <div className={styles.statusRow} data-tone={tone} role="status" aria-live="polite">
-            <span className={styles.statusText}>{status}</span>
-          </div>
-          <div className={styles.body}>
-            {entries.length > 0 && (
-              <div
-                id={listId}
-                className={styles.list}
-                role="listbox"
-                aria-label={mode === 'commands' ? t('commandResultsLabel') : t('resultsLabel')}
-              >
-                {entries.map((entry, position) => {
-                  const active = position === activeIndex;
-                  if (entry.kind === 'more') {
-                    return (
-                      <button
-                        key={entry.key}
-                        id={optionId(position)}
-                        ref={
-                          active
-                            ? (node) => {
-                                activeRef.current = node;
-                              }
-                            : undefined
-                        }
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        className={styles.moreRow}
-                        data-active={active ? 'true' : undefined}
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                        }}
-                        onMouseMove={() => {
-                          setActive(entry.key);
-                        }}
-                        onClick={() => {
-                          activate(entry);
-                        }}
-                      >
-                        <span className={styles.activeMarker} aria-hidden="true">
-                          {active && <IconChevronRightOutlineRegular size={14} />}
-                        </span>
-                        <span className={styles.moreLabel}>{t('showMore')}</span>
-                      </button>
-                    );
-                  }
-                  if (entry.kind === 'command') {
-                    const command = entry.command;
-                    const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(
-                      ' — ',
-                    );
-                    return (
-                      <div
-                        key={entry.key}
-                        id={optionId(position)}
-                        ref={
-                          active
-                            ? (node) => {
-                                activeRef.current = node;
-                              }
-                            : undefined
-                        }
-                        role="option"
-                        aria-selected={active}
-                        aria-label={accessibilityLabel}
-                        className={styles.row}
-                        data-active={active ? 'true' : undefined}
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                        }}
-                        onMouseMove={() => {
-                          setActive(entry.key);
-                        }}
-                        onClick={() => {
-                          activate(entry);
-                        }}
-                      >
-                        <span className={styles.activeMarker} aria-hidden="true">
-                          {active && <IconChevronRightOutlineRegular size={14} />}
-                        </span>
-                        <span className={styles.rowContent}>
-                          <span className={styles.rowTitle}>
-                            <Segments segments={metadataSegments(command.title, commandQuery)} />
-                          </span>
-                          {command.current && (
-                            <span className={styles.rowMeta}>
-                              <span className={styles.currentView}>{t('currentView')}</span>
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    );
-                  }
-                  const result = entry.result;
-                  const title = result.title || t('untitled');
-                  const workspace = result.workspace || t('noWorkspace');
-                  const hasSnippet =
-                    result.field !== undefined &&
-                    result.field !== 'title' &&
-                    result.snippet !== undefined &&
-                    result.snippet !== '';
-                  const accessibilityLabel = [title, workspace, ...(hasSnippet ? [result.snippet as string] : [])].join(
+        <div className={styles.body}>
+          {entries.length > 0 && (
+            <div
+              id={listId}
+              className={styles.list}
+              role="listbox"
+              aria-label={mode === 'commands' ? t('commandResultsLabel') : t('resultsLabel')}
+            >
+              {entries.map((entry, position) => {
+                const active = position === activeIndex;
+                if (entry.kind === 'more') {
+                  return (
+                    <button
+                      key={entry.key}
+                      id={optionId(position)}
+                      ref={
+                        active
+                          ? (node) => {
+                              activeRef.current = node;
+                            }
+                          : undefined
+                      }
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={styles.moreRow}
+                      data-active={active ? 'true' : undefined}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                      }}
+                      onMouseMove={() => {
+                        setActive(entry.key);
+                      }}
+                      onClick={() => {
+                        activate(entry);
+                      }}
+                    >
+                      <span className={styles.moreLabel}>{t('showMore')}</span>
+                    </button>
+                  );
+                }
+                if (entry.kind === 'command') {
+                  const command = entry.command;
+                  const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(
                     ' — ',
                   );
                   return (
@@ -493,59 +425,112 @@ function PaletteDialog({
                         activate(entry);
                       }}
                     >
-                      <span className={styles.activeMarker} aria-hidden="true">
-                        {active && <IconChevronRightOutlineRegular size={14} />}
-                      </span>
                       <span className={styles.rowContent}>
                         <span className={styles.rowTitle}>
-                          <Segments segments={metadataSegments(title, query)} />
+                          <Segments segments={metadataSegments(command.title, commandQuery)} />
                         </span>
-                        <span className={styles.rowMeta}>
-                          <span className={styles.workspace}>
-                            <Segments segments={metadataSegments(workspace, query)} />
+                        {command.current && (
+                          <span className={styles.rowMeta}>
+                            <span className={styles.currentView}>{t('currentView')}</span>
                           </span>
-                          {hasSnippet && (
-                            <>
-                              <span className={styles.metaDot} aria-hidden="true">
-                                ·
-                              </span>
-                              <span className={styles.snippet}>
-                                <Segments
-                                  segments={snippetSegments(
-                                    result.snippet as string,
-                                    result.highlights ?? [],
-                                    result.field as NonNullable<SessionSearchResult['field']>,
-                                  )}
-                                />
-                              </span>
-                            </>
-                          )}
-                        </span>
+                        )}
                       </span>
                     </div>
                   );
-                })}
-              </div>
-            )}
-            {loading && entries.length === 0 && <SkeletonRows />}
-          </div>
-        </>
+                }
+                const result = entry.result;
+                const title = result.title || t('untitled');
+                const workspace = result.workspace || t('noWorkspace');
+                const hasSnippet =
+                  result.field !== undefined &&
+                  result.field !== 'title' &&
+                  result.snippet !== undefined &&
+                  result.snippet !== '';
+                const accessibilityLabel = [title, workspace, ...(hasSnippet ? [result.snippet as string] : [])].join(
+                  ' — ',
+                );
+                return (
+                  <div
+                    key={entry.key}
+                    id={optionId(position)}
+                    ref={
+                      active
+                        ? (node) => {
+                            activeRef.current = node;
+                          }
+                        : undefined
+                    }
+                    role="option"
+                    aria-selected={active}
+                    aria-label={accessibilityLabel}
+                    className={styles.row}
+                    data-active={active ? 'true' : undefined}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onMouseMove={() => {
+                      setActive(entry.key);
+                    }}
+                    onClick={() => {
+                      activate(entry);
+                    }}
+                  >
+                    <span className={styles.rowContent}>
+                      <span className={styles.rowTitle}>
+                        <Segments segments={metadataSegments(title, query)} />
+                      </span>
+                      <span className={styles.rowMeta}>
+                        <span className={styles.workspace}>
+                          <Segments segments={metadataSegments(workspace, query)} />
+                        </span>
+                        {hasSnippet && (
+                          <>
+                            <span className={styles.metaDot} aria-hidden="true">
+                              ·
+                            </span>
+                            <span className={styles.snippet}>
+                              <Segments
+                                segments={snippetSegments(
+                                  result.snippet as string,
+                                  result.highlights ?? [],
+                                  result.field as NonNullable<SessionSearchResult['field']>,
+                                )}
+                              />
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {loading && entries.length === 0 && <SkeletonRows />}
+        </div>
       )}
 
-      <div className={styles.footer} aria-hidden="true">
-        <span className={styles.hint}>
-          <kbd className={styles.key}>↑</kbd>
-          <kbd className={styles.key}>↓</kbd>
-          {t('hintNavigate')}
-        </span>
-        <span className={styles.hint}>
-          <kbd className={styles.key}>Enter</kbd>
-          {t('hintOpen')}
-        </span>
-        <span className={styles.hint}>
-          <kbd className={styles.key}>Esc</kbd>
-          {t('hintClose')}
-        </span>
+      <div className={styles.footer}>
+        {status !== '' && (
+          <div className={styles.statusRow} data-tone={tone} role="status" aria-live="polite">
+            <span className={styles.statusText}>{status}</span>
+          </div>
+        )}
+        <div className={styles.hints} aria-hidden="true">
+          <span className={styles.hint}>
+            <kbd className={styles.key}>↑</kbd>
+            <kbd className={styles.key}>↓</kbd>
+            {t('hintNavigate')}
+          </span>
+          <span className={styles.hint}>
+            <kbd className={styles.key}>Enter</kbd>
+            {t('hintOpen')}
+          </span>
+          <span className={styles.hint}>
+            <kbd className={styles.key}>Esc</kbd>
+            {t('hintClose')}
+          </span>
+        </div>
       </div>
     </Modal>
   );

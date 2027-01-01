@@ -9,8 +9,6 @@ export type PaletteMessageKey =
   | 'searchCommandsLabel'
   | 'placeholder'
   | 'placeholderCommands'
-  | 'sessions'
-  | 'commands'
   | 'emptyHint'
   | 'statusLoading'
   | 'statusUnavailable'
@@ -19,7 +17,6 @@ export type PaletteMessageKey =
   | 'statusError'
   | 'statusNoMatches'
   | 'statusNoCommands'
-  | 'statusCount'
   | 'showMore'
   | 'untitled'
   | 'noWorkspace'
@@ -51,8 +48,6 @@ export const en: Record<PaletteMessageKey, string> = {
   searchCommandsLabel: 'Search commands',
   placeholder: 'Search sessions by title, workspace, ID or message content',
   placeholderCommands: 'Search commands, views and actions',
-  sessions: 'Sessions',
-  commands: 'Commands',
   emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
   statusLoading: 'Searching sessions…',
   statusUnavailable: 'Message search is unavailable. Showing title, workspace and ID matches only.',
@@ -61,7 +56,6 @@ export const en: Record<PaletteMessageKey, string> = {
   statusError: 'Message search failed. Showing available metadata matches only.',
   statusNoMatches: 'No sessions found.',
   statusNoCommands: 'No commands found.',
-  statusCount: '{count} shown',
   showMore: 'Show more',
   untitled: 'Untitled',
   noWorkspace: 'No workspace',
@@ -94,8 +88,6 @@ export const zh: Record<PaletteMessageKey, string> = {
   searchCommandsLabel: '搜索命令',
   placeholder: '按标题、工作区、ID 或消息内容搜索会话',
   placeholderCommands: '搜索命令、视图和操作',
-  sessions: '会话',
-  commands: '命令',
   emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
   statusLoading: '正在搜索会话…',
   statusUnavailable: '消息全文搜索不可用，仅显示标题、工作区和 ID 匹配结果。',
@@ -104,7 +96,6 @@ export const zh: Record<PaletteMessageKey, string> = {
   statusError: '消息搜索失败，仅显示可用的元数据匹配结果。',
   statusNoMatches: '未找到会话。',
   statusNoCommands: '未找到命令。',
-  statusCount: '已显示 {count} 个',
   showMore: '显示更多',
   untitled: '未命名',
   noWorkspace: '无工作区',

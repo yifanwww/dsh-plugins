@@ -192,6 +192,8 @@ describe('command palette overlay', () => {
     expect(options[0]?.querySelector('mark')?.textContent).toBe('Alpha');
     expect(options[1]?.querySelector('mark')?.textContent).toBe('alpha');
     expect(options[0]?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(close).not.toHaveBeenCalled();
 
     fireEvent.keyDown(input, { key: 'ArrowDown' });
@@ -325,7 +327,8 @@ describe('command palette overlay', () => {
     expect((input as HTMLInputElement).value).toBe('>');
     expect(screen.getAllByRole('option')).toHaveLength(3);
     expect(screen.getByRole('option', { name: 'Go to Plugins — Current view' })).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toBe('3 shown');
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
 
     fireEvent.change(input, { target: { value: '>git' } });
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Go to Git History']);
