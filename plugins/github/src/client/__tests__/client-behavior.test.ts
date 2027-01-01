@@ -98,6 +98,6 @@ test('registers matching English and Chinese dictionaries', () => {
 test('browser requests stay relative to the page', () => {
   for (const [name, route] of Object.entries(ROUTES)) {
     expect(route.startsWith('/'), `${name} must not be root-relative`).toBe(false);
-    expect(route, `${name} must address this plugin`).toMatch(/^api\/dsh-plugin-github\//);
+    expect(route, `${name} must address this plugin`).toMatch(/^api\/dshai\/github\//);
   }
 });

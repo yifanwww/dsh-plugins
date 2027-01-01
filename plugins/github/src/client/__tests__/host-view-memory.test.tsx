@@ -44,7 +44,7 @@ test('opens the remembered repository and saves the welcome page to the Host', a
   const saves: unknown[] = [];
   const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes('dsh-plugin-github/view')) {
+    if (url.includes('dshai/github/view')) {
       if (init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as { view: unknown };
         saves.push(body.view);
@@ -52,7 +52,7 @@ test('opens the remembered repository and saves the welcome page to the Host', a
       }
       return jsonResponse({ ok: true, view: { repository: 'octo/demo', home: false } });
     }
-    if (url.includes('dsh-plugin-github/state')) {
+    if (url.includes('dshai/github/state')) {
       return jsonResponse({
         ok: true,
         configured: true,
@@ -60,7 +60,7 @@ test('opens the remembered repository and saves the welcome page to the Host', a
         gh: { status: 'ready', message: null, signIn: null },
       });
     }
-    if (url.includes('dsh-plugin-github/items')) {
+    if (url.includes('dshai/github/items')) {
       return jsonResponse({
         ok: true,
         items: [issue],
@@ -81,7 +81,7 @@ test('opens the remembered repository and saves the welcome page to the Host', a
   const getViews = () =>
     fetchMock.mock.calls.filter(
       ([input, init]) =>
-        String(input).includes('dsh-plugin-github/view') && (init as RequestInit | undefined)?.method !== 'POST',
+        String(input).includes('dshai/github/view') && (init as RequestInit | undefined)?.method !== 'POST',
     );
   expect(getViews()).toHaveLength(1);
 

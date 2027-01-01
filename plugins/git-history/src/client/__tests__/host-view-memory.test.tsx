@@ -60,7 +60,7 @@ test('restores the remembered workspace and saves navigation changes for the Hos
   const saves: unknown[] = [];
   const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes('dsh-plugin-git-history/view')) {
+    if (url.includes('dshai/git-history/view')) {
       if (init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as { view: unknown };
         saves.push(body.view);
@@ -68,10 +68,10 @@ test('restores the remembered workspace and saves navigation changes for the Hos
       }
       return jsonResponse({ ok: true, view: storedView });
     }
-    if (url.includes('dsh-plugin-git-history/state')) {
+    if (url.includes('dshai/git-history/state')) {
       return jsonResponse({ ok: true, settings, workspaces: [workspace] });
     }
-    if (url.includes('dsh-plugin-git-history/commits')) return jsonResponse(page);
+    if (url.includes('dshai/git-history/commits')) return jsonResponse(page);
     return jsonResponse({ ok: false, error: { code: 'invalid-request', message: `unexpected ${url}` } });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -85,7 +85,7 @@ test('restores the remembered workspace and saves navigation changes for the Hos
   const getViews = () =>
     fetchMock.mock.calls.filter(
       ([input, init]) =>
-        String(input).includes('dsh-plugin-git-history/view') && (init as RequestInit | undefined)?.method !== 'POST',
+        String(input).includes('dshai/git-history/view') && (init as RequestInit | undefined)?.method !== 'POST',
     );
   expect(getViews()).toHaveLength(1);
 

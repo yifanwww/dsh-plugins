@@ -47,7 +47,7 @@ function installPanel(): ReturnType<typeof vi.fn<(input: unknown, init?: Request
   };
   const fetchMock = vi.fn(async (input: unknown) => {
     const url = String(input);
-    if (url.includes('dsh-plugin-github/state')) {
+    if (url.includes('dshai/github/state')) {
       return jsonResponse({
         ok: true,
         configured: true,
@@ -55,7 +55,7 @@ function installPanel(): ReturnType<typeof vi.fn<(input: unknown, init?: Request
         gh: { status: 'ready', message: null, signIn: null },
       });
     }
-    if (url.includes('dsh-plugin-github/items')) {
+    if (url.includes('dshai/github/items')) {
       return jsonResponse({
         ok: true,
         items: [issue, pull],
@@ -65,7 +65,7 @@ function installPanel(): ReturnType<typeof vi.fn<(input: unknown, init?: Request
         fetchedAt: '2026-01-02T00:00:00Z',
       });
     }
-    if (url.includes('dsh-plugin-github/detail')) return jsonResponse({ ok: true, ...detail });
+    if (url.includes('dshai/github/detail')) return jsonResponse({ ok: true, ...detail });
     return jsonResponse({ ok: false, error: { code: 'internal', message: `unexpected ${url}` } });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -93,7 +93,7 @@ test('shows Issues and Pull requests as separate views without Needs me or a typ
   expect(await screen.findByText('Add the feature')).toBeTruthy();
   expect(screen.queryByText('Fix the crash')).toBeNull();
   expect(screen.getByRole('button', { name: 'Pull requests' }).getAttribute('aria-pressed')).toBe('true');
-  const itemRequests = fetchMock.mock.calls.filter(([input]) => String(input).includes('dsh-plugin-github/items'));
+  const itemRequests = fetchMock.mock.calls.filter(([input]) => String(input).includes('dshai/github/items'));
   expect(itemRequests).toHaveLength(1);
 });
 

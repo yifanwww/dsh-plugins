@@ -104,6 +104,7 @@ describe('settings storage', () => {
 describe('settings route', () => {
   test('reads and updates settings through the authenticated route', async () => {
     const route = createSettingsRoute(directory);
+    expect(SETTINGS_ROUTE).toBe('/api/dshai/mermaid/settings');
     expect(route.path).toBe(SETTINGS_ROUTE);
     expect(route.methods).toEqual(['GET', 'POST']);
     expect(route.requestBody).toBe('buffered');

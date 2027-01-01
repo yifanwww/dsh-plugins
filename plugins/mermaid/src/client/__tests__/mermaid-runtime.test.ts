@@ -37,7 +37,7 @@ test('loads the same-origin runtime once while pending and reuses its API afterw
   const script = scripts()[0];
   expect(script).toBeDefined();
   expect(script?.async).toBe(true);
-  expect(script?.src).toMatch(/\/dsh-mermaid\/runtime\.js$/);
+  expect(script?.src).toMatch(/\/plugin-assets\/dshai\/mermaid\/runtime\.js$/);
   expect(loader.load()).toBe(first);
 
   (globalThis as { mermaid?: unknown }).mermaid = api;

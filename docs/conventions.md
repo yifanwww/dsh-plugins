@@ -15,7 +15,7 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Plugin assets             | Files displayed or read at runtime live under `assets/`     | `assets/DETAIL.md`                                                 |
 
 The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
-routes, CSS classes and storage keys use the plugin's own stable identifiers.
+CSS classes and storage keys use the plugin's own stable identifiers.
 
 Plugin assets live under `assets/`: Plugin Manager detail documents (`meta.detail`) and their
 images, bundled skill bodies and other files a plugin displays or reads at runtime. Reference
@@ -43,6 +43,13 @@ Runtime source lives under `src/host/` for the Host, `src/client/` for the brows
 path, so Host code can resolve resources relative to `import.meta.dirname`, as Skill creator does.
 The browser build bundles `src/client/` and the browser's `src/shared/` imports into one
 `lib/client.js`.
+
+## Host route paths
+
+Browser-callable Host routes use `/api/dshai/<slug>/<resource>` on the Host. Their browser
+constants use the same path without the leading slash so requests follow the page's base URL.
+Anonymous static plugin assets use `/plugin-assets/dshai/<slug>/<file>`. Route paths are separate
+from package names, storage namespaces and other stable plugin identifiers.
 
 ## Runtime imports
 

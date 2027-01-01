@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS: Readonly<MermaidSettings> = Object.freeze({
 });
 
 /** Document-relative authenticated route path used by the browser. */
-export const SETTINGS_PATH = 'api/dsh-plugin-mermaid/settings';
+export const SETTINGS_PATH = 'api/dshai/mermaid/settings';
 
 /** Root-relative route path registered by the Host. */
 export const SETTINGS_ROUTE = `/${SETTINGS_PATH}`;

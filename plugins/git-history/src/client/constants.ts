@@ -8,10 +8,10 @@ export const BUNDLE_NAME = '@dshai/git-history';
 // Document-relative on purpose: DSH serves the page with `<base href="./">`,
 // so these follow a deployment mounted under a path prefix.
 export const ROUTES = Object.freeze({
-  state: 'api/dsh-plugin-git-history/state',
-  settings: 'api/dsh-plugin-git-history/settings',
-  commits: 'api/dsh-plugin-git-history/commits',
-  view: 'api/dsh-plugin-git-history/view',
+  state: 'api/dshai/git-history/state',
+  settings: 'api/dshai/git-history/settings',
+  commits: 'api/dshai/git-history/commits',
+  view: 'api/dshai/git-history/view',
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({ initialLoadSize: 300, loadMoreSize: 300 });

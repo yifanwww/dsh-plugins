@@ -9,6 +9,7 @@ test('serves the bundled Mermaid runtime from the same origin', async () => {
   const runtime = 'globalThis.mermaid = { initialize() {}, render() {} };';
   const route = createRuntimeRoute(async () => runtime);
 
+  expect(RUNTIME_PATH).toBe('/plugin-assets/dshai/mermaid/runtime.js');
   expect(route.kind).toBe('exact');
   expect(route.path).toBe(RUNTIME_PATH);
   expect(route.auth).toBe('anonymous');

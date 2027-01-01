@@ -1,9 +1,9 @@
 import type { NotificationConfig, ToggleDefinition } from './types.js';
 
 export const NS = 'os-notify';
-export const ROUTE = '/api/dsh-plugin-os-notify/config';
+export const ROUTE = '/api/dshai/os-notify/config';
 /** The Host route a Desktop notification click calls to bring the window forward. */
-export const FOCUS_ROUTE = '/api/dsh-plugin-os-notify/focus-window';
+export const FOCUS_ROUTE = '/api/dshai/os-notify/focus-window';
 /** The dsh slot that shows a bundle's own settings on its Plugins page. */
 export const SETTINGS_SLOT = 'plugins.bundle.config';
 /** This plugin's bundle key in the settings slot. */

@@ -26,7 +26,7 @@ export const name = 'os-notify';
 export const inject = ['connection'];
 
 /** The route the browser half reads and writes. */
-export const ROUTE = '/api/dsh-plugin-os-notify/config';
+export const ROUTE = '/api/dshai/os-notify/config';
 
 const STORAGE_NAMESPACE = 'dsh-plugin-os-notify';
 const LEGACY_STORAGE_NAMESPACE = 'dsh-plugin-notify';

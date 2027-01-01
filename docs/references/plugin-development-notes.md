@@ -204,7 +204,8 @@ version gating and their rows are active. The live client slot tree contains Fin
 `shell.overlay`, Mermaid in `conversation.chat.markdown.fence`, Git History and GitHub in
 `main` and `sidebar.panellist`, the `plugin-settings` section from settings-plugins, and both
 settings cards in `settings.plugins.card`; the sidebar shows GitHub and Git History, and
-`GET /dsh-mermaid/runtime.js` returns 200. Git History reads directories through
+`GET /dsh-mermaid/runtime.js` returned 200 (the route is now
+`/plugin-assets/dshai/mermaid/runtime.js`). Git History reads directories through
 `ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`, and OS
 Notifications injects `uiSession:sessionStatus`, as the 0.4 upgrade guides require.
 

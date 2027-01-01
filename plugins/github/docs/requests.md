@@ -7,7 +7,7 @@ Actions that change GitHub content happen on GitHub.
 ## Route contract
 
 Keep [host routes](../src/host/index.ts) and [client paths](../src/client/constants.ts) aligned under
-`/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
+`/api/dshai/github/`. The page uses document-relative paths to preserve a deployment prefix.
 
 | Request                    | Inputs and result                                                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

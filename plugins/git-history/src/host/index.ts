@@ -33,10 +33,10 @@ export const inject = ['connection'];
 
 /** Browser-callable Host routes. */
 export const ROUTES = Object.freeze({
-  state: '/api/dsh-plugin-git-history/state',
-  settings: '/api/dsh-plugin-git-history/settings',
-  commits: '/api/dsh-plugin-git-history/commits',
-  view: '/api/dsh-plugin-git-history/view',
+  state: '/api/dshai/git-history/state',
+  settings: '/api/dshai/git-history/settings',
+  commits: '/api/dshai/git-history/commits',
+  view: '/api/dshai/git-history/view',
 });
 
 const WORKSPACE_CONCURRENCY = 4;

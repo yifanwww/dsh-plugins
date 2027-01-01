@@ -11,7 +11,7 @@ import type { SpawnOptions } from 'node:child_process';
 import { jsonResponse } from '@dshai/host/http';
 
 /** The authenticated route the browser half calls to surface the Desktop window. */
-export const FOCUS_ROUTE = '/api/dsh-plugin-os-notify/focus-window';
+export const FOCUS_ROUTE = '/api/dshai/os-notify/focus-window';
 
 /** The official Desktop deep link that restores and focuses the main window. */
 const DESKTOP_OPEN_URL = 'dsh://open';

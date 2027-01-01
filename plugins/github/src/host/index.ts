@@ -41,11 +41,11 @@ export const inject = ['connection'];
 
 /** Browser-callable Host routes. */
 export const ROUTES = Object.freeze({
-  state: '/api/dsh-plugin-github/state',
-  settings: '/api/dsh-plugin-github/settings',
-  items: '/api/dsh-plugin-github/items',
-  detail: '/api/dsh-plugin-github/detail',
-  view: '/api/dsh-plugin-github/view',
+  state: '/api/dshai/github/state',
+  settings: '/api/dshai/github/settings',
+  items: '/api/dshai/github/items',
+  detail: '/api/dshai/github/detail',
+  view: '/api/dshai/github/view',
 });
 
 const STORAGE_NAMESPACE = 'dsh-plugin-github';

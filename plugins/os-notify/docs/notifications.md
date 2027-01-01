@@ -25,7 +25,7 @@ returns its unsubscribe function.
 The page constructs a `Notification` with the session title or a shortened ID and a unique tag.
 A click requests page focus, opens the session through `uiWorkspace` and closes the notification.
 On every Desktop click it also sends an authenticated, fire-and-forget `POST` to
-`/api/dsh-plugin-os-notify/focus-window`; the renderer's focus state at notification-click time is
+`/api/dshai/os-notify/focus-window`; the renderer's focus state at notification-click time is
 not reliable enough to gate the request. Opening the session stays local and synchronous, so a
 missing `uiWorkspace` or a removed session behaves as before even if focus cannot be restored.
 
@@ -66,7 +66,7 @@ observer then use the older values until the store reloads. See the
 [ordering example](../../../docs/tech-debt.md#notification-settings-after-a-save).
 
 [The host](../src/host/index.ts) registers authenticated GET and POST handlers at
-`/api/dsh-plugin-os-notify/config`. The file is `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`.
+`/api/dshai/os-notify/config`. The file is `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`.
 The shared [`host` storage helper](../../../packages/host/README.md#storage) supplies the JSON
 reads and atomic writes; this plugin keeps its normalization and legacy fallback. The writer
 requests mode `0600` for its temporary sibling, then renames it into place.

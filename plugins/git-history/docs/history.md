@@ -5,7 +5,7 @@ The workspace registry determines which directories can be queried.
 
 ## From workspace to commit page
 
-[Host routes](../src/host/index.ts) use the prefix `/api/dsh-plugin-git-history/`. The
+[Host routes](../src/host/index.ts) use the prefix `/api/dshai/git-history/`. The
 [client paths](../src/client/constants.ts) omit the leading slash so they follow the page's base URL.
 
 | Request                              | Host behavior                                                                                                                                                                                  |
