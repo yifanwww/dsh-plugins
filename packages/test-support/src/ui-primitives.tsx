@@ -7,15 +7,7 @@
  * plugins. Component tests otherwise use real React, real plugin components,
  * and jsdom; this is the external runtime boundary they replace.
  */
-import {
-  createElement,
-  forwardRef,
-  useEffect,
-  useRef,
-  type ChangeEvent,
-  type ComponentProps,
-  type ReactElement,
-} from 'react';
+import { forwardRef, useEffect, useRef, type ComponentProps, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 
 type DshPrimitives = typeof import('@deepseek-ai/dsh-client-ui-primitives');
@@ -27,7 +19,12 @@ export const Button: DshPrimitives['Button'] = forwardRef<HTMLButtonElement, Omi
   { variant: _variant, size: _size, icon, type = 'button', ...props },
   ref,
 ) {
-  return createElement('button', { ...props, ref, type }, icon, props.children);
+  return (
+    <button {...props} ref={ref} type={type}>
+      {icon}
+      {props.children}
+    </button>
+  );
 });
 
 export const Switch: DshPrimitives['Switch'] = function Switch({
@@ -40,18 +37,20 @@ export const Switch: DshPrimitives['Switch'] = function Switch({
   autoFocus,
   describedBy,
 }) {
-  return createElement('input', {
-    type: 'checkbox',
-    role: 'switch',
-    'aria-label': label,
-    'aria-describedby': describedBy,
-    checked,
-    disabled,
-    title,
-    className,
-    autoFocus,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.currentTarget.checked),
-  });
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      aria-label={label}
+      aria-describedby={describedBy}
+      checked={checked}
+      disabled={disabled}
+      title={title}
+      className={className}
+      autoFocus={autoFocus}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+    />
+  );
 };
 
 type ModalProps = ComponentProps<DshPrimitives['Modal']>;
@@ -84,36 +83,25 @@ export const Modal: DshPrimitives['Modal'] = function Modal({ open, onClose, tit
   }, [open]);
   if (!open) return null;
   return createPortal(
-    createElement(
-      'div',
-      { 'data-test-modal-root': '' },
-      createElement('div', {
-        'data-test-modal-mask': '',
-        'aria-hidden': true,
-        onClick: () => {
+    <div data-test-modal-root="">
+      <div
+        data-test-modal-mask=""
+        aria-hidden={true}
+        onClick={() => {
           close.current();
-        },
-      }),
-      createElement(
-        'div',
-        {
-          ref: dialog,
-          className,
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-label': title,
-          tabIndex: -1,
-        },
-        children,
-      ),
-    ),
+        }}
+      />
+      <div ref={dialog} className={className} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+        {children}
+      </div>
+    </div>,
     document.body,
   );
 };
 
 function icon(name: string, defaultSize = 16): IconComponent {
   return function Icon({ size = defaultSize, className }) {
-    return createElement('svg', { 'data-icon': name, width: size, height: size, className, 'aria-hidden': true });
+    return <svg data-icon={name} width={size} height={size} className={className} aria-hidden={true} />;
   };
 }
 
@@ -142,11 +130,5 @@ export const LinkIconRegular: DshPrimitives['LinkIconRegular'] = function LinkIc
   size = 14,
   className,
 }) {
-  return createElement('svg', {
-    'data-icon': `link-${kind}`,
-    width: size,
-    height: size,
-    className,
-    'aria-hidden': true,
-  });
+  return <svg data-icon={`link-${kind}`} width={size} height={size} className={className} aria-hidden={true} />;
 };
