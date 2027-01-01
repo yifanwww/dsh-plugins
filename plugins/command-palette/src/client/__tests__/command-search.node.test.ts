@@ -14,6 +14,10 @@ function createRegistry(options: {
   readonly activePanelId?: string | null;
   readonly settings?: SettingsNavigationService;
   readonly selectPanel?: (panelId: string) => void;
+  readonly newSession?: () => void;
+  readonly addWorkspace?: () => void;
+  readonly toggleLeftSidebar?: () => void;
+  readonly canAddWorkspace?: () => boolean;
 }) {
   let panels = [...(options.panels ?? [])];
   let activePanelId = options.activePanelId ?? null;
@@ -21,7 +25,12 @@ function createRegistry(options: {
   const panelListeners = new Set<() => void>();
   const activeListeners = new Set<() => void>();
   const localeListeners = new Set<() => void>();
+  const directoryFlowListeners = new Set<() => void>();
   const selectPanel = options.selectPanel ?? vi.fn<(panelId: string) => void>();
+  const newSession = options.newSession ?? vi.fn();
+  const addWorkspace = options.addWorkspace ?? vi.fn();
+  const toggleLeftSidebar = options.toggleLeftSidebar ?? vi.fn();
+  const canAddWorkspace = options.canAddWorkspace ?? (() => false);
   const registry = new CommandRegistry({
     t,
     readPanels: () => panels,
@@ -44,14 +53,27 @@ function createRegistry(options: {
         localeListeners.delete(listener);
       };
     },
+    subscribeDirectoryFlow: (listener) => {
+      directoryFlowListeners.add(listener);
+      return () => {
+        directoryFlowListeners.delete(listener);
+      };
+    },
     getSettingsNavigation: () => settings,
     selectPanel,
+    newSession,
+    addWorkspace,
+    toggleLeftSidebar,
+    canAddWorkspace,
   });
   const disconnect = registry.connect();
   return {
     registry,
     disconnect,
     selectPanel,
+    newSession,
+    addWorkspace,
+    toggleLeftSidebar,
     snapshot: () => registry.getSnapshot(),
     setPanels: (next: readonly SidebarPanelRegistration[]) => {
       panels = [...next];
@@ -66,6 +88,9 @@ function createRegistry(options: {
     },
     notifyLocale: () => {
       for (const listener of [...localeListeners]) listener();
+    },
+    notifyDirectoryFlow: () => {
+      for (const listener of [...directoryFlowListeners]) listener();
     },
   };
 }
@@ -92,6 +117,8 @@ describe('Go to command registry', () => {
       'goto:panel:github',
       'goto:panel:git-history',
       'goto:settings',
+      'action:newSession',
+      'action:toggleLeftSidebar',
     ]);
     expect(commands.map((command) => command.title)).toEqual([
       'Go to Plugins',
@@ -100,11 +127,22 @@ describe('Go to command registry', () => {
       'Go to GitHub',
       'Go to Git History',
       'Go to Settings',
+      'New session',
+      'Toggle left sidebar',
     ]);
-    expect(commands.map((command) => command.current)).toEqual([false, false, false, true, false, false]);
-    expect(commands.every((command) => command.kind === 'navigate')).toBe(true);
+    expect(commands.map((command) => command.current)).toEqual([false, false, false, true, false, false, false, false]);
+    expect(commands.map((command) => command.kind)).toEqual([
+      'navigate',
+      'navigate',
+      'navigate',
+      'navigate',
+      'navigate',
+      'navigate',
+      'action',
+      'action',
+    ]);
     expect(commands[0]?.keywords).toContain('plugins');
-    expect(commands.at(-1)?.target).toBe('Settings');
+    expect(commands[5]?.target).toBe('Settings');
   });
 
   test('adds Settings only while settingsNavigation is available and opens its general section', () => {
@@ -112,11 +150,15 @@ describe('Go to command registry', () => {
     const setup = createRegistry({
       panels: [{ id: 'plugins', order: 0, label: 'Plugins' }],
     });
-    expect(setup.snapshot().map((command) => command.id)).toEqual(['goto:panel:plugins']);
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'goto:panel:plugins',
+      'action:newSession',
+      'action:toggleLeftSidebar',
+    ]);
 
     setup.setSettings({ open });
     const withSettings = setup.snapshot();
-    const settings = withSettings.at(-1);
+    const settings = withSettings.find((command) => command.id === 'goto:settings');
     expect(settings).toMatchObject({
       id: 'goto:settings',
       title: 'Go to Settings',
@@ -128,7 +170,103 @@ describe('Go to command registry', () => {
     expect(open).toHaveBeenCalledWith({ section: 'general' });
 
     setup.setSettings(undefined);
-    expect(setup.snapshot().map((command) => command.id)).toEqual(['goto:panel:plugins']);
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'goto:panel:plugins',
+      'action:newSession',
+      'action:toggleLeftSidebar',
+    ]);
+  });
+
+  test('adds Toggle right sidebar only while an on-screen session exists and runs the service', () => {
+    let sessionId: string | undefined = 'session-1';
+    const listeners = new Set<() => void>();
+    const mounted = {
+      getSnapshot: () => sessionId,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+    const notify = (): void => {
+      for (const listener of [...listeners]) listener();
+    };
+    const toggleExpanded = vi.fn();
+    const setup = createRegistry({ panels: [] });
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+
+    const detach = setup.registry.attachSidebarRight({ mounted, toggleExpanded });
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:toggleLeftSidebar',
+      'action:toggleRightSidebar',
+    ]);
+    const action = setup.snapshot().find((command) => command.id === 'action:toggleRightSidebar');
+    expect(action).toMatchObject({
+      title: 'Toggle right sidebar',
+      target: 'Toggle right sidebar',
+      kind: 'action',
+      current: false,
+    });
+    expect(action?.canRun()).toBe(true);
+    action?.run();
+    expect(toggleExpanded).toHaveBeenCalledTimes(1);
+
+    sessionId = undefined;
+    notify();
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+
+    sessionId = 'blank-session';
+    notify();
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:toggleLeftSidebar',
+      'action:toggleRightSidebar',
+    ]);
+
+    detach();
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+  });
+
+  test('adds New session, Add workspace while the directory flow is available, and Toggle left sidebar', () => {
+    let flowAvailable = false;
+    const newSession = vi.fn();
+    const addWorkspace = vi.fn();
+    const toggleLeftSidebar = vi.fn();
+    const setup = createRegistry({
+      panels: [],
+      newSession,
+      addWorkspace,
+      toggleLeftSidebar,
+      canAddWorkspace: () => flowAvailable,
+    });
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+    const newSessionAction = setup.snapshot().find((command) => command.id === 'action:newSession');
+    const toggleLeftAction = setup.snapshot().find((command) => command.id === 'action:toggleLeftSidebar');
+    expect(newSessionAction).toMatchObject({ title: 'New session', kind: 'action' });
+    expect(toggleLeftAction).toMatchObject({ title: 'Toggle left sidebar', kind: 'action' });
+    newSessionAction?.run();
+    toggleLeftAction?.run();
+    expect(newSession).toHaveBeenCalledTimes(1);
+    expect(toggleLeftSidebar).toHaveBeenCalledTimes(1);
+
+    flowAvailable = true;
+    setup.notifyDirectoryFlow();
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:addWorkspace',
+      'action:toggleLeftSidebar',
+    ]);
+    const addAction = setup.snapshot().find((command) => command.id === 'action:addWorkspace');
+    expect(addAction).toMatchObject({ title: 'Add workspace', kind: 'action' });
+    expect(addAction?.canRun()).toBe(true);
+    addAction?.run();
+    expect(addWorkspace).toHaveBeenCalledTimes(1);
+
+    flowAvailable = false;
+    setup.notifyDirectoryFlow();
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
   });
 
   test('refreshes panels, current view and localized labels on source changes', () => {
@@ -144,7 +282,12 @@ describe('Go to command registry', () => {
       { id: 'notes', order: 5, label: () => label },
     ]);
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(setup.snapshot().map((command) => command.title)).toEqual(['Go to Plugins', 'Go to Notes']);
+    expect(setup.snapshot().map((command) => command.title)).toEqual([
+      'Go to Plugins',
+      'Go to Notes',
+      'New session',
+      'Toggle left sidebar',
+    ]);
 
     setup.setActivePanelId('notes');
     expect(listener).toHaveBeenCalledTimes(2);
@@ -153,7 +296,12 @@ describe('Go to command registry', () => {
     label = '笔记';
     setup.notifyLocale();
     expect(listener).toHaveBeenCalledTimes(3);
-    expect(setup.snapshot().map((command) => command.title)).toEqual(['Go to Plugins', 'Go to 笔记']);
+    expect(setup.snapshot().map((command) => command.title)).toEqual([
+      'Go to Plugins',
+      'Go to 笔记',
+      'New session',
+      'Toggle left sidebar',
+    ]);
 
     setup.disconnect();
     setup.setPanels([]);

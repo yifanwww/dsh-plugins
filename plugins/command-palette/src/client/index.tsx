@@ -1,13 +1,18 @@
 /**
  * Browser half of @dshai/command-palette.
  *
- * Registers two palette shortcuts, its locale dictionaries, a private Go to
- * command registry and one root-scoped overlay. Session search and Go to
- * navigation share the overlay and input; palette-owned action commands remain
- * planned.
+ * Registers two palette shortcuts, its locale dictionaries, a private command
+ * registry and one root-scoped overlay. Session search, Go to navigation and
+ * palette-owned actions share the overlay and input.
  */
 import type { ComponentType } from 'react';
-import { CommandRegistry, type SettingsNavigationService, type SidebarPanelRegistration } from './command-registry.js';
+import {
+  CommandRegistry,
+  type SettingsNavigationService,
+  type SidebarPanelRegistration,
+  type SidebarRightService,
+  type WorkspacesService,
+} from './command-registry.js';
 import {
   CommandPaletteOverlay,
   type CommandPaletteOverlayInjected,
@@ -16,6 +21,7 @@ import {
 import { en, NS, zh, type PaletteMessageKey, type PaletteTranslate } from './messages.js';
 import { PaletteController, type PaletteMode } from './palette-controller.js';
 import type { ObservableSnapshot, SessionSearchClient } from './types.js';
+import { WorkspaceAddController } from './workspace-add.js';
 
 interface ShortcutResolution {
   readonly status: 'handled' | 'blocked' | 'pass';
@@ -55,15 +61,24 @@ interface SlotEntry {
 
 interface LayoutService {
   selectPanel(panelId: string | null): void;
+  toggleSidebar(): void;
   readonly panelInfo: ObservableSnapshot<{ readonly activePanelId: string | null }>;
+}
+
+interface SidebarRightScope {
+  readonly sidebarRight: SidebarRightService;
+  effect(effect: () => void | (() => void), label: string): void;
 }
 
 interface ClientContext {
   effect(effect: () => void | (() => void), label: string): void;
   get(name: 'settingsNavigation'): SettingsNavigationService | undefined;
+  get(name: 'workspaces'): WorkspacesService | undefined;
+  inject(dependencies: readonly ['sidebarRight'], callback: (scope: SidebarRightScope) => void): void;
   slots: {
+    entries(key: 'workspace.picker.directoryFlow'): readonly unknown[];
     entriesOfSlot(key: 'sidebar.panellist'): readonly SlotEntry[];
-    subscribe(key: 'sidebar.panellist', listener: () => void): () => void;
+    subscribe(key: 'sidebar.panellist' | 'workspace.picker.directoryFlow', listener: () => void): () => void;
     inject(owner: string, callback: () => void | (() => void)): () => void;
     register(options: SlotRegistrationOptions, component: ComponentType<CommandPaletteOverlayProps>): () => void;
   };
@@ -81,6 +96,7 @@ interface ClientContext {
   sessions: SessionSearchClient;
   uiWorkspace: {
     openSession(sessionId: string): void;
+    startSession(workspaceId?: string, options?: { readonly clearPreviousDraft?: boolean }): void;
   };
   layout: LayoutService;
 }
@@ -102,6 +118,23 @@ export function apply(ctx: ClientContext): void {
     'command-palette: controller',
   );
 
+  const workspaceAdd = new WorkspaceAddController({
+    createWorkspace: async (path) => {
+      const workspaces = ctx.get('workspaces');
+      if (workspaces === undefined) throw new Error(t('workspaceServiceUnavailable'));
+      return workspaces.create({ path });
+    },
+    startSession: (workspaceId) => {
+      ctx.uiWorkspace.startSession(workspaceId, { clearPreviousDraft: false });
+    },
+  });
+  ctx.effect(
+    () => () => {
+      workspaceAdd.dispose();
+    },
+    'command-palette: workspace add',
+  );
+
   const commands = new CommandRegistry({
     t,
     readPanels: (): readonly SidebarPanelRegistration[] =>
@@ -114,12 +147,27 @@ export function apply(ctx: ClientContext): void {
     readActivePanelId: () => ctx.layout.panelInfo.getSnapshot().activePanelId,
     subscribeActivePanel: (listener) => ctx.layout.panelInfo.subscribe(listener),
     subscribeLocale: (listener) => ctx.locale.subscribe(listener),
+    subscribeDirectoryFlow: (listener) => ctx.slots.subscribe('workspace.picker.directoryFlow', listener),
     getSettingsNavigation: () => ctx.get('settingsNavigation'),
     selectPanel: (panelId) => {
       ctx.layout.selectPanel(panelId);
     },
+    newSession: () => {
+      ctx.uiWorkspace.startSession();
+    },
+    addWorkspace: () => {
+      workspaceAdd.request();
+    },
+    toggleLeftSidebar: () => {
+      ctx.layout.toggleSidebar();
+    },
+    canAddWorkspace: () =>
+      ctx.get('workspaces') !== undefined && ctx.slots.entries('workspace.picker.directoryFlow').length > 0,
   });
   ctx.effect(() => commands.connect(), 'command-palette: command registry');
+  ctx.inject(['sidebarRight'], (scope) => {
+    scope.effect(() => commands.attachSidebarRight(scope.sidebarRight), 'command-palette: right sidebar action');
+  });
 
   const registerShortcut = (
     mode: PaletteMode,
@@ -192,6 +240,7 @@ export function apply(ctx: ClientContext): void {
           palette,
           sessions,
           commands,
+          workspaceAdd,
           openSession: (sessionId) => {
             uiWorkspace.openSession(sessionId);
           },

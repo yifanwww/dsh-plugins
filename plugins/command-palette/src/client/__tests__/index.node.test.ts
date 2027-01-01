@@ -24,17 +24,22 @@ interface RegisteredShortcut {
 interface RegisteredCommand {
   id: string;
   title: string;
+  kind: string;
   current: boolean;
   canRun(): boolean;
   run(): void;
 }
 
 describe('command palette client wiring', () => {
-  test('registers both shortcuts, commands, dictionaries and overlay, and gates opening on modals', () => {
+  test('registers both shortcuts, commands, dictionaries and overlay, and gates opening on modals', async () => {
     const scripts = scriptedSearchClient();
     const openSession = vi.fn();
     const selectPanel = vi.fn();
     const openSettings = vi.fn();
+    const toggleExpanded = vi.fn();
+    const toggleSidebar = vi.fn();
+    const startSession = vi.fn();
+    const createWorkspace = vi.fn(async () => ({ workspaceId: 'workspace-1' }));
     const cleanup: Array<void | (() => void)> = [];
     const registeredShortcuts: Array<Record<string, unknown>> = [];
     const registeredLocales: Array<{ namespace: string; dictionaries: unknown }> = [];
@@ -44,9 +49,41 @@ describe('command palette client wiring', () => {
         cleanup.push(effect());
       },
       get(name: string) {
-        return name === 'settingsNavigation' ? { open: openSettings } : undefined;
+        if (name === 'settingsNavigation') return { open: openSettings };
+        if (name === 'workspaces') return { create: createWorkspace };
+        return undefined;
+      },
+      inject(
+        dependencies: readonly string[],
+        callback: (scope: {
+          readonly sidebarRight: {
+            readonly mounted: {
+              getSnapshot(): string | undefined;
+              subscribe(listener: () => void): () => void;
+            };
+            toggleExpanded(): void;
+          };
+          effect(effect: () => void | (() => void)): void;
+        }) => void,
+      ) {
+        if (!dependencies.includes('sidebarRight')) return;
+        callback({
+          sidebarRight: {
+            mounted: {
+              getSnapshot: () => 'session-1',
+              subscribe: () => () => {},
+            },
+            toggleExpanded,
+          },
+          effect(effect: () => void | (() => void)) {
+            cleanup.push(effect());
+          },
+        });
       },
       slots: {
+        entries(_key: string) {
+          return [{}];
+        },
         entriesOfSlot() {
           return [
             { options: { id: 'plugins', order: 0, label: 'Plugins' } },
@@ -83,9 +120,10 @@ describe('command palette client wiring', () => {
         },
       },
       sessions: scripts.client,
-      uiWorkspace: { openSession },
+      uiWorkspace: { openSession, startSession },
       layout: {
         selectPanel,
+        toggleSidebar,
         panelInfo: {
           getSnapshot: () => ({ activePanelId: 'plugins' }),
           subscribe: () => () => {},
@@ -141,6 +179,10 @@ describe('command palette client wiring', () => {
           commands: {
             getSnapshot(): readonly RegisteredCommand[];
           };
+          workspaceAdd: {
+            getSnapshot(): { open: boolean; busy: boolean; error: string | null };
+            picked(path: string): void;
+          };
           openSession(id: string): void;
         };
       };
@@ -155,13 +197,45 @@ describe('command palette client wiring', () => {
     expect(injected.sessions).toBe(scripts.client);
 
     const commands = injected.commands.getSnapshot();
-    expect(commands.map((command) => command.title)).toEqual(['Go to Plugins', 'Go to Git History', 'Go to Settings']);
-    expect(commands.map((command) => command.current)).toEqual([true, false, false]);
+    expect(commands.map((command) => command.title)).toEqual([
+      'Go to Plugins',
+      'Go to Git History',
+      'Go to Settings',
+      'New session',
+      'Add workspace',
+      'Toggle left sidebar',
+      'Toggle right sidebar',
+    ]);
+    expect(commands.map((command) => command.kind)).toEqual([
+      'navigate',
+      'navigate',
+      'navigate',
+      'action',
+      'action',
+      'action',
+      'action',
+    ]);
+    expect(commands.map((command) => command.current)).toEqual([true, false, false, false, false, false, false]);
     expect(commands[0]?.canRun()).toBe(true);
     commands[0]?.run();
     expect(selectPanel).toHaveBeenCalledWith('plugins');
     commands[2]?.run();
     expect(openSettings).toHaveBeenCalledWith({ section: 'general' });
+    commands[3]?.run();
+    expect(startSession).toHaveBeenCalledTimes(1);
+    expect(startSession).toHaveBeenLastCalledWith();
+    expect(commands[4]?.canRun()).toBe(true);
+    commands[4]?.run();
+    expect(injected.workspaceAdd.getSnapshot().open).toBe(true);
+    injected.workspaceAdd.picked('/work/project');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createWorkspace).toHaveBeenCalledWith({ path: '/work/project' });
+    expect(startSession).toHaveBeenLastCalledWith('workspace-1', { clearPreviousDraft: false });
+    commands[5]?.run();
+    expect(toggleSidebar).toHaveBeenCalledTimes(1);
+    expect(commands[6]?.canRun()).toBe(true);
+    commands[6]?.run();
+    expect(toggleExpanded).toHaveBeenCalledTimes(1);
 
     injected.openSession('session-1');
     expect(openSession).toHaveBeenCalledWith('session-1');

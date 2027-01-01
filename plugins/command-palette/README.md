@@ -3,8 +3,9 @@
 Search sessions and jump to views from a keyboard palette with Desktop `Ctrl+Shift+K`
 (`Cmd+Shift+K` on macOS) for session search and `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS)
 for command search. The palette is in private development: session search, **Go to**
-commands generated from current sidebar views and **Go to Settings** are implemented;
-palette-owned action commands such as New session are still planned.
+commands generated from current sidebar views, **Go to Settings**, and the **New session**,
+**Add workspace**, **Toggle left sidebar** and **Toggle right sidebar** actions are
+implemented.
 
 ## Install
 
@@ -39,10 +40,17 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   including unpinned panels and panels added by other plugins, plus **Go to Settings** when
   Settings navigation is available. The list updates while the palette is open, marks the
   current view, and filters and ranks destinations locally without contacting the Host.
+- Includes palette actions for **New session**, **Add workspace**, **Toggle left sidebar**
+  and **Toggle right sidebar**. New session and Add workspace use the existing workspace
+  services; Add workspace drives the existing directory flow, then opens a new Session in
+  the added or reused Workspace. Toggle left sidebar uses the layout service. Toggle right
+  sidebar appears whenever a session is on screen, including a blank new session, and is
+  absent on the no-session hero screen.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
-  highlighted session or navigates to the highlighted view or Settings, Escape or an outside
-  press closes the palette and restores focus. IME composition is not interrupted by search
-  or navigation keys and switches mode only when it commits.
+  highlighted session, navigates to the highlighted view or Settings, or runs the
+  highlighted action; Escape or an outside press closes the palette and restores focus. IME
+  composition is not interrupted by search or navigation keys and switches mode only when
+  it commits.
 
 ## Usage
 
@@ -52,20 +60,22 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
    scrolled to or highlighted.
 4. Use **Show more** when session results have additional rows.
 5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
-   leading `>` into session search. Type part of a view name or `settings`; use `↑`/`↓` and
-   `Enter`, or click a row, to close the palette and select that view or open Settings.
-   Typing or deleting the leading `>` switches modes and keeps the remaining query text.
+   leading `>` into session search. Type part of a view name, `settings`, `new session`,
+   `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or click a row,
+   to close the palette and navigate or run the action. Typing or deleting the leading `>`
+   switches modes and keeps the remaining query text.
 
 On Web, first assign shortcuts to **Search sessions in palette** and **Search commands in
 palette** in **Settings → Keyboard shortcuts**.
 
 ## Limitations
 
-- Palette-owned action commands such as New session and Toggle left sidebar are not
-  implemented yet; command search currently contains Go to view and Go to Settings entries.
+- Further actions such as Browse plugins and Create plugin are not included yet.
+- **Add workspace** is omitted when its workspace service or existing directory flow is
+  unavailable.
 - **Go to Settings** opens top-level Settings, not a specific Settings section.
-- Commands from other plugins are not accepted; only current sidebar panel registrations and
-  Settings are surfaced.
+- Commands from other plugins are not accepted; only current sidebar panel registrations,
+  Settings and the palette's built-in actions are surfaced.
 - A session query beginning with `>` cannot be searched literally because the leading
   character switches to command search.
 - Opening a content hit opens its session; message-level jump and highlighting are outside
@@ -79,8 +89,9 @@ palette** in **Settings → Keyboard shortcuts**.
 
 The implementation lives under `src/client/`: local matching and result merging in
 `session-search.ts`, the Host stream state machine in `search-controller.ts`, the private
-Go to registry in `command-registry.ts`, command ranking in `command-search.ts`, and the
-overlay in `CommandPaletteOverlay.tsx`. Run these commands from the
+command registry in `command-registry.ts`, command ranking in `command-search.ts`,
+workspace-add state in `workspace-add.ts`, and the overlay in `CommandPaletteOverlay.tsx`.
+Run these commands from the
 [workspace root](../../docs/development.md).
 
 ```sh

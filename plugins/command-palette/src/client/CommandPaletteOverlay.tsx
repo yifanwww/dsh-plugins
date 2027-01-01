@@ -24,18 +24,35 @@ import type {
   WorkspaceSnapshot,
 } from './types.js';
 import { useSessionSearch } from './use-session-search.js';
+import type { WorkspaceAddController } from './workspace-add.js';
 import styles from './CommandPaletteOverlay.module.css';
+
+export interface DirectoryFlowOwnerProps {
+  readonly open: boolean;
+  readonly busy: boolean;
+  readonly onPicked: (path: string) => void;
+  readonly onCancel: () => void;
+  readonly onError: (message: string) => void;
+}
+
+export type DirectoryFlowRenderer = (
+  name: 'directory.browser',
+  owner: DirectoryFlowOwnerProps,
+  options?: { readonly fallback?: ReactNode },
+) => ReactNode;
 
 export interface CommandPaletteOverlayInjected {
   readonly palette: PaletteController;
   readonly sessions: SessionSearchClient;
   readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
+  readonly workspaceAdd: WorkspaceAddController;
   readonly openSession: (sessionId: SessionId) => void;
 }
 
 export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjected {
   readonly useSessions: SnapshotSelectorHook<SessionListState>;
   readonly useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
+  readonly renderFactorySlot: DirectoryFlowRenderer;
   readonly t: PaletteTranslate;
 }
 
@@ -394,11 +411,9 @@ function PaletteDialog({
                   }
                   if (entry.kind === 'command') {
                     const command = entry.command;
-                    const accessibilityLabel = [
-                      command.title,
-                      t('navigationKind'),
-                      ...(command.current ? [t('currentView')] : []),
-                    ].join(' — ');
+                    const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(
+                      ' — ',
+                    );
                     return (
                       <div
                         key={entry.key}
@@ -432,17 +447,11 @@ function PaletteDialog({
                           <span className={styles.rowTitle}>
                             <Segments segments={metadataSegments(command.title, commandQuery)} />
                           </span>
-                          <span className={styles.rowMeta}>
-                            <span>{t('navigationKind')}</span>
-                            {command.current && (
-                              <>
-                                <span className={styles.metaDot} aria-hidden="true">
-                                  ·
-                                </span>
-                                <span className={styles.currentView}>{t('currentView')}</span>
-                              </>
-                            )}
-                          </span>
+                          {command.current && (
+                            <span className={styles.rowMeta}>
+                              <span className={styles.currentView}>{t('currentView')}</span>
+                            </span>
+                          )}
                         </span>
                       </div>
                     );
@@ -542,9 +551,55 @@ function PaletteDialog({
   );
 }
 
-/** Root-scoped overlay entry: mounts the dialog only while the controller is open. */
+/** Root-scoped overlay entry: mounts the palette, directory flow and workspace error surface. */
 export function CommandPaletteOverlay(props: CommandPaletteOverlayProps): ReactNode {
   const snapshot = useSyncExternalStore(props.palette.subscribe, props.palette.getSnapshot, props.palette.getSnapshot);
-  if (!snapshot.open) return null;
-  return <PaletteDialog {...props} initialInput={snapshot.initialInput} requestId={snapshot.requestId} />;
+  const workspaceAdd = useSyncExternalStore(
+    props.workspaceAdd.subscribe,
+    props.workspaceAdd.getSnapshot,
+    props.workspaceAdd.getSnapshot,
+  );
+  return (
+    <>
+      {snapshot.open && (
+        <PaletteDialog {...props} initialInput={snapshot.initialInput} requestId={snapshot.requestId} />
+      )}
+      {workspaceAdd.open &&
+        props.renderFactorySlot(
+          'directory.browser',
+          {
+            open: true,
+            busy: workspaceAdd.busy,
+            onPicked: (path) => {
+              props.workspaceAdd.picked(path);
+            },
+            onCancel: () => {
+              props.workspaceAdd.cancel();
+            },
+            onError: (message) => {
+              props.workspaceAdd.fail(message);
+            },
+          },
+          { fallback: null },
+        )}
+      {workspaceAdd.error !== null && (
+        <Modal
+          open
+          onClose={() => {
+            props.workspaceAdd.dismissError();
+          }}
+          title={props.t('workspaceAddErrorTitle')}
+          closeLabel={props.t('dismiss')}
+          shortcutModal="commandPalette"
+          className={styles.dialog}
+        >
+          <div className={styles.intro}>
+            <p className={styles.introText} role="alert">
+              {workspaceAdd.error}
+            </p>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
 }

@@ -1,11 +1,16 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CommandPaletteOverlay } from '../CommandPaletteOverlay.js';
-import type { CommandPaletteOverlayProps } from '../CommandPaletteOverlay.js';
+import type {
+  CommandPaletteOverlayProps,
+  DirectoryFlowOwnerProps,
+  DirectoryFlowRenderer,
+} from '../CommandPaletteOverlay.js';
 import { en } from '../messages.js';
 import type { PaletteTranslate } from '../messages.js';
 import { PaletteController } from '../palette-controller.js';
 import type { SessionListState, WorkspaceSnapshot } from '../types.js';
+import { WorkspaceAddController } from '../workspace-add.js';
 import {
   createSearchHarness,
   makeCommand,
@@ -26,11 +31,18 @@ function props(
   sessionList: SessionListState,
   workspaceSnapshot: WorkspaceSnapshot,
   commands: CommandPaletteOverlayProps['commands'] = makeCommandsObservable(),
+  workspaceAdd: WorkspaceAddController = new WorkspaceAddController({
+    createWorkspace: async () => ({ workspaceId: 'workspace-default' }),
+    startSession: vi.fn(),
+  }),
+  renderFactorySlot: DirectoryFlowRenderer = () => null,
 ): CommandPaletteOverlayProps {
   return {
     palette,
     sessions,
     commands,
+    workspaceAdd,
+    renderFactorySlot,
     openSession,
     useSessions: (selector) => selector(sessionList),
     useWorkspaces: (selector) => selector(workspaceSnapshot),
@@ -312,11 +324,11 @@ describe('command palette overlay', () => {
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     expect((input as HTMLInputElement).value).toBe('>');
     expect(screen.getAllByRole('option')).toHaveLength(3);
-    expect(screen.getByRole('option', { name: 'Go to Plugins — Navigation — Current view' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Go to Plugins — Current view' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('3 shown');
 
     fireEvent.change(input, { target: { value: '>git' } });
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Go to Git HistoryNavigation']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Go to Git History']);
     await advance(500);
     expect(harness.calls).toHaveLength(0);
 
@@ -349,6 +361,105 @@ describe('command palette overlay', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(palette.getSnapshot().open).toBe(false);
     expect(runSettings).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows action rows and runs Toggle right sidebar after closing', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const run = vi.fn(() => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'action:toggleRightSidebar',
+        title: 'Toggle right sidebar',
+        target: 'Toggle right sidebar',
+        keywords: ['right sidebar'],
+        kind: 'action',
+        run,
+      }),
+    ]);
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    const option = screen.getByRole('option', { name: 'Toggle right sidebar' });
+    expect(option.textContent).toBe('Toggle right sidebar');
+    fireEvent.change(input, { target: { value: '>right sidebar' } });
+    expect(screen.getByRole('option', { name: /Toggle right sidebar/ })).toBeTruthy();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test('hosts the existing directory flow Factory for Add workspace', async () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const createWorkspace = vi.fn(async () => ({ workspaceId: 'workspace-1' }));
+    const startSession = vi.fn();
+    const workspaceAdd = new WorkspaceAddController({ createWorkspace, startSession });
+    let flowOwner: DirectoryFlowOwnerProps | undefined;
+    const renderFactorySlot: DirectoryFlowRenderer = vi.fn((_name, owner) => {
+      flowOwner = owner;
+      return null;
+    });
+    const runAdd = vi.fn(() => {
+      workspaceAdd.request();
+    });
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'action:addWorkspace',
+        title: 'Add workspace',
+        target: 'Add workspace',
+        kind: 'action',
+        run: runAdd,
+      }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(harness.client, sessionList, workspaceSnapshot, commands, workspaceAdd, renderFactorySlot)}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>add workspace' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(runAdd).toHaveBeenCalledTimes(1);
+    expect(renderFactorySlot).toHaveBeenCalledWith(
+      'directory.browser',
+      expect.objectContaining({ open: true, busy: false }),
+      { fallback: null },
+    );
+    expect(flowOwner?.open).toBe(true);
+
+    act(() => {
+      flowOwner?.onPicked('/work/project');
+    });
+    expect(createWorkspace).toHaveBeenCalledWith('/work/project');
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(startSession).toHaveBeenCalledWith('workspace-1');
+    expect(workspaceAdd.getSnapshot()).toEqual({ open: false, busy: false, error: null });
+  });
+
+  test('shows and dismisses a workspace Add failure', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const workspaceAdd = new WorkspaceAddController({
+      createWorkspace: async () => ({ workspaceId: 'workspace-1' }),
+      startSession: vi.fn(),
+    });
+    workspaceAdd.fail('chooser unavailable');
+    render(
+      <CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, undefined, workspaceAdd)} />,
+    );
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('chooser unavailable');
+    fireEvent.click(document.querySelector('[data-test-modal-mask]') as HTMLElement);
+    expect(workspaceAdd.getSnapshot().error).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('keeps the palette open when a command becomes unavailable before activation', () => {

@@ -1,7 +1,7 @@
 /**
- * Palette-private command registry for Go to navigation. Commands are derived
- * from live `sidebar.panellist` registrations and the optional Settings
- * navigation service, never from a hardcoded view list.
+ * Palette-private command registry. Go to commands are derived from live
+ * `sidebar.panellist` registrations and the optional Settings navigation
+ * service; palette-owned actions compose other public client services.
  */
 import type { PaletteTranslate } from './messages.js';
 import type { ObservableSnapshot } from './types.js';
@@ -16,13 +16,22 @@ export interface SettingsNavigationService {
   open(target: { readonly section: string }): void;
 }
 
+export interface SidebarRightService {
+  readonly mounted: ObservableSnapshot<string | undefined>;
+  toggleExpanded(): void;
+}
+
+export interface WorkspacesService {
+  create(input: { readonly path: string }): Promise<{ readonly workspaceId: string }>;
+}
+
 export interface PaletteCommand {
-  /** Stable namespaced id, separate from future palette action ids. */
+  /** Stable namespaced id, separate between generated Go to and action commands. */
   readonly id: string;
   readonly title: string;
   readonly target: string;
   readonly keywords: readonly string[];
-  readonly kind: 'navigate';
+  readonly kind: 'navigate' | 'action';
   readonly current: boolean;
   canRun(): boolean;
   run(): void;
@@ -35,8 +44,13 @@ export interface CommandRegistryOptions {
   readonly readActivePanelId: () => string | null;
   readonly subscribeActivePanel: (listener: () => void) => () => void;
   readonly subscribeLocale: (listener: () => void) => () => void;
+  readonly subscribeDirectoryFlow: (listener: () => void) => () => void;
   readonly getSettingsNavigation: () => SettingsNavigationService | undefined;
   readonly selectPanel: (panelId: string) => void;
+  readonly newSession: () => void;
+  readonly addWorkspace: () => void;
+  readonly toggleLeftSidebar: () => void;
+  readonly canAddWorkspace: () => boolean;
 }
 
 function resolvePanelLabel(panel: SidebarPanelRegistration & { readonly id: string }): string {
@@ -49,6 +63,8 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly PaletteCommand[];
   private settingsAvailable: boolean;
+  private sidebarRight: SidebarRightService | undefined;
+  private detachSidebarRight: (() => void) | undefined;
 
   constructor(options: CommandRegistryOptions) {
     this.options = options;
@@ -72,12 +88,28 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
     };
   };
 
+  /** Observe the optional right-sidebar service and refresh its command while it is available. */
+  attachSidebarRight(service: SidebarRightService): () => void {
+    this.detachSidebarRight?.();
+    this.sidebarRight = service;
+    this.detachSidebarRight = service.mounted.subscribe(this.refresh);
+    this.refresh();
+    return () => {
+      if (this.sidebarRight !== service) return;
+      this.detachSidebarRight?.();
+      this.detachSidebarRight = undefined;
+      this.sidebarRight = undefined;
+      this.refresh();
+    };
+  }
+
   /** Subscribe to the live sources and return the cleanup for the plugin lifetime. */
   connect(): () => void {
     const disposers = [
       this.options.subscribePanels(this.refresh),
       this.options.subscribeActivePanel(this.refresh),
       this.options.subscribeLocale(this.refresh),
+      this.options.subscribeDirectoryFlow(this.refresh),
     ];
     this.refresh();
     return () => {
@@ -145,6 +177,82 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
             navigation.open({ section: 'general' });
           } catch {
             // Keep the palette usable if the optional Settings surface went away.
+          }
+        },
+      });
+    }
+
+    commands.push({
+      id: 'action:newSession',
+      title: t('newSession'),
+      target: t('newSession'),
+      keywords: ['new session', 'new chat', 'session', 'conversation'],
+      kind: 'action',
+      current: false,
+      canRun: () => true,
+      run: () => {
+        try {
+          this.options.newSession();
+        } catch {
+          // The workspace navigation service can disappear between activation and run.
+        }
+      },
+    });
+
+    if (this.options.canAddWorkspace()) {
+      commands.push({
+        id: 'action:addWorkspace',
+        title: t('addWorkspace'),
+        target: t('addWorkspace'),
+        keywords: ['add workspace', 'open folder', 'workspace', 'project', 'folder'],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.canAddWorkspace(),
+        run: () => {
+          if (!this.options.canAddWorkspace()) return;
+          try {
+            this.options.addWorkspace();
+          } catch {
+            // The directory flow can unload between activation and run.
+          }
+        },
+      });
+    }
+
+    commands.push({
+      id: 'action:toggleLeftSidebar',
+      title: t('toggleLeftSidebar'),
+      target: t('toggleLeftSidebar'),
+      keywords: ['left sidebar', 'sidebar', 'toggle left sidebar', 'navigation'],
+      kind: 'action',
+      current: false,
+      canRun: () => true,
+      run: () => {
+        try {
+          this.options.toggleLeftSidebar();
+        } catch {
+          // The layout service can disappear between activation and run.
+        }
+      },
+    });
+
+    const sidebarRight = this.sidebarRight;
+    if (sidebarRight !== undefined && sidebarRight.mounted.getSnapshot() !== undefined) {
+      commands.push({
+        id: 'action:toggleRightSidebar',
+        title: t('toggleRightSidebar'),
+        target: t('toggleRightSidebar'),
+        keywords: ['right sidebar', 'right panel', 'toggle right sidebar', 'sidebar'],
+        kind: 'action',
+        current: false,
+        canRun: () => this.sidebarRight?.mounted.getSnapshot() !== undefined,
+        run: () => {
+          const service = this.sidebarRight;
+          if (service === undefined || service.mounted.getSnapshot() === undefined) return;
+          try {
+            service.toggleExpanded();
+          } catch {
+            // The session surface can disappear before its store accepts the action.
           }
         },
       });

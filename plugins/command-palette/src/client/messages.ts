@@ -30,7 +30,13 @@ export type PaletteMessageKey =
   | 'goToPanel'
   | 'goToSettings'
   | 'settingsDestination'
-  | 'navigationKind'
+  | 'newSession'
+  | 'addWorkspace'
+  | 'toggleLeftSidebar'
+  | 'toggleRightSidebar'
+  | 'workspaceAddErrorTitle'
+  | 'workspaceServiceUnavailable'
+  | 'dismiss'
   | 'currentView'
   | 'hintNavigate'
   | 'hintOpen'
@@ -44,7 +50,7 @@ export const en: Record<PaletteMessageKey, string> = {
   searchLabel: 'Search sessions',
   searchCommandsLabel: 'Search commands',
   placeholder: 'Search sessions by title, workspace, ID or message content',
-  placeholderCommands: 'Search commands and Go to views',
+  placeholderCommands: 'Search commands, views and actions',
   sessions: 'Sessions',
   commands: 'Commands',
   emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
@@ -66,7 +72,13 @@ export const en: Record<PaletteMessageKey, string> = {
   goToPanel: 'Go to {name}',
   goToSettings: 'Go to Settings',
   settingsDestination: 'Settings',
-  navigationKind: 'Navigation',
+  newSession: 'New session',
+  addWorkspace: 'Add workspace',
+  toggleLeftSidebar: 'Toggle left sidebar',
+  toggleRightSidebar: 'Toggle right sidebar',
+  workspaceAddErrorTitle: 'Could not add workspace',
+  workspaceServiceUnavailable: 'Workspace service is unavailable.',
+  dismiss: 'Close',
   currentView: 'Current view',
   hintNavigate: 'Navigate',
   hintOpen: 'Open',
@@ -81,7 +93,7 @@ export const zh: Record<PaletteMessageKey, string> = {
   searchLabel: '搜索会话',
   searchCommandsLabel: '搜索命令',
   placeholder: '按标题、工作区、ID 或消息内容搜索会话',
-  placeholderCommands: '搜索命令和可前往的视图',
+  placeholderCommands: '搜索命令、视图和操作',
   sessions: '会话',
   commands: '命令',
   emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
@@ -103,7 +115,13 @@ export const zh: Record<PaletteMessageKey, string> = {
   goToPanel: '前往 {name}',
   goToSettings: '前往设置',
   settingsDestination: '设置',
-  navigationKind: '导航',
+  newSession: '新建会话',
+  addWorkspace: '添加工作区',
+  toggleLeftSidebar: '展开／收起左侧栏',
+  toggleRightSidebar: '展开／收起右侧栏',
+  workspaceAddErrorTitle: '无法添加工作区',
+  workspaceServiceUnavailable: '工作区服务不可用。',
+  dismiss: '关闭',
   currentView: '当前视图',
   hintNavigate: '选择',
   hintOpen: '打开',
