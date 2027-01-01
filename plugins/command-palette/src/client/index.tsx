@@ -2,8 +2,8 @@
  * Browser half of @dshai/command-palette.
  *
  * Registers the palette shortcut, its locale dictionaries and one root-scoped
- * overlay. Session search is the first implemented result group; Go to and
- * Commands remain planned in the plugin design.
+ * overlay. Session search is implemented with its own Desktop shortcut; the
+ * command-search shortcut and leading `>` switch remain planned.
  */
 import type { ComponentType } from 'react';
 import {
@@ -83,13 +83,13 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(
     () =>
       ctx.shortcuts.register({
-        id: 'palette.open',
-        label: () => t('commandOpen'),
-        aliases: ['command palette', 'search sessions', 'quick open'],
+        id: 'palette.searchSessions',
+        label: () => t('sessionSearchOpen'),
+        aliases: ['command palette', 'session search', 'quick open'],
         defaults: {
-          'desktop:macos': { code: 'KeyP', modifiers: ['primary', 'shift'] },
-          'desktop:windows': { code: 'KeyP', modifiers: ['primary', 'shift'] },
-          'desktop:linux': { code: 'KeyP', modifiers: ['primary', 'shift'] },
+          'desktop:macos': { code: 'KeyK', modifiers: ['primary', 'shift'] },
+          'desktop:windows': { code: 'KeyK', modifiers: ['primary', 'shift'] },
+          'desktop:linux': { code: 'KeyK', modifiers: ['primary', 'shift'] },
         },
         regions: ['page', 'editable'],
         modals: ['commandPalette'],

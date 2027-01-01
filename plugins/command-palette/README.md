@@ -1,8 +1,9 @@
 # Command palette
 
-Search sessions from a keyboard palette with Desktop `Ctrl+Shift+P` (`Cmd+Shift+P` on
-macOS). The palette is in private development: session search is implemented first, while
-view navigation and palette commands are still planned.
+Search sessions from a keyboard palette with Desktop `Ctrl+Shift+K` (`Cmd+Shift+K` on
+macOS). The palette is in private development: session search is implemented, while
+planned command search (`Ctrl+Shift+P` with a leading `>`) and switching modes by typing or
+deleting `>` are still planned.
 
 ## Install
 
@@ -17,10 +18,10 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
 
 ## What it does
 
-- Opens one modal palette from the `palette.open` command, visible and editable in
-  **Settings → Keyboard shortcuts**. Its Desktop default is `primary+shift+CodeP`; Web is
-  unbound by default until browser delivery is checked, so bind it in Settings to use it
-  there.
+- Opens session search in one modal palette from the **Search sessions in palette** command,
+  visible and editable in **Settings → Keyboard shortcuts**. Its Desktop default is
+  `primary+shift+CodeK`; Web is unbound by default until browser delivery is checked, so
+  bind it in Settings to use it there.
 - Searches sessions from two layers: immediate local matches on session titles, workspace
   labels and IDs, plus a debounced Host full-text stream over indexed titles, messages,
   thinking and tool calls.
@@ -35,19 +36,19 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
 
 ## Usage
 
-1. Press `Ctrl+Shift+P` on Windows/Linux Desktop or `Cmd+Shift+P` on macOS Desktop.
+1. Press `Ctrl+Shift+K` on Windows/Linux Desktop or `Cmd+Shift+K` on macOS Desktop.
 2. Type part of a session title, workspace, ID or message content.
 3. Use `↑`/`↓` and `Enter`, or click a row, to open the session. The matched message is not
    scrolled to or highlighted.
-4. Use **Show more** when the Sessions group has additional rows.
+4. Use **Show more** when session results have additional rows.
 
-On Web, first assign a shortcut to **Open command palette** in
+On Web, first assign a shortcut to **Search sessions in palette** in
 **Settings → Keyboard shortcuts**.
 
 ## Limitations
 
-- Only the **Sessions** result group is implemented. **Go to** views and **Commands** are
-  planned.
+- Only session search is implemented. Command search, including **Go to** entries for views
+  and Settings, its `Ctrl+Shift+P` shortcut and the leading `>` mode switch are planned.
 - Opening a content hit opens its session; message-level jump and highlighting are outside
   this slice.
 - Archived sessions are excluded and there is no archived filter. Workspace files and

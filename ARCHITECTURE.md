@@ -139,8 +139,9 @@ Distinguish a proposed connection from an agreed plan. Describe which parts work
 component adds support.
 
 [Command palette](plugins/command-palette/docs/design.md) is in private development. It
-implements the session-search overlay and shortcut; view navigation and commands are
-planned. It is browser-only and introduces no new Host contract.
+implements the session-search overlay and shortcut; the planned mode-based command search,
+including view navigation, is not yet implemented. It is browser-only and introduces no new
+Host contract.
 
 [Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view and the
 built-in plain-text, Markdown and older default Code file previews. A shared surface contract

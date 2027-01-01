@@ -55,6 +55,7 @@ describe('command palette client wiring', () => {
     const shortcut = registeredShortcuts[0] as {
       id: string;
       label: () => string;
+      aliases: readonly string[];
       defaults: Record<string, unknown>;
       modals: readonly string[];
       resolve(context: { modal: string | null }): {
@@ -63,12 +64,13 @@ describe('command palette client wiring', () => {
         run?: () => void;
       };
     };
-    expect(shortcut.id).toBe('palette.open');
-    expect(shortcut.label()).toBe('Open command palette');
+    expect(shortcut.id).toBe('palette.searchSessions');
+    expect(shortcut.label()).toBe('Search sessions in palette');
+    expect(shortcut.aliases).toEqual(['command palette', 'session search', 'quick open']);
     expect(shortcut.defaults).toEqual({
-      'desktop:macos': { code: 'KeyP', modifiers: ['primary', 'shift'] },
-      'desktop:windows': { code: 'KeyP', modifiers: ['primary', 'shift'] },
-      'desktop:linux': { code: 'KeyP', modifiers: ['primary', 'shift'] },
+      'desktop:macos': { code: 'KeyK', modifiers: ['primary', 'shift'] },
+      'desktop:windows': { code: 'KeyK', modifiers: ['primary', 'shift'] },
+      'desktop:linux': { code: 'KeyK', modifiers: ['primary', 'shift'] },
     });
     expect(shortcut.modals).toEqual(['commandPalette']);
 

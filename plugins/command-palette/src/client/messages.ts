@@ -1,7 +1,7 @@
 export const NS = 'commandPalette';
 
 export type PaletteMessageKey =
-  | 'commandOpen'
+  | 'sessionSearchOpen'
   | 'blockedDialog'
   | 'title'
   | 'searchLabel'
@@ -26,7 +26,7 @@ export type PaletteMessageKey =
   | 'hintClose';
 
 export const en: Record<PaletteMessageKey, string> = {
-  commandOpen: 'Open command palette',
+  sessionSearchOpen: 'Search sessions in palette',
   blockedDialog: 'Close the open dialog first',
   title: 'Command palette',
   searchLabel: 'Search sessions',
@@ -52,7 +52,7 @@ export const en: Record<PaletteMessageKey, string> = {
 };
 
 export const zh: Record<PaletteMessageKey, string> = {
-  commandOpen: '打开命令面板',
+  sessionSearchOpen: '在面板中搜索会话',
   blockedDialog: '请先关闭当前对话框',
   title: '命令面板',
   searchLabel: '搜索会话',
