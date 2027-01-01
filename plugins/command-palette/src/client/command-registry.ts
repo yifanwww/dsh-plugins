@@ -4,6 +4,7 @@
  * service; palette-owned actions compose other public client services.
  */
 import type { PaletteTranslate } from './messages.js';
+import { workspaceDisplayLabel } from './session-search.js';
 import type { ObservableSnapshot } from './types.js';
 
 export interface SidebarPanelRegistration {
@@ -21,7 +22,14 @@ export interface SidebarRightService {
   toggleExpanded(): void;
 }
 
+export interface WorkspaceCommandTarget {
+  readonly workspaceId: string;
+  readonly title: string;
+  readonly path: string;
+}
+
 export interface WorkspacesService {
+  readonly list: ObservableSnapshot<{ readonly items: readonly WorkspaceCommandTarget[] }>;
   create(input: { readonly path: string }): Promise<{ readonly workspaceId: string }>;
 }
 
@@ -47,7 +55,9 @@ export interface CommandRegistryOptions {
   readonly subscribeDirectoryFlow: (listener: () => void) => () => void;
   readonly getSettingsNavigation: () => SettingsNavigationService | undefined;
   readonly selectPanel: (panelId: string) => void;
-  readonly newSession: () => void;
+  readonly newSession: (workspaceId?: string) => void;
+  readonly readWorkspaces: () => readonly WorkspaceCommandTarget[];
+  readonly subscribeWorkspaces: (listener: () => void) => () => void;
   readonly addWorkspace: () => void;
   readonly toggleLeftSidebar: () => void;
   readonly canAddWorkspace: () => boolean;
@@ -56,6 +66,31 @@ export interface CommandRegistryOptions {
 function resolvePanelLabel(panel: SidebarPanelRegistration & { readonly id: string }): string {
   const resolved = typeof panel.label === 'function' ? panel.label() : panel.label;
   return resolved !== undefined && resolved.trim() !== '' ? resolved : panel.id;
+}
+
+/** Shortest trailing path segment run that tells same-titled workspaces apart, preserving separators. */
+function distinguishingWorkspacePathSuffixes(
+  workspaces: readonly { readonly id: string; readonly title: string; readonly path: string }[],
+): ReadonlyMap<string, string> {
+  const rows = workspaces.map((workspace) => ({
+    ...workspace,
+    parts: workspace.path.split(/([\\/])/),
+  }));
+  const suffix = (parts: readonly string[], count: number): string => parts.slice(-(2 * count - 1)).join('');
+  const suffixes = new Map<string, string>();
+  for (const row of rows) {
+    const peers = rows.filter((other) => other !== row && other.title === row.title);
+    if (peers.length === 0) continue;
+    let count = 1;
+    while (
+      2 * count - 1 < row.parts.length &&
+      (suffix(row.parts, count) === '' || peers.some((peer) => suffix(peer.parts, count) === suffix(row.parts, count)))
+    ) {
+      count += 1;
+    }
+    suffixes.set(row.id, suffix(row.parts, count));
+  }
+  return suffixes;
 }
 
 export class CommandRegistry implements ObservableSnapshot<readonly PaletteCommand[]> {
@@ -110,6 +145,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
       this.options.subscribeActivePanel(this.refresh),
       this.options.subscribeLocale(this.refresh),
       this.options.subscribeDirectoryFlow(this.refresh),
+      this.options.subscribeWorkspaces(this.refresh),
     ];
     this.refresh();
     return () => {
@@ -198,6 +234,69 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
         }
       },
     });
+
+    const workspaceTargets: WorkspaceCommandTarget[] = [];
+    const seenWorkspaces = new Set<string>();
+    for (const workspace of this.options.readWorkspaces()) {
+      if (workspace.workspaceId === '' || seenWorkspaces.has(workspace.workspaceId)) continue;
+      seenWorkspaces.add(workspace.workspaceId);
+      workspaceTargets.push(workspace);
+    }
+    const defaultWorkspaceLabel = t('defaultWorkspace');
+    const labeledWorkspaces = workspaceTargets.map((workspace) => ({
+      workspace,
+      label: workspaceDisplayLabel(workspace, defaultWorkspaceLabel),
+    }));
+    const pathSuffixes = distinguishingWorkspacePathSuffixes(
+      labeledWorkspaces.map(({ workspace, label }) => ({
+        id: workspace.workspaceId,
+        title: label,
+        path: workspace.path,
+      })),
+    );
+    const candidates = labeledWorkspaces.map(({ workspace, label }) => {
+      const suffix = pathSuffixes.get(workspace.workspaceId);
+      return {
+        workspace,
+        label,
+        displayLabel: suffix === undefined || suffix === '' ? label : `${label} (${suffix})`,
+      };
+    });
+    const displayLabelCounts = new Map<string, number>();
+    for (const { displayLabel } of candidates) {
+      displayLabelCounts.set(displayLabel, (displayLabelCounts.get(displayLabel) ?? 0) + 1);
+    }
+    for (const { workspace, label, displayLabel: candidate } of candidates) {
+      const workspaceId = workspace.workspaceId;
+      const displayLabel = (displayLabelCounts.get(candidate) ?? 0) > 1 ? `${label} (${workspaceId})` : candidate;
+      const title = t('newSessionInWorkspace', { workspace: displayLabel });
+      commands.push({
+        id: `action:newSessionInWorkspace:${workspaceId}`,
+        title,
+        target: title,
+        keywords: [
+          'new session',
+          'new chat',
+          'session',
+          'conversation',
+          'workspace',
+          label,
+          workspace.path,
+          workspaceId,
+        ],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.readWorkspaces().some((registered) => registered.workspaceId === workspaceId),
+        run: () => {
+          if (!this.options.readWorkspaces().some((registered) => registered.workspaceId === workspaceId)) return;
+          try {
+            this.options.newSession(workspaceId);
+          } catch {
+            // The workspace navigation service can disappear between activation and run.
+          }
+        },
+      });
+    }
 
     if (this.options.canAddWorkspace()) {
       commands.push({

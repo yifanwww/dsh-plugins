@@ -27,6 +27,7 @@ export type PaletteMessageKey =
   | 'goToSettings'
   | 'settingsDestination'
   | 'newSession'
+  | 'newSessionInWorkspace'
   | 'addWorkspace'
   | 'toggleLeftSidebar'
   | 'toggleRightSidebar'
@@ -65,6 +66,7 @@ export const en: Record<PaletteMessageKey, string> = {
   goToSettings: 'Go to Settings',
   settingsDestination: 'Settings',
   newSession: 'New session',
+  newSessionInWorkspace: 'New session in {workspace}',
   addWorkspace: 'Add workspace',
   toggleLeftSidebar: 'Toggle left sidebar',
   toggleRightSidebar: 'Toggle right sidebar',
@@ -104,6 +106,7 @@ export const zh: Record<PaletteMessageKey, string> = {
   goToSettings: '前往设置',
   settingsDestination: '设置',
   newSession: '新建会话',
+  newSessionInWorkspace: '在“{workspace}”中新建会话',
   addWorkspace: '添加工作区',
   toggleLeftSidebar: '展开／收起左侧栏',
   toggleRightSidebar: '展开／收起右侧栏',

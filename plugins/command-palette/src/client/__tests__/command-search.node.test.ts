@@ -1,7 +1,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import { filterCommands } from '../command-search.js';
 import { CommandRegistry } from '../command-registry.js';
-import type { SettingsNavigationService, SidebarPanelRegistration } from '../command-registry.js';
+import type {
+  SettingsNavigationService,
+  SidebarPanelRegistration,
+  WorkspaceCommandTarget,
+} from '../command-registry.js';
 import { en } from '../messages.js';
 import type { PaletteTranslate } from '../messages.js';
 import { makeCommand } from './fixtures.js';
@@ -14,20 +18,23 @@ function createRegistry(options: {
   readonly activePanelId?: string | null;
   readonly settings?: SettingsNavigationService;
   readonly selectPanel?: (panelId: string) => void;
-  readonly newSession?: () => void;
+  readonly newSession?: (workspaceId?: string) => void;
+  readonly workspaces?: readonly WorkspaceCommandTarget[];
   readonly addWorkspace?: () => void;
   readonly toggleLeftSidebar?: () => void;
   readonly canAddWorkspace?: () => boolean;
 }) {
   let panels = [...(options.panels ?? [])];
+  let workspaces = [...(options.workspaces ?? [])];
   let activePanelId = options.activePanelId ?? null;
   let settings = options.settings;
   const panelListeners = new Set<() => void>();
+  const workspaceListeners = new Set<() => void>();
   const activeListeners = new Set<() => void>();
   const localeListeners = new Set<() => void>();
   const directoryFlowListeners = new Set<() => void>();
   const selectPanel = options.selectPanel ?? vi.fn<(panelId: string) => void>();
-  const newSession = options.newSession ?? vi.fn();
+  const newSession = options.newSession ?? vi.fn<(workspaceId?: string) => void>();
   const addWorkspace = options.addWorkspace ?? vi.fn();
   const toggleLeftSidebar = options.toggleLeftSidebar ?? vi.fn();
   const canAddWorkspace = options.canAddWorkspace ?? (() => false);
@@ -62,6 +69,13 @@ function createRegistry(options: {
     getSettingsNavigation: () => settings,
     selectPanel,
     newSession,
+    readWorkspaces: () => workspaces,
+    subscribeWorkspaces: (listener) => {
+      workspaceListeners.add(listener);
+      return () => {
+        workspaceListeners.delete(listener);
+      };
+    },
     addWorkspace,
     toggleLeftSidebar,
     canAddWorkspace,
@@ -78,6 +92,10 @@ function createRegistry(options: {
     setPanels: (next: readonly SidebarPanelRegistration[]) => {
       panels = [...next];
       for (const listener of [...panelListeners]) listener();
+    },
+    setWorkspaces: (next: readonly WorkspaceCommandTarget[]) => {
+      workspaces = [...next];
+      for (const listener of [...workspaceListeners]) listener();
     },
     setActivePanelId: (next: string | null) => {
       activePanelId = next;
@@ -269,6 +287,77 @@ describe('Go to command registry', () => {
     expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
   });
 
+  test('adds New session in each live workspace and targets that workspace while New session keeps the default', () => {
+    const newSession = vi.fn<(workspaceId?: string) => void>();
+    const setup = createRegistry({
+      panels: [],
+      newSession,
+      workspaces: [
+        { workspaceId: 'ws-alpha', title: 'Alpha', path: '/work/alpha' },
+        { workspaceId: 'ws-default', title: 'default-workspace', path: '/home/me/default-workspace' },
+        { workspaceId: 'ws-path', title: '   ', path: '/work/Project Beta/' },
+        { workspaceId: 'ws-app-a', title: 'app', path: 'C:\\a\\app' },
+        { workspaceId: 'ws-app-b', title: 'app', path: 'D:\\b\\app' },
+        { workspaceId: 'ws-same-a', title: 'same', path: '/work/same' },
+        { workspaceId: 'ws-same-b', title: 'same', path: '/work/same' },
+        { workspaceId: '', title: 'Missing id', path: '/work/missing' },
+        { workspaceId: 'ws-alpha', title: 'Duplicate', path: '/work/duplicate' },
+      ],
+    });
+    const commands = setup.snapshot();
+    expect(commands.map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:newSessionInWorkspace:ws-alpha',
+      'action:newSessionInWorkspace:ws-default',
+      'action:newSessionInWorkspace:ws-path',
+      'action:newSessionInWorkspace:ws-app-a',
+      'action:newSessionInWorkspace:ws-app-b',
+      'action:newSessionInWorkspace:ws-same-a',
+      'action:newSessionInWorkspace:ws-same-b',
+      'action:toggleLeftSidebar',
+    ]);
+    expect(commands.map((command) => command.title)).toEqual([
+      'New session',
+      'New session in Alpha',
+      'New session in Default workspace',
+      'New session in Project Beta',
+      'New session in app (a\\app)',
+      'New session in app (b\\app)',
+      'New session in same (ws-same-a)',
+      'New session in same (ws-same-b)',
+      'Toggle left sidebar',
+    ]);
+
+    const defaultAction = commands[0];
+    const alphaAction = commands[1];
+    expect(alphaAction).toMatchObject({
+      title: 'New session in Alpha',
+      target: 'New session in Alpha',
+      kind: 'action',
+      current: false,
+    });
+    expect(alphaAction?.keywords).toEqual(
+      expect.arrayContaining(['new session', 'workspace', 'Alpha', '/work/alpha', 'ws-alpha']),
+    );
+    expect(defaultAction?.canRun()).toBe(true);
+    expect(alphaAction?.canRun()).toBe(true);
+    defaultAction?.run();
+    expect(newSession).toHaveBeenLastCalledWith();
+    alphaAction?.run();
+    expect(newSession).toHaveBeenLastCalledWith('ws-alpha');
+    expect(newSession).toHaveBeenCalledTimes(2);
+
+    setup.setWorkspaces([{ workspaceId: 'ws-beta', title: 'Beta', path: '/work/beta' }]);
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:newSessionInWorkspace:ws-beta',
+      'action:toggleLeftSidebar',
+    ]);
+    expect(alphaAction?.canRun()).toBe(false);
+    alphaAction?.run();
+    expect(newSession).toHaveBeenCalledTimes(2);
+  });
+
   test('refreshes panels, current view and localized labels on source changes', () => {
     const listener = vi.fn();
     let label = 'Notes';
@@ -384,5 +473,46 @@ describe('command search ranking', () => {
       makeCommand({ id: 'also', title: 'Go to Plugins', target: 'Plugins' }),
     ];
     expect(filterCommands(ranked, 'plugins').map((command) => command.id)).toEqual(['exact', 'also', 'later']);
+  });
+
+  test('ranks New session ahead of workspace-targeted new sessions and matches workspace labels, paths and IDs', () => {
+    const actions = [
+      makeCommand({
+        id: 'action:newSession',
+        title: 'New session',
+        target: 'New session',
+        keywords: ['new session', 'new chat', 'session', 'conversation'],
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'action:newSessionInWorkspace:alpha',
+        title: 'New session in Alpha',
+        target: 'New session in Alpha',
+        keywords: [
+          'new session',
+          'new chat',
+          'session',
+          'conversation',
+          'workspace',
+          'Alpha',
+          '/work/alpha',
+          'alpha-id',
+        ],
+        kind: 'action',
+      }),
+    ];
+    expect(filterCommands(actions, 'new session').map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:newSessionInWorkspace:alpha',
+    ]);
+    expect(filterCommands(actions, 'alpha').map((command) => command.id)).toEqual([
+      'action:newSessionInWorkspace:alpha',
+    ]);
+    expect(filterCommands(actions, 'work/alpha').map((command) => command.id)).toEqual([
+      'action:newSessionInWorkspace:alpha',
+    ]);
+    expect(filterCommands(actions, 'alpha-id').map((command) => command.id)).toEqual([
+      'action:newSessionInWorkspace:alpha',
+    ]);
   });
 });

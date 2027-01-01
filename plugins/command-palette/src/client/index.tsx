@@ -152,8 +152,17 @@ export function apply(ctx: ClientContext): void {
     selectPanel: (panelId) => {
       ctx.layout.selectPanel(panelId);
     },
-    newSession: () => {
-      ctx.uiWorkspace.startSession();
+    newSession: (workspaceId) => {
+      if (workspaceId === undefined) ctx.uiWorkspace.startSession();
+      else ctx.uiWorkspace.startSession(workspaceId);
+    },
+    readWorkspaces: () => {
+      const workspaces = ctx.get('workspaces');
+      return workspaces?.list.getSnapshot().items ?? [];
+    },
+    subscribeWorkspaces: (listener) => {
+      const workspaces = ctx.get('workspaces');
+      return workspaces?.list.subscribe(listener) ?? (() => {});
     },
     addWorkspace: () => {
       workspaceAdd.request();

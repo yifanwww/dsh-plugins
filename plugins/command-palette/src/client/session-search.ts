@@ -117,11 +117,19 @@ function sessionTitle(summary: SessionSummary): string {
   return summary.blank ? '' : (summary.title?.trim() ?? '');
 }
 
+/** Display label for one Workspace, localizing the automatic default title and falling back to its folder name. */
+export function workspaceDisplayLabel(
+  workspace: Pick<WorkspaceView, 'title' | 'path'>,
+  defaultWorkspaceLabel: string,
+): string {
+  const stored = workspace.title.trim() !== '' ? workspace.title : workspaceLabelFromPath(workspace.path);
+  return stored === 'default-workspace' ? defaultWorkspaceLabel : stored;
+}
+
 function workspaceLabels(workspaces: readonly WorkspaceView[], defaultWorkspaceLabel: string): Map<SessionId, string> {
   const labels = new Map<SessionId, string>();
   for (const workspace of workspaces) {
-    const stored = workspace.title.trim() !== '' ? workspace.title : workspaceLabelFromPath(workspace.path);
-    const label = stored === 'default-workspace' ? defaultWorkspaceLabel : stored;
+    const label = workspaceDisplayLabel(workspace, defaultWorkspaceLabel);
     for (const sessionId of workspace.sessionIds) {
       if (!labels.has(sessionId)) labels.set(sessionId, label);
     }
