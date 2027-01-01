@@ -29,7 +29,6 @@ export const inject = ['connection'];
 export const ROUTE = '/api/dshai/os-notify/config';
 
 const STORAGE_NAMESPACE = '@dshai-os-notify';
-const LEGACY_STORAGE_NAMESPACE = 'dsh-plugin-notify';
 
 /** The complete notification settings shared with the browser face. */
 export interface NotificationConfig {
@@ -64,19 +63,6 @@ export function configDirectory(env: NodeJS.ProcessEnv = process.env, home: stri
   return storageDirectory(STORAGE_NAMESPACE, env, home);
 }
 
-/**
- * Directories read once as a fallback, for settings written before the plugin
- * was renamed. `dsh-plugin-notify` is shared by this plugin's earlier name and
- * the third-party package; `normalizeConfig` understands both schemas.
- *
- * @param env - Host environment, read for DSH_HOME.
- * @param home - fallback home directory.
- * @returns candidate directories, in read order.
- */
-export function legacyConfigDirectories(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
-  return [storageDirectory(LEGACY_STORAGE_NAMESPACE, env, home)];
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object';
 }
@@ -84,36 +70,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Coerce one stored or posted value into the complete settings object.
  *
- * A missing or non-boolean key falls back to its default. The earlier
- * third-party plugin of the same name stored its triggers under `triggers`, so
- * its `turnEnd` / `approval` choices carry over instead of resetting.
+ * A missing or non-boolean key falls back to its default.
  *
  * @param value - parsed JSON from the file or request body.
  * @returns the normalized settings.
  */
 export function normalizeConfig(value: unknown): NotificationConfig {
   const source: Record<string, unknown> = isRecord(value) ? value : {};
-  const legacy = isRecord(source.triggers) ? source.triggers : undefined;
-  const flag = (key: keyof NotificationConfig, inherited: unknown, fallback: boolean): boolean => {
+  const flag = (key: keyof NotificationConfig, fallback: boolean): boolean => {
     if (typeof source[key] === 'boolean') return source[key];
-    if (typeof inherited === 'boolean') return inherited;
     return fallback;
   };
-  // The earlier switch stored the opposite of today's `whenFocused`: "only
-  // when unfocused" on meant "quiet while focused" off. A file or a request
-  // that still carries that key keeps the behavior it asked for.
-  const whenFocused =
-    typeof source.whenFocused === 'boolean'
-      ? source.whenFocused
-      : typeof source.onlyWhenUnfocused === 'boolean'
-        ? !source.onlyWhenUnfocused
-        : DEFAULT_CONFIG.whenFocused;
   return {
-    turnEnd: flag('turnEnd', legacy?.turnEnd, DEFAULT_CONFIG.turnEnd),
-    approval: flag('approval', legacy?.approval, DEFAULT_CONFIG.approval),
-    whenFocused,
-    includeSubagents: flag('includeSubagents', undefined, DEFAULT_CONFIG.includeSubagents),
-    sound: flag('sound', undefined, DEFAULT_CONFIG.sound),
+    turnEnd: flag('turnEnd', DEFAULT_CONFIG.turnEnd),
+    approval: flag('approval', DEFAULT_CONFIG.approval),
+    whenFocused: flag('whenFocused', DEFAULT_CONFIG.whenFocused),
+    includeSubagents: flag('includeSubagents', DEFAULT_CONFIG.includeSubagents),
+    sound: flag('sound', DEFAULT_CONFIG.sound),
   };
 }
 
@@ -123,15 +96,9 @@ export function normalizeConfig(value: unknown): NotificationConfig {
  * @param directory - directory from `configDirectory()`.
  * @returns the normalized settings; never throws.
  */
-export async function readConfig(
-  directory: string,
-  legacyDirectories: readonly string[] = [],
-): Promise<NotificationConfig> {
-  for (const candidate of [directory, ...legacyDirectories]) {
-    const stored = await readSettingsFile(candidate);
-    if (stored !== undefined) return normalizeConfig(stored);
-  }
-  return { ...DEFAULT_CONFIG };
+export async function readConfig(directory: string): Promise<NotificationConfig> {
+  const stored = await readSettingsFile(directory);
+  return stored !== undefined ? normalizeConfig(stored) : { ...DEFAULT_CONFIG };
 }
 
 /**
@@ -172,13 +139,12 @@ export function apply(ctx: Context): void {
     return;
   }
   const directory = configDirectory();
-  const legacyDirectories = legacyConfigDirectories();
   const file = join(directory, CONFIG_FILE);
 
   const handle = async (request: Request): Promise<Response> => {
     try {
       if (request.method === 'GET') {
-        return respond(200, { ok: true, config: await readConfig(directory, legacyDirectories), file });
+        return respond(200, { ok: true, config: await readConfig(directory), file });
       }
       let body: unknown;
       try {

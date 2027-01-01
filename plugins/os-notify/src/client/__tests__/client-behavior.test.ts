@@ -330,18 +330,6 @@ test('notifies for a finished turn while the window is unfocused, even with the 
   expect(notifications[0].body).toBe('turnEndBody');
 });
 
-test('honors a settings reply from a Host that still serves the retired switch', async () => {
-  const notifications: ShownNotification[] = [];
-  const engine = createEngineHarness();
-  await start({
-    window: { hasFocus: true, config: { onlyWhenUnfocused: false }, notifications },
-    context: engine.context,
-  });
-  engine.turn(true);
-  engine.turn(false);
-  expect(notifications.length, 'the old "off" means notify while focused').toBe(1);
-});
-
 test('clicking a Desktop notification asks the Host to surface the window and opens its session', async () => {
   const notifications: ShownNotification[] = [];
   const opened: string[] = [];

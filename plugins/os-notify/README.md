@@ -55,7 +55,7 @@ Changes save immediately and apply to Web and Desktop clients using the same dsh
 
 ## Development
 
-See [session transitions and preference migration](docs/notifications.md).
+See [session transitions and preference storage](docs/notifications.md).
 Run these commands from the [workspace root](../../docs/development.md).
 
 ```sh

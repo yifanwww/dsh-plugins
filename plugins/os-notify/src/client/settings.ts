@@ -15,12 +15,6 @@ function normalizeConfig(value: unknown): NotificationConfig {
     includeSubagents: flag('includeSubagents', DEFAULT_CONFIG.includeSubagents),
     sound: flag('sound', DEFAULT_CONFIG.sound),
   };
-  // A Host that has not restarted yet still answers with the retired switch,
-  // which stored the opposite; keep the saved choice until the Host half runs
-  // its migration.
-  if (typeof source.whenFocused !== 'boolean' && typeof source.onlyWhenUnfocused === 'boolean') {
-    settings.whenFocused = !source.onlyWhenUnfocused;
-  }
   return settings;
 }
 

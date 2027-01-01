@@ -7,7 +7,6 @@ import {
   ROUTE,
   apply,
   configDirectory,
-  legacyConfigDirectories,
   normalizeConfig,
   readConfig,
   writeConfig,
@@ -51,44 +50,22 @@ test('configDirectory puts the settings under $DSH_HOME/storages', () => {
   );
 });
 
-test('legacyConfigDirectories names the pre-rename directory', () => {
-  expect(legacyConfigDirectories({ DSH_HOME: 'C:/home/.dsh' }, 'C:/home/user')).toStrictEqual([
-    join('C:/home/.dsh', 'storages', 'dsh-plugin-notify'),
-  ]);
-});
-
 test('normalizeConfig fills every default from nothing', () => {
   expect(normalizeConfig(undefined)).toStrictEqual(DEFAULT_CONFIG);
   expect(normalizeConfig(null)).toStrictEqual(DEFAULT_CONFIG);
   expect(normalizeConfig('nonsense')).toStrictEqual(DEFAULT_CONFIG);
 });
 
-test('normalizeConfig keeps boolean values and ignores other types', () => {
-  const config = normalizeConfig({ turnEnd: false, approval: 'yes', sound: false, extra: true });
+test('normalizeConfig keeps boolean values and ignores other keys', () => {
+  const config = normalizeConfig({
+    turnEnd: false,
+    approval: 'yes',
+    sound: false,
+    extra: true,
+    onlyWhenUnfocused: false,
+    triggers: { turnEnd: false },
+  });
   expect(config).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, sound: false });
-});
-
-test('normalizeConfig carries over the third-party triggers', () => {
-  const config = normalizeConfig({ triggers: { turnEnd: false, approval: false }, browser: { native: true } });
-  expect(config).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
-});
-
-test('normalizeConfig prefers an explicit key over the legacy trigger', () => {
-  const config = normalizeConfig({ turnEnd: true, triggers: { turnEnd: false } });
-  expect(config.turnEnd).toBe(true);
-});
-
-test('normalizeConfig inverts the retired "only when unfocused" switch', () => {
-  expect(normalizeConfig({ onlyWhenUnfocused: true }).whenFocused).toBe(false);
-  expect(normalizeConfig({ onlyWhenUnfocused: false }).whenFocused).toBe(true);
-  expect(normalizeConfig({ onlyWhenUnfocused: true, whenFocused: true }).whenFocused).toBe(true);
-  expect(Object.keys(normalizeConfig({ onlyWhenUnfocused: false }))).toStrictEqual(Object.keys(DEFAULT_CONFIG));
-});
-
-test('readConfig carries a saved "only when unfocused" choice into the focused switch', async () => {
-  const directory = configDirectory(env);
-  storage.files.set(directory, { onlyWhenUnfocused: false });
-  expect(await readConfig(directory)).toStrictEqual({ ...DEFAULT_CONFIG, whenFocused: true });
 });
 
 test('readConfig returns the defaults when no stored config is available', async () => {
@@ -110,18 +87,6 @@ test('writeConfig replaces an existing stored config', async () => {
   await writeConfig(directory, { turnEnd: false });
   expect((await readConfig(directory)).turnEnd).toBe(false);
   expect([...storage.files.keys()]).toStrictEqual([directory]);
-});
-
-test('readConfig falls back to the pre-rename file until this plugin saves', async () => {
-  const legacy = legacyConfigDirectories(env)[0];
-  storage.files.set(legacy, { triggers: { turnEnd: false, approval: false } });
-  const imported = await readConfig(configDirectory(env), legacyConfigDirectories(env));
-  expect(imported).toStrictEqual({ ...DEFAULT_CONFIG, turnEnd: false, approval: false });
-
-  await writeConfig(configDirectory(env), { turnEnd: true });
-  const own = await readConfig(configDirectory(env), legacyConfigDirectories(env));
-  expect(own.turnEnd).toBe(true);
-  expect(own.approval).toBe(true);
 });
 
 test('apply registers the settings and window-focus routes', () => {

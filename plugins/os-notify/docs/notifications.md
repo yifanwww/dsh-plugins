@@ -68,15 +68,12 @@ observer then use the older values until the store reloads. See the
 [The host](../src/host/index.ts) registers authenticated GET and POST handlers at
 `/api/dshai/os-notify/config`. The file is `$DSH_HOME/storages/@dshai-os-notify/config.json`.
 The shared [`host` storage helper](../../../packages/host/README.md#storage) supplies the JSON
-reads and atomic writes; this plugin keeps its normalization and legacy fallback. The writer
+reads and atomic writes; this plugin normalizes the stored values. The writer
 requests mode `0600` for its temporary sibling, then renames it into place.
 
-- If the current file cannot be read or parsed, try `storages/dsh-plugin-notify/config.json`
-  under the same home. If neither works, use defaults. A successfully parsed partial file is
+- If the file cannot be read or parsed, use defaults. A successfully parsed partial file is
   normalized on its own.
-- Explicit boolean keys win. Older `triggers.turnEnd` and `triggers.approval` supply missing
-  choices. Invert `onlyWhenUnfocused` when `whenFocused` is missing. The client also accepts this
-  retired key from a host still running the previous code.
+- Each boolean key falls back to its default when missing or not a boolean; other keys are ignored.
 - A save writes only the current file. Keep host and browser defaults aligned when adding a toggle.
 
 See also [storage tests](../src/host/__tests__/host.test.ts),
