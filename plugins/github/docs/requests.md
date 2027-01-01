@@ -61,9 +61,9 @@ still display remote images. Plain text is the fallback when cleaned HTML is una
 See also [host fixtures](../src/host/__tests__/helpers.ts),
 [Host route tests](../src/host/__tests__/host.test.ts),
 [GitHub unit tests](../src/host/__tests__/github.test.ts),
-[client registration](../src/client/__tests__/client-behavior.test.ts),
-[view memory tests](../src/client/__tests__/view-memory.test.ts),
-[Host view memory tests](../src/client/__tests__/host-view-memory.test.tsx) and
+[client registration](../src/client/__tests__/client-behavior.node.test.ts),
+[view memory tests](../src/client/__tests__/view-memory.node.test.ts),
+[Host view memory tests](../src/client/__tests__/host-view-memory.jsdom.test.tsx) and
 [shared view tests](../src/shared/__tests__/view-memory.test.ts). For a
 [live check](../../../docs/testing.md#live-check) use a repository the host account can already
 read. Verify the list, one item and a return to the list without changing the remote repository.

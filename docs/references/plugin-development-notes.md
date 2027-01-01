@@ -219,5 +219,5 @@ tree on 0.4.0-rc.1 shows `plugins.bundle.config` occupied for `@dshai/os-notify`
 claims the shared [Plugin settings](../../plugins/settings-plugins/README.md) page. Opening
 **Plugins → OS Notifications → Settings** shows the five toggles, the test-notification row and
 the component list directly inside the Settings tab. Git History's
-[form tests](../../plugins/git-history/src/client/__tests__/settings-form.test.tsx) cover its two
+[form tests](../../plugins/git-history/src/client/__tests__/settings-form.jsdom.test.tsx) cover its two
 fields; its Plugins page was not opened interactively during that check.

@@ -78,7 +78,7 @@ requests mode `0600` for its temporary sibling, then renames it into place.
 
 See also [storage tests](../src/host/__tests__/host.test.ts),
 [focus tests](../src/host/__tests__/focus.test.ts) and
-[client tests](../src/client/__tests__/client-behavior.test.ts).
+[client tests](../src/client/__tests__/client-behavior.node.test.ts).
 For a [live check](../../../docs/testing.md#live-check), use **Send** to check permission and
 display, then verify a real background turn and click-through separately. The test button
 bypasses session transitions; its notification uses the same focus request without a Session to

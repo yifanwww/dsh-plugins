@@ -10,15 +10,15 @@ export default defineProject({
     projects: [
       {
         test: {
-          name: 'client',
-          include: ['src/client/**/__tests__/**/*.test.{ts,tsx}'],
+          name: 'jsdom',
+          include: ['src/client/**/__tests__/**/*.jsdom.test.{ts,tsx}'],
           environment: 'jsdom',
         },
       },
       {
         test: {
-          name: 'host',
-          include: ['src/{host,shared}/**/__tests__/**/*.test.ts'],
+          name: 'node',
+          include: ['src/{host,shared}/**/__tests__/**/*.test.ts', 'src/client/**/__tests__/**/*.node.test.ts'],
           environment: 'node',
         },
       },

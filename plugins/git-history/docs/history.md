@@ -115,12 +115,12 @@ bundles and screenshots are ignored. Fixtures bypass the host and dsh shell.
 
 See also [host tests](../src/host/__tests__/host.test.ts), [Git tests](../src/host/__tests__/git.test.ts),
 [settings tests](../src/host/__tests__/settings.test.ts),
-[graph tests](../src/client/__tests__/graph-layout.test.ts),
-[commit jump tests](../src/client/__tests__/commit-jump.test.ts),
-[panel memory tests](../src/client/__tests__/panel-memory.test.ts),
-[Host view memory tests](../src/client/__tests__/host-view-memory.test.tsx) and
+[graph tests](../src/client/__tests__/graph-layout.node.test.ts),
+[commit jump tests](../src/client/__tests__/commit-jump.node.test.ts),
+[panel memory tests](../src/client/__tests__/panel-memory.jsdom.test.tsx),
+[Host view memory tests](../src/client/__tests__/host-view-memory.jsdom.test.tsx) and
 [shared view tests](../src/shared/__tests__/view-memory.test.ts),
-[ref overflow tests](../src/client/__tests__/refs-overflow.test.ts),
-[ref grouping tests](../src/client/__tests__/refs-merge.test.ts),
-[window-return tests](../src/client/__tests__/window-return.test.ts) and
+[ref overflow tests](../src/client/__tests__/refs-overflow.node.test.ts),
+[ref grouping tests](../src/client/__tests__/refs-merge.node.test.ts),
+[window-return tests](../src/client/__tests__/window-return.jsdom.test.ts) and
 [live checks](../../../docs/testing.md#live-check).

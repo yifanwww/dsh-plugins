@@ -9,6 +9,8 @@
  * visibly broken plugin (missing entry file, empty locale text, oversized
  * icon), plus violations of the runtime layout: runtime entries live under
  * `lib/`, and `src/` holds TypeScript sources and tests, not runtime JavaScript.
+ * Browser tests under `src/client` must declare their environment with a
+ * `.jsdom.test.ts(x)` or `.node.test.ts(x)` suffix so the test projects collect them.
  * The browser builder owns the generated module wrapper and source map, so
  * their output contract is checked by `pnpm build`, not here.
  * Warnings are quality or packaging problems that still install. Exit code is 1
@@ -27,6 +29,7 @@ const MAX_ICON_BYTES = 256 * 1024;
 const MAX_DETAIL_BYTES = 1024 * 1024;
 const ICON_EXTENSIONS = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp']);
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'out']);
+const CLIENT_TEST_ENVIRONMENT_SUFFIX = /(?:\.jsdom\.test\.tsx?|\.node\.test\.ts)$/;
 
 const findings = [];
 const record = (level, where, message) => findings.push({ level, where, message });
@@ -391,8 +394,15 @@ function checkPlugin(directoryName, config) {
   checkLocale(where, dir, manifest, runtime);
 
   for (const rel of listFiles(join(dir, 'src'))) {
-    if (/\.(?:js|mjs|cjs)$/.test(rel)) {
-      error(where, `src/${posix(rel)} is runtime JavaScript; move it to lib/`);
+    const sourceRel = posix(rel);
+    if (/\.(?:js|mjs|cjs)$/.test(sourceRel)) {
+      error(where, `src/${sourceRel} is runtime JavaScript; move it to lib/`);
+    }
+    if (/^client\/.*\.test\.tsx?$/.test(sourceRel) && !CLIENT_TEST_ENVIRONMENT_SUFFIX.test(sourceRel)) {
+      error(
+        where,
+        `src/${sourceRel} has no browser test environment suffix; name it .jsdom.test.ts(x) or .node.test.ts`,
+      );
     }
   }
   for (const rel of listFiles(join(dir, 'lib'))) {

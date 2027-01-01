@@ -99,7 +99,7 @@ If the page is missing, inspect the service and claim first. If the page is pres
 is missing, check the child slot, ID and component. A card with no claim of its own can appear
 while another plugin holds the page open, then vanish when that plugin unloads.
 
-See also [provider tests](../src/client/__tests__/client-behavior.test.ts) and
+See also [provider tests](../src/client/__tests__/client-behavior.node.test.ts) and
 [card shell tests](../../../packages/settings/src/__tests__/settings-card.test.tsx). In a test
 profile, check one contributor alone, several together and withdrawal of the last claim. Confirm
 that the page disappears after the last withdrawal and the contributing features work without the

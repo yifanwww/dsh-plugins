@@ -36,7 +36,7 @@ review the diff and confirm a second pass makes no further edits.
 | `pnpm format`       | Applies [Prettier](../.prettierrc.json) across the workspace.                                                                                                                         | Writes files. Review the diff, then rerun to confirm it is stable. [Ignored paths](../.prettierignore) include generated runtime files.             |
 | `pnpm check:docs`   | [Checks](../scripts/check-docs.mjs) local Markdown links, images, headings, plugin indexes, lifecycle stages, package privacy, pending releases, root script examples and dsh ranges. | Uses Git to include tracked and new non-ignored Markdown. Skips remote URLs and filtered package commands.                                          |
 | `pnpm check`        | Runs `check:plugin`, then `check:docs` if plugin validation passes.                                                                                                                   | Requires built runtime files. Run `pnpm build` first.                                                                                               |
-| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales and demo script syntax.                                                                 | Errors fail the command; warnings need review. No Loader row runs.                                                                                  |
+| `pnpm check:plugin` | [Inspects](../scripts/check-plugins.mjs) package structure, exports, patches, assets, locales, browser test environment suffixes and demo script syntax.                              | Errors fail the command; warnings need review. No Loader row runs.                                                                                  |
 | `pnpm clean`        | Removes root `coverage/` and each plugin's `coverage/` and `lib/` directories.                                                                                                        | Deletes generated outputs only. Rebuild with `pnpm build` before plugin validation, linking or packing.                                             |
 | `pnpm typecheck`    | Checks [root tooling](../tsconfig.vitest.json), then each plugin and shared package's type-check projects.                                                                            | Needs no build. Emits no files and cannot confirm runtime availability.                                                                             |
 | `pnpm lint`         | Runs the effective-config check, then each plugin's and shared package's `lint` script, excluding the starter.                                                                        | Needs no build. Checks that each source kind gets its ESLint layer, [runtime imports](conventions.md#runtime-imports) and browser use of Node APIs. |
@@ -82,13 +82,17 @@ Place Vitest tests beside the source they cover, in
 `plugins/<slug>/src/shared/__tests__/` for shared code and
 `plugins/<slug>/src/host/__tests__/` for Host code, and `packages/<name>/src/__tests__/` for
 private shared-package code. Tests inside `src/` import their source modules directly. Test files
-use the `.test.ts` or `.test.tsx` suffix. The root
+use the `.test.ts` or `.test.tsx` suffix. Browser tests under `src/client/__tests__/` also
+declare their environment in the filename: `.jsdom.test.ts` or `.jsdom.test.tsx` for DOM tests,
+and `.node.test.ts` for DOM-free tests that run under Node. The root
 [vitest.config.ts](../vitest.config.ts) registers `plugins/*/vitest.config.ts` and
 `packages/*/vitest.config.ts` as projects. Each plugin and shared package with tests owns a complete
 `defineProject` config: its test glob, test environment, and any UI-primitives test alias stay local
-to that package. Browser plugins split that config by source directory: a `client` subproject runs
-`src/client/**/__tests__/**/*.test.{ts,tsx}` under jsdom, and a `host` subproject runs
-`src/{host,shared}/**/__tests__/**/*.test.ts` under Node. Root filtering uses the package name and
+to that package. Browser plugins split that config by environment: a `jsdom` subproject runs
+`src/client/**/__tests__/**/*.jsdom.test.{ts,tsx}` under jsdom, and a `node` subproject runs
+`src/{host,shared}/**/__tests__/**/*.test.ts` together with
+`src/client/**/__tests__/**/*.node.test.ts` under Node. `pnpm check:plugin` rejects browser
+test files without one of those environment suffixes. Root filtering uses the package name and
 selects both subprojects, as in `pnpm test --project @dshai/github`. Host-only plugins and shared
 packages keep a single Node project; the settings package sets `environment: 'jsdom'` for its whole
 project.
@@ -155,20 +159,22 @@ Pass `--project` or `--coverage` to `pnpm test`; pnpm forwards those arguments t
   the small [Host exports test](../plugins/github/src/host/__tests__/exports.test.ts) and its sibling
   [metadata test](../plugins/github/src/host/__tests__/metadata.test.ts) also import source directly.
 - **Browser behavior.** Behavior tests under `src/client/__tests__/` import source directly: the
-  [Composer focus keydown tests](../plugins/composer-focus/src/client/__tests__/client-behavior.test.ts)
+  [Composer focus keydown tests](../plugins/composer-focus/src/client/__tests__/client-behavior.node.test.ts)
   drive the listener against stubbed Client services, and its
-  [jsdom test](../plugins/composer-focus/src/client/__tests__/focus-dom.test.ts) dispatches real DOM
+  [jsdom test](../plugins/composer-focus/src/client/__tests__/focus-dom.jsdom.test.ts) dispatches real DOM
   keyboard events. Only a live editor can show where Chromium inserts text. Verify generated
   bundles through the [live check](#live-check) rather than searching generated JavaScript or
   stylesheet text in tests.
 - **State and rendering.** Use deterministic inputs for
-  [graph geometry](../plugins/git-history/src/client/__tests__/graph-layout.test.ts).
-  [Static React rendering](../plugins/git-history/src/client/__tests__/panel-memory.test.ts) checks the first
-  paint before effects. Real React/jsdom tests drive the
-  [OS Notifications settings form](../plugins/os-notify/src/client/__tests__/settings-form.test.tsx),
-  [Git History settings form](../plugins/git-history/src/client/__tests__/settings-form.test.tsx),
-  [GitHub repositories](../plugins/github/src/client/__tests__/repositories-home.test.tsx), and
-  [Plugins page](../plugins/settings-plugins/src/client/__tests__/page.test.tsx). Use the
+  [graph geometry](../plugins/git-history/src/client/__tests__/graph-layout.node.test.ts).
+  Client components render through React Testing Library in jsdom, including the
+  [Git History panel memory](../plugins/git-history/src/client/__tests__/panel-memory.jsdom.test.tsx) and
+  [commit detail](../plugins/git-history/src/client/__tests__/commit-detail.jsdom.test.tsx) tests, so future
+  effects and interactions stay in the same environment. Real React/jsdom tests drive the
+  [OS Notifications settings form](../plugins/os-notify/src/client/__tests__/settings-form.jsdom.test.tsx),
+  [Git History settings form](../plugins/git-history/src/client/__tests__/settings-form.jsdom.test.tsx),
+  [GitHub repositories](../plugins/github/src/client/__tests__/repositories-home.jsdom.test.tsx), and
+  [Plugins page](../plugins/settings-plugins/src/client/__tests__/page.jsdom.test.tsx). Use the
   [Chromium preview](../plugins/git-history/docs/history.md#browser-preview) for measured layout and
   automatic pagination.
 - **Skill content.** [Provider tests](../plugins/skill-creator/src/host/__tests__/skill.test.ts) check
