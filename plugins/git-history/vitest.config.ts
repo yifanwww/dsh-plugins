@@ -13,6 +13,7 @@ export default defineProject({
           name: 'jsdom',
           include: ['src/client/**/__tests__/**/*.jsdom.test.{ts,tsx}'],
           environment: 'jsdom',
+          pool: 'threads',
         },
       },
       {
@@ -20,6 +21,7 @@ export default defineProject({
           name: 'node',
           include: ['src/{host,shared}/**/__tests__/**/*.test.ts', 'src/client/**/__tests__/**/*.node.test.ts'],
           environment: 'node',
+          pool: 'threads',
         },
       },
     ],

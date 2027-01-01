@@ -9,5 +9,6 @@ export default defineProject({
   test: {
     include: ['src/**/__tests__/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
+    pool: 'threads',
   },
 });

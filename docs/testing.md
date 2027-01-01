@@ -95,7 +95,8 @@ to that package. Browser plugins split that config by environment: a `jsdom` sub
 test files without one of those environment suffixes. Root filtering uses the package name and
 selects both subprojects, as in `pnpm test --project @dshai/github`. Host-only plugins and shared
 packages keep a single Node project; the settings package sets `environment: 'jsdom'` for its whole
-project.
+project. Every project sets `pool: 'threads'` to avoid spawning a child process per test file; a
+project that needs process-level APIs or a non-thread-safe native addon should use `pool: 'forks'`.
 Coverage is root-level because project configs do not support it; the root config aggregates V8
 coverage over `plugins/*/src` and `packages/*/src` excluding `__tests__`, and CI runs it with
 `pnpm run test --coverage`. DOM tests use React Testing Library with real React, components, and jsdom;
