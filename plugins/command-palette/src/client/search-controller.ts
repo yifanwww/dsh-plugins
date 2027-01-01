@@ -142,7 +142,7 @@ export class SessionSearchController {
   }
 
   /** Reveal another page of local/Host results and expand the Host window when needed. */
-  showMore(): void {
+  loadMore(): void {
     if (this.disposed || this.state.query === '' || this.state.status === 'idle') return;
     const nextLimit = this.state.visibleLimit + this.pageSize;
     this.patch({ visibleLimit: nextLimit });

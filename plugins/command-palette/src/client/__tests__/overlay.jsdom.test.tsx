@@ -204,12 +204,12 @@ describe('command palette overlay', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('shows a Show more row that keyboard navigation can activate', async () => {
+  test('loads the next page when the result list is scrolled to the end', async () => {
     const sessionList = makeSessionList(
-      Array.from({ length: 10 }, (_, index) => ({
+      Array.from({ length: 41 }, (_, index) => ({
         id: `s${index}`,
         title: `Alpha ${index}`,
-        updatedAt: 20 - index,
+        updatedAt: 60 - index,
       })),
     );
     const harness = createSearchHarness();
@@ -217,15 +217,52 @@ describe('command palette overlay', () => {
     render(<CommandPaletteOverlay {...props(harness.client, sessionList, makeWorkspaceSnapshot())} />);
     const input = screen.getByRole('combobox', { name: 'Search sessions' });
     fireEvent.change(input, { target: { value: 'alpha' } });
-    expect(screen.getAllByRole('option')).toHaveLength(9);
-    expect(screen.getByRole('option', { name: 'Show more' })).toBeTruthy();
-    expect(harness.calls).toHaveLength(0);
+    expect(screen.getAllByRole('option')).toHaveLength(20);
+    expect(screen.queryByText('Show more')).toBeNull();
+    await advance(150);
+    harness.calls[0]?.push({ type: 'done', available: true, complete: true, hasMore: false });
+    await flush();
 
-    fireEvent.keyDown(input, { key: 'End' });
-    expect(screen.getByRole('option', { name: 'Show more' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(screen.getAllByRole('option')).toHaveLength(10);
-    expect(screen.queryByRole('option', { name: 'Show more' })).toBeNull();
+    const body = screen.getByRole('listbox').parentElement as HTMLElement;
+    Object.defineProperties(body, {
+      clientHeight: { configurable: true, value: 200 },
+      scrollHeight: { configurable: true, value: 800 },
+      scrollTop: { configurable: true, writable: true, value: 200 },
+    });
+    fireEvent.scroll(body);
+    expect(screen.getAllByRole('option')).toHaveLength(20);
+
+    body.scrollTop = 600;
+    fireEvent.scroll(body);
+    expect(screen.getAllByRole('option')).toHaveLength(40);
+    expect(harness.calls).toHaveLength(1);
+    expect(screen.queryByText('Show more')).toBeNull();
+  });
+
+  test('loads the next page when keyboard navigation reaches the last row', async () => {
+    const sessionList = makeSessionList(
+      Array.from({ length: 21 }, (_, index) => ({
+        id: `s${index}`,
+        title: `Alpha ${index}`,
+        updatedAt: 30 - index,
+      })),
+    );
+    const harness = createSearchHarness();
+    palette.open();
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, makeWorkspaceSnapshot())} />);
+    const input = screen.getByRole('combobox', { name: 'Search sessions' });
+    fireEvent.change(input, { target: { value: 'alpha' } });
+    await advance(150);
+    harness.calls[0]?.push({ type: 'done', available: true, complete: true, hasMore: false });
+    await flush();
+    expect(screen.getAllByRole('option')).toHaveLength(20);
+
+    for (let step = 0; step < 18; step += 1) fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getAllByRole('option')).toHaveLength(20);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getAllByRole('option')).toHaveLength(21);
+    expect(screen.getAllByRole('option')[19]?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByText('Show more')).toBeNull();
     expect(document.activeElement).toBe(input);
   });
 

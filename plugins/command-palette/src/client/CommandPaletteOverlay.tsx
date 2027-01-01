@@ -53,8 +53,7 @@ export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjecte
 
 type Entry =
   | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
-  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
-  | { readonly key: '__more__'; readonly kind: 'more' };
+  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand };
 
 function Segments({ segments }: { readonly segments: readonly TextSegment[] }): ReactNode {
   return (
@@ -135,6 +134,7 @@ function PaletteDialog({
   const [composing, setComposing] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const requestIdRef = useRef(requestId);
   const listId = useId();
   const optionId = (index: number): string => `${listId}-option-${index}`;
@@ -175,7 +175,7 @@ function PaletteDialog({
       kind: 'session',
       result,
     }));
-    return results.hasMore ? [...sessionEntries, { key: '__more__', kind: 'more' }] : sessionEntries;
+    return sessionEntries;
   }, [mode, commandResults, results]);
 
   const foundIndex = activeKey === null ? -1 : entries.findIndex((entry) => entry.key === activeKey);
@@ -199,6 +199,11 @@ function PaletteDialog({
         : '';
 
   useEffect(() => {
+    const body = bodyRef.current;
+    if (body !== null) body.scrollTop = 0;
+  }, [rawQuery]);
+
+  useEffect(() => {
     const active = activeRef.current;
     if (active !== null && typeof active.scrollIntoView === 'function') {
       active.scrollIntoView({ block: 'nearest' });
@@ -212,10 +217,6 @@ function PaletteDialog({
   const activate = useCallback(
     (entry: Entry | undefined): void => {
       if (entry === undefined) return;
-      if (entry.kind === 'more') {
-        search.showMore();
-        return;
-      }
       if (entry.kind === 'command') {
         if (!entry.command.canRun()) return;
         palette.close();
@@ -227,6 +228,19 @@ function PaletteDialog({
     },
     [openSession, palette, search],
   );
+
+  const loadMoreAtEnd = useCallback((): void => {
+    if (mode !== 'sessions' || !results.hasMore || search.state.status === 'loading') return;
+    search.loadMore();
+  }, [mode, results.hasMore, search]);
+
+  const onBodyScroll = (): void => {
+    const body = bodyRef.current;
+    if (body === null) return;
+    if (body.scrollTop > 0 && Math.ceil(body.scrollTop + body.clientHeight) >= body.scrollHeight) {
+      loadMoreAtEnd();
+    }
+  };
 
   const applyQuery = useCallback(
     (value: string): void => {
@@ -269,9 +283,11 @@ function PaletteDialog({
     if (event.nativeEvent.isComposing || composing || event.keyCode === 229) return;
     if (entries.length === 0) return;
     let nextIndex = activeIndex;
+    let reachedEnd = false;
     switch (event.key) {
       case 'ArrowDown':
         nextIndex = Math.min(entries.length - 1, activeIndex + 1);
+        reachedEnd = true;
         break;
       case 'ArrowUp':
         nextIndex = Math.max(0, activeIndex - 1);
@@ -281,6 +297,7 @@ function PaletteDialog({
         break;
       case 'End':
         nextIndex = entries.length - 1;
+        reachedEnd = true;
         break;
       case 'Enter':
         event.preventDefault();
@@ -293,7 +310,10 @@ function PaletteDialog({
     event.preventDefault();
     event.stopPropagation();
     const next = entries[nextIndex];
-    if (next !== undefined) setActiveKey(next.key);
+    if (next !== undefined) {
+      setActiveKey(next.key);
+      if (reachedEnd && nextIndex === entries.length - 1) loadMoreAtEnd();
+    }
   };
 
   return (
@@ -353,7 +373,7 @@ function PaletteDialog({
           <p className={styles.introText}>{t('emptyHint')}</p>
         </div>
       ) : (
-        <div className={styles.body}>
+        <div className={styles.body} ref={bodyRef} onScroll={onBodyScroll}>
           {entries.length > 0 && (
             <div
               id={listId}
@@ -363,37 +383,6 @@ function PaletteDialog({
             >
               {entries.map((entry, position) => {
                 const active = position === activeIndex;
-                if (entry.kind === 'more') {
-                  return (
-                    <button
-                      key={entry.key}
-                      id={optionId(position)}
-                      ref={
-                        active
-                          ? (node) => {
-                              activeRef.current = node;
-                            }
-                          : undefined
-                      }
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      className={styles.moreRow}
-                      data-active={active ? 'true' : undefined}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                      }}
-                      onMouseMove={() => {
-                        setActive(entry.key);
-                      }}
-                      onClick={() => {
-                        activate(entry);
-                      }}
-                    >
-                      <span className={styles.moreLabel}>{t('showMore')}</span>
-                    </button>
-                  );
-                }
                 if (entry.kind === 'command') {
                   const command = entry.command;
                   const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(

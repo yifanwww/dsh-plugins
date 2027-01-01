@@ -17,7 +17,6 @@ export type PaletteMessageKey =
   | 'statusError'
   | 'statusNoMatches'
   | 'statusNoCommands'
-  | 'showMore'
   | 'untitled'
   | 'noWorkspace'
   | 'defaultWorkspace'
@@ -56,7 +55,6 @@ export const en: Record<PaletteMessageKey, string> = {
   statusError: 'Message search failed. Showing available metadata matches only.',
   statusNoMatches: 'No sessions found.',
   statusNoCommands: 'No commands found.',
-  showMore: 'Show more',
   untitled: 'Untitled',
   noWorkspace: 'No workspace',
   defaultWorkspace: 'Default workspace',
@@ -96,7 +94,6 @@ export const zh: Record<PaletteMessageKey, string> = {
   statusError: '消息搜索失败，仅显示可用的元数据匹配结果。',
   statusNoMatches: '未找到会话。',
   statusNoCommands: '未找到命令。',
-  showMore: '显示更多',
   untitled: '未命名',
   noWorkspace: '无工作区',
   defaultWorkspace: '默认工作区',

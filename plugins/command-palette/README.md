@@ -30,8 +30,9 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
 - Keeps blank, archived, subagent and side sessions out of the results. Literal metadata
   matches lead, Host content hits follow, then partial-word and fuzzy metadata matches,
   deduplicated by session.
-- Shows content snippets with highlighted terms, a **Show more** row instead of flooding
-  the list, and explicit loading, indexing, metadata-only, no-match and error states.
+- Shows content snippets with highlighted terms, loads additional result pages when the list
+  is scrolled to the end or keyboard navigation reaches the last row, and exposes explicit
+  loading, indexing, metadata-only, no-match and error states.
 - Opens command search in the same palette from **Search commands in palette**, with Desktop
   default `primary+shift+CodeP` and the same Web binding caveat. A leading `>` in the shared
   input switches to command search; deleting `>` switches back while preserving the
@@ -58,7 +59,8 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
 2. Type part of a session title, workspace, ID or message content.
 3. Use `↑`/`↓` and `Enter`, or click a row, to open the session. The matched message is not
    scrolled to or highlighted.
-4. Use **Show more** when session results have additional rows.
+4. Scroll to the end of the session results, or move the selection to the last row with the
+   keyboard, to load additional rows automatically.
 5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
    leading `>` into session search. Type part of a view name, `settings`, `new session`,
    `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or click a row,

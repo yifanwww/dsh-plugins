@@ -292,9 +292,11 @@ Search behavior:
 - When the Host reports no full-text index, metadata results stay visible with an
   explanation of the fallback. While the index is incomplete and indexing, the palette says
   so and refreshes with backoff without duplicating rows. A failed or aborted request keeps
-  valid local matches and any matches already streamed. When more matches exist, a
-  **Show more** row reveals the next page (eight rows) and, when needed, requests the
-  expanded Host window with `expanded`, `seen` and `continuation`.
+  valid local matches and any matches already streamed. When more matches exist, reaching
+  the end of the result list—by scrolling or by moving keyboard selection to the last
+  visible row—reveals the next page (20 rows) and, when needed, requests the expanded Host
+  window with `expanded`, `seen` and `continuation`. Overlapping loads are ignored while a
+  request is loading.
 - Result rows show the session title, workspace context and, for content hits, the
   provided snippet with highlighted terms. Blank sessions and archived sessions never
   appear.
@@ -308,10 +310,10 @@ The two modes never share a result list. Session search shows only sessions; com
 search shows only commands and Go to entries. An empty session query shows a short hint
 and does not contact the Host. A command query of just `>` shows all currently available
 commands and Go to entries, also without contacting the Host. Session results keep the
-ranking and Show more behavior above; the current session-search cap is eight visible rows
-before **Show more**. Command-search caps, whether destinations or actions lead on the
-same match, and whether either mode should favor recents are tuning decisions for use, not
-MVP blockers.
+ranking and automatic page loading above; the current session-search page is 20 rows, and
+reaching the end of the list reveals the next page. Command-search caps, whether
+destinations or actions lead on the same match, and whether either mode should favor
+recents are tuning decisions for use, not MVP blockers.
 
 Keyboard focus stays in the shared input. Arrow keys move one active row within the current
 mode, Enter activates it, Escape closes and restores focus, and IME composition owns its
@@ -354,20 +356,22 @@ Automated client tests cover:
   state, Toggle right sidebar attach, mounted-session availability (including a blank
   Session), service invocation, disposal and omission without a session.
 - **Overlay, shortcuts and mode switching:** immediate metadata results, streamed snippet
-  highlighting, Show more, arrow/Enter activation, Escape, outside press, focus
-  restoration, IME composition, status messages, modal gating, both shortcut definitions
-  and labels, shortcut-driven mode switching, leading `>` switching with preserved text
-  and Host cancellation, command activation closing the palette first for Go to, Settings
-  and action rows, Action-kind presentation, the directory-flow host and workspace error
-  dialog, dynamic command updates while open, and slot registration.
+  highlighting, automatic next-page loading on pointer scroll and keyboard navigation to
+  the last row, arrow/Enter activation, Escape, outside press, focus restoration, IME
+  composition, status messages, modal gating, both shortcut definitions and labels,
+  shortcut-driven mode switching, leading `>` switching with preserved text and Host
+  cancellation, command activation closing the palette first for Go to, Settings and action
+  rows, Action-kind presentation, the directory-flow host and workspace error dialog,
+  dynamic command updates while open, and slot registration.
 
 Live check history (dsh 0.4.0-rc.2 Desktop): the earlier session-search slice live check on
 2027-01-01 opened session search with `Ctrl+Shift+K` and showed the empty-query hint;
 `Escape` closed the palette, and `Ctrl+Shift+P` did not open the palette at that time. An
 earlier check on 2026-12-30 verified empty-query Host idle, metadata rows for `p`, streamed
 snippets for `palette` with the indexing warning, arrow/`End` + `Enter` navigation,
-**Show more** and session opening. Those observations predate the Go to slice; the command
-search shortcut, Go to and palette action behavior still need a live check.
+revealing another page through the former **Show more** row, and session opening. Those
+observations predate the Go to slice and automatic page loading; the command search
+shortcut, Go to, palette action and auto-load behavior still need a live check.
 
 Still unverified live:
 
@@ -377,6 +381,8 @@ Still unverified live:
   boundaries, empty-query Host idle in command search, and active-row/focus checks;
 - generated Go to entries including dynamic and unpinned panels, the current-view marker,
   activation after registration changes, and **Go to Settings** opening top-level Settings;
+- automatic next-page loading at the end of the session list through pointer scrolling and
+  keyboard navigation;
 - New session, Add workspace through native and in-app directory flows, Toggle left
   sidebar, Toggle right sidebar appearing for an active or blank Session and being omitted
   on the no-session hero screen, and each action's service call/error presentation;

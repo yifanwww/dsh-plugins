@@ -191,7 +191,7 @@ describe('SessionSearchController', () => {
     });
   });
 
-  test('Show more expands the page and asks the Host for the unseen window', async () => {
+  test('loads the next page and asks the Host for the unseen window', async () => {
     const harness = createSearchHarness();
     const controller = new SessionSearchController({ client: harness.client, pageSize: 2 });
     controller.setQuery('alpha');
@@ -201,7 +201,7 @@ describe('SessionSearchController', () => {
     await flush();
     expect(controller.getSnapshot()).toMatchObject({ visibleLimit: 2, hasMore: true });
 
-    controller.showMore();
+    controller.loadMore();
     expect(controller.getSnapshot()).toMatchObject({ visibleLimit: 4, status: 'loading' });
     expect(harness.calls).toHaveLength(2);
     expect(harness.calls[1]?.request).toEqual({
@@ -222,7 +222,7 @@ describe('SessionSearchController', () => {
     });
   });
 
-  test('Show more does not contact the Host when every Host result is already loaded', async () => {
+  test('loads local rows without contacting the Host when every Host result is already loaded', async () => {
     const scripted = scriptedSearchClient([
       [
         { type: 'matches', items: [item('one'), item('two')] },
@@ -233,7 +233,7 @@ describe('SessionSearchController', () => {
     controller.setQuery('alpha');
     await vi.advanceTimersByTimeAsync(150);
     expect(scripted.calls).toHaveLength(1);
-    controller.showMore();
+    controller.loadMore();
     expect(controller.getSnapshot().visibleLimit).toBe(4);
     expect(scripted.calls).toHaveLength(1);
   });

@@ -6,7 +6,7 @@ import type { SessionSearchClient } from './types.js';
 export interface SessionSearchHook {
   readonly state: SessionSearchState;
   readonly setQuery: (query: string) => void;
-  readonly showMore: () => void;
+  readonly loadMore: () => void;
 }
 
 /** Bind one request-local search controller to a mounted palette dialog. */
@@ -34,8 +34,8 @@ export function useSessionSearch(client: SessionSearchClient): SessionSearchHook
     },
     [controller],
   );
-  const showMore = useCallback((): void => {
-    controller.showMore();
+  const loadMore = useCallback((): void => {
+    controller.loadMore();
   }, [controller]);
-  return { state, setQuery, showMore };
+  return { state, setQuery, loadMore };
 }

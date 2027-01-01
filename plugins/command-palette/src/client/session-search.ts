@@ -19,7 +19,7 @@ import type {
 export const SEARCH_QUERY_MAX_CODE_UNITS = 500;
 
 /** Rows revealed per group page before the user asks for more. */
-export const RESULT_PAGE_SIZE = 8;
+export const RESULT_PAGE_SIZE = 20;
 
 const WORD_CHAR = /[\p{L}\p{N}\p{M}_]/u;
 const PHRASE_GAP = 3;
