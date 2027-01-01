@@ -59,10 +59,19 @@
     },
     "client": {
       "platform": "web",
-      "immediately": true
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-shortcuts",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ],
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
     }
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
     "@dshai/test-support": "workspace:*"
   }
 }

@@ -279,6 +279,9 @@ importers:
 
   plugins/command-palette:
     devDependencies:
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: 0.4.0-rc.1
+        version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
       '@dshai/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support

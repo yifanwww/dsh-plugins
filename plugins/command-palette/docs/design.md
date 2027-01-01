@@ -1,15 +1,16 @@
 # Command palette design
 
-The command palette is in private development and is not implemented. The
-`@dshai/command-palette` package is scaffolded with an inert Host entry and browser module;
-it adds no palette UI or behavior yet. The planned plugin is browser-first and opens a
-keyboard palette with one query over three result groups: **Go to** views, **Commands**, and
-**Sessions**. This guide owns the design: the goal, the agreed MVP boundaries, the dsh
-contracts it relies on, and the questions left for real use to settle.
+The command palette is in private development. The `@dshai/command-palette` package
+implements its first slice: the modal overlay, the shortcut and the **Sessions** result
+group with local metadata matching and Host full-text search. **Go to** views and
+**Commands** remain planned. The plugin is browser-first and opens a keyboard palette with
+one query over three result groups. This guide owns the design: the goal, the agreed MVP
+boundaries, the dsh contracts it relies on, and the questions left for real use to settle.
 
 The dsh client details below were checked against the running **dsh 0.4.0-rc.2** Desktop
-profile; the workspace development target remains 0.4.0-rc.1. No palette behavior has been
-implemented or verified yet, and the checks in [Verification](#verification) are planned.
+profile; the workspace development target remains 0.4.0-rc.1. Session search is implemented;
+view navigation and commands are planned, and the checks in [Verification](#verification)
+distinguish automated coverage from the remaining live checks.
 
 ## Goal
 
@@ -91,8 +92,9 @@ flowchart TB
   sessions --> open[Open session]
 ```
 
-All connections in this diagram are planned. The Host session search index and the
-client navigation and layout services already exist; this plugin only composes them.
+The shortcut, overlay, local session metadata and Host search connections are implemented.
+The **Go to** and **Commands** branches remain planned. The Host session search index and
+the client navigation and layout services exist; this plugin composes them.
 
 The browser module owns only transient interaction state: query, active row, current
 result set and recent commands while the module is loaded. dsh remains the owner of
@@ -101,24 +103,26 @@ locale. Closing the palette clears the query and selection; page reload clears r
 
 ## Shortcut and overlay
 
-The palette shortcut must be a normal `ctx.shortcuts` command, not a raw document
-`keydown` listener as Find uses. Registration gives it conflict checks, the shortcut
-catalog used by Settings and tooltip keycaps, and Desktop's native keyboard arbitration.
-It should not open over another modal in the MVP.
+The palette shortcut is a normal `ctx.shortcuts` command, not a raw document `keydown`
+listener as Find uses. Registration gives it conflict checks, the shortcut catalog used by
+Settings and tooltip keycaps, and Desktop's native keyboard arbitration. It does not open
+over another modal; pressing the shortcut while the palette is open closes it.
 
-On Desktop, the proposed default is `primary+shift+CodeP`: `Ctrl+Shift+P` on
-Windows/Linux and `Cmd+Shift+P` on macOS. No existing default I found in the checked
-build overlaps it; `primary+CodeP` is the separate workspace-files shortcut. On Web,
-browsers may claim this combination, so the default is not yet chosen. It needs a
-Chromium/Web delivery check; until then, an omitted Web default or a documented
-browser-safe binding is acceptable. Users can always rebind the command.
+On Desktop, the default is `primary+shift+CodeP`: `Ctrl+Shift+P` on Windows/Linux and
+`Cmd+Shift+P` on macOS. No existing default found in the checked build overlaps it;
+`primary+CodeP` is the separate workspace-files shortcut. On Web, browsers may claim this
+combination, so the default is not yet chosen and the command is unbound there. Web needs a
+browser delivery check before a default is chosen. Users can always rebind the command in
+**Settings → Keyboard shortcuts**.
 
 The overlay occupies the existing root-scoped `shell.overlay` list with its own id, as
-Find and the shortcut reference do. It must use host theme tokens and locale copy, not
-literal colors or a second application root. The palette must keep focus inside its
-dialog, close with Escape or an outside press, and restore focus to the element that
-opened it. Typing keys belong to the search input, so background shortcuts and the
-composer's type-to-focus behavior must not react while the palette is open.
+Find and the shortcut reference do, and renders a modal dialog with the shared Modal
+primitive. It uses host theme tokens and locale copy, not literal colors or a second
+application root. The palette keeps focus in its search field, closes with Escape or an
+outside press, and restores focus to the element that opened it. The dialog declares the
+`commandPalette` shortcut modal scope, so background shortcuts and the composer's
+type-to-focus behavior do not react while it is open. It is anchored at a fixed top offset
+and centered horizontally, so growing or collapsing results never move its top border.
 
 ## Go to views
 
@@ -167,8 +171,8 @@ prototype.
 
 ## Sessions search
 
-The sidebar session search combines two layers, and the palette should reuse the same
-two layers rather than call only one:
+The sidebar session search combines two layers, and the palette reuses the same two
+layers rather than calling only one:
 
 1. **Local metadata.** Build matches from the session list and workspace labels available
    in the palette: fuzzy title and workspace matching, and substring matching on session
@@ -182,31 +186,32 @@ two layers rather than call only one:
    optional progress state.
 
 The local fuzzy layer currently lives inside the workspace UI rather than in a shared
-client service. Mirroring it in the palette could drift from sidebar ranking. The first
-prototype can own that small matcher; if both surfaces evolve, extract or ask dsh for one
-reusable client search service.
+client service. The palette mirrors its ranking intent in `src/client/session-search.ts`:
+literal title/workspace/ID hits lead, with in-order phrase hits before whole-word hits,
+then Host content hits, partial-word metadata matches and fuzzy-only matches. If both
+surfaces evolve, extract or ask dsh for one reusable client search service.
 
 Search behavior:
 
-- The request starts only for a non-empty trimmed query. Use the sidebar's 150 ms debounce
-  as the starting point and abort the stream when the query changes or the palette
-  closes. Late frames from an obsolete query must not render.
+- The request starts only for a non-empty trimmed query after the sidebar's 150 ms
+  debounce, and aborts the stream when the query changes or the palette closes. Late frames
+  from an obsolete query are ignored.
 - Send `archived: 'exclude'`. Local metadata matching also drops archived sessions,
   including sessions archived while the palette is open. The sidebar follows its own
   archived filter; the palette intentionally does not.
 - Keep the sidebar's query normalization: at most 500 UTF-16 code units, removing NULs,
   without splitting a surrogate pair. Do not require a minimum query length, so
   single-character CJK queries search like they do in the sidebar.
-- Within the Sessions group, preserve the sidebar's ranking intent: literal
-  title/workspace matches, then Host content hits, then partial and fuzzy metadata
-  matches, deduplicated by session. A Host hit with a snippet replaces the metadata-only
-  row for that session. Matching those local tiers is a planned unit test, not yet
-  verified.
-- When the Host reports no full-text index, keep showing metadata results and explain the
-  fallback. While the index is incomplete, show that indexing is still in progress and
-  refresh without duplicating rows. A failed or aborted request must not remove valid local
-  matches. If the index reports more matches, show a **Show more** row instead of flooding
-  the palette.
+- Within the Sessions group, literal title/workspace/ID matches lead, followed by Host
+  content hits, partial-word metadata matches and fuzzy-only matches, deduplicated by
+  session. A Host hit with a snippet replaces the metadata-only row for that session. The
+  local tiers are covered by unit tests.
+- When the Host reports no full-text index, metadata results stay visible with an
+  explanation of the fallback. While the index is incomplete and indexing, the palette says
+  so and refreshes with backoff without duplicating rows. A failed or aborted request keeps
+  valid local matches and any matches already streamed. When more matches exist, a
+  **Show more** row reveals the next page (eight rows) and, when needed, requests the
+  expanded Host window with `expanded`, `seen` and `continuation`.
 - Result rows show the session title, workspace context and, for content hits, the
   provided snippet with highlighted terms. Blank sessions and archived sessions never
   appear.
@@ -216,13 +221,13 @@ Search behavior:
 
 ## Interaction and presentation
 
-With an empty query, the palette shows **Go to** and recent or suggested **Commands**
-without contacting the Host. With text, Go to and Commands filter locally at once, while
-Sessions combines immediate metadata results with streamed content results. The group
-order stays Go to, Commands, Sessions; if the local groups have no matches, Sessions
-naturally starts the list. Cap rows per group and expose more results explicitly so one
-group cannot bury the others. Exact caps and whether the initial suggestion list should
-favor recents are tuning decisions for use, not MVP blockers.
+With the current slice, an empty query shows a short hint and does not contact the Host.
+With text, the Sessions group combines immediate metadata results with streamed content
+results. When **Go to** and **Commands** are added, the group order stays Go to, Commands,
+Sessions; if the local groups have no matches, Sessions naturally starts the list. The
+current Sessions cap is eight visible rows before **Show more**. Exact caps and whether the
+initial suggestion list should favor recents are tuning decisions for use, not MVP
+blockers.
 
 Keyboard focus stays in the search input. Arrow keys move one active row across all
 groups, Enter activates it, Escape closes and restores focus, and IME composition owns
@@ -236,39 +241,44 @@ no-match and error states must be distinguishable in text.
 The slug is in `private-development` in
 [plugin-lifecycle.json](../../../plugin-lifecycle.json) and the private package lives at
 `plugins/command-palette`. The package is built and linked into the development profile;
-no palette behavior exists yet. Do not add the plugin to the root README catalog, add
-release entries or write a changelog before release preparation.
+session search, the overlay and the shortcut are implemented. Do not add the plugin to the
+root README catalog, add release entries or write a changelog before release preparation.
 
-A first prototype should settle the shortcut binding on Desktop and Web, prove automatic
-Go to discovery, and exercise search against a real index including indexing and
-metadata-only states. Then use it for a short trial before deciding on modes,
+The next steps are the **Go to** group, the private **Commands** registry, and settling the
+Web shortcut default. Then use the palette for a short trial before deciding on modes,
 message-level linking or a public command API.
 
 ## Verification
 
-No behavior has been implemented or verified yet. Planned coverage:
+Automated client tests now cover:
 
-- **Local matching and ranking:** title/workspace/id matching, deduplication, ranking
-  around Host hits, blank exclusion, archive exclusion, query normalization and the
-  500-code-unit boundary.
-- **Streamed search:** debounce and cancellation, stale frames, incremental indexing
-  refresh, unavailable index, errors, more-results pagination and closing the palette
-  mid-stream.
-- **Navigation and commands:** labels follow locale, added/removed sidebar panels update
-  the list, missing panels do not throw, Settings absence is handled, and command
-  availability prevents stale execution.
-- **Keyboard and focus:** opening from shortcut, arrow/Enter across groups, Escape and
-  focus restoration, IME composition, pointer selection, no background shortcut
-  activation and accessible names/roles.
-- **Live check in dsh:** install a linked private build and verify Desktop and Web shortcut
-  delivery and rebinding, every registered view, Settings, seeded commands,
-  message/thinking/tool-call snippets, archived exclusion, metadata-only fallback and
-  both locales. A test profile can use a small index; full production index timing and
-  browser shortcut interception remain explicit manual checks.
-- **Workspace checks for the scaffold:** `pnpm build`, `pnpm lint`, `pnpm test`,
-  `pnpm typecheck`, `pnpm check` and Prettier. Implementation will additionally require the
-  checks in the [testing guide](../../../docs/testing.md#workspace-checks) and the
-  [definition of done](../../../docs/development.md#definition-of-done).
+- **Local matching and ranking:** title/workspace/ID matching, phrase and whole-word tiers,
+  fuzzy matching, deduplication, blank/archive/subagent/side exclusion, query
+  normalization and the 500-code-unit surrogate boundary.
+- **Streamed search:** debounce, cancellation and stale frames, incremental indexing
+  refresh, unavailable index, partial results on error, expanded-window pagination and
+  disposal.
+- **Overlay and shortcut wiring:** immediate metadata results, streamed snippet
+  highlighting, Show more, arrow/Enter activation, Escape, outside press, focus
+  restoration, IME composition, status messages, modal gating and slot registration.
+
+Live check completed (2026-12-30, dsh 0.4.0-rc.2 Desktop): the linked build opened with
+`Ctrl+Shift+P`, kept the Host idle on the empty query, showed immediate metadata rows for
+`p`, then streamed ranked snippets for `palette` with the indexing warning followed by
+`8 shown`. Arrow keys moved the active row, `End` + `Enter` activated **Show more**
+(`12 shown`), `Enter` on a session closed the palette and opened it, and `Escape` closed
+the palette. Still unverified live: rebinding in Settings, archived exclusion,
+metadata-only fallback, both locales and the dark theme.
+
+Remaining planned coverage:
+
+- **Web and deferred groups:** browser shortcut delivery on Web, the **Go to** group,
+  the **Commands** registry and their keyboard/focus checks.
+
+Workspace checks passed on 2026-12-30: `pnpm build`, `pnpm lint`, `pnpm test`,
+`pnpm typecheck`, `pnpm check` and Prettier, following the
+[testing guide](../../../docs/testing.md#workspace-checks) and the
+[definition of done](../../../docs/development.md#definition-of-done).
 
 ## Open questions
 

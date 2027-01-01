@@ -1,0 +1,80 @@
+export const NS = 'commandPalette';
+
+export type PaletteMessageKey =
+  | 'commandOpen'
+  | 'blockedDialog'
+  | 'title'
+  | 'searchLabel'
+  | 'placeholder'
+  | 'sessions'
+  | 'emptyHint'
+  | 'statusLoading'
+  | 'statusUnavailable'
+  | 'statusIndexing'
+  | 'statusIncomplete'
+  | 'statusError'
+  | 'statusNoMatches'
+  | 'statusCount'
+  | 'showMore'
+  | 'untitled'
+  | 'noWorkspace'
+  | 'defaultWorkspace'
+  | 'close'
+  | 'resultsLabel'
+  | 'hintNavigate'
+  | 'hintOpen'
+  | 'hintClose';
+
+export const en: Record<PaletteMessageKey, string> = {
+  commandOpen: 'Open command palette',
+  blockedDialog: 'Close the open dialog first',
+  title: 'Command palette',
+  searchLabel: 'Search sessions',
+  placeholder: 'Search sessions by title, workspace, ID or message content',
+  sessions: 'Sessions',
+  emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
+  statusLoading: 'Searching sessions…',
+  statusUnavailable: 'Message search is unavailable. Showing title, workspace and ID matches only.',
+  statusIndexing: 'Session history is still being indexed. Results may change.',
+  statusIncomplete: 'Some session history is not indexed yet.',
+  statusError: 'Message search failed. Showing available metadata matches only.',
+  statusNoMatches: 'No sessions found.',
+  statusCount: '{count} shown',
+  showMore: 'Show more',
+  untitled: 'Untitled',
+  noWorkspace: 'No workspace',
+  defaultWorkspace: 'Default workspace',
+  close: 'Close command palette',
+  resultsLabel: 'Session results',
+  hintNavigate: 'Navigate',
+  hintOpen: 'Open',
+  hintClose: 'Close',
+};
+
+export const zh: Record<PaletteMessageKey, string> = {
+  commandOpen: '打开命令面板',
+  blockedDialog: '请先关闭当前对话框',
+  title: '命令面板',
+  searchLabel: '搜索会话',
+  placeholder: '按标题、工作区、ID 或消息内容搜索会话',
+  sessions: '会话',
+  emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
+  statusLoading: '正在搜索会话…',
+  statusUnavailable: '消息全文搜索不可用，仅显示标题、工作区和 ID 匹配结果。',
+  statusIndexing: '会话历史仍在建立索引，结果可能会更新。',
+  statusIncomplete: '部分会话历史尚未建立索引。',
+  statusError: '消息搜索失败，仅显示可用的元数据匹配结果。',
+  statusNoMatches: '未找到会话。',
+  statusCount: '已显示 {count} 个',
+  showMore: '显示更多',
+  untitled: '未命名',
+  noWorkspace: '无工作区',
+  defaultWorkspace: '默认工作区',
+  close: '关闭命令面板',
+  resultsLabel: '会话结果',
+  hintNavigate: '选择',
+  hintOpen: '打开',
+  hintClose: '关闭',
+};
+
+export type PaletteTranslate = (key: PaletteMessageKey, params?: Record<string, unknown>) => string;

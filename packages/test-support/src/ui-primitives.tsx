@@ -7,7 +7,16 @@
  * plugins. Component tests otherwise use real React, real plugin components,
  * and jsdom; this is the external runtime boundary they replace.
  */
-import { createElement, forwardRef, type ChangeEvent, type ComponentProps, type ReactElement } from 'react';
+import {
+  createElement,
+  forwardRef,
+  useEffect,
+  useRef,
+  type ChangeEvent,
+  type ComponentProps,
+  type ReactElement,
+} from 'react';
+import { createPortal } from 'react-dom';
 
 type DshPrimitives = typeof import('@deepseek-ai/dsh-client-ui-primitives');
 type ButtonProps = ComponentProps<DshPrimitives['Button']>;
@@ -43,6 +52,63 @@ export const Switch: DshPrimitives['Switch'] = function Switch({
     autoFocus,
     onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.currentTarget.checked),
   });
+};
+
+type ModalProps = ComponentProps<DshPrimitives['Modal']>;
+
+export const Modal: DshPrimitives['Modal'] = function Modal({ open, onClose, title, children, className }: ModalProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  const opener = useRef<HTMLElement | null>(null);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const element = dialog.current;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement ? active : null;
+    const initial = element?.querySelector<HTMLElement>('[data-modal-autofocus]') ?? element;
+    initial?.focus();
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      close.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      const current = document.activeElement;
+      if (opener.current?.isConnected === true && (current === document.body || element?.contains(current) === true)) {
+        opener.current.focus();
+      }
+    };
+  }, [open]);
+  if (!open) return null;
+  return createPortal(
+    createElement(
+      'div',
+      { 'data-test-modal-root': '' },
+      createElement('div', {
+        'data-test-modal-mask': '',
+        'aria-hidden': true,
+        onClick: () => {
+          close.current();
+        },
+      }),
+      createElement(
+        'div',
+        {
+          ref: dialog,
+          className,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': title,
+          tabIndex: -1,
+        },
+        children,
+      ),
+    ),
+    document.body,
+  );
 };
 
 function icon(name: string, defaultSize = 16): IconComponent {
