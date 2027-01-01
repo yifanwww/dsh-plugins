@@ -1,7 +1,7 @@
 /**
  * Host half of @dshai/os-notify.
  *
- * A single durable file, `$DSH_HOME/storages/dsh-plugin-os-notify/config.json`,
+ * A single durable file, `$DSH_HOME/storages/@dshai-os-notify/config.json`,
  * holds the notification settings so the Web page and the Desktop window read
  * the same values and the file can be copied to another machine. The browser
  * half saves through one authenticated exact-Fetch route; nothing on the Host
@@ -28,7 +28,7 @@ export const inject = ['connection'];
 /** The route the browser half reads and writes. */
 export const ROUTE = '/api/dshai/os-notify/config';
 
-const STORAGE_NAMESPACE = 'dsh-plugin-os-notify';
+const STORAGE_NAMESPACE = '@dshai-os-notify';
 const LEGACY_STORAGE_NAMESPACE = 'dsh-plugin-notify';
 
 /** The complete notification settings shared with the browser face. */

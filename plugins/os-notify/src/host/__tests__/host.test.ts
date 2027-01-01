@@ -44,10 +44,10 @@ const env = { DSH_HOME: home };
 
 test('configDirectory puts the settings under $DSH_HOME/storages', () => {
   expect(configDirectory({ DSH_HOME: 'C:/home/.dsh' }, 'C:/home/user')).toBe(
-    join('C:/home/.dsh', 'storages', 'dsh-plugin-os-notify'),
+    join('C:/home/.dsh', 'storages', '@dshai-os-notify'),
   );
   expect(configDirectory({ DSH_HOME: '  ' }, 'C:/home/user')).toBe(
-    join('C:/home/user', '.dsh', 'storages', 'dsh-plugin-os-notify'),
+    join('C:/home/user', '.dsh', 'storages', '@dshai-os-notify'),
   );
 });
 

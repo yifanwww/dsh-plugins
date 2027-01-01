@@ -57,10 +57,10 @@ function request(path: string, init?: RequestInit): Request {
 describe('settings storage', () => {
   test('resolves the plugin storage directory under $DSH_HOME/storages', () => {
     expect(settingsDirectory({ DSH_HOME: 'C:/home/.dsh' }, 'C:/home/user')).toBe(
-      join('C:/home/.dsh', 'storages', 'dsh-plugin-mermaid'),
+      join('C:/home/.dsh', 'storages', '@dshai-mermaid'),
     );
     expect(settingsDirectory({ DSH_HOME: '  ' }, 'C:/home/user')).toBe(
-      join('C:/home/user', '.dsh', 'storages', 'dsh-plugin-mermaid'),
+      join('C:/home/user', '.dsh', 'storages', '@dshai-mermaid'),
     );
   });
 

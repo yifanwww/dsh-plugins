@@ -89,7 +89,7 @@ UI-primitives stand-in for browser tests. Keep it out of runtime imports. This b
 | Plugin settings page visibility                          | Browser `pluginSettings` service                                                         | While at least one contributor holds a claim                                                            |
 
 Storage namespaces stay stable across npm package renames. For example,
-[`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `dsh-plugin-github`.
+[`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `@dshai-github`.
 
 The browser and Host never import one another. Put portable logic they both need in
 `src/shared/`. A shared type describes the expected data. The receiving side still has to

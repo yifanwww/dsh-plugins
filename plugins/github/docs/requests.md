@@ -17,7 +17,7 @@ Keep [host routes](../src/host/index.ts) and [client paths](../src/client/consta
 | `GET detail`               | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                              |
 | `GET view` and `POST view` | Read or validate and replace the remembered repository and welcome-page flag. Invalid values return `invalid-request`.                                                     |
 
-`$DSH_HOME/storages/dsh-plugin-github/config.json` contains the repository list. An unreadable
+`$DSH_HOME/storages/@dshai-github/config.json` contains the repository list. An unreadable
 or malformed file yields an empty list. Writes use a temporary sibling and rename.
 [The shared view validator](../src/shared/view-memory.ts) normalizes the chosen repository and
 welcome-page flag; the [Host route registration](../src/host/index.ts) keeps that view in memory

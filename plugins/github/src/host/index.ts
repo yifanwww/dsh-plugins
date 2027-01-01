@@ -48,7 +48,7 @@ export const ROUTES = Object.freeze({
   view: '/api/dshai/github/view',
 });
 
-const STORAGE_NAMESPACE = 'dsh-plugin-github';
+const STORAGE_NAMESPACE = '@dshai-github';
 const ONE_NUMBER = /^[1-9][0-9]{0,9}$/;
 
 type GhStatusValue = 'ready' | 'unauthenticated' | 'missing' | 'unavailable';

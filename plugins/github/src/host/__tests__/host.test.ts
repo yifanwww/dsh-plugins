@@ -126,7 +126,7 @@ describe('stored repositories', () => {
   test('normalize and round-trip', async () => {
     await withVirtualHome(async (directory) => {
       const storageDirectory = configDirectory({ DSH_HOME: directory }, 'C:/fallback');
-      expect(storageDirectory).toBe(join(directory, 'storages', 'dsh-plugin-github'));
+      expect(storageDirectory).toBe(join(directory, 'storages', '@dshai-github'));
       expect(await readStoredRepositories(storageDirectory)).toStrictEqual([]);
 
       await writeStoredRepositories(storageDirectory, ['Octo/Demo', 'octo/demo', 'https://github.com/octo/demo']);

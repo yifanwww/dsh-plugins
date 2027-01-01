@@ -14,8 +14,8 @@ lowercase letter, then use lowercase letters, digits and single hyphens between 
 | Browser export `./client` | Generated classic script, module ID equal to package name   | `./lib/client.js`                                                  |
 | Plugin assets             | Files displayed or read at runtime live under `assets/`     | `assets/DETAIL.md`                                                 |
 
-The package scope applies to the package name and browser module ID. Row IDs, locale namespaces,
-CSS classes and storage keys use the plugin's own stable identifiers.
+The package scope applies to the package name and browser module ID. Row IDs, locale namespaces
+and CSS classes use the plugin's own stable identifiers.
 
 Plugin assets live under `assets/`: Plugin Manager detail documents (`meta.detail`) and their
 images, bundled skill bodies and other files a plugin displays or reads at runtime. Reference
@@ -50,6 +50,11 @@ Browser-callable Host routes use `/api/dshai/<slug>/<resource>` on the Host. The
 constants use the same path without the leading slash so requests follow the page's base URL.
 Anonymous static plugin assets use `/plugin-assets/dshai/<slug>/<file>`. Route paths are separate
 from package names, storage namespaces and other stable plugin identifiers.
+
+## Storage namespaces
+
+Plugin settings live in `$DSH_HOME/storages/@dshai-<slug>/config.json`. The scoped namespace is one
+directory name under `storages`, not a nested package-scope directory.
 
 ## Runtime imports
 

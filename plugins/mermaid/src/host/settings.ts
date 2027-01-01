@@ -1,5 +1,5 @@
 /**
- * Mermaid theme settings persisted in `$DSH_HOME/storages/dsh-plugin-mermaid/config.json`.
+ * Mermaid theme settings persisted in `$DSH_HOME/storages/@dshai-mermaid/config.json`.
  *
  * The browser reads and writes the settings through the authenticated Fetch
  * route below, so Web and Desktop clients using the same dsh home share one
@@ -12,7 +12,7 @@ import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/ho
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ROUTE, type MermaidSettings } from '../shared/settings.js';
 import { isThemePreset } from '../shared/theme.js';
 
-const STORAGE_NAMESPACE = 'dsh-plugin-mermaid';
+const STORAGE_NAMESPACE = '@dshai-mermaid';
 
 export type SettingsErrorCode = 'invalid-request' | 'invalid-settings' | 'storage-error';
 

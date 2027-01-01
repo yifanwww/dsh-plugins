@@ -86,7 +86,7 @@ loaded hashes after a same-count rewrite with a fresh read from offset zero. Mea
 extra work on an unchanged repository before choosing a detection strategy. The
 [browser preview](#browser-preview) uses fixed pages and cannot settle this question.
 
-Settings live in `$DSH_HOME/storages/dsh-plugin-git-history/config.json`. The old `pageSize`
+Settings live in `$DSH_HOME/storages/@dshai-git-history/config.json`. The old `pageSize`
 can supply both counts. Keep the host limits in sync with the client constants.
 [The settings form](../src/client/settings-form.tsx) is registered in dsh's
 `plugins.bundle.config` slot for the `@dshai/git-history` bundle. It validates both fields, queues

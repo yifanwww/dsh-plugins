@@ -137,9 +137,9 @@ describe('updateSettings', () => {
 
 describe('settingsDirectory', () => {
   test('uses DSH_HOME and falls back to the home directory', () => {
-    expect(settingsDirectory({ DSH_HOME: '/custom/dsh' }, '/home/user')).toMatch(/dsh-plugin-git-history$/);
+    expect(settingsDirectory({ DSH_HOME: '/custom/dsh' }, '/home/user')).toMatch(/@dshai-git-history$/);
     expect(settingsDirectory({ DSH_HOME: '  ' }, '/home/user')).toBe(
-      join('/home/user', '.dsh', 'storages', 'dsh-plugin-git-history'),
+      join('/home/user', '.dsh', 'storages', '@dshai-git-history'),
     );
   });
 });

@@ -73,7 +73,7 @@ const testGlobals = globalThis as unknown as {
 };
 
 /** The settings file the stubbed route reports. */
-const SETTINGS_FILE = '/home/user/.dsh/storages/dsh-plugin-os-notify/config.json';
+const SETTINGS_FILE = '/home/user/.dsh/storages/@dshai-os-notify/config.json';
 
 interface FetchRecord {
   url: string;

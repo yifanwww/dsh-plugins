@@ -30,7 +30,7 @@ export const SETTINGS_LIMITS = Object.freeze({
 
 const SETTING_KEYS = Object.freeze(['initialLoadSize', 'loadMoreSize'] as const);
 const LEGACY_PAGE_SIZE_KEY = 'pageSize';
-const STORAGE_NAMESPACE = 'dsh-plugin-git-history';
+const STORAGE_NAMESPACE = '@dshai-git-history';
 
 /**
  * Directory holding the plugin's non-secret settings.
