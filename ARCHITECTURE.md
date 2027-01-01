@@ -121,32 +121,22 @@ plugin's preferences.
 
 ## Choosing a plugin boundary
 
-| Need                                             | Implementation to follow                                                                                                                                                                                             |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply a skill without a browser module          | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                                                                          |
-| React to a key without changing the draft        | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                                                                               |
-| Read workspace data and draw a view              | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                                                                             |
-| Read external data on the host                   | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                                                                                    |
-| Observe sessions and persist preferences         | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state, saves preferences through the host and asks Desktop to surface its window through `dsh://open`.                                   |
-| Offer settings to another plugin                 | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                                                                                |
-| Put settings on a plugin's own Plugins page      | [OS Notifications](plugins/os-notify/docs/notifications.md) and [Git History](plugins/git-history/docs/history.md) register a `plugins.bundle.config` form for their bundle and keep their own store and save route. |
-| Find text in a conversation or file preview      | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat or text-preview DOM, owns the bar and highlights, and keeps the surface contract internal.                                                             |
-| Go to a view or find a session from the keyboard | [Command palette](plugins/command-palette/docs/design.md) (private development) composes existing shortcuts, slot, layout, navigation and session-search services in the browser; session search is implemented.     |
+| Need                                             | Implementation to follow                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supply a skill without a browser module          | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                                                                                                                                                                                       |
+| React to a key without changing the draft        | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                                                                                                                                                                                            |
+| Read workspace data and draw a view              | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                                                                                                                                                                                          |
+| Read external data on the host                   | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                                                                                                                                                                                                 |
+| Observe sessions and persist preferences         | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state, saves preferences through the host and asks Desktop to surface its window through `dsh://open`.                                                                                                                                                |
+| Offer settings to another plugin                 | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                                                                                                                                                                                             |
+| Put settings on a plugin's own Plugins page      | [OS Notifications](plugins/os-notify/docs/notifications.md) and [Git History](plugins/git-history/docs/history.md) register a `plugins.bundle.config` form for their bundle and keep their own store and save route.                                                                                                              |
+| Find text in a conversation or file preview      | [Find](plugins/find/docs/find-in-page.md) reads rendered Chat and built-in plain-text, Markdown and older default Code previews, owns the bar and highlights, and keeps the surface contract internal. A shared contract for terminal, other file renderers and plugin pages is still proposed; CodeMirror keeps its native Find. |
+| Go to a view or find a session from the keyboard | [Command palette](plugins/command-palette/docs/design.md) (private development) composes existing shortcuts, slot, layout, navigation and session-search services in the browser. Session search is implemented; mode-based command search, including view navigation, is planned. Browser-only; no new Host contract.            |
 
 Keep decisions about a single interaction in its linked guide. Update this map when a change
 affects how plugins depend on each other, where data lives or which side owns a capability.
 Distinguish a proposed connection from an agreed plan. Describe which parts work as each
 component adds support.
-
-[Command palette](plugins/command-palette/docs/design.md) is in private development. It
-implements the session-search overlay and shortcut; the planned mode-based command search,
-including view navigation, is not yet implemented. It is browser-only and introduces no new
-Host contract.
-
-[Find](plugins/find/docs/find-in-page.md) implements the conversation Chat view and the
-built-in plain-text, Markdown and older default Code file previews. A shared surface contract
-for terminal, other file renderers and plugin pages is still proposed; those pages do not
-register a Find surface yet. CodeMirror code viewers keep their own native Find.
 
 See also [local development](docs/development.md), [reliability](docs/reliability.md) and
 [the dsh loading reference](docs/references/plugin-development-notes.md).
