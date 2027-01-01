@@ -1,24 +1,31 @@
 # GitHub requests and panel state
 
-[The GitHub panel](../README.md) uses the host's GitHub CLI sign-in. Its only local write route
-replaces the list of repositories. Actions that change GitHub content happen on GitHub.
+[The GitHub panel](../README.md) uses the host's GitHub CLI sign-in. The configured repository
+list is the only setting it stores on disk; its current view lives in Host activation memory.
+Actions that change GitHub content happen on GitHub.
 
 ## Route contract
 
 Keep [host routes](../src/host/index.ts) and [client paths](../src/client/constants.ts) aligned under
 `/api/dsh-plugin-github/`. The page uses document-relative paths to preserve a deployment prefix.
 
-| Request         | Inputs and result                                                                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET state`     | Read stored repositories and probe `gh auth status --hostname github.com`. Return readiness, missing CLI, unavailable service or sign-in instructions.                     |
-| `POST settings` | Parse `repositories`, normalize names, deduplicate case-insensitively and reject invalid entries or more than 20 unique names. Save the full list and probe sign-in again. |
-| `GET items`     | Accept `open` (default), `closed` or `all`. The panel sends a configured `repo`. Omitting it reads all configured repos. Return summaries, errors and warnings.            |
-| `GET detail`    | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                              |
+| Request                    | Inputs and result                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET state`                | Read stored repositories and probe `gh auth status --hostname github.com`. Return readiness, missing CLI, unavailable service or sign-in instructions.                     |
+| `POST settings`            | Parse `repositories`, normalize names, deduplicate case-insensitively and reject invalid entries or more than 20 unique names. Save the full list and probe sign-in again. |
+| `GET items`                | Accept `open` (default), `closed` or `all`. The panel sends a configured `repo`. Omitting it reads all configured repos. Return summaries, errors and warnings.            |
+| `GET detail`               | Require a configured repository and positive item number. Load the issue, then comments and applicable pull request metadata.                                              |
+| `GET view` and `POST view` | Read or validate and replace the remembered repository and welcome-page flag. Invalid values return `invalid-request`.                                                     |
 
 `$DSH_HOME/storages/dsh-plugin-github/config.json` contains the repository list. An unreadable
 or malformed file yields an empty list. Writes use a temporary sibling and rename.
-[View memory](../src/client/view-memory.ts) holds the chosen repository and welcome-page flag across
-panel mounts. A page reload drops the selection.
+[The shared view validator](../src/shared/view-memory.ts) normalizes the chosen repository and
+welcome-page flag; the [Host route registration](../src/host/index.ts) keeps that view in memory
+for one plugin activation. [Client view sync](../src/client/view-sync.ts) loads it when a fresh
+browser module mounts and saves each change. A page reload or client module replacement restores
+the same view; disabling the plugin, reloading it on the Host or restarting dsh returns to the
+welcome page. A repository removed from the stored list falls back to the welcome page. A failed
+view read or save leaves module memory working.
 
 ## Reading GitHub
 
@@ -54,7 +61,9 @@ still display remote images. Plain text is the fallback when cleaned HTML is una
 See also [host fixtures](../src/host/__tests__/helpers.ts),
 [Host route tests](../src/host/__tests__/host.test.ts),
 [GitHub unit tests](../src/host/__tests__/github.test.ts),
-[client registration](../src/client/__tests__/client-behavior.test.ts) and
-[view memory tests](../src/client/__tests__/view-memory.test.ts). For a
+[client registration](../src/client/__tests__/client-behavior.test.ts),
+[view memory tests](../src/client/__tests__/view-memory.test.ts),
+[Host view memory tests](../src/client/__tests__/host-view-memory.test.tsx) and
+[shared view tests](../src/shared/__tests__/view-memory.test.ts). For a
 [live check](../../../docs/testing.md#live-check) use a repository the host account can already
 read. Verify the list, one item and a return to the list without changing the remote repository.

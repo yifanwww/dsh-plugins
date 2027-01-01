@@ -79,14 +79,14 @@ UI-primitives stand-in for browser tests. Keep it out of runtime imports. This b
 
 ## Who owns state
 
-| State                                                    | Owner                                                                | Lifetime                                           |
-| -------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
-| Installed packages, enabled rows and overrides           | dsh profile and Plugin Manager                                       | Across profile restarts                            |
-| Workspace paths and session status                       | dsh workspace registry and client session services                   | Read through dsh at runtime                        |
-| Plugin preferences and GitHub repository list            | Each plugin's host owns `$DSH_HOME/storages/<namespace>/config.json` | Across restarts, shared by clients using that home |
-| Selected panel views, loaded commits and scroll position | Browser module memory                                                | Can survive a panel remount, lost on page reload   |
-| Find query, matches and current match                    | Find browser controller                                              | In page memory; closing clears highlights          |
-| Plugin settings page visibility                          | Browser `pluginSettings` service                                     | While at least one contributor holds a claim       |
+| State                                                    | Owner                                                                                    | Lifetime                                                                                                |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Installed packages, enabled rows and overrides           | dsh profile and Plugin Manager                                                           | Across profile restarts                                                                                 |
+| Workspace paths and session status                       | dsh workspace registry and client session services                                       | Read through dsh at runtime                                                                             |
+| Plugin preferences and GitHub repository list            | Each plugin's host owns `$DSH_HOME/storages/<namespace>/config.json`                     | Across restarts, shared by clients using that home                                                      |
+| Selected panel views, loaded commits and scroll position | Each plugin's Host activation keeps the view in memory; browser module memory mirrors it | Survives page reloads and client module replacement; lost on plugin disable, Host reload or app restart |
+| Find query, matches and current match                    | Find browser controller                                                                  | In page memory; closing clears highlights                                                               |
+| Plugin settings page visibility                          | Browser `pluginSettings` service                                                         | While at least one contributor holds a claim                                                            |
 
 Storage namespaces stay stable across npm package renames. For example,
 [`@dshai/github`](plugins/github/docs/requests.md#route-contract) uses `dsh-plugin-github`.
@@ -98,7 +98,9 @@ check the values that determine what it will read or change.
 ### Following a workspace selection
 
 1. The [Git History view](plugins/git-history/src/client/history-view.tsx) sends a workspace ID
-   and offset to the authenticated commits route. The browser owns selection and scroll position.
+   and offset to the authenticated commits route. The browser keeps selection, loaded commits
+   and scroll position in module memory and [syncs that view](plugins/git-history/docs/history.md#refresh-and-memory)
+   with the Host activation, so a page reload or client module replacement restores it.
 2. The [Host](plugins/git-history/src/host/index.ts) resolves the ID against the current dsh
    registry, checks the offset and probes the work tree. A remembered selection can outlive
    a workspace registration, so a path cached by the page cannot authorize a Git read.
@@ -125,7 +127,7 @@ plugin's preferences.
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Supply a skill without a browser module          | [Skill creator](plugins/skill-creator/src/host/index.ts) registers a provider and reads its bundled instructions on demand.                                                                                                                                                                                                       |
 | React to a key without changing the draft        | [Composer focus](plugins/composer-focus/src/client/index.tsx) focuses the current session's input and leaves insertion to the browser.                                                                                                                                                                                            |
-| Read workspace data and draw a view              | [Git History](plugins/git-history/docs/history.md) separates Host repository access from browser layout and view memory.                                                                                                                                                                                                          |
+| Read workspace data and draw a view              | [Git History](plugins/git-history/docs/history.md) separates Host repository access and activation-scoped view memory from browser layout.                                                                                                                                                                                        |
 | Read external data on the host                   | [GitHub](plugins/github/docs/requests.md) uses the host's CLI sign-in. The page renders results and owns filters.                                                                                                                                                                                                                 |
 | Observe sessions and persist preferences         | [OS Notifications](plugins/os-notify/docs/notifications.md) observes client state, saves preferences through the host and asks Desktop to surface its window through `dsh://open`.                                                                                                                                                |
 | Offer settings to another plugin                 | [Plugin settings](plugins/settings-plugins/docs/cards.md) exposes a service and child slot. Contributors own their cards and storage.                                                                                                                                                                                             |

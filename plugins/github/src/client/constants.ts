@@ -7,4 +7,5 @@ export const ROUTES = Object.freeze({
   settings: 'api/dsh-plugin-github/settings',
   items: 'api/dsh-plugin-github/items',
   detail: 'api/dsh-plugin-github/detail',
+  view: 'api/dsh-plugin-github/view',
 });

@@ -56,6 +56,14 @@ interface ErrorBody {
   };
 }
 
+interface ViewBody {
+  ok: boolean;
+  view: {
+    repository: string | null;
+    home: boolean;
+  };
+}
+
 type ItemsBody = { ok: boolean } & FetchItemsResult;
 type DetailBody = { ok: boolean } & DetailData;
 
@@ -86,8 +94,10 @@ function endpointOf(spec: SubprocessSpawnSpec): string {
 function routeHarness(subprocess: SubprocessLike): {
   ctx: Context;
   routes: Map<string, ConnectionFetchRoute>;
+  disposers: Array<() => unknown>;
 } {
   const routes = new Map<string, ConnectionFetchRoute>();
+  const disposers: Array<() => unknown> = [];
   const ctx = {
     connection: {
       fetch: {
@@ -101,6 +111,7 @@ function routeHarness(subprocess: SubprocessLike): {
     },
     effect(run: () => void | (() => void)) {
       const dispose = run();
+      if (typeof dispose === 'function') disposers.push(dispose);
       return typeof dispose === 'function' ? dispose : () => {};
     },
     get(key: string): SubprocessLike | undefined {
@@ -108,7 +119,7 @@ function routeHarness(subprocess: SubprocessLike): {
     },
     logger: { warn() {} },
   };
-  return { ctx: ctx as unknown as Context, routes };
+  return { ctx: ctx as unknown as Context, routes, disposers };
 }
 
 describe('stored repositories', () => {
@@ -136,6 +147,56 @@ describe('stored repositories', () => {
 });
 
 describe('Host routes', () => {
+  test('keep the remembered view per activation and reject invalid values', async () => {
+    const { subprocess } = fakeProcessSubprocess(() => ghOutput());
+    const { ctx, routes, disposers } = routeHarness(subprocess);
+    apply(ctx);
+
+    const viewRoute = routeOf(routes, ROUTES.view);
+    const initial = await readJson<ViewBody>(await viewRoute.fetch(new Request(`http://127.0.0.1${ROUTES.view}`)));
+    expect(initial.view).toStrictEqual({ repository: null, home: true });
+
+    const saved = { repository: 'octo/demo', home: false };
+    const saveResponse = await viewRoute.fetch(
+      new Request(`http://127.0.0.1${ROUTES.view}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ view: saved }),
+      }),
+    );
+    expect((await readJson<ViewBody>(saveResponse)).view).toStrictEqual(saved);
+    expect(
+      (await readJson<ViewBody>(await viewRoute.fetch(new Request(`http://127.0.0.1${ROUTES.view}`)))).view,
+      'the view is remembered while the activation lives',
+    ).toStrictEqual(saved);
+
+    const invalid = await viewRoute.fetch(
+      new Request(`http://127.0.0.1${ROUTES.view}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ view: { repository: '', home: false } }),
+      }),
+    );
+    expect(invalid.status).toBe(400);
+    expect((await readJson<ErrorBody>(invalid)).error.code).toBe('invalid-request');
+    expect(
+      (await readJson<ViewBody>(await viewRoute.fetch(new Request(`http://127.0.0.1${ROUTES.view}`)))).view,
+      'an invalid save keeps the previous view',
+    ).toStrictEqual(saved);
+
+    for (const dispose of [...disposers]) await dispose();
+    expect(routes.size).toBe(0);
+    apply(ctx);
+    expect(
+      (
+        await readJson<ViewBody>(
+          await routeOf(routes, ROUTES.view).fetch(new Request(`http://127.0.0.1${ROUTES.view}`)),
+        )
+      ).view,
+      'a new activation starts with no remembered view',
+    ).toStrictEqual({ repository: null, home: true });
+  });
+
   test('save repositories and serve items through the gh CLI', async (t) => {
     await withVirtualHome(async (directory) => {
       const originalFetch = globalThis.fetch;

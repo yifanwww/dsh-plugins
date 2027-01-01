@@ -30,6 +30,7 @@ import {
   rememberWelcomePage,
   viewMemory,
 } from './view-memory.js';
+import { hydrateGitHubViewMemoryFromHost, persistGitHubViewMemory } from './view-sync.js';
 
 function useNarrowLayout(): boolean {
   const query = '(max-width: 900px)';
@@ -88,12 +89,13 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
       !next.repositories.some((repository) => repository.toLowerCase() === remembered.toLowerCase())
     ) {
       forgetRepository();
-      setActiveRepository(null);
-      setHome(true);
+      persistGitHubViewMemory();
     }
     setState(next);
     setStateError(null);
     setPhase('ready');
+    setActiveRepository(viewMemory.repository);
+    setHome(opensOnWelcomePage());
   }, []);
 
   const loadState = useCallback(async () => {
@@ -101,7 +103,7 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
     setPhase('loading');
     setStateError(null);
     try {
-      const body = await apiRequest<unknown>(ROUTES.state);
+      const [body] = await Promise.all([apiRequest<unknown>(ROUTES.state), hydrateGitHubViewMemoryFromHost()]);
       if (id !== stateRequest.current) return;
       applyState(body);
     } catch (error) {
@@ -260,6 +262,7 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
   const openRepository = useCallback((repository: string) => {
     listRequest.current += 1;
     rememberRepository(repository);
+    persistGitHubViewMemory();
     setActiveRepository(repository);
     setHome(false);
     setList(null);
@@ -270,6 +273,7 @@ export function GitHubPanel({ t }: GitHubPanelProps): ReactNode {
   const openHome = useCallback(() => {
     listRequest.current += 1;
     rememberWelcomePage();
+    persistGitHubViewMemory();
     setListLoading(false);
     setHome(true);
     setSelected(null);

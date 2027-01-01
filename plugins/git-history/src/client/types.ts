@@ -1,4 +1,7 @@
 import type { ComponentType } from 'react';
+import type { Commit } from '../shared/view-memory.js';
+
+export type { Commit, CommitRef, CommitRefKind } from '../shared/view-memory.js';
 
 export type Translate = (key: string) => string;
 
@@ -32,30 +35,6 @@ export interface RefsData {
   branches: RefEntry[];
   remotes: RefEntry[];
   tags: RefEntry[];
-}
-
-export type CommitRefKind = 'branch' | 'remote' | 'tag';
-
-export interface CommitRef {
-  kind: CommitRefKind;
-  name: string;
-  current?: boolean;
-}
-
-export interface Commit {
-  hash: string;
-  parents: string[];
-  authorName: string;
-  authorEmail: string;
-  authorDate: number;
-  committerName: string;
-  committerEmail: string;
-  commitDate: number;
-  subject: string;
-  body: string;
-  refs: CommitRef[];
-  /** True for the commit `HEAD` resolves to, including a detached `HEAD`. */
-  current?: boolean;
 }
 
 export interface CommitPage {

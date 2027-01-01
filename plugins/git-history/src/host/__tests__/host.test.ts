@@ -64,6 +64,21 @@ interface SettingsBody {
   settings: Settings;
 }
 
+interface ViewBody {
+  ok: boolean;
+  view: {
+    workspaceId: string | null;
+    history: {
+      workspaceId: string;
+      commits: unknown[];
+      hasMore: boolean;
+      total: number | null;
+      nextOffset: number;
+    } | null;
+    scrollTop: number;
+  };
+}
+
 interface ErrorBody {
   ok: boolean;
   error: {
@@ -115,9 +130,11 @@ function routeContext(
   ctx: Context;
   registered: Map<string, ConnectionFetchRoute>;
   warnings: string[];
+  disposers: Array<() => unknown>;
 } {
   const registered = new Map<string, ConnectionFetchRoute>();
   const warnings: string[] = [];
+  const disposers: Array<() => unknown> = [];
   const ctx = {
     connection: {
       fetch: {
@@ -131,6 +148,7 @@ function routeContext(
     },
     effect(run: () => void | (() => void)) {
       const dispose = run();
+      if (typeof dispose === 'function') disposers.push(dispose);
       return typeof dispose === 'function' ? dispose : () => {};
     },
     get(key: string): unknown {
@@ -140,7 +158,7 @@ function routeContext(
     },
     logger: { warn: (message: string) => warnings.push(message) },
   };
-  return { ctx: ctx as unknown as Context, registered, warnings };
+  return { ctx: ctx as unknown as Context, registered, warnings, disposers };
 }
 
 function workspaceRegistryFixture(entries: readonly { id: string; title: string; path: string }[]): {
@@ -312,7 +330,7 @@ describe('Host routes', () => {
     });
   });
 
-  test('fail clearly when Git is missing and apply registers all three routes', async () => {
+  test('fail clearly when Git is missing and apply registers all four routes', async () => {
     const { subprocess } = fakeSubprocess(() => ({}));
     subprocess.resolveExecutable = async () => {
       throw Object.assign(new Error('missing'), { code: 'ENOENT' });
@@ -330,11 +348,55 @@ describe('Host routes', () => {
     });
 
     const { subprocess: okSubprocess } = fakeSubprocess(makeFakeRepo('C:\\work\\repo', { commits: fixtureCommits() }));
-    const { ctx, registered } = routeContext(okSubprocess, []);
+    const { ctx, registered, disposers } = routeContext(okSubprocess, []);
     apply(ctx);
     expect([...registered.keys()].sort()).toStrictEqual(Object.values(ROUTES).sort());
     expect(routeOf(registered, ROUTES.commits).methods).toStrictEqual(['GET']);
     expect(routeOf(registered, ROUTES.settings).methods).toStrictEqual(['GET', 'POST']);
+    expect(routeOf(registered, ROUTES.view).methods).toStrictEqual(['GET', 'POST']);
+
+    const saved = {
+      workspaceId: 'ws-git',
+      history: { workspaceId: 'ws-git', commits: [], hasMore: false, total: 0, nextOffset: 0 },
+      scrollTop: 42,
+    };
+    const viewRoute = routeOf(registered, ROUTES.view);
+    const saveResponse = await viewRoute.fetch(
+      request(ROUTES.view, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ view: saved }),
+      }),
+    );
+    expect((await readJson<ViewBody>(saveResponse)).body.view).toStrictEqual(saved);
+    expect(
+      (await readJson<ViewBody>(await viewRoute.fetch(request(ROUTES.view)))).body.view,
+      'the view is remembered while the activation lives',
+    ).toStrictEqual(saved);
+
+    const invalid = await readJson<ErrorBody>(
+      await viewRoute.fetch(
+        request(ROUTES.view, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ view: { workspaceId: 7 } }),
+        }),
+      ),
+    );
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe('invalid-request');
+    expect(
+      (await readJson<ViewBody>(await viewRoute.fetch(request(ROUTES.view)))).body.view,
+      'an invalid save keeps the previous view',
+    ).toStrictEqual(saved);
+
+    for (const dispose of [...disposers]) await dispose();
+    expect(registered.size).toBe(0);
+    apply(ctx);
+    expect(
+      (await readJson<ViewBody>(await routeOf(registered, ROUTES.view).fetch(request(ROUTES.view)))).body.view,
+      'a new activation starts with no remembered view',
+    ).toStrictEqual({ workspaceId: null, history: null, scrollTop: 0 });
   });
 
   test('reports a workspace whose default environment has no readable directory', async () => {

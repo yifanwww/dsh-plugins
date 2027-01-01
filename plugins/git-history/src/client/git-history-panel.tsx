@@ -16,6 +16,7 @@ import {
 } from './view-memory.js';
 import { GitHistoryWelcome } from './welcome.js';
 import { onSettingsChanged } from './settings-events.js';
+import { hydrateViewMemoryFromHost, persistViewMemory } from './view-sync.js';
 
 export interface GitHistoryPanelProps {
   readonly t?: Translate;
@@ -43,18 +44,22 @@ export function GitHistoryPanel({ t }: GitHistoryPanelProps): ReactNode {
     // Keep cached data on screen while its refresh is in flight.
     setPhase((previous) => (previous === 'ready' ? 'ready' : 'loading'));
     try {
-      const next = normalizeState(await apiRequest<unknown>(ROUTES.state));
+      const [body] = await Promise.all([apiRequest<unknown>(ROUTES.state), hydrateViewMemoryFromHost()]);
       if (id !== stateRequest.current) return;
-      setState(next);
-      setPhase('ready');
+      const next = normalizeState(body);
+      let nextWorkspaceId = viewMemory.workspaceId;
       const remembered = viewMemory.workspaceId;
       if (remembered !== null) {
         const workspace = next.workspaces.find((entry) => entry.id === remembered);
         if (workspace === undefined || !workspace.isGitRepo) {
           forgetWorkspace(remembered);
-          setWorkspaceId(null);
+          persistViewMemory();
+          nextWorkspaceId = null;
         }
       }
+      setState(next);
+      setPhase('ready');
+      setWorkspaceId(nextWorkspaceId);
     } catch (error) {
       if (id !== stateRequest.current) return;
       setStateError(error);
@@ -85,11 +90,13 @@ export function GitHistoryPanel({ t }: GitHistoryPanelProps): ReactNode {
 
   const openWorkspace = useCallback((id: string) => {
     rememberWorkspace(id);
+    persistViewMemory();
     setWorkspaceId(id);
   }, []);
 
   const openWelcome = useCallback(() => {
     rememberWelcomePage();
+    persistViewMemory();
     setWorkspaceId(null);
     // The welcome page is already on screen from memory; refresh its
     // workspace list in the background.

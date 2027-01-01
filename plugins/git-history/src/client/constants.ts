@@ -11,6 +11,7 @@ export const ROUTES = Object.freeze({
   state: 'api/dsh-plugin-git-history/state',
   settings: 'api/dsh-plugin-git-history/settings',
   commits: 'api/dsh-plugin-git-history/commits',
+  view: 'api/dsh-plugin-git-history/view',
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({ initialLoadSize: 300, loadMoreSize: 300 });

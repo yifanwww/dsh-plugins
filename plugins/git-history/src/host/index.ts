@@ -4,8 +4,9 @@
  * The Host owns every Git call. It reads DSH's workspace list, probes each
  * workspace directory with Git, and answers authenticated Fetch routes for the
  * browser half: the workspace list and settings, one page of commits and refs
- * for a workspace, and the plugin's settings. Workspaces are addressed by
- * their registry id — the browser never passes a filesystem path.
+ * for a workspace, the plugin's settings, and the view remembered for this
+ * activation. Workspaces are addressed by their registry id — the browser
+ * never passes a filesystem path.
  */
 
 import type { Context } from '@deepseek-ai/cordis';
@@ -21,6 +22,7 @@ import {
   requestUrl,
 } from '@dshai/host/http';
 
+import { emptyStoredView, normalizeStoredView, type GitHistoryStoredView } from '../shared/view-memory.js';
 import { GitError, createGitRunner, probeWorkspace, publicError, readRepository, type GitRunner } from './git.js';
 import { readSettings, settingsDirectory, updateSettings } from './settings.js';
 
@@ -34,6 +36,7 @@ export const ROUTES = Object.freeze({
   state: '/api/dsh-plugin-git-history/state',
   settings: '/api/dsh-plugin-git-history/settings',
   commits: '/api/dsh-plugin-git-history/commits',
+  view: '/api/dsh-plugin-git-history/view',
 });
 
 const WORKSPACE_CONCURRENCY = 4;
@@ -212,9 +215,23 @@ async function handleCommits(ctx: Context, directory: string, request: Request):
   });
 }
 
+interface ViewMemory {
+  current: GitHistoryStoredView;
+}
+
+async function handleView(request: Request, memory: ViewMemory): Promise<Response> {
+  if (request.method === 'GET') return okResponse({ view: memory.current });
+  const body = await readJsonBody(request, invalidRequest);
+  const view = normalizeStoredView(body.view);
+  if (view === null) throw invalidRequest('The view memory is not valid.');
+  memory.current = view;
+  return okResponse({ view });
+}
+
 /**
  * Build the Host routes. Exported so tests can exercise the handlers against
- * a temporary settings directory without touching the real profile.
+ * a temporary settings directory without touching the real profile. The view
+ * memory is created here, so it belongs to one plugin activation.
  * @param ctx - Host context.
  * @param directory - directory from settingsDirectory().
  * @returns the Host route table.
@@ -225,6 +242,7 @@ export function createRoutes(ctx: Context, directory: string = settingsDirectory
     isExpectedError: (error) => error instanceof GitError,
     errorResponse,
   });
+  const viewMemory: ViewMemory = { current: emptyStoredView() };
   return [
     {
       path: ROUTES.state,
@@ -245,6 +263,12 @@ export function createRoutes(ctx: Context, directory: string = settingsDirectory
       methods: ['GET'],
       requestBody: 'buffered',
       fetch: guard('commits', (request) => handleCommits(ctx, directory, request)),
+    },
+    {
+      path: ROUTES.view,
+      methods: ['GET', 'POST'],
+      requestBody: 'buffered',
+      fetch: guard('view', (request) => handleView(request, viewMemory)),
     },
   ];
 }

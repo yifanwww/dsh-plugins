@@ -13,6 +13,7 @@ import { PageHeader, PageState } from './ui.js';
 import uiStyles from './ui.module.css';
 import styles from './history-view.module.css';
 import { recallHistory, recallScrollTop, rememberHistory, rememberScrollTop } from './view-memory.js';
+import { persistViewMemory, scheduleViewMemorySave } from './view-sync.js';
 import { onWindowReturn } from './window-return.js';
 
 export interface GitHistoryViewProps {
@@ -106,7 +107,10 @@ export function GitHistoryView({ t, workspace, settings, onSwitchWorkspace }: Gi
 
   const onContentScroll = useCallback(() => {
     const content = contentRef.current;
-    if (content !== null) rememberScrollTop(workspace.id, content.scrollTop);
+    if (content !== null) {
+      rememberScrollTop(workspace.id, content.scrollTop);
+      scheduleViewMemorySave();
+    }
   }, [workspace.id]);
 
   const loadFirstPage = useCallback(
@@ -175,6 +179,7 @@ export function GitHistoryView({ t, workspace, settings, onSwitchWorkspace }: Gi
           total: first.total,
           nextOffset: freshNextOffset,
         });
+        persistViewMemory();
         setExpandedHash((previous) =>
           previous !== null && freshCommits.some((commit) => commit.hash === previous) ? previous : null,
         );
@@ -282,6 +287,7 @@ export function GitHistoryView({ t, workspace, settings, onSwitchWorkspace }: Gi
         total: nextTotal,
         nextOffset: loadedOffset,
       });
+      persistViewMemory();
     } catch (error) {
       if (id !== pageRequest.current) return;
       setMoreError(error);

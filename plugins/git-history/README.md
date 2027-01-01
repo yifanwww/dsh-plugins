@@ -40,8 +40,9 @@ detached HEAD. A workspace in a subdirectory shows the whole repository.
    terminal appear without a manual refresh. Use **Refresh** at any time to reload it yourself.
    If a refresh fails, the previous list stays visible. If loading another page fails, select
    **Retry** to resume.
-4. Use **Switch workspace** to return to the list. Switching sidebar panels preserves the
-   loaded history and scroll position. Returning to the workspace list or restarting clears them.
+4. Use **Switch workspace** to return to the list. Switching sidebar panels, reloading the page
+   or updating the plugin's page code preserves the selected workspace, loaded history and scroll
+   position. Returning to the workspace list, disabling Git History or restarting dsh clears them.
 
 ### Page sizes
 

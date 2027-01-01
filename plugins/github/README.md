@@ -38,7 +38,8 @@ The **GitHub** sidebar shows a repository's issues and pull requests in separate
    **Remove** only removes the entry from that list.
 
 The repository list survives restarts. The panel remembers the chosen repository or welcome
-page until you reload the page or restart the app. There is no background polling.
+page across page reloads and plugin page updates until you disable GitHub or restart dsh.
+There is no background polling.
 
 ## Limitations
 

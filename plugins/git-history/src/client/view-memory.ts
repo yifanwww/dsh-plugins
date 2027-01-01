@@ -1,22 +1,14 @@
-import type { Commit, PluginState } from './types.js';
+import type { GitHistoryMemory, GitHistoryStoredView } from '../shared/view-memory.js';
+import type { PluginState } from './types.js';
+
+export type { GitHistoryMemory } from '../shared/view-memory.js';
 
 /**
- * The commits and pagination state last shown for the selected workspace,
- * including every page loaded by scrolling. Kept so opening the panel again
- * shows the same list immediately while a fresh copy is requested.
- */
-export interface GitHistoryMemory {
-  workspaceId: string;
-  commits: Commit[];
-  hasMore: boolean;
-  total: number | null;
-  nextOffset: number;
-}
-
-/**
- * What the Git History panel remembers in this page session. Module memory
- * survives the panel unmounting when the user opens another sidebar entry,
- * but not an app restart, so a fresh start opens on the welcome page.
+ * What the Git History panel remembers while this client module is loaded.
+ * Module memory survives the panel unmounting when the user opens another
+ * sidebar entry; the Host keeps the selected workspace, loaded history and
+ * scroll position in activation memory so they also survive this module being
+ * replaced. A fresh app start opens on the welcome page.
  *
  * The last plugin state — the workspace list and settings — is remembered
  * even while the welcome page is showing, so that page paints immediately
@@ -37,6 +29,13 @@ export interface GitHistoryViewMemory {
 
 export const viewMemory: GitHistoryViewMemory = { workspaceId: null, state: null, history: null, scrollTop: 0 };
 
+let revision = 0;
+
+/** A count of local view changes since this client module loaded. */
+export function viewMemoryRevision(): number {
+  return revision;
+}
+
 function clearSelectionData(): void {
   viewMemory.history = null;
   viewMemory.scrollTop = 0;
@@ -46,12 +45,14 @@ function clearSelectionData(): void {
 export function rememberWorkspace(workspaceId: string): void {
   if (viewMemory.workspaceId !== workspaceId) clearSelectionData();
   viewMemory.workspaceId = workspaceId;
+  revision += 1;
 }
 
 /** Remember the welcome page ("no workspace selected") and forget its history data. */
 export function rememberWelcomePage(): void {
   viewMemory.workspaceId = null;
   clearSelectionData();
+  revision += 1;
 }
 
 /** Forget a workspace that is gone or no longer a Git repository. */
@@ -59,6 +60,7 @@ export function forgetWorkspace(workspaceId: string): void {
   if (viewMemory.workspaceId !== workspaceId) return;
   viewMemory.workspaceId = null;
   clearSelectionData();
+  revision += 1;
 }
 
 /** @returns whether a mount should show the welcome page. */
@@ -75,6 +77,7 @@ export function rememberPluginState(state: PluginState): void {
 export function rememberHistory(history: GitHistoryMemory): void {
   if (viewMemory.workspaceId !== history.workspaceId) return;
   viewMemory.history = history;
+  revision += 1;
 }
 
 /** @returns the remembered loaded history when it belongs to the selected workspace. */
@@ -88,10 +91,27 @@ export function recallHistory(workspaceId: string): GitHistoryMemory | null {
 export function rememberScrollTop(workspaceId: string, scrollTop: number): void {
   if (viewMemory.workspaceId !== workspaceId) return;
   viewMemory.scrollTop = scrollTop > 0 ? scrollTop : 0;
+  revision += 1;
 }
 
 /** @returns the remembered scroll offset for the selected workspace. */
 export function recallScrollTop(workspaceId: string): number {
   if (viewMemory.workspaceId !== workspaceId) return 0;
   return viewMemory.scrollTop;
+}
+
+/** The Host-owned portion of the current view. */
+export function snapshotStoredView(): GitHistoryStoredView {
+  return {
+    workspaceId: viewMemory.workspaceId,
+    history: viewMemory.history,
+    scrollTop: viewMemory.scrollTop,
+  };
+}
+
+/** Apply a validated Host view without counting it as a new local change. */
+export function restoreStoredView(view: GitHistoryStoredView): void {
+  viewMemory.workspaceId = view.workspaceId;
+  viewMemory.history = view.history;
+  viewMemory.scrollTop = view.scrollTop;
 }

@@ -8,11 +8,12 @@ The workspace registry determines which directories can be queried.
 [Host routes](../src/host/index.ts) use the prefix `/api/dsh-plugin-git-history/`. The
 [client paths](../src/client/constants.ts) omit the leading slash so they follow the page's base URL.
 
-| Request                              | Host behavior                                                                                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET state`                          | Read settings and probe registered workspaces with up to four concurrent workers. Missing Git fails the request. Ordinary non-repositories are skipped in the UI. |
-| `GET commits?workspaceId=…&offset=…` | Resolve the ID in the current registry, check the offset and probe the work tree again. The host selects the page size.                                           |
-| `GET settings` and `POST settings`   | Read or validate and persist a settings patch through [settings.ts](../src/host/settings.ts).                                                                     |
+| Request                              | Host behavior                                                                                                                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET state`                          | Read settings and probe registered workspaces with up to four concurrent workers. Missing Git fails the request. Ordinary non-repositories are skipped in the UI.                              |
+| `GET commits?workspaceId=…&offset=…` | Resolve the ID in the current registry, check the offset and probe the work tree again. The host selects the page size.                                                                        |
+| `GET settings` and `POST settings`   | Read or validate and persist a settings patch through [settings.ts](../src/host/settings.ts).                                                                                                  |
+| `GET view` and `POST view`           | Read or validate and retain the selected workspace, loaded history and scroll position for this Host activation. The [shared validator](../src/shared/view-memory.ts) rejects malformed views. |
 
 [The Git runner](../src/host/git.ts) uses the subprocess service with prompts disabled, a 30-second
 deadline and a 32 MiB stdout limit per command. Keep the browser input to a workspace ID and
@@ -48,13 +49,20 @@ the history runs out the view reports the missing parent. A failed page request 
 ## Refresh and memory
 
 [The panel](../src/client/git-history-panel.tsx) paints the welcome content immediately on a cold
-start. [View memory](../src/client/view-memory.ts) keeps the workspace list and settings across mounts.
-Switching to the welcome page or losing the selected repository drops its cached commits and
-scroll position. Page reload clears all this memory.
+start. [View memory](../src/client/view-memory.ts) caches the workspace list and settings across
+mounts and mirrors the selected workspace, loaded commits and scroll position. The [Host
+activation](../src/host/index.ts) owns the durable copy of that view in memory; [view
+sync](../src/client/view-sync.ts) restores it when a fresh client module mounts and sends each local
+change back to the Host. A fresh client module therefore restores the same view after a page reload
+or client module replacement. The Host expects history to belong to the selected workspace and
+clears the view when the plugin is disabled or reloaded on the Host, or when the app restarts.
+Returning to the welcome page or losing the selected repository drops the cached commits and
+scroll position locally and in the Host.
 
 [The history view](../src/client/history-view.tsx) paints remembered rows, restores scroll position
 and refreshes from offset zero until it covers the previous range or reaches the end. Request
-IDs guard against stale responses. A failed refresh leaves the old rows visible.
+IDs guard against stale responses. A failed refresh leaves the old rows visible. Scroll saves wait
+for a 250 ms quiet period; a row change saves immediately.
 
 [The window-return listener](../src/client/window-return.ts) refreshes the view after the page becomes
 visible and focused again. `window` `focus` and `document` `visibilitychange` both run the same
@@ -110,6 +118,8 @@ See also [host tests](../src/host/__tests__/host.test.ts), [Git tests](../src/ho
 [graph tests](../src/client/__tests__/graph-layout.test.ts),
 [commit jump tests](../src/client/__tests__/commit-jump.test.ts),
 [panel memory tests](../src/client/__tests__/panel-memory.test.ts),
+[Host view memory tests](../src/client/__tests__/host-view-memory.test.tsx) and
+[shared view tests](../src/shared/__tests__/view-memory.test.ts),
 [ref overflow tests](../src/client/__tests__/refs-overflow.test.ts),
 [ref grouping tests](../src/client/__tests__/refs-merge.test.ts),
 [window-return tests](../src/client/__tests__/window-return.test.ts) and

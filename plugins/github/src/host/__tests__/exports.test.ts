@@ -8,6 +8,7 @@ test('Host entry and helper module keep their published exports', () => {
     settings: '/api/dsh-plugin-github/settings',
     items: '/api/dsh-plugin-github/items',
     detail: '/api/dsh-plugin-github/detail',
+    view: '/api/dsh-plugin-github/view',
   });
   expect(typeof host.apply).toBe('function');
   expect(typeof github.createGitHubClient).toBe('function');

@@ -3,10 +3,11 @@
  *
  * The Host is the only half that talks to GitHub. It reads the configured
  * repository list from a plugin-owned file, runs the GitHub CLI (`gh`) on the
- * Host through DSH's subprocess service, and answers four authenticated
- * routes for the browser half. `gh` uses its own stored sign-in, so no token
+ * Host through DSH's subprocess service, and answers authenticated routes
+ * for the browser half. `gh` uses its own stored sign-in, so no token
  * reaches the page or the plugin, and the routes only read Issues and Pull
- * requests.
+ * requests. The activation also keeps the page's current view in memory
+ * until the plugin is disabled.
  */
 
 import { homedir } from 'node:os';
@@ -16,6 +17,7 @@ import type { ConnectionFetchRoute } from '@deepseek-ai/dsh-client-connection';
 import { createRouteGuard, getSubprocess, jsonResponse, okResponse, readJsonBody, requestUrl } from '@dshai/host/http';
 import { readSettingsFile, storageDirectory, writeSettingsFile } from '@dshai/host/storage';
 
+import { emptyGitHubViewMemory, normalizeGitHubViewMemory, type GitHubViewMemory } from '../shared/view-memory.js';
 import {
   GH_HOST,
   GitHubError,
@@ -43,6 +45,7 @@ export const ROUTES = Object.freeze({
   settings: '/api/dsh-plugin-github/settings',
   items: '/api/dsh-plugin-github/items',
   detail: '/api/dsh-plugin-github/detail',
+  view: '/api/dsh-plugin-github/view',
 });
 
 const STORAGE_NAMESPACE = 'dsh-plugin-github';
@@ -304,6 +307,7 @@ export function apply(ctx: Context): void {
     isExpectedError: (error) => error instanceof GitHubError,
     errorResponse,
   });
+  let viewMemory: GitHubViewMemory = emptyGitHubViewMemory();
   const routes: ConnectionFetchRoute[] = [
     {
       path: ROUTES.state,
@@ -328,6 +332,19 @@ export function apply(ctx: Context): void {
       methods: ['GET'],
       requestBody: 'buffered',
       fetch: guard('detail', (request) => handleDetail(ctx, directory, request)),
+    },
+    {
+      path: ROUTES.view,
+      methods: ['GET', 'POST'],
+      requestBody: 'buffered',
+      fetch: guard('view', async (request) => {
+        if (request.method === 'GET') return okResponse({ view: viewMemory });
+        const body = await readJsonBody(request, invalidRequest);
+        const view = normalizeGitHubViewMemory(body.view);
+        if (view === null) throw invalidRequest('The view memory is not valid.');
+        viewMemory = view;
+        return okResponse({ view });
+      }),
     },
   ];
 
