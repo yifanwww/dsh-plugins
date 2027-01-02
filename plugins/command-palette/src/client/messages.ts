@@ -37,7 +37,6 @@ export type PaletteMessageKey =
   | 'themeResultsLabel'
   | 'goToPanel'
   | 'goToSettings'
-  | 'settingsDestination'
   | 'openKeyboardShortcuts'
   | 'increaseFontSize'
   | 'decreaseFontSize'
@@ -62,6 +61,7 @@ export type PaletteMessageKey =
   | 'currentView'
   | 'recentlyUsed'
   | 'otherCommands'
+  | 'similarCommands'
   | 'removeFromRecentlyUsed'
   | 'hintNavigate'
   | 'hintOpen'
@@ -104,7 +104,6 @@ export const en: Record<PaletteMessageKey, string> = {
   themeResultsLabel: 'Theme results',
   goToPanel: 'Go to {name}',
   goToSettings: 'Go to Settings',
-  settingsDestination: 'Settings',
   openKeyboardShortcuts: 'Open keyboard shortcuts',
   increaseFontSize: 'Increase font size',
   decreaseFontSize: 'Decrease font size',
@@ -129,6 +128,7 @@ export const en: Record<PaletteMessageKey, string> = {
   currentView: 'Current view',
   recentlyUsed: 'Recently used',
   otherCommands: 'Other commands',
+  similarCommands: 'Similar commands',
   removeFromRecentlyUsed: 'Remove {command} from recently used',
   hintNavigate: 'Navigate',
   hintOpen: 'Select',
@@ -172,7 +172,6 @@ export const zh: Record<PaletteMessageKey, string> = {
   themeResultsLabel: '主题结果',
   goToPanel: '前往 {name}',
   goToSettings: '前往设置',
-  settingsDestination: '设置',
   openKeyboardShortcuts: '打开快捷键',
   increaseFontSize: '增大字号',
   decreaseFontSize: '减小字号',
@@ -197,6 +196,7 @@ export const zh: Record<PaletteMessageKey, string> = {
   currentView: '当前视图',
   recentlyUsed: '最近使用',
   otherCommands: '其他命令',
+  similarCommands: '相似命令',
   removeFromRecentlyUsed: '从最近使用中移除“{command}”',
   hintNavigate: '导航',
   hintOpen: '选择',

@@ -28,7 +28,6 @@ export function buildNavigationCommands(options: CommandRegistryOptions): Palett
     commands.push({
       id: `goto:panel:${panelId}`,
       title: t('goToPanel', { name: label }),
-      target: label,
       keywords: [panelId, 'go to', 'goto'],
       kind: 'navigate',
       current: activePanelId === panelId,
@@ -50,7 +49,6 @@ export function buildNavigationCommands(options: CommandRegistryOptions): Palett
       id: 'goto:settings',
       shortcutId: 'settings.open',
       title: t('goToSettings'),
-      target: t('settingsDestination'),
       keywords: ['settings', 'preferences', 'go to', 'goto'],
       kind: 'navigate',
       current: false,

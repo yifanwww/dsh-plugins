@@ -1,11 +1,12 @@
 import { Fragment, type ReactNode } from 'react';
 import { IconCloseOutlineMedium, ShortcutKeys } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { ShortcutCatalogEntry } from './types.js';
-import { metadataSegments, snippetSegments } from './highlight.js';
+import type { CommandSearchResultGroup } from './command-search.js';
+import { metadataSegments, rangesToSegments, snippetSegments } from './highlight.js';
 import type { TextSegment } from './highlight.js';
 import type { PaletteTranslate } from './messages.js';
 import type { PaletteEntry } from './palette-view.js';
 import type { SessionSearchResult } from './session-search.js';
+import type { ShortcutCatalogEntry } from './types.js';
 import styles from './CommandPaletteOverlay.module.css';
 
 export interface PaletteResultListProps {
@@ -15,7 +16,6 @@ export interface PaletteResultListProps {
   readonly listId: string;
   readonly resultsLabel: string;
   readonly query: string;
-  readonly commandQuery: string;
   readonly pickerQuery: string;
   readonly shortcutsById: ReadonlyMap<string, ShortcutCatalogEntry>;
   readonly onRemoveRecent: (commandId: string) => void;
@@ -38,6 +38,16 @@ function Segments({ segments }: { readonly segments: readonly TextSegment[] }): 
       )}
     </>
   );
+}
+
+function commandGroupLabel(
+  group: CommandSearchResultGroup,
+  includeOtherCommands: boolean,
+  t: PaletteTranslate,
+): string | undefined {
+  if (group === 'recent') return t('recentlyUsed');
+  if (group === 'similar') return t('similarCommands');
+  return includeOtherCommands ? t('otherCommands') : undefined;
 }
 
 interface PaletteOptionProps {
@@ -103,7 +113,6 @@ export function PaletteResultList({
   listId,
   resultsLabel,
   query,
-  commandQuery,
   pickerQuery,
   shortcutsById,
   onRemoveRecent,
@@ -113,6 +122,7 @@ export function PaletteResultList({
 }: PaletteResultListProps): ReactNode {
   if (entries.length === 0) return null;
   const optionId = (index: number): string => `${listId}-option-${index}`;
+  const hasRecentCommand = entries.some((entry) => entry.kind === 'command' && entry.group === 'recent');
   return (
     <div id={listId} className={styles.list} role="listbox" aria-label={resultsLabel}>
       {entries.map((entry, position) => {
@@ -129,32 +139,33 @@ export function PaletteResultList({
           },
         };
         const previous = position > 0 ? entries[position - 1] : undefined;
-        const previousWasRecent = previous?.kind === 'command' && previous.recent;
-        const startsRecent = entry.kind === 'command' && entry.recent && !previousWasRecent;
-        const startsOther = entry.kind === 'command' && !entry.recent && previousWasRecent;
+        const previousGroup = previous?.kind === 'command' ? previous.group : undefined;
         if (entry.kind === 'command') {
           const command = entry.command;
-          const groupLabel = startsRecent ? t('recentlyUsed') : startsOther ? t('otherCommands') : undefined;
+          const startsGroup = entry.group !== previousGroup;
+          const groupContext = commandGroupLabel(entry.group, hasRecentCommand, t);
+          const groupLabel = startsGroup ? groupContext : undefined;
+          const showDivider = startsGroup && previousGroup !== undefined;
           const shortcut = command.shortcutId === undefined ? undefined : shortcutsById.get(command.shortcutId);
           const shortcutKeys = shortcut !== undefined && shortcut.keys.length > 0 ? shortcut.keys : undefined;
           const currentView = command.current ? t('currentView') : undefined;
           const accessibilityLabel = [
             command.title,
             ...(currentView === undefined ? [] : [currentView]),
-            ...(groupLabel === undefined ? [] : [groupLabel]),
+            ...(groupContext === undefined ? [] : [groupContext]),
           ].join(' — ');
           const removeLabel = t('removeFromRecentlyUsed', { command: command.title });
           return (
             <Fragment key={entry.key}>
-              {startsOther && <div className={styles.groupDivider} data-group-divider="true" aria-hidden="true" />}
+              {showDivider && <div className={styles.groupDivider} data-group-divider="true" aria-hidden="true" />}
               <PaletteOption
                 {...common}
                 ariaLabel={accessibilityLabel}
                 ariaKeyShortcuts={shortcutKeys === undefined ? undefined : shortcut?.aria}
-                title={<Segments segments={metadataSegments(command.title, commandQuery)} />}
+                title={<Segments segments={rangesToSegments(command.title, entry.highlights)} />}
                 secondary={currentView}
                 trailing={
-                  shortcutKeys === undefined && groupLabel === undefined && !entry.recent ? undefined : (
+                  shortcutKeys === undefined && groupLabel === undefined && entry.group !== 'recent' ? undefined : (
                     <span className={styles.rowActions}>
                       {shortcutKeys !== undefined && (
                         <span className={styles.rowShortcut} aria-hidden="true">
@@ -162,7 +173,7 @@ export function PaletteResultList({
                         </span>
                       )}
                       {groupLabel !== undefined && <span className={styles.groupLabel}>{groupLabel}</span>}
-                      {entry.recent && active && (
+                      {entry.group === 'recent' && active && (
                         <button
                           type="button"
                           className={styles.removeRecent}

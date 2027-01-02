@@ -113,7 +113,6 @@ function workspacePickerCommands(runNewSession: () => void = vi.fn()) {
     makeCommand({
       id: 'action:newSession',
       title: 'New session',
-      target: 'New session',
       keywords: ['new session'],
       kind: 'action',
       run: runNewSession,
@@ -121,7 +120,6 @@ function workspacePickerCommands(runNewSession: () => void = vi.fn()) {
     makeCommand({
       id: 'action:newSessionInWorkspace',
       title: 'New session in workspace',
-      target: 'New session in workspace',
       keywords: ['new session', 'workspace', 'select workspace'],
       kind: 'action',
       followUp: 'workspacePicker',
@@ -134,7 +132,6 @@ function preferencePickerCommands() {
     makeCommand({
       id: 'action:changeLanguage',
       title: 'Change language',
-      target: 'Change language',
       keywords: ['change language', 'language', 'locale'],
       kind: 'action',
       followUp: 'languagePicker',
@@ -142,7 +139,6 @@ function preferencePickerCommands() {
     makeCommand({
       id: 'action:changeTheme',
       title: 'Change theme',
-      target: 'Change theme',
       keywords: ['change theme', 'theme', 'appearance'],
       kind: 'action',
       followUp: 'themePicker',
@@ -435,7 +431,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:panel:plugins',
         title: 'Go to Plugins',
-        target: 'Plugins',
         keywords: ['plugins'],
         current: true,
         run: runPlugins,
@@ -443,13 +438,11 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:panel:git-history',
         title: 'Go to Git History',
-        target: 'Git History',
         keywords: ['git-history'],
       }),
       makeCommand({
         id: 'goto:settings',
         title: 'Go to Settings',
-        target: 'Settings',
         keywords: ['settings'],
       }),
     ]);
@@ -484,7 +477,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:settings',
         title: 'Go to Settings',
-        target: 'Settings',
         keywords: ['settings'],
         run: runSettings,
       }),
@@ -836,7 +828,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'action:toggleRightSidebar',
         title: 'Toggle right sidebar',
-        target: 'Toggle right sidebar',
         keywords: ['right sidebar'],
         kind: 'action',
         run,
@@ -867,7 +858,6 @@ describe('command palette overlay', () => {
         id: 'goto:settings',
         shortcutId: 'settings.open',
         title: 'Go to Settings',
-        target: 'Settings',
       }),
       makeCommand({
         id: 'action:newSession',
@@ -997,7 +987,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'action:addWorkspace',
         title: 'Add workspace',
-        target: 'Add workspace',
         kind: 'action',
         run: runAdd,
       }),
@@ -1059,7 +1048,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:panel:plugins',
         title: 'Go to Plugins',
-        target: 'Plugins',
         canRun: () => false,
         run,
       }),
@@ -1103,9 +1091,9 @@ describe('command palette overlay', () => {
       expect(recentCommands.getSnapshot()).toEqual(['goto:settings']);
     });
     const commands = makeCommandsObservable([
-      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
-      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History', target: 'Git History' }),
-      makeCommand({ id: 'goto:settings', title: 'Go to Settings', target: 'Settings', run: runSettings }),
+      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins' }),
+      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History' }),
+      makeCommand({ id: 'goto:settings', title: 'Go to Settings', run: runSettings }),
     ]);
     palette.open('commands');
     const view = render(
@@ -1125,8 +1113,8 @@ describe('command palette overlay', () => {
     );
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
-      'Go to Plugins',
       'Go to Git History',
+      'Go to Plugins',
       'Go to Settings',
     ]);
     expect(screen.queryByRole('separator')).toBeNull();
@@ -1162,8 +1150,8 @@ describe('command palette overlay', () => {
     const options = screen.getAllByRole('option');
     expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
       'Go to Settings — Recently used',
+      'Go to Git History — Other commands',
       'Go to Plugins — Other commands',
-      'Go to Git History',
     ]);
     expect(screen.queryByRole('separator')).toBeNull();
     expect(screen.getByText('Recently used').closest('[role="option"]')).toBe(options[0]);
@@ -1183,14 +1171,146 @@ describe('command palette overlay', () => {
     expect(reloaded.getSnapshot()).toEqual([]);
     expect(stored).toBe('[]');
     expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
-      'Go to Plugins',
       'Go to Git History',
+      'Go to Plugins',
       'Go to Settings',
     ]);
     expect(screen.queryByText('Recently used')).toBeNull();
     expect(screen.queryByText('Other commands')).toBeNull();
     expect(groupDividers()).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
+  });
+
+  test('groups recent title matches, other title matches and keyword-only similar commands', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const recentCommands = new CommandHistory(null);
+    recentCommands.record('recent-keyword');
+    recentCommands.record('recent-label');
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'recent-keyword',
+        title: 'Toolbox',
+        keywords: ['git log'],
+      }),
+      makeCommand({
+        id: 'direct',
+        title: 'Git log',
+      }),
+      makeCommand({
+        id: 'similar',
+        title: 'Terminal',
+        keywords: ['git log', 'workspace files'],
+      }),
+      makeCommand({
+        id: 'recent-label',
+        title: 'Git log graph',
+      }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>git log' } });
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Git log graph — Recently used',
+      'Git log — Other commands',
+      'Terminal — Similar commands',
+      'Toolbox — Similar commands',
+    ]);
+    expect(screen.getByText('Recently used').closest('[role="option"]')).toBe(options[0]);
+    expect(screen.getByText('Other commands').closest('[role="option"]')).toBe(options[1]);
+    expect(screen.getByText('Similar commands').closest('[role="option"]')).toBe(options[2]);
+    expect(options[1]?.textContent).not.toContain('Recently used');
+    expect(options[3]?.textContent).not.toContain('Similar commands');
+    const dividers = groupDividers();
+    expect(dividers).toHaveLength(2);
+    expect(dividers[0]?.previousElementSibling).toBe(options[0]);
+    expect(dividers[0]?.nextElementSibling).toBe(options[1]);
+    expect(dividers[1]?.previousElementSibling).toBe(options[1]);
+    expect(dividers[1]?.nextElementSibling).toBe(options[2]);
+
+    fireEvent.change(input, { target: { value: '>workspace files' } });
+    const onlySimilar = screen.getAllByRole('option');
+    expect(onlySimilar.map((option) => option.getAttribute('aria-label'))).toEqual(['Terminal — Similar commands']);
+    expect(screen.getByText('Similar commands').closest('[role="option"]')).toBe(onlySimilar[0]);
+    expect(screen.queryByText('Recently used')).toBeNull();
+    expect(screen.queryByText('Other commands')).toBeNull();
+    expect(groupDividers()).toHaveLength(0);
+  });
+
+  test('highlights only the ordered query characters used in the matched title', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const recentCommands = new CommandHistory(null);
+    recentCommands.record('change-theme');
+    const commands = makeCommandsObservable([
+      makeCommand({ id: 'add-workspace', title: 'Add workspace', kind: 'action' }),
+      makeCommand({ id: 'new-terminal', title: 'New terminal', kind: 'action' }),
+      makeCommand({
+        id: 'change-theme',
+        title: 'Change theme',
+        keywords: ['appearance', 'switch theme'],
+        kind: 'action',
+      }),
+      makeCommand({ id: 'git-graph', title: 'Git Graph: Add Git Repository...', kind: 'action' }),
+      makeCommand({ id: 'git-tag', title: 'Git: Create Tag...', kind: 'action' }),
+      makeCommand({ id: 'git-history', title: 'Go to Git History', kind: 'action' }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    const marks = (option: HTMLElement | undefined): (string | null)[] =>
+      Array.from(option?.querySelectorAll('mark') ?? []).map((mark) => mark.textContent);
+
+    fireEvent.change(input, { target: { value: '>a w' } });
+    let options = screen.getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Add workspace']);
+    expect(marks(options[0])).toEqual(['A', 'w']);
+
+    fireEvent.change(input, { target: { value: '>gitga' } });
+    options = screen.getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Git Graph: Add Git Repository...']);
+    expect(marks(options[0])).toEqual(['Git', 'G', 'A']);
+
+    fireEvent.change(input, { target: { value: '>gitag' } });
+    options = screen.getAllByRole('option');
+    expect(options).toHaveLength(2);
+    expect(marks(options.find((option) => option.textContent?.includes('Git Graph')))).toEqual(['Git', 'A', 'G']);
+    expect(marks(options.find((option) => option.textContent?.includes('Git: Create Tag')))).toEqual(['Gi', 'Tag']);
+
+    fireEvent.change(input, { target: { value: '>git h' } });
+    options = screen.getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Go to Git History']);
+    expect(marks(options[0])).toEqual(['Git', 'H']);
   });
 
   test('shows the remove button only on the selected recent command', () => {
@@ -1200,9 +1320,9 @@ describe('command palette overlay', () => {
     recentCommands.record('goto:panel:plugins');
     recentCommands.record('goto:settings');
     const commands = makeCommandsObservable([
-      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
-      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History', target: 'Git History' }),
-      makeCommand({ id: 'goto:settings', title: 'Go to Settings', target: 'Settings' }),
+      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins' }),
+      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History' }),
+      makeCommand({ id: 'goto:settings', title: 'Go to Settings' }),
     ]);
     palette.open('commands');
     render(
@@ -1224,7 +1344,7 @@ describe('command palette overlay', () => {
     const options = screen.getAllByRole('option');
     expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
       'Go to Settings — Recently used',
-      'Go to Plugins',
+      'Go to Plugins — Recently used',
       'Go to Git History — Other commands',
     ]);
     const recentLabel = screen.getByText('Recently used');
@@ -1305,7 +1425,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:panel:alpha',
         title: 'Go to Alpha',
-        target: 'Alpha',
       }),
     ]);
     palette.open();
@@ -1343,7 +1462,6 @@ describe('command palette overlay', () => {
       makeCommand({
         id: 'goto:panel:alpha',
         title: 'Go to Alpha',
-        target: 'Alpha',
       }),
     ]);
     palette.open();
@@ -1368,17 +1486,15 @@ describe('command palette overlay', () => {
   test('updates command results when registrations change while open', () => {
     const { sessionList, workspaceSnapshot } = fixtureData();
     const harness = createSearchHarness();
-    const commands = makeCommandsObservable([
-      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
-    ]);
+    const commands = makeCommandsObservable([makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins' })]);
     palette.open('commands');
     render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
     expect(screen.getAllByRole('option')).toHaveLength(1);
 
     act(() => {
       commands.set([
-        makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
-        makeCommand({ id: 'goto:panel:notes', title: 'Go to Notes', target: 'Notes' }),
+        makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins' }),
+        makeCommand({ id: 'goto:panel:notes', title: 'Go to Notes' }),
       ]);
     });
     expect(screen.getAllByRole('option')).toHaveLength(2);

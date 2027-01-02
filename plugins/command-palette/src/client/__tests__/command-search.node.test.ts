@@ -196,7 +196,6 @@ describe('Go to command registry', () => {
       'action',
     ]);
     expect(commands[0]?.keywords).toContain('plugins');
-    expect(commands[5]?.target).toBe('Settings');
     expect(commands[5]?.shortcutId).toBe('settings.open');
     expect(commands[6]?.shortcutId).toBe('session.new');
     expect(commands[7]?.shortcutId).toBe('sidebar.left.toggle');
@@ -220,7 +219,6 @@ describe('Go to command registry', () => {
       id: 'goto:settings',
       shortcutId: 'settings.open',
       title: 'Go to Settings',
-      target: 'Settings',
       current: false,
     });
     expect(settings?.canRun()).toBe(true);
@@ -264,7 +262,6 @@ describe('Go to command registry', () => {
     expect(action).toMatchObject({
       title: 'Toggle right sidebar',
       shortcutId: 'sidebar.right.toggle',
-      target: 'Toggle right sidebar',
       kind: 'action',
       current: false,
     });
@@ -368,7 +365,6 @@ describe('Go to command registry', () => {
     expect(workspaceAction).toMatchObject({
       id: 'action:newSessionInWorkspace',
       title: 'New session in workspace',
-      target: 'New session in workspace',
       kind: 'action',
       current: false,
       followUp: 'workspacePicker',
@@ -481,7 +477,6 @@ describe('Go to command registry', () => {
       id: 'action:openKeyboardShortcuts',
       shortcutId: 'shortcuts.open',
       title: 'Open keyboard shortcuts',
-      target: 'Open keyboard shortcuts',
       kind: 'action',
       current: false,
     });
@@ -540,7 +535,6 @@ describe('Go to command registry', () => {
     expect(restore).toMatchObject({
       id: 'action:restoreDefaultFontSize',
       title: 'Restore to default font size',
-      target: 'Restore to default font size',
       kind: 'action',
     });
     expect(restore?.shortcutId).toBeUndefined();
@@ -628,7 +622,6 @@ describe('Go to command registry', () => {
     expect(changeLanguage).toMatchObject({
       id: 'action:changeLanguage',
       title: 'Change language',
-      target: 'Change language',
       kind: 'action',
       current: false,
       followUp: 'languagePicker',
@@ -641,7 +634,6 @@ describe('Go to command registry', () => {
     expect(changeTheme).toMatchObject({
       id: 'action:changeTheme',
       title: 'Change theme',
-      target: 'Change theme',
       kind: 'action',
       current: false,
       followUp: 'themePicker',
@@ -802,30 +794,26 @@ describe('command search ranking', () => {
     makeCommand({
       id: 'goto:panel:plugins',
       title: 'Go to Plugins',
-      target: 'Plugins',
       keywords: ['plugins', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:panel:git-history',
       title: 'Go to Git History',
-      target: 'Git History',
       keywords: ['git-history', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:panel:schedules',
       title: 'Go to Automation tasks',
-      target: 'Automation tasks',
       keywords: ['schedules', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:settings',
       title: 'Go to Settings',
-      target: 'Settings',
       keywords: ['settings', 'preferences', 'go to', 'goto'],
     }),
   ];
 
-  test('shows all commands for an empty query and filters by label, title and keywords', () => {
+  test('shows all commands for an empty query and filters by title and keywords', () => {
     expect(filterCommands(commands, '')).toBe(commands);
     expect(filterCommands(commands, '  ')).toBe(commands);
     expect(filterCommands(commands, 'plugins').map((command) => command.id)).toEqual(['goto:panel:plugins']);
@@ -837,13 +825,36 @@ describe('command search ranking', () => {
     expect(filterCommands(commands, 'zzzz')).toEqual([]);
   });
 
-  test('ranks an exact destination ahead of a title substring and keeps order for ties', () => {
-    const ranked = [
-      makeCommand({ id: 'later', title: 'Go to MyPlugins', target: 'Other' }),
-      makeCommand({ id: 'exact', title: 'Go to Plugins', target: 'Plugins' }),
-      makeCommand({ id: 'also', title: 'Go to Plugins', target: 'Plugins' }),
+  test('rejects scattered character subsequences in displayed titles', () => {
+    const actions = [
+      makeCommand({ id: 'git-history', title: 'Go to Git History' }),
+      makeCommand({ id: 'github', title: 'Go to GitHub' }),
+      makeCommand({ id: 'automation', title: 'Go to Automation tasks' }),
+      makeCommand({ id: 'toggle-right', title: 'Toggle right sidebar' }),
     ];
-    expect(filterCommands(ranked, 'plugins').map((command) => command.id)).toEqual(['exact', 'also', 'later']);
+    expect(
+      filterCommands(actions, 'git')
+        .map((command) => command.id)
+        .sort(),
+    ).toEqual(['git-history', 'github']);
+  });
+
+  test('orders title matches alphabetically by displayed title and keeps registry order for ties', () => {
+    const ranked = [
+      makeCommand({ id: 'later', title: 'Go to MyPlugins' }),
+      makeCommand({ id: 'exact', title: 'Go to Plugins' }),
+      makeCommand({ id: 'also', title: 'Go to Plugins' }),
+    ];
+    expect(filterCommands(ranked, 'plugins').map((command) => command.id)).toEqual(['later', 'exact', 'also']);
+  });
+
+  test('orders title matches alphabetically instead of by match quality', () => {
+    const ranked = [
+      makeCommand({ id: 'prefix', title: 'Plugins archive' }),
+      makeCommand({ id: 'word', title: 'Go to Plugins' }),
+      makeCommand({ id: 'manage', title: 'Manage plugins' }),
+    ];
+    expect(filterCommands(ranked, 'plugins').map((command) => command.id)).toEqual(['word', 'manage', 'prefix']);
   });
 
   test('ranks New session ahead of the workspace picker action and matches workspace-selection keywords', () => {
@@ -851,14 +862,12 @@ describe('command search ranking', () => {
       makeCommand({
         id: 'action:newSession',
         title: 'New session',
-        target: 'New session',
         keywords: ['new session', 'new chat', 'session', 'conversation'],
         kind: 'action',
       }),
       makeCommand({
         id: 'action:newSessionInWorkspace',
         title: 'New session in workspace',
-        target: 'New session in workspace',
         keywords: [
           'new session',
           'new chat',
@@ -884,19 +893,17 @@ describe('command search ranking', () => {
     expect(filterCommands(actions, 'alpha')).toEqual([]);
   });
 
-  test('ranks command-label matches ahead of keyword-only matches', () => {
+  test('ranks title matches ahead of keyword-only matches', () => {
     const actions = [
       makeCommand({
         id: 'action:workspaceFiles',
         title: 'Workspace files',
-        target: 'Workspace files',
         keywords: ['workspace files', 'files', 'file tree', 'explorer', 'workspace', 'browse files'],
         kind: 'action',
       }),
       makeCommand({
         id: 'action:browser',
         title: 'Browser',
-        target: 'Browser',
         keywords: ['browser', 'web', 'webpage', 'web page', 'website'],
         kind: 'action',
       }),
@@ -912,46 +919,78 @@ describe('command search ranking', () => {
     expect(filterCommands(actions, 'explorer').map((command) => command.id)).toEqual(['action:workspaceFiles']);
   });
 
-  test('keeps mixed label and keyword tokens searchable while preferring label coverage', () => {
+  test('requires the whole query in one field instead of combining title and keyword matches', () => {
     const actions = [
+      makeCommand({
+        id: 'label-only',
+        title: 'Open hotkeys',
+        kind: 'action',
+      }),
       makeCommand({
         id: 'action:openKeyboardShortcuts',
         title: 'Open keyboard shortcuts',
-        target: 'Open keyboard shortcuts',
         keywords: ['keyboard shortcuts', 'shortcuts', 'keybindings', 'hotkeys', 'keys'],
         kind: 'action',
       }),
       makeCommand({
         id: 'keyword-only',
         title: 'Toolkit',
-        target: 'Toolkit',
         keywords: ['open hotkeys'],
         kind: 'action',
       }),
     ];
     expect(filterCommands(actions, 'open hotkeys').map((command) => command.id)).toEqual([
-      'action:openKeyboardShortcuts',
+      'label-only',
       'keyword-only',
+    ]);
+    expect(searchCommands(actions, 'open hotkeys').map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'label-only', group: 'other' },
+      { id: 'keyword-only', group: 'similar' },
+    ]);
+    expect(
+      searchCommands(actions, 'open hotkeys', ['keyword-only']).map(({ command, group }) => ({
+        id: command.id,
+        group,
+      })),
+    ).toEqual([
+      { id: 'label-only', group: 'other' },
+      { id: 'keyword-only', group: 'similar' },
     ]);
   });
 
-  test('prefers command-label matches even when a keyword matches at a stronger tier', () => {
+  test('matches query characters in order and does not combine title with keywords', () => {
+    const actions = [
+      makeCommand({ id: 'add-workspace', title: 'Add workspace', kind: 'action' }),
+      makeCommand({ id: 'new-terminal', title: 'New terminal', kind: 'action' }),
+      makeCommand({
+        id: 'change-theme',
+        title: 'Change theme',
+        keywords: ['appearance', 'switch theme'],
+        kind: 'action',
+      }),
+    ];
+    expect(filterCommands(actions, 'a w').map((command) => command.id)).toEqual(['add-workspace']);
+  });
+
+  test('keeps title matches ahead of keyword-only matches even when keyword text matches more closely', () => {
     const actions = [
       makeCommand({
         id: 'keyword-exact',
         title: 'Toolbox',
-        target: 'Toolbox',
         keywords: ['xyz'],
         kind: 'action',
       }),
       makeCommand({
-        id: 'label-subsequence',
-        title: 'Extra yellow zebra',
-        target: 'Extra yellow zebra',
+        id: 'title-prefix',
+        title: 'Xyz archive',
         kind: 'action',
       }),
     ];
-    expect(filterCommands(actions, 'xyz').map((command) => command.id)).toEqual(['label-subsequence', 'keyword-exact']);
+    expect(filterCommands(actions, 'xyz').map((command) => command.id)).toEqual(['title-prefix', 'keyword-exact']);
+    expect(searchCommands(actions, 'xyz').map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'title-prefix', group: 'other' },
+      { id: 'keyword-exact', group: 'similar' },
+    ]);
   });
 });
 
@@ -960,87 +999,137 @@ describe('recently used command ordering', () => {
     makeCommand({
       id: 'goto:panel:plugins',
       title: 'Go to Plugins',
-      target: 'Plugins',
       keywords: ['plugins', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:panel:git-history',
       title: 'Go to Git History',
-      target: 'Git History',
       keywords: ['git-history', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:panel:schedules',
       title: 'Go to Automation tasks',
-      target: 'Automation tasks',
       keywords: ['schedules', 'go to', 'goto'],
     }),
     makeCommand({
       id: 'goto:settings',
       title: 'Go to Settings',
-      target: 'Settings',
       keywords: ['settings', 'preferences', 'go to', 'goto'],
     }),
   ];
 
-  test('puts available recent commands first for an empty query and keeps registry order for the rest', () => {
+  test('puts available recent commands first for an empty query and orders the rest alphabetically', () => {
     const results = searchCommands(commands, '', ['goto:settings', 'missing', 'goto:settings', 'goto:panel:plugins']);
     expect(results.map(({ command }) => command.id)).toEqual([
       'goto:settings',
       'goto:panel:plugins',
-      'goto:panel:git-history',
       'goto:panel:schedules',
+      'goto:panel:git-history',
     ]);
-    expect(results.map(({ recent }) => recent)).toEqual([true, true, false, false]);
+    expect(results.map(({ group }) => group)).toEqual(['recent', 'recent', 'other', 'other']);
     expect(filterCommands(commands, '', ['goto:settings', 'goto:panel:plugins']).map(({ id }) => id)).toEqual([
       'goto:settings',
       'goto:panel:plugins',
-      'goto:panel:git-history',
       'goto:panel:schedules',
+      'goto:panel:git-history',
     ]);
     expect(filterCommands(commands, '')).toBe(commands);
   });
 
-  test('leads with matching recent commands regardless of match tier and omits non-matching recent commands', () => {
+  test('leads with recent title matches and keeps recent keyword-only matches in Similar', () => {
     const keywordOnly = makeCommand({
       id: 'keyword-only',
       title: 'Toolbox',
-      target: 'Toolbox',
       keywords: ['xyz'],
       kind: 'action',
     });
-    const labelSubsequence = makeCommand({
-      id: 'label-subsequence',
-      title: 'Extra yellow zebra',
-      target: 'Extra yellow zebra',
+    const titleMatch = makeCommand({
+      id: 'title-match',
+      title: 'Xyz archive',
       kind: 'action',
     });
-    const candidates = [labelSubsequence, keywordOnly];
+    const candidates = [titleMatch, keywordOnly];
     expect(
-      searchCommands(candidates, 'xyz', ['keyword-only']).map(({ command, recent }) => ({ id: command.id, recent })),
+      searchCommands(candidates, 'xyz', ['keyword-only']).map(({ command, group }) => ({ id: command.id, group })),
     ).toEqual([
-      { id: 'keyword-only', recent: true },
-      { id: 'label-subsequence', recent: false },
+      { id: 'title-match', group: 'other' },
+      { id: 'keyword-only', group: 'similar' },
     ]);
-    expect(filterCommands(candidates, 'xyz').map(({ id }) => id)).toEqual(['label-subsequence', 'keyword-only']);
+    expect(
+      searchCommands(candidates, 'xyz', ['title-match']).map(({ command, group }) => ({ id: command.id, group })),
+    ).toEqual([
+      { id: 'title-match', group: 'recent' },
+      { id: 'keyword-only', group: 'similar' },
+    ]);
+    expect(searchCommands(candidates, 'xyz').map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'title-match', group: 'other' },
+      { id: 'keyword-only', group: 'similar' },
+    ]);
+    expect(filterCommands(candidates, 'xyz').map(({ id }) => id)).toEqual(['title-match', 'keyword-only']);
     expect(filterCommands(candidates, 'xyz', ['keyword-only']).map(({ id }) => id)).toEqual([
+      'title-match',
       'keyword-only',
-      'label-subsequence',
     ]);
 
     const settingsOnly = searchCommands(commands, 'settings', ['goto:panel:plugins', 'goto:settings']);
-    expect(settingsOnly.map(({ command, recent }) => ({ id: command.id, recent }))).toEqual([
-      { id: 'goto:settings', recent: true },
+    expect(settingsOnly.map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'goto:settings', group: 'recent' },
     ]);
   });
 
-  test('orders multiple matching recent commands by recency before relevance-ranked matches', () => {
-    const results = searchCommands(commands, 'go', ['goto:panel:schedules', 'goto:panel:plugins']);
-    expect(results.map(({ command, recent }) => ({ id: command.id, recent }))).toEqual([
-      { id: 'goto:panel:schedules', recent: true },
-      { id: 'goto:panel:plugins', recent: true },
-      { id: 'goto:panel:git-history', recent: false },
-      { id: 'goto:settings', recent: false },
+  test('keeps recent keyword-only matches in Similar in alphabetical order', () => {
+    const recentKeyword = makeCommand({
+      id: 'change-theme',
+      title: 'Change theme',
+      keywords: ['light mode'],
+      kind: 'action',
+    });
+    const alphaKeyword = makeCommand({
+      id: 'alpha',
+      title: 'Alpha',
+      keywords: ['light mode'],
+      kind: 'action',
+    });
+    const recentTitle = makeCommand({ id: 'git-history', title: 'Go to Git History' });
+    expect(
+      searchCommands([recentKeyword, alphaKeyword, recentTitle], 'gh', ['change-theme', 'git-history']).map(
+        ({ command, group }) => ({ id: command.id, group }),
+      ),
+    ).toEqual([
+      { id: 'git-history', group: 'recent' },
+      { id: 'alpha', group: 'similar' },
+      { id: 'change-theme', group: 'similar' },
     ]);
+  });
+
+  test('orders multiple matching recent commands by recency before alphabetically ordered matches', () => {
+    const results = searchCommands(commands, 'go', ['goto:panel:schedules', 'goto:panel:plugins']);
+    expect(results.map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'goto:panel:schedules', group: 'recent' },
+      { id: 'goto:panel:plugins', group: 'recent' },
+      { id: 'goto:panel:git-history', group: 'other' },
+      { id: 'goto:settings', group: 'other' },
+    ]);
+  });
+
+  test('groups direct-name matches before keyword-only similar commands', () => {
+    const similar = makeCommand({
+      id: 'similar',
+      title: 'Toolbox',
+      keywords: ['git log'],
+      kind: 'action',
+    });
+    const direct = makeCommand({
+      id: 'direct',
+      title: 'Git log',
+      kind: 'action',
+    });
+    const actions = [similar, direct];
+    expect(searchCommands(actions, 'git log').map(({ command, group }) => ({ id: command.id, group }))).toEqual([
+      { id: 'direct', group: 'other' },
+      { id: 'similar', group: 'similar' },
+    ]);
+    expect(searchCommands([similar], 'git log').map(({ group }) => group)).toEqual(['similar']);
+    expect(searchCommands(actions, '').map(({ group }) => group)).toEqual(['other', 'other']);
   });
 });

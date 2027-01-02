@@ -4,12 +4,13 @@
  * status text and empty-state presentation from the active view.
  */
 import type { PaletteCommand, PaletteFollowUp } from './command-contracts.js';
-import type { CommandSearchResult } from './command-search.js';
+import type { CommandSearchResult, CommandSearchResultGroup } from './command-search.js';
 import type { PaletteMessageKey, PaletteTranslate } from './messages.js';
 import type { PaletteMode } from './palette-controller.js';
 import type { PreferencePickerChoice } from './preference-picker.js';
 import type { SessionSearchState } from './search-controller.js';
 import type { SessionSearchResult, SessionSearchResultSet } from './session-search.js';
+import type { SessionSearchHighlightSpan } from './types.js';
 import type { WorkspacePickerChoice } from './workspace-picker.js';
 
 export type PaletteEntry =
@@ -18,7 +19,8 @@ export type PaletteEntry =
       readonly key: string;
       readonly kind: 'command';
       readonly command: PaletteCommand;
-      readonly recent: boolean;
+      readonly group: CommandSearchResultGroup;
+      readonly highlights: readonly SessionSearchHighlightSpan[];
     }
   | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice }
   | {
@@ -102,11 +104,12 @@ export function buildPaletteEntries(sources: PaletteEntrySources): readonly Pale
     }));
   }
   if (mode === 'commands') {
-    return sources.commandResults.map(({ command, recent }) => ({
+    return sources.commandResults.map(({ command, group, highlights }) => ({
       key: `command:${command.id}`,
       kind: 'command',
       command,
-      recent,
+      group,
+      highlights,
     }));
   }
   return sources.sessionResults.items.map((result) => ({

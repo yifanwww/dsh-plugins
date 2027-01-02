@@ -159,7 +159,6 @@ export function makeCommand(overrides: CommandOverrides): PaletteCommand {
   const common: PaletteCommandBase = {
     id: overrides.id,
     title: overrides.title,
-    target: overrides.target ?? overrides.title,
     keywords: overrides.keywords ?? [],
     kind: overrides.kind ?? 'navigate',
     current: overrides.current ?? false,

@@ -34,8 +34,9 @@ A user should be able to stay on the keyboard to:
 - open the keyboard shortcut reference, change font sizes, and open the workspace files,
   browser and terminal surfaces without leaving the keyboard.
 - change the interface language or theme from the same in-palette picker flow.
-- repeat commands chosen in earlier command searches, with matching recent commands leading
-  the list and removable from it.
+- repeat commands chosen in earlier command searches, with matching recently used title
+  matches leading the list, title matches followed by keyword-only similar matches, and
+  recent commands removable from it.
 
 The palette reuses dsh's existing search index, navigation services, slot registrations,
 shortcut arbitration, theme and locale. It must not build a second index, replace the
@@ -123,8 +124,11 @@ can be typed, pasted and deleted like any other character.
   the live `ctx.shortcuts.catalog` and `ctx.shortcuts.fixedCatalog` so the display follows
   rebinding in Settings while fixed font-size keys stay visible.
 - Browser-local recent command history: accepted command picks are recorded newest first up
-  to 50 ids, matching recent commands lead command search, and recent rows provide a
-  non-activating remove button. Storage failures fall back to page memory.
+  to 50 ids, recent title matches lead command search as **Recently used**, remaining title
+  matches follow as **Other commands** with their used title characters highlighted and
+  keyword/id-only matches follow as **Similar commands** without title highlights even when
+  recently used, and rows in the Recently used group provide a non-activating remove button.
+  Storage failures fall back to page memory.
 - Session matches from local metadata and streamed Host full-text search. Searching an
   empty session query does not contact the Host; command search does not contact the Host
   either.
@@ -335,14 +339,27 @@ runs `toggleExpanded()` after the palette closes, and is listed only while
 enables the action; the hero screen with no selected Session, or a screen where a global
 panel replaces the conversation, omits it.
 A command query of only `>` shows every currently available command and Go to entry; text
-filters and ranks them locally without Host requests. The destination label, generated
-title, id and keywords are searchable. Each query token matches the displayed destination label
-or title first and only falls back to the command's keywords and id, so among non-recent
-commands full label coverage leads mixed matches, which lead keyword-only matches. Within
-those groups, exact and prefix matches lead word, substring and subsequence matches.
-Previously used commands that match are a leading tier: they appear newest first ahead of all
-non-recent matches, regardless of the match tier that found them, while nonmatching recent ids
-never surface. See [Recently used commands](#recently-used-commands). A command that opens
+filters them locally without Host requests. The displayed title, keywords and id are
+searchable. The whole query is matched as one filter with VS Code-style rules. A contiguous
+whole-query substring in the displayed title wins first and highlights that occurrence;
+otherwise the query must match from left to right, starting each run at a word start and
+continuing contiguously inside that word, moving only forward to later words as needed. Word
+starts are separator-delimited (whitespace or punctuation); camel-case humps are not separate
+word starts. Whitespace runs in the query collapse to one space. Every query character is used
+at most once and query order is significant; query word separators may match target separators.
+Matching returns the character ranges used in the displayed title,
+so highlighting and matching agree and only used characters are marked; whitespace used as a
+query separator is never highlighted. If the whole query
+does not match the title, it is matched against each keyword and against the id in turn; title
+and keyword fields are never combined. Results are grouped by how the query matched: recent
+title matches form **Recently used**, newest first; other title matches form **Other
+commands**; and keyword/id-only matches form **Similar commands** even when that command is
+in recent history. Keyword matches never enter Recently used or Other commands. Other and
+Similar are ordered alphabetically by displayed title with live registry order breaking ties;
+neither match quality nor recency reorders Similar. Similar rows have no title highlights.
+Nonmatching recent ids never surface. With an empty command query there are no keyword-only
+results: all registered recent commands lead newest first, and the remaining commands are
+ordered alphabetically. See [Recently used commands](#recently-used-commands). A command that opens
 another surface closes the palette first, then runs; a Go to command selects its panel through
 the layout service or opens Settings, a font-size action updates the theme service, and a
 right-sidebar action dispatches its built-in page opening through the captured target.
@@ -360,25 +377,31 @@ shutdown-only write schedule.
   follow-up picker opens. Follow-up picker choices are not commands and are not recorded.
   Palette activation is the only recorder: commands run through their own dsh shortcuts are
   not recorded, and a command whose `canRun()` returns false is not recorded.
-- **Ordering.** History only reorders commands that are currently registered and match. With
-  an empty query, registered history ids lead newest first, then the remaining commands keep
-  their live registry order. With a query, matching recent commands lead newest first, then
-  the remaining matches keep the relevance tiers above. Stale ids are ignored but not deleted,
-  so a command that returns later keeps its prior position until it is evicted.
-- **Presentation and removal.** Instead of separate header rows, the first row of the recent
-  group shows a localized **Recently used** label at the trailing right side of that row, and
-  the first non-recent row after the group shows **Other commands** in the same position.
-  These labels are part of those option rows and are appended to their accessible names, so no
-  extra non-option rows are added and keyboard navigation still moves only between options.
-  The selected recent row renders the remove button after any shortcut keycaps and group label;
-  unselected recent rows do not reserve that space, so a group label sits at the row's right
-  edge until the button appears. A slightly inset horizontal divider using the stronger
-  secondary border token marks the boundary between the groups, with even space above and
-  below; it is hidden from assistive technology and is not part of keyboard navigation.
+- **Ordering.** History only reorders commands that are currently registered and match the
+  query in their displayed title. With an empty query, registered history ids lead newest
+  first, then the remaining commands are ordered alphabetically by displayed title. With a
+  query, recent title matches lead newest first, then non-recent title matches form Other
+  commands and keyword/id-only matches form Similar commands, alphabetically by displayed
+  title within each group. Stale ids are ignored but not deleted, so a command that returns
+  later keeps its prior position until it is evicted.
+- **Presentation and removal.** Instead of separate header rows, each visual group shows a
+  localized label at the trailing right side of its first option row: **Recently used** on the
+  first recent row, **Other commands** on the first direct-name row after recent matches, and
+  **Similar commands** on the first row of that group whenever it is present. Only that
+  first row shows the label visually, while every command row in the group includes the group
+  name in its accessible name so screen-reader users keep the context on later rows. No extra
+  non-option rows are added and keyboard navigation still moves only between options. The
+  selected row in the Recently used group renders the remove button after any shortcut keycaps
+  and group label; unselected rows in that group do not reserve that space, so a group label
+  sits at the row's right edge until the button appears. A slightly inset horizontal divider
+  using the stronger
+  secondary border token marks each boundary between adjacent groups, with even space above
+  and below; it is hidden from assistive technology and is not part of keyboard navigation.
   Clicking the button deletes only that history entry without activating the row, keeps the
-  palette open, and leaves the command in the non-recent results when it still matches. The
-  button is deliberately outside the Tab order so focus stays in the shared input, as with the
-  palette's other rows.
+  palette open, and leaves the command in the non-recent results when it still matches—Other
+  commands for a title match, Similar commands for a keyword-only match. The button is
+  deliberately outside the Tab order so focus stays in the shared input, as with the palette's
+  other rows.
 - **Storage.** The history is a newest-first JSON string array under the origin-scoped
   `dsh.command-palette.recent-commands.v1` localStorage key. It is shared across dsh
   workspaces opened in that browser origin, survives reloads, and is not stored in dsh's Host
@@ -426,9 +449,9 @@ rows change. This mirrors VS Code's **Snippets: Configure Snippets** quick-input
   `theme/change`, so registered themes, preference changes and the built-in labels update
   while it is open. Typing filters and ranks locally by displayed label and id. Choosing a row
   closes the palette first and calls `theme.setTheme(id)`.
-- Both preference pickers join the same local text ranking as command search and the Workspace
-  picker: case-, width- and diacritic-insensitive tokens, an empty query preserving live order,
-  and no Host request. An empty live list or unmatched query shows **No workspaces found.**,
+- Both preference pickers join the same local text ranking as the Workspace picker:
+  case-, width- and diacritic-insensitive tokens, an empty query preserving live order, and no
+  Host request. An empty live list or unmatched query shows **No workspaces found.**,
   **No languages found.** or **No themes found.** as appropriate.
 - `↑`/`↓`, `Home`/`End`, `Enter`, pointer hover and click use the same listbox and active-row
   behavior as other palette results. Enter or click closes the palette first, then invokes
@@ -511,8 +534,8 @@ and does not contact the Host. A command query of just `>` shows all currently a
 commands and Go to entries, also without contacting the Host. Session results keep the
 ranking and automatic page loading above; the current session-search page is 20 rows, and
 reaching the end of the list reveals the next page. Command search has no fixed result cap;
-matching recent commands lead as described above, and whether destinations or actions lead
-on the same non-recent match remains a tuning decision for use, not an MVP blocker.
+recent title matches lead as described above, and Other and Similar commands follow
+alphabetical displayed-title order, so destinations and actions use one predictable order.
 
 Command rows with a bound shortcut show its keycaps right-aligned beside the title. The
 keycaps do not replace the title in the accessible option name; the effective shortcut is
@@ -558,8 +581,12 @@ Automated client tests cover:
 - **Command registry and search:** generated order and namespaced ids from live sidebar
   panel registrations, current-view marking, optional Settings availability and activation,
   live refresh on panel/locale/current-view changes, missing-registration handling, local
-  token ranking across labels, titles and keywords with command-label matches ahead of
-  keyword-only matches, default New session service calls, one
+  whole-query matching across displayed titles and each keyword/id, contiguous-whole-match
+  precedence, ordered word-start runs, no character reuse or reordering, no title/keyword
+  field mixing, ordered highlight ranges including folded accents and full-width characters,
+  title matches ahead of keyword-only matches, alphabetical displayed-title ordering for
+  non-recent groups with registry-order ties, recent/action-name/keyword-only grouping,
+  default New session service calls, one
   workspace-picker action while valid Workspaces exist and its omission after the live list
   empties, corresponding dsh shortcut ids and the absence of one on the picker action,
   workspace picker deduplication, localized default Workspace naming and path fallback,
@@ -577,9 +604,12 @@ Automated client tests cover:
 - **Recent commands:** browser-local storage loading, validation, deduplication, the
   50-entry cap, persistence, read/write failure fallback, recording on accepted command picks
   (including follow-ups, excluding unavailable commands and later picker rows), recency-first
-  ordering for empty and typed queries, match-only reordering with stale ids omitted, inline
-  first-row group labels including accessible names, the between-group divider, the
-  selected-row-only remove button, and non-activating removal.
+  ordering for empty queries and for typed title matches, keeping keyword-only matches in
+  Similar in alphabetical order even when recent, match-only reordering with stale ids
+  omitted, inline
+  first-row group labels for recent, direct-name and similar matches including accessible names
+  and per-row group context, dividers between adjacent groups, the selected-row-only remove
+  button, and non-activating removal.
 - **Overlay, shortcuts and mode switching:** immediate metadata results, streamed snippet
   highlighting, automatic next-page loading on pointer scroll and keyboard navigation to
   the last row, arrow/Enter activation, Escape, outside press, focus restoration, IME
@@ -649,9 +679,9 @@ Still unverified live:
   (including a docked preview navigator), their fixed keycaps, and their live omission when
   the session or tab provider disappears;
 - recent commands in the running Desktop app: recording a command pick, seeing the **Recently
-  used** and **Other commands** trailing labels on their groups' first rows after reopening,
-  removing it with the × button without running it, persistence across a page reload, and both
-  locales;
+  used**, **Other commands** and **Similar commands** trailing labels on their groups' first
+  rows after reopening, removing it with the × button without running it, persistence across
+  a page reload, and both locales;
 - archived exclusion, metadata-only fallback, both locales and the dark theme.
 
 Workspace checks passed on 2027-01-02 after the new action set: `pnpm build`, `pnpm lint`,
@@ -680,6 +710,34 @@ its `command-palette` occupant active. The interactive Desktop check of recent c
 not repeated because the Desktop window was open to this conversation and in use; their
 behavior rests on the storage, ranking and jsdom overlay tests above rather than a live
 observation.
+After adding the three-group command search presentation and removing hidden destination-target
+ranking on 2027-01-02, `pnpm build`, `pnpm lint`, `pnpm test` (417 tests), `pnpm typecheck`,
+`pnpm check` and Prettier passed. Search matching and ranking now use only each command's
+displayed title, so hidden metadata cannot reorder title matches. The
+linked `@dshai/command-palette` bundle was confirmed enabled from this checkout, and the client
+`shell.overlay` slot reported its `command-palette` occupant active. The interactive Desktop
+check of the **Similar commands** group was not repeated because the Desktop window was open
+to this conversation and in use; its presentation rests on the ranking and jsdom overlay tests
+above rather than a live observation. A UI/UX review found no blocking issues; its two
+follow-up findings—consistent mixed-query wording and per-row accessible group context—were
+addressed before final validation.
+After tightening command search to contiguous/word-start matching without scattered
+subsequences and alphabetical displayed-title ordering for non-recent groups on 2027-01-02,
+`pnpm build`, `pnpm lint`, `pnpm test` (418 tests), `pnpm typecheck`, `pnpm check` and Prettier
+passed. The linked `@dshai/command-palette` bundle remained enabled and its `shell.overlay`
+occupant active. The interactive Desktop check was again skipped because the window is open to
+this conversation and in use.
+After adopting VS Code-style whole-query ordered command matching with match-derived highlight
+ranges on 2027-01-02, `pnpm build`, `pnpm lint`, `pnpm test` (424 tests), `pnpm typecheck`,
+`pnpm check` and Prettier passed. The linked bundle remained enabled and its `shell.overlay`
+occupant active. The interactive Desktop check was skipped because the window is open to this
+conversation and in use; matching, highlighting and ordering rest on the new unit and jsdom
+overlay tests above.
+After limiting Recently used and Other commands to title matches and keeping recent
+keyword-only matches in Similar on 2027-01-02, `pnpm build`, `pnpm lint`, `pnpm test` (425
+tests), `pnpm typecheck`, `pnpm check` and Prettier passed. The linked bundle was rebuilt; the
+interactive Desktop check was skipped because the window is open to this conversation and in
+use.
 
 ## Open questions
 
@@ -695,7 +753,7 @@ observation.
 | Should unavailable commands be omitted or shown disabled with a reason?               | Omit a command until its service and session surface are available                                                                                                                                                      | Observe whether users look for Toggle right sidebar on the no-session screen; show a disabled row with a reason if discovery matters.                                                                         |
 | Should palette commands include **More** actions and specific Settings sections?      | Omit **More**; add top-level Settings only                                                                                                                                                                              | Check demand during the trial. Browse/Create plugin and specific Settings sections already have services or slots and can be added as action commands or generated Go to entries without a new Host contract. |
 | Should registered custom themes appear in the theme picker, and how are they labeled? | Yes; list Light, Dark, System and registered themes, using the registered id when dsh publishes no display label                                                                                                        | Dsh's theme definitions gain display labels, or Settings begins exposing custom themes; then align labels and ordering with that surface.                                                                     |
-| Should matching recent commands always lead, even when they match only keywords?      | Yes; matching recent commands lead newest first, as in VS Code, while non-recent results keep label-over-keyword ranking                                                                                                | Trial feedback: if recency lets keyword-only matches hide direct label matches too often, make recency a tie-breaker inside the existing relevance tiers instead.                                             |
+| Should matching recent commands always lead, even when they match only keywords?      | No; only recent commands whose title matches lead. Recent keyword-only matches stay in Similar commands alphabetically, so Recently used and Other contain title matches only                                           | Trial feedback: whether users expect a recently used command to surface early when they search by keyword or alias.                                                                                           |
 | Should follow-up pickers gain a back step or shortcut navigation back?                | No; Escape or an outside press closes the whole flow, matching VS Code's Snippets quick pick                                                                                                                            | Observe during the trial whether users try to return to the command list; add an explicit back affordance only with evidence.                                                                                 |
 
 ## See also

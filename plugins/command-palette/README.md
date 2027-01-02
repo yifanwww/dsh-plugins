@@ -24,9 +24,16 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   **New session**, **New session in workspace**, **Add workspace**, **Workspace files**,
   **Browser**, **New terminal**, **Open keyboard shortcuts**, the font-size actions,
   **Change language**, **Change theme** and the sidebar toggles.
-- **Repeat recent commands.** Commands you run from the palette come back first, latest first;
-  the first recent row shows **Recently used** beside it. The selected recent row shows ×;
-  click it to remove that command from the list.
+- **Repeat recent commands.** Commands you run from the palette whose titles match come back
+  first, latest first; with only `>`, all recent commands lead. The first recent row shows
+  **Recently used** beside it. The selected recent row shows ×; click it to remove that
+  command from the list.
+- **See direct and similar matches separately.** Commands matched by their displayed name
+  follow recent commands as **Other commands**; commands matched only through keywords or IDs
+  appear below them as **Similar commands**, even if recently used. The whole query must match
+  one field, in order, with each character used at most once; rows highlight only the matched
+  non-whitespace characters. Other and Similar are ordered alphabetically by displayed title.
+  Inline labels and dividers mark the groups.
 - **Pick a choice.** **New session in workspace**, **Change language** and **Change theme**
   open a filterable picker in the same palette.
 
@@ -38,11 +45,14 @@ Commands with a dsh shortcut show its current keys. See the
 1. Press `Ctrl+Shift+K` (`Cmd+Shift+K` on macOS Desktop) and type to search sessions. Use
    `↑`/`↓` and `Enter`, or click a row, to open a session.
 2. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type `>` at the start of a
-   session query, to search commands. Matching commands you have used recently appear first
+   session query, to search commands. Recently used commands whose titles match appear first
    with **Recently used** beside the first recent row; leave the query at just `>` to see every
-   command with recent ones first. Type to filter views and actions, then press `Enter` or
-   click a row to run one. The selected recent row shows ×; click it to remove that command
-   from the list without running it.
+   command with recent ones first. Direct name matches follow as **Other commands**, and
+   matches found only through keywords or IDs appear under **Similar commands**, even when
+   recently used. Other and Similar are alphabetical, and highlighted characters show how the
+   full query matched. Type to filter views and actions, then press `Enter` or click a row to
+   run one. The selected recent row shows ×; click it to remove that command from the list
+   without running it.
 3. In **New session in workspace**, **Change language** or **Change theme**, filter the
    picker and press `Enter` or click a choice. `Escape` or a click outside closes the
    palette.

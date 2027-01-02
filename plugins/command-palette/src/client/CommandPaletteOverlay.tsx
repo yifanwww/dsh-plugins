@@ -514,7 +514,6 @@ function PaletteDialog({
             listId={listId}
             resultsLabel={resultsAriaLabel}
             query={query}
-            commandQuery={commandQuery}
             pickerQuery={pickerQuery}
             shortcutsById={shortcutsById}
             onRemoveRecent={recentCommands.remove}

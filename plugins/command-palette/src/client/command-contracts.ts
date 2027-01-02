@@ -60,7 +60,6 @@ export interface PaletteCommandBase {
   /** Matching dsh shortcut command id, when this action has a keyboard shortcut. */
   readonly shortcutId?: string;
   readonly title: string;
-  readonly target: string;
   readonly keywords: readonly string[];
   readonly kind: 'navigate' | 'action';
   readonly current: boolean;

@@ -36,7 +36,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
       id: 'action:openKeyboardShortcuts',
       shortcutId: 'shortcuts.open',
       title: t('openKeyboardShortcuts'),
-      target: t('openKeyboardShortcuts'),
       keywords: ['keyboard shortcuts', 'shortcuts', 'keybindings', 'hotkeys', 'keys'],
       kind: 'action',
       current: false,
@@ -56,7 +55,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     id: 'action:newSession',
     shortcutId: 'session.new',
     title: t('newSession'),
-    target: t('newSession'),
     keywords: ['new session', 'new chat', 'session', 'conversation'],
     kind: 'action',
     current: false,
@@ -75,7 +73,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     commands.push({
       id: 'action:newSessionInWorkspace',
       title: t('newSessionInWorkspace'),
-      target: t('newSessionInWorkspace'),
       keywords: [
         'new session',
         'new chat',
@@ -98,7 +95,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
       id: 'action:addWorkspace',
       shortcutId: 'workspace.add',
       title: t('addWorkspace'),
-      target: t('addWorkspace'),
       keywords: ['add workspace', 'open folder', 'workspace', 'project', 'folder'],
       kind: 'action',
       current: false,
@@ -119,7 +115,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     commands.push({
       id: 'action:changeLanguage',
       title: t('changeLanguage'),
-      target: t('changeLanguage'),
       keywords: [
         'change language',
         'switch language',
@@ -144,7 +139,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     commands.push({
       id: 'action:changeTheme',
       title: t('changeTheme'),
-      target: t('changeTheme'),
       keywords: [
         'change theme',
         'switch theme',
@@ -166,7 +160,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
       id: 'action:increaseFontSize',
       shortcutId: 'fontSize.increase',
       title: t('increaseFontSize'),
-      target: t('increaseFontSize'),
       keywords: ['font size', 'text size', 'increase font size', 'larger', 'bigger', 'zoom in', 'font', 'text'],
       kind: 'action',
       current: false,
@@ -185,7 +178,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
       id: 'action:decreaseFontSize',
       shortcutId: 'fontSize.decrease',
       title: t('decreaseFontSize'),
-      target: t('decreaseFontSize'),
       keywords: ['font size', 'text size', 'decrease font size', 'smaller', 'zoom out', 'font', 'text'],
       kind: 'action',
       current: false,
@@ -203,7 +195,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     commands.push({
       id: 'action:restoreDefaultFontSize',
       title: t('restoreDefaultFontSize'),
-      target: t('restoreDefaultFontSize'),
       keywords: [
         'restore default font size',
         'restore to default font size',
@@ -235,7 +226,6 @@ export function buildActionCommands(options: CommandRegistryOptions): PaletteCom
     id: 'action:toggleLeftSidebar',
     shortcutId: 'sidebar.left.toggle',
     title: t('toggleLeftSidebar'),
-    target: t('toggleLeftSidebar'),
     keywords: ['left sidebar', 'sidebar', 'toggle left sidebar', 'navigation'],
     kind: 'action',
     current: false,
