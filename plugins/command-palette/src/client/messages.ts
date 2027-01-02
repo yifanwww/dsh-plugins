@@ -83,7 +83,7 @@ export const en: Record<PaletteMessageKey, string> = {
   dismiss: 'Close',
   currentView: 'Current view',
   hintNavigate: 'Navigate',
-  hintOpen: 'Open',
+  hintOpen: 'Select',
   hintClose: 'Close',
 };
 
@@ -126,8 +126,8 @@ export const zh: Record<PaletteMessageKey, string> = {
   workspaceServiceUnavailable: '工作区服务不可用。',
   dismiss: '关闭',
   currentView: '当前视图',
-  hintNavigate: '选择',
-  hintOpen: '打开',
+  hintNavigate: '导航',
+  hintOpen: '选择',
   hintClose: '关闭',
 };
 

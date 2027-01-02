@@ -141,6 +141,8 @@ describe('command palette overlay', () => {
     const input = screen.getByRole('combobox', { name: 'Search sessions' });
     expect(document.activeElement).toBe(input);
     expect(screen.getByText(en.emptyHint)).toBeTruthy();
+    expect(screen.getByText('Select')).toBeTruthy();
+    expect(screen.queryByText('Open')).toBeNull();
     expect(harness.calls).toHaveLength(0);
 
     fireEvent.keyDown(input, { key: 'Escape' });
