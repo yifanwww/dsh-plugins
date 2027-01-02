@@ -30,6 +30,13 @@ export type PaletteMessageKey =
   | 'goToPanel'
   | 'goToSettings'
   | 'settingsDestination'
+  | 'openKeyboardShortcuts'
+  | 'increaseFontSize'
+  | 'decreaseFontSize'
+  | 'restoreDefaultFontSize'
+  | 'workspaceFiles'
+  | 'browser'
+  | 'newTerminal'
   | 'newSession'
   | 'newSessionInWorkspace'
   | 'addWorkspace'
@@ -73,6 +80,13 @@ export const en: Record<PaletteMessageKey, string> = {
   goToPanel: 'Go to {name}',
   goToSettings: 'Go to Settings',
   settingsDestination: 'Settings',
+  openKeyboardShortcuts: 'Open keyboard shortcuts',
+  increaseFontSize: 'Increase font size',
+  decreaseFontSize: 'Decrease font size',
+  restoreDefaultFontSize: 'Restore to default font size',
+  workspaceFiles: 'Workspace files',
+  browser: 'Browser',
+  newTerminal: 'New terminal',
   newSession: 'New session',
   newSessionInWorkspace: 'New session in workspace',
   addWorkspace: 'Add workspace',
@@ -117,6 +131,13 @@ export const zh: Record<PaletteMessageKey, string> = {
   goToPanel: '前往 {name}',
   goToSettings: '前往设置',
   settingsDestination: '设置',
+  openKeyboardShortcuts: '打开快捷键',
+  increaseFontSize: '增大字号',
+  decreaseFontSize: '减小字号',
+  restoreDefaultFontSize: '恢复默认字号',
+  workspaceFiles: '工作区文件',
+  browser: '浏览器',
+  newTerminal: '新建终端',
   newSession: '新建会话',
   newSessionInWorkspace: '在工作区中新建会话',
   addWorkspace: '添加工作区',

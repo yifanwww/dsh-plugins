@@ -4,6 +4,9 @@ import { CommandRegistry } from '../command-registry.js';
 import type {
   SettingsNavigationService,
   SidebarPanelRegistration,
+  SidebarRightService,
+  SidebarRightTabsService,
+  ThemeService,
   WorkspaceCommandTarget,
 } from '../command-registry.js';
 import { en } from '../messages.js';
@@ -23,21 +26,28 @@ function createRegistry(options: {
   readonly addWorkspace?: () => void;
   readonly toggleLeftSidebar?: () => void;
   readonly canAddWorkspace?: () => boolean;
+  readonly theme?: ThemeService;
+  readonly shortcutIds?: readonly string[];
+  readonly invokeShortcut?: (id: string) => boolean;
 }) {
   let panels = [...(options.panels ?? [])];
   let workspaces = [...(options.workspaces ?? [])];
   let activePanelId = options.activePanelId ?? null;
   let settings = options.settings;
+  let theme = options.theme;
+  let shortcutIds = [...(options.shortcutIds ?? [])];
   const panelListeners = new Set<() => void>();
   const workspaceListeners = new Set<() => void>();
   const activeListeners = new Set<() => void>();
   const localeListeners = new Set<() => void>();
   const directoryFlowListeners = new Set<() => void>();
+  const shortcutListeners = new Set<() => void>();
   const selectPanel = options.selectPanel ?? vi.fn<(panelId: string) => void>();
   const newSession = options.newSession ?? vi.fn<(workspaceId?: string) => void>();
   const addWorkspace = options.addWorkspace ?? vi.fn();
   const toggleLeftSidebar = options.toggleLeftSidebar ?? vi.fn();
   const canAddWorkspace = options.canAddWorkspace ?? (() => false);
+  const invokeShortcut = options.invokeShortcut ?? vi.fn<(id: string) => boolean>(() => true);
   const registry = new CommandRegistry({
     t,
     readPanels: () => panels,
@@ -79,6 +89,15 @@ function createRegistry(options: {
     addWorkspace,
     toggleLeftSidebar,
     canAddWorkspace,
+    getTheme: () => theme,
+    hasShortcut: (id) => shortcutIds.includes(id),
+    subscribeShortcuts: (listener) => {
+      shortcutListeners.add(listener);
+      return () => {
+        shortcutListeners.delete(listener);
+      };
+    },
+    invokeShortcut,
   });
   const disconnect = registry.connect();
   return {
@@ -88,6 +107,7 @@ function createRegistry(options: {
     newSession,
     addWorkspace,
     toggleLeftSidebar,
+    invokeShortcut,
     snapshot: () => registry.getSnapshot(),
     setPanels: (next: readonly SidebarPanelRegistration[]) => {
       panels = [...next];
@@ -103,6 +123,15 @@ function createRegistry(options: {
     },
     setSettings: (next: SettingsNavigationService | undefined) => {
       settings = next;
+    },
+    setTheme: (next: ThemeService | undefined) => {
+      theme = next;
+    },
+    setShortcutIds: (next: readonly string[]) => {
+      shortcutIds = [...next];
+    },
+    notifyShortcuts: () => {
+      for (const listener of [...shortcutListeners]) listener();
     },
     notifyLocale: () => {
       for (const listener of [...localeListeners]) listener();
@@ -431,6 +460,255 @@ describe('Go to command registry', () => {
     expect(() => {
       command?.run?.();
     }).not.toThrow();
+  });
+
+  test('adds Open keyboard shortcuts while the shortcut reference is published and invokes it', () => {
+    const invokeShortcut = vi.fn(() => true);
+    const setup = createRegistry({
+      panels: [],
+      shortcutIds: ['shortcuts.open'],
+      invokeShortcut,
+    });
+    const action = setup.snapshot().find((command) => command.id === 'action:openKeyboardShortcuts');
+    expect(action).toMatchObject({
+      id: 'action:openKeyboardShortcuts',
+      shortcutId: 'shortcuts.open',
+      title: 'Open keyboard shortcuts',
+      target: 'Open keyboard shortcuts',
+      kind: 'action',
+      current: false,
+    });
+    expect(action?.keywords).toEqual(expect.arrayContaining(['keyboard shortcuts', 'shortcuts', 'hotkeys']));
+    expect(action?.canRun()).toBe(true);
+    action?.run?.();
+    expect(invokeShortcut).toHaveBeenCalledWith('shortcuts.open');
+
+    setup.setShortcutIds([]);
+    setup.notifyShortcuts();
+    expect(setup.snapshot().find((command) => command.id === 'action:openKeyboardShortcuts')).toBeUndefined();
+    expect(action?.canRun()).toBe(false);
+    action?.run?.();
+    expect(invokeShortcut).toHaveBeenCalledTimes(1);
+  });
+
+  test('adds font size actions that step text, code and terminal sizes within their ranges', () => {
+    let sizes: Record<'text' | 'code' | 'terminal', number> = { text: 14, code: 11, terminal: 13 };
+    const setFontSize = vi.fn((role: 'text' | 'code' | 'terminal', px: number) => {
+      sizes = { ...sizes, [role]: px };
+    });
+    const theme: ThemeService = {
+      getTheme: () => ({ fontSizes: sizes }),
+      setFontSize,
+    };
+    const setup = createRegistry({ panels: [], theme });
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:increaseFontSize',
+      'action:decreaseFontSize',
+      'action:restoreDefaultFontSize',
+      'action:toggleLeftSidebar',
+    ]);
+    const increase = setup.snapshot().find((command) => command.id === 'action:increaseFontSize');
+    const decrease = setup.snapshot().find((command) => command.id === 'action:decreaseFontSize');
+    const restore = setup.snapshot().find((command) => command.id === 'action:restoreDefaultFontSize');
+    expect(increase).toMatchObject({
+      title: 'Increase font size',
+      shortcutId: 'fontSize.increase',
+      kind: 'action',
+    });
+    expect(decrease).toMatchObject({
+      title: 'Decrease font size',
+      shortcutId: 'fontSize.decrease',
+      kind: 'action',
+    });
+    expect(restore).toMatchObject({
+      id: 'action:restoreDefaultFontSize',
+      title: 'Restore to default font size',
+      target: 'Restore to default font size',
+      kind: 'action',
+    });
+    expect(restore?.shortcutId).toBeUndefined();
+    expect(increase?.keywords).toEqual(expect.arrayContaining(['font size', 'text size', 'zoom in']));
+    expect(decrease?.keywords).toEqual(expect.arrayContaining(['font size', 'text size', 'zoom out']));
+    expect(restore?.keywords).toEqual(
+      expect.arrayContaining(['restore to default font size', 'reset font size', 'default font size']),
+    );
+
+    increase?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 15],
+      ['code', 12],
+      ['terminal', 14],
+    ]);
+    setFontSize.mockClear();
+    decrease?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 14],
+      ['code', 11],
+      ['terminal', 13],
+    ]);
+    setFontSize.mockClear();
+
+    sizes = { text: 20, code: 11, terminal: 16 };
+    restore?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 14],
+      ['terminal', 13],
+    ]);
+    setFontSize.mockClear();
+    restore?.run?.();
+    expect(setFontSize).not.toHaveBeenCalled();
+
+    sizes = { text: 22, code: 16, terminal: 20 };
+    increase?.run?.();
+    expect(setFontSize).not.toHaveBeenCalled();
+    sizes = { text: 10, code: 10, terminal: 10 };
+    decrease?.run?.();
+    expect(setFontSize).not.toHaveBeenCalled();
+    sizes = { text: 22, code: 11, terminal: 20 };
+    increase?.run?.();
+    expect(setFontSize).toHaveBeenCalledTimes(1);
+    expect(setFontSize).toHaveBeenCalledWith('code', 12);
+
+    setup.setTheme(undefined);
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+    expect(increase?.canRun()).toBe(false);
+    expect(restore?.canRun()).toBe(false);
+    increase?.run?.();
+    restore?.run?.();
+    expect(setFontSize).toHaveBeenCalledTimes(1);
+  });
+
+  test('adds right-sidebar tab actions for live providers and on-screen sessions', () => {
+    let sessionId: string | undefined = 'session-1';
+    const mountedListeners = new Set<() => void>();
+    const mounted = {
+      getSnapshot: () => sessionId,
+      subscribe: (listener: () => void) => {
+        mountedListeners.add(listener);
+        return () => {
+          mountedListeners.delete(listener);
+        };
+      },
+    };
+    const notifyMounted = (): void => {
+      for (const listener of [...mountedListeners]) listener();
+    };
+    const kinds = new Set(['files', 'browser', 'terminal']);
+    const tabListeners = new Set<() => void>();
+    const notifyTabs = (): void => {
+      for (const listener of [...tabListeners]) listener();
+    };
+    const tabs: SidebarRightTabsService = {
+      get: (kind) => (kinds.has(kind) ? { kind } : undefined),
+      subscribe: (listener) => {
+        tabListeners.add(listener);
+        return () => {
+          tabListeners.delete(listener);
+        };
+      },
+    };
+    const target = { sessionId: 'session-1', paneId: 'pane-1', host: 'dock' };
+    const commandTarget = vi.fn((): typeof target | undefined => target);
+    const openTabFromTarget = vi.fn();
+    const service: SidebarRightService = {
+      mounted,
+      toggleExpanded: vi.fn(),
+      commandTarget,
+      openTabFromTarget,
+    };
+    const setup = createRegistry({ panels: [] });
+    const detach = setup.registry.attachSidebarRight(service, tabs);
+    expect(setup.snapshot().map((command) => command.id)).toEqual([
+      'action:newSession',
+      'action:toggleLeftSidebar',
+      'action:toggleRightSidebar',
+      'action:workspaceFiles',
+      'action:browser',
+      'action:newTerminal',
+    ]);
+    const tabActions = [
+      ['action:workspaceFiles', 'files', 'Workspace files', 'workspace.files'],
+      ['action:browser', 'browser', 'Browser', 'browser.new'],
+      ['action:newTerminal', 'terminal', 'New terminal', 'terminal.new'],
+    ] as const;
+    for (const [id, kind, title, shortcutId] of tabActions) {
+      const action = setup.snapshot().find((command) => command.id === id);
+      expect(action).toMatchObject({ title, shortcutId, kind: 'action', current: false });
+      expect(action?.canRun()).toBe(true);
+      action?.run?.();
+      expect(openTabFromTarget).toHaveBeenLastCalledWith(kind, target);
+    }
+    expect(openTabFromTarget).toHaveBeenCalledTimes(3);
+    expect(commandTarget).toHaveBeenCalledTimes(3);
+
+    const browserAction = setup.snapshot().find((command) => command.id === 'action:browser');
+    kinds.delete('browser');
+    notifyTabs();
+    expect(setup.snapshot().map((command) => command.id)).not.toContain('action:browser');
+    expect(browserAction?.canRun()).toBe(false);
+    browserAction?.run?.();
+    expect(openTabFromTarget).toHaveBeenCalledTimes(3);
+
+    commandTarget.mockReturnValueOnce(undefined);
+    setup
+      .snapshot()
+      .find((command) => command.id === 'action:workspaceFiles')
+      ?.run?.();
+    expect(openTabFromTarget).toHaveBeenCalledTimes(3);
+    openTabFromTarget.mockImplementationOnce(() => {
+      throw new Error('provider disappeared');
+    });
+    expect(() => {
+      setup
+        .snapshot()
+        .find((command) => command.id === 'action:workspaceFiles')
+        ?.run?.();
+    }).not.toThrow();
+
+    sessionId = undefined;
+    notifyMounted();
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+
+    sessionId = 'session-2';
+    notifyMounted();
+    kinds.add('browser');
+    notifyTabs();
+    expect(setup.snapshot().map((command) => command.id)).toContain('action:browser');
+    detach();
+    expect(setup.snapshot().map((command) => command.id)).toEqual(['action:newSession', 'action:toggleLeftSidebar']);
+  });
+
+  test('uses the built-in Workspace files command for navigator focus and falls back to public page opening', () => {
+    const target = { sessionId: 'session-1', paneId: 'pane-1', host: 'dock' };
+    const commandTarget = vi.fn(() => target);
+    const openTabFromTarget = vi.fn();
+    const invokeShortcut = vi.fn(() => true);
+    const service: SidebarRightService = {
+      mounted: { getSnapshot: () => 'session-1', subscribe: () => () => {} },
+      toggleExpanded: vi.fn(),
+      commandTarget,
+      openTabFromTarget,
+    };
+    const tabs: SidebarRightTabsService = {
+      get: (kind) => (kind === 'files' ? { kind } : undefined),
+      subscribe: () => () => {},
+    };
+    const setup = createRegistry({
+      panels: [],
+      shortcutIds: ['workspace.files'],
+      invokeShortcut,
+    });
+    setup.registry.attachSidebarRight(service, tabs);
+    const files = setup.snapshot().find((command) => command.id === 'action:workspaceFiles');
+    files?.run?.();
+    expect(invokeShortcut).toHaveBeenCalledWith('workspace.files');
+    expect(openTabFromTarget).not.toHaveBeenCalled();
+
+    invokeShortcut.mockReturnValueOnce(false);
+    files?.run?.();
+    expect(openTabFromTarget).toHaveBeenCalledWith('files', target);
+    expect(commandTarget).toHaveBeenCalledTimes(2);
   });
 });
 

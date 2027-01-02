@@ -56,9 +56,48 @@ describe('command palette client wiring', () => {
     const registeredShortcuts: Array<Record<string, unknown>> = [];
     const registeredLocales: Array<{ namespace: string; dictionaries: unknown }> = [];
     const registeredSlots: Array<{ options: Record<string, unknown>; component: unknown }> = [];
+    let shortcutEntries = [
+      { id: 'shortcuts.open', keys: [], aria: undefined },
+      { id: 'workspace.files', keys: [], aria: undefined },
+      { id: 'browser.new', keys: [], aria: undefined },
+      { id: 'terminal.new', keys: [], aria: undefined },
+    ];
+    const shortcutListeners = new Set<() => void>();
     const shortcutCatalog = {
+      getSnapshot: () => shortcutEntries,
+      subscribe: (listener: () => void) => {
+        shortcutListeners.add(listener);
+        return () => {
+          shortcutListeners.delete(listener);
+        };
+      },
+    };
+    const fixedShortcutCatalog = {
       getSnapshot: () => [],
       subscribe: () => () => {},
+    };
+    const invokeShortcut = vi.fn<(id: string, context: unknown) => void>();
+    let themeSizes = { text: 14, code: 11, terminal: 13 };
+    const setFontSize = vi.fn((role: 'text' | 'code' | 'terminal', px: number) => {
+      themeSizes = { ...themeSizes, [role]: px };
+    });
+    const theme = {
+      getTheme: () => ({ fontSizes: themeSizes }),
+      setFontSize,
+    };
+    const sidebarTarget = { sessionId: 'session-1', paneId: 'pane-1', host: 'dock' };
+    const commandTarget = vi.fn(() => sidebarTarget);
+    const openTabFromTarget = vi.fn();
+    const sidebarTabKinds = new Set(['files', 'browser', 'terminal']);
+    const sidebarTabListeners = new Set<() => void>();
+    const sidebarRightTabs = {
+      get: (kind: string) => (sidebarTabKinds.has(kind) ? { kind } : undefined),
+      subscribe: (listener: () => void) => {
+        sidebarTabListeners.add(listener);
+        return () => {
+          sidebarTabListeners.delete(listener);
+        };
+      },
     };
     const ctx = {
       effect(effect: () => void | (() => void)) {
@@ -67,6 +106,7 @@ describe('command palette client wiring', () => {
       get(name: string) {
         if (name === 'settingsNavigation') return { open: openSettings };
         if (name === 'workspaces') return { create: createWorkspace, list: workspaceList };
+        if (name === 'theme') return theme;
         return undefined;
       },
       inject(
@@ -78,11 +118,17 @@ describe('command palette client wiring', () => {
               subscribe(listener: () => void): () => void;
             };
             toggleExpanded(): void;
+            commandTarget(): unknown;
+            openTabFromTarget(kind: string, target: unknown): void;
+          };
+          readonly sidebarRightTabs: {
+            get(kind: string): unknown;
+            subscribe(listener: () => void): () => void;
           };
           effect(effect: () => void | (() => void)): void;
         }) => void,
       ) {
-        if (!dependencies.includes('sidebarRight')) return;
+        if (!dependencies.includes('sidebarRight') || !dependencies.includes('sidebarRightTabs')) return;
         callback({
           sidebarRight: {
             mounted: {
@@ -90,7 +136,10 @@ describe('command palette client wiring', () => {
               subscribe: () => () => {},
             },
             toggleExpanded,
+            commandTarget,
+            openTabFromTarget,
           },
+          sidebarRightTabs,
           effect(effect: () => void | (() => void)) {
             cleanup.push(effect());
           },
@@ -131,6 +180,8 @@ describe('command palette client wiring', () => {
       },
       shortcuts: {
         catalog: shortcutCatalog,
+        fixedCatalog: fixedShortcutCatalog,
+        registry: { invoke: invokeShortcut },
         register(command: Record<string, unknown>) {
           registeredShortcuts.push(command);
           return () => {};
@@ -197,6 +248,7 @@ describe('command palette client wiring', () => {
             getSnapshot(): readonly RegisteredCommand[];
           };
           shortcuts: unknown;
+          fixedShortcuts: unknown;
           workspaceAdd: {
             getSnapshot(): { open: boolean; busy: boolean; error: string | null };
             picked(path: string): void;
@@ -215,17 +267,25 @@ describe('command palette client wiring', () => {
     const injected = slot.options.inject();
     expect(injected.sessions).toBe(scripts.client);
     expect(injected.shortcuts).toBe(shortcutCatalog);
+    expect(injected.fixedShortcuts).toBe(fixedShortcutCatalog);
 
     const commands = injected.commands.getSnapshot();
     expect(commands.map((command) => command.title)).toEqual([
       'Go to Plugins',
       'Go to Git History',
       'Go to Settings',
+      'Open keyboard shortcuts',
       'New session',
       'New session in workspace',
       'Add workspace',
+      'Increase font size',
+      'Decrease font size',
+      'Restore to default font size',
       'Toggle left sidebar',
       'Toggle right sidebar',
+      'Workspace files',
+      'Browser',
+      'New terminal',
     ]);
     expect(commands.map((command) => command.kind)).toEqual([
       'navigate',
@@ -236,34 +296,140 @@ describe('command palette client wiring', () => {
       'action',
       'action',
       'action',
+      'action',
+      'action',
+      'action',
+      'action',
+      'action',
+      'action',
+      'action',
     ]);
-    expect(commands.map((command) => command.current)).toEqual([true, false, false, false, false, false, false, false]);
-    expect(commands[0]?.canRun()).toBe(true);
-    commands[0]?.run?.();
+    expect(commands.map((command) => command.current)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    const command = (id: string): RegisteredCommand | undefined =>
+      injected.commands.getSnapshot().find((entry) => entry.id === id);
+
+    const plugins = command('goto:panel:plugins');
+    expect(plugins?.canRun()).toBe(true);
+    plugins?.run?.();
     expect(selectPanel).toHaveBeenCalledWith('plugins');
-    commands[2]?.run?.();
+    command('goto:settings')?.run?.();
     expect(openSettings).toHaveBeenCalledWith({ section: 'general' });
-    commands[3]?.run?.();
+    const keyboardShortcuts = command('action:openKeyboardShortcuts');
+    expect(keyboardShortcuts).toMatchObject({
+      title: 'Open keyboard shortcuts',
+      kind: 'action',
+      current: false,
+    });
+    expect(keyboardShortcuts?.canRun()).toBe(true);
+    keyboardShortcuts?.run?.();
+    expect(invokeShortcut).toHaveBeenCalledWith('shortcuts.open', {
+      source: 'menu',
+      region: 'page',
+      modal: null,
+      target: null,
+    });
+    openSettings.mockClear();
+    invokeShortcut.mockImplementationOnce(() => {
+      throw new Error('shortcut bridge unavailable');
+    });
+    keyboardShortcuts?.run?.();
+    expect(openSettings).toHaveBeenCalledWith({ section: 'general' });
+    const newSession = command('action:newSession');
+    expect(newSession?.canRun()).toBe(true);
+    newSession?.run?.();
     expect(startSession).toHaveBeenCalledTimes(1);
     expect(startSession).toHaveBeenLastCalledWith();
-    expect(commands[4]).toMatchObject({
+    const newSessionInWorkspace = command('action:newSessionInWorkspace');
+    expect(newSessionInWorkspace).toMatchObject({
       id: 'action:newSessionInWorkspace',
       title: 'New session in workspace',
       followUp: 'workspacePicker',
     });
-    expect(commands[4]?.canRun()).toBe(true);
-    expect(commands[5]?.canRun()).toBe(true);
-    commands[5]?.run?.();
+    expect(newSessionInWorkspace?.canRun()).toBe(true);
+    const addWorkspace = command('action:addWorkspace');
+    expect(addWorkspace?.canRun()).toBe(true);
+    addWorkspace?.run?.();
     expect(injected.workspaceAdd.getSnapshot().open).toBe(true);
     injected.workspaceAdd.picked('/work/project');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(createWorkspace).toHaveBeenCalledWith({ path: '/work/project' });
     expect(startSession).toHaveBeenLastCalledWith('workspace-1', { clearPreviousDraft: false });
-    commands[6]?.run?.();
+    command('action:increaseFontSize')?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 15],
+      ['code', 12],
+      ['terminal', 14],
+    ]);
+    setFontSize.mockClear();
+    command('action:decreaseFontSize')?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 14],
+      ['code', 11],
+      ['terminal', 13],
+    ]);
+    setFontSize.mockClear();
+    themeSizes = { text: 20, code: 14, terminal: 16 };
+    command('action:restoreDefaultFontSize')?.run?.();
+    expect(setFontSize.mock.calls).toEqual([
+      ['text', 14],
+      ['code', 11],
+      ['terminal', 13],
+    ]);
+    command('action:toggleLeftSidebar')?.run?.();
     expect(toggleSidebar).toHaveBeenCalledTimes(1);
-    expect(commands[7]?.canRun()).toBe(true);
-    commands[7]?.run?.();
+    expect(command('action:toggleRightSidebar')?.canRun()).toBe(true);
+    command('action:toggleRightSidebar')?.run?.();
     expect(toggleExpanded).toHaveBeenCalledTimes(1);
+    invokeShortcut.mockClear();
+    expect(command('action:workspaceFiles')?.canRun()).toBe(true);
+    command('action:workspaceFiles')?.run?.();
+    expect(invokeShortcut).toHaveBeenCalledWith('workspace.files', {
+      source: 'menu',
+      region: 'page',
+      modal: null,
+      target: null,
+    });
+    expect(openTabFromTarget).not.toHaveBeenCalled();
+    invokeShortcut.mockImplementationOnce(() => {
+      throw new Error('shortcut bridge unavailable');
+    });
+    command('action:workspaceFiles')?.run?.();
+    expect(openTabFromTarget).toHaveBeenLastCalledWith('files', sidebarTarget);
+    const tabActions = [
+      ['action:browser', 'browser'],
+      ['action:newTerminal', 'terminal'],
+    ] as const;
+    for (const [id, kind] of tabActions) {
+      expect(command(id)?.canRun()).toBe(true);
+      command(id)?.run?.();
+      expect(openTabFromTarget).toHaveBeenLastCalledWith(kind, sidebarTarget);
+    }
+    expect(openTabFromTarget).toHaveBeenCalledTimes(3);
+
+    sidebarTabKinds.delete('browser');
+    for (const listener of sidebarTabListeners) listener();
+    expect(command('action:browser')).toBeUndefined();
+    expect(command('action:workspaceFiles')).toBeDefined();
+    sidebarTabKinds.add('browser');
+    for (const listener of sidebarTabListeners) listener();
+    expect(command('action:browser')).toBeDefined();
+
     injected.startSession('ws-alpha');
     expect(startSession).toHaveBeenLastCalledWith('ws-alpha');
 
@@ -277,6 +443,10 @@ describe('command palette client wiring', () => {
     expect(
       injected.commands.getSnapshot().filter((command) => command.id === 'action:newSessionInWorkspace'),
     ).toHaveLength(0);
+
+    shortcutEntries = shortcutEntries.filter((entry) => entry.id !== 'shortcuts.open');
+    for (const listener of shortcutListeners) listener();
+    expect(command('action:openKeyboardShortcuts')).toBeUndefined();
 
     injected.openSession('session-1');
     expect(openSession).toHaveBeenCalledWith('session-1');

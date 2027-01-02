@@ -39,12 +39,14 @@ function props(
   }),
   renderFactorySlot: DirectoryFlowRenderer = () => null,
   shortcuts: CommandPaletteOverlayProps['shortcuts'] = makeShortcutCatalog(),
+  fixedShortcuts?: CommandPaletteOverlayProps['fixedShortcuts'],
 ): CommandPaletteOverlayProps {
   return {
     palette,
     sessions,
     commands,
     shortcuts,
+    fixedShortcuts,
     workspaceAdd,
     renderFactorySlot,
     openSession,
@@ -659,6 +661,63 @@ describe('command palette overlay', () => {
     expect(
       screen.getByRole('option', { name: 'Add workspace' }).querySelector('[aria-hidden="true"]')?.textContent,
     ).toBe('Ctrl+O');
+  });
+
+  test('shows fixed shortcut keycaps and updates them live', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const fixedShortcuts = makeShortcutCatalog([
+      { id: 'fontSize.increase', keys: ['Ctrl', '+', '+'] },
+      { id: 'fontSize.decrease', keys: ['Ctrl', '+', '-'] },
+    ]);
+    const commands = makeCommandsObservable([
+      makeCommand({
+        id: 'action:increaseFontSize',
+        shortcutId: 'fontSize.increase',
+        title: 'Increase font size',
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'action:decreaseFontSize',
+        shortcutId: 'fontSize.decrease',
+        title: 'Decrease font size',
+        kind: 'action',
+      }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          makeShortcutCatalog(),
+          fixedShortcuts,
+        )}
+      />,
+    );
+    const increase = screen.getByRole('option', { name: 'Increase font size' });
+    expect(increase.querySelector('[aria-hidden="true"]')?.textContent).toBe('Ctrl++');
+    expect(increase.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(
+      screen.getByRole('option', { name: 'Decrease font size' }).querySelector('[aria-hidden="true"]')?.textContent,
+    ).toBe('Ctrl+-');
+
+    act(() => {
+      fixedShortcuts.set([
+        { id: 'fontSize.increase', keys: ['Alt', '+', '+'] },
+        { id: 'fontSize.decrease', keys: ['Alt', '+', '-'] },
+      ]);
+    });
+    expect(
+      screen.getByRole('option', { name: 'Increase font size' }).querySelector('[aria-hidden="true"]')?.textContent,
+    ).toBe('Alt++');
+    expect(
+      screen.getByRole('option', { name: 'Decrease font size' }).querySelector('[aria-hidden="true"]')?.textContent,
+    ).toBe('Alt+-');
   });
 
   test('hosts the existing directory flow Factory for Add workspace', async () => {

@@ -16,9 +16,25 @@ export interface SettingsNavigationService {
   open(target: { readonly section: string }): void;
 }
 
+export type FontRole = 'text' | 'code' | 'terminal';
+
+export interface ThemeService {
+  getTheme(): { readonly fontSizes: Readonly<Record<FontRole, number>> };
+  setFontSize(role: FontRole, px: number): void;
+}
+
+export type SidebarRightTarget = unknown;
+
 export interface SidebarRightService {
   readonly mounted: ObservableSnapshot<string | undefined>;
   toggleExpanded(): void;
+  commandTarget?(): SidebarRightTarget | undefined;
+  openTabFromTarget?(kind: string, target: SidebarRightTarget): void;
+}
+
+export interface SidebarRightTabsService {
+  get(kind: string): unknown;
+  subscribe(listener: () => void): () => void;
 }
 
 export interface WorkspaceCommandTarget {
@@ -74,6 +90,10 @@ export interface CommandRegistryOptions {
   readonly addWorkspace: () => void;
   readonly toggleLeftSidebar: () => void;
   readonly canAddWorkspace: () => boolean;
+  readonly getTheme?: () => ThemeService | undefined;
+  readonly hasShortcut?: (id: string) => boolean;
+  readonly subscribeShortcuts?: (listener: () => void) => () => void;
+  readonly invokeShortcut?: (id: string) => boolean;
 }
 
 function resolvePanelLabel(panel: SidebarPanelRegistration & { readonly id: string }): string {
@@ -81,24 +101,55 @@ function resolvePanelLabel(panel: SidebarPanelRegistration & { readonly id: stri
   return resolved !== undefined && resolved.trim() !== '' ? resolved : panel.id;
 }
 
+const FONT_ROLES: readonly FontRole[] = ['text', 'code', 'terminal'];
+const FONT_SIZE_SPECS: Readonly<
+  Record<FontRole, { readonly min: number; readonly max: number; readonly default: number }>
+> = {
+  text: { min: 10, max: 22, default: 14 },
+  code: { min: 10, max: 16, default: 11 },
+  terminal: { min: 10, max: 20, default: 13 },
+};
+
+function stepFontSizes(theme: ThemeService, delta: 1 | -1): void {
+  const sizes = theme.getTheme().fontSizes;
+  for (const role of FONT_ROLES) {
+    const spec = FONT_SIZE_SPECS[role];
+    const next = Math.max(spec.min, Math.min(spec.max, sizes[role] + delta));
+    if (next !== sizes[role]) theme.setFontSize(role, next);
+  }
+}
+
+function restoreDefaultFontSizes(theme: ThemeService): void {
+  const sizes = theme.getTheme().fontSizes;
+  for (const role of FONT_ROLES) {
+    const next = FONT_SIZE_SPECS[role].default;
+    if (next !== sizes[role]) theme.setFontSize(role, next);
+  }
+}
+
 export class CommandRegistry implements ObservableSnapshot<readonly PaletteCommand[]> {
   private readonly options: CommandRegistryOptions;
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly PaletteCommand[];
   private settingsAvailable: boolean;
+  private themeAvailable: boolean;
   private sidebarRight: SidebarRightService | undefined;
+  private sidebarRightTabs: SidebarRightTabsService | undefined;
   private detachSidebarRight: (() => void) | undefined;
 
   constructor(options: CommandRegistryOptions) {
     this.options = options;
     this.settingsAvailable = options.getSettingsNavigation() !== undefined;
+    this.themeAvailable = options.getTheme?.() !== undefined;
     this.snapshot = this.build();
   }
 
   readonly getSnapshot = (): readonly PaletteCommand[] => {
     const settingsAvailable = this.options.getSettingsNavigation() !== undefined;
-    if (settingsAvailable !== this.settingsAvailable) {
+    const themeAvailable = this.options.getTheme?.() !== undefined;
+    if (settingsAvailable !== this.settingsAvailable || themeAvailable !== this.themeAvailable) {
       this.settingsAvailable = settingsAvailable;
+      this.themeAvailable = themeAvailable;
       this.snapshot = this.build();
     }
     return this.snapshot;
@@ -112,18 +163,27 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
   };
 
   /** Observe the optional right-sidebar service and refresh its command while it is available. */
-  attachSidebarRight(service: SidebarRightService): () => void {
+  attachSidebarRight(service: SidebarRightService, tabs?: SidebarRightTabsService): () => void {
     this.detachSidebarRight?.();
     this.sidebarRight = service;
-    this.detachSidebarRight = service.mounted.subscribe(this.refresh);
-    this.refresh();
-    return () => {
+    this.sidebarRightTabs = tabs;
+    const disposers = [
+      service.mounted.subscribe(this.refresh),
+      ...(tabs === undefined ? [] : [tabs.subscribe(this.refresh)]),
+    ];
+    let active = true;
+    const detach = (): void => {
+      if (!active) return;
+      active = false;
+      for (const dispose of disposers) dispose();
       if (this.sidebarRight !== service) return;
-      this.detachSidebarRight?.();
-      this.detachSidebarRight = undefined;
       this.sidebarRight = undefined;
+      this.sidebarRightTabs = undefined;
       this.refresh();
     };
+    this.detachSidebarRight = detach;
+    this.refresh();
+    return detach;
   }
 
   /** Subscribe to the live sources and return the cleanup for the plugin lifetime. */
@@ -134,6 +194,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
       this.options.subscribeLocale(this.refresh),
       this.options.subscribeDirectoryFlow(this.refresh),
       this.options.subscribeWorkspaces(this.refresh),
+      ...(this.options.subscribeShortcuts === undefined ? [] : [this.options.subscribeShortcuts(this.refresh)]),
     ];
     this.refresh();
     return () => {
@@ -207,6 +268,27 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
       });
     }
 
+    if (this.options.hasShortcut?.('shortcuts.open') === true) {
+      commands.push({
+        id: 'action:openKeyboardShortcuts',
+        shortcutId: 'shortcuts.open',
+        title: t('openKeyboardShortcuts'),
+        target: t('openKeyboardShortcuts'),
+        keywords: ['keyboard shortcuts', 'shortcuts', 'keybindings', 'hotkeys', 'keys'],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.hasShortcut?.('shortcuts.open') === true,
+        run: () => {
+          if (this.options.hasShortcut?.('shortcuts.open') !== true) return;
+          try {
+            this.options.invokeShortcut?.('shortcuts.open');
+          } catch {
+            // The shortcut reference can disappear between activation and run.
+          }
+        },
+      });
+    }
+
     commands.push({
       id: 'action:newSession',
       shortcutId: 'session.new',
@@ -270,6 +352,77 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
       });
     }
 
+    const theme = this.options.getTheme?.();
+    if (theme !== undefined) {
+      commands.push({
+        id: 'action:increaseFontSize',
+        shortcutId: 'fontSize.increase',
+        title: t('increaseFontSize'),
+        target: t('increaseFontSize'),
+        keywords: ['font size', 'text size', 'increase font size', 'larger', 'bigger', 'zoom in', 'font', 'text'],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.getTheme?.() !== undefined,
+        run: () => {
+          const service = this.options.getTheme?.();
+          if (service === undefined) return;
+          try {
+            stepFontSizes(service, 1);
+          } catch {
+            // The theme service can disappear between activation and run.
+          }
+        },
+      });
+      commands.push({
+        id: 'action:decreaseFontSize',
+        shortcutId: 'fontSize.decrease',
+        title: t('decreaseFontSize'),
+        target: t('decreaseFontSize'),
+        keywords: ['font size', 'text size', 'decrease font size', 'smaller', 'zoom out', 'font', 'text'],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.getTheme?.() !== undefined,
+        run: () => {
+          const service = this.options.getTheme?.();
+          if (service === undefined) return;
+          try {
+            stepFontSizes(service, -1);
+          } catch {
+            // The theme service can disappear between activation and run.
+          }
+        },
+      });
+      commands.push({
+        id: 'action:restoreDefaultFontSize',
+        title: t('restoreDefaultFontSize'),
+        target: t('restoreDefaultFontSize'),
+        keywords: [
+          'restore default font size',
+          'restore to default font size',
+          'restore font size',
+          'reset font size',
+          'default font size',
+          'font size',
+          'text size',
+          'reset',
+          'font',
+          'text',
+        ],
+        kind: 'action',
+        current: false,
+        canRun: () => this.options.getTheme?.() !== undefined,
+        run: () => {
+          const service = this.options.getTheme?.();
+          if (service === undefined) return;
+          try {
+            restoreDefaultFontSizes(service);
+          } catch {
+            // The theme service can disappear between activation and run.
+          }
+        },
+      });
+    }
+
     commands.push({
       id: 'action:toggleLeftSidebar',
       shortcutId: 'sidebar.left.toggle',
@@ -306,6 +459,79 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
             service.toggleExpanded();
           } catch {
             // The session surface can disappear before its store accepts the action.
+          }
+        },
+      });
+    }
+
+    const canOpenSidebarTab = (kind: string): boolean => {
+      const service = this.sidebarRight;
+      const tabs = this.sidebarRightTabs;
+      return (
+        service !== undefined &&
+        tabs !== undefined &&
+        service.mounted.getSnapshot() !== undefined &&
+        tabs.get(kind) !== undefined &&
+        typeof service.commandTarget === 'function' &&
+        typeof service.openTabFromTarget === 'function'
+      );
+    };
+    const sidebarTabActions: readonly {
+      readonly kind: string;
+      readonly id: string;
+      readonly shortcutId: string;
+      readonly titleKey: 'workspaceFiles' | 'browser' | 'newTerminal';
+      readonly keywords: readonly string[];
+    }[] = [
+      {
+        kind: 'files',
+        id: 'action:workspaceFiles',
+        shortcutId: 'workspace.files',
+        titleKey: 'workspaceFiles',
+        keywords: ['workspace files', 'files', 'file tree', 'explorer', 'workspace', 'browse files'],
+      },
+      {
+        kind: 'browser',
+        id: 'action:browser',
+        shortcutId: 'browser.new',
+        titleKey: 'browser',
+        keywords: ['browser', 'web', 'webpage', 'web page', 'website'],
+      },
+      {
+        kind: 'terminal',
+        id: 'action:newTerminal',
+        shortcutId: 'terminal.new',
+        titleKey: 'newTerminal',
+        keywords: ['new terminal', 'terminal', 'shell', 'console'],
+      },
+    ];
+    for (const action of sidebarTabActions) {
+      if (!canOpenSidebarTab(action.kind)) continue;
+      commands.push({
+        id: action.id,
+        shortcutId: action.shortcutId,
+        title: t(action.titleKey),
+        target: t(action.titleKey),
+        keywords: action.keywords,
+        kind: 'action',
+        current: false,
+        canRun: () => canOpenSidebarTab(action.kind),
+        run: () => {
+          const service = this.sidebarRight;
+          if (service === undefined || !canOpenSidebarTab(action.kind)) return;
+          try {
+            const target = service.commandTarget?.();
+            if (target === undefined) return;
+            if (
+              action.kind === 'files' &&
+              this.options.hasShortcut?.('workspace.files') === true &&
+              this.options.invokeShortcut?.('workspace.files') === true
+            ) {
+              return;
+            }
+            service.openTabFromTarget?.(action.kind, target);
+          } catch {
+            // The right-sidebar tab or its provider can disappear between activation and run.
           }
         },
       });

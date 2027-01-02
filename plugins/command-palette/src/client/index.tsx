@@ -11,6 +11,8 @@ import {
   type SettingsNavigationService,
   type SidebarPanelRegistration,
   type SidebarRightService,
+  type SidebarRightTabsService,
+  type ThemeService,
   type WorkspacesService,
 } from './command-registry.js';
 import {
@@ -67,6 +69,7 @@ interface LayoutService {
 
 interface SidebarRightScope {
   readonly sidebarRight: SidebarRightService;
+  readonly sidebarRightTabs: SidebarRightTabsService;
   effect(effect: () => void | (() => void), label: string): void;
 }
 
@@ -74,7 +77,11 @@ interface ClientContext {
   effect(effect: () => void | (() => void), label: string): void;
   get(name: 'settingsNavigation'): SettingsNavigationService | undefined;
   get(name: 'workspaces'): WorkspacesService | undefined;
-  inject(dependencies: readonly ['sidebarRight'], callback: (scope: SidebarRightScope) => void): void;
+  get(name: 'theme'): ThemeService | undefined;
+  inject(
+    dependencies: readonly ['sidebarRight', 'sidebarRightTabs'],
+    callback: (scope: SidebarRightScope) => void,
+  ): void;
   slots: {
     entries(key: 'workspace.picker.directoryFlow'): readonly unknown[];
     entriesOfSlot(key: 'sidebar.panellist'): readonly SlotEntry[];
@@ -92,6 +99,7 @@ interface ClientContext {
   };
   shortcuts: {
     readonly catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
+    readonly fixedCatalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
     register(command: ShortcutCommand): () => void;
   };
   sessions: SessionSearchClient;
@@ -104,6 +112,45 @@ interface ClientContext {
 
 /** Services this module needs before it is applied. */
 export const inject = ['slots', 'locale', 'shortcuts', 'sessions', 'uiWorkspace', 'layout'];
+
+interface ShortcutInvocationContext {
+  readonly source: 'menu';
+  readonly region: 'page';
+  readonly modal: null;
+  readonly target: null;
+}
+
+interface ShortcutRegistryAccess {
+  invoke?(id: string, context: ShortcutInvocationContext): void;
+}
+
+/**
+ * DSH 0.4 publishes the shortcut catalog but no public command execution API.
+ * The shipped shortcut service keeps its command registry on `registry`;
+ * invoke only catalogued commands through that guarded hook so the palette
+ * opens the real shortcut reference instead of synthesizing a key event.
+ */
+function invokeShortcutCommand(ctx: ClientContext, id: string): boolean {
+  if (!ctx.shortcuts.catalog.getSnapshot().some((entry) => entry.id === id)) return false;
+  const registry = (ctx.shortcuts as unknown as { readonly registry?: ShortcutRegistryAccess }).registry;
+  if (registry !== undefined && typeof registry.invoke === 'function') {
+    try {
+      registry.invoke(id, { source: 'menu', region: 'page', modal: null, target: null });
+      return true;
+    } catch {
+      // Fall through to the shortcut reference's Settings entry when the bridge disappears.
+    }
+  }
+  if (id !== 'shortcuts.open') return false;
+  const navigation = ctx.get('settingsNavigation');
+  if (navigation === undefined) return false;
+  try {
+    navigation.open({ section: 'general' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function apply(ctx: ClientContext): void {
   const palette = new PaletteController();
@@ -172,10 +219,17 @@ export function apply(ctx: ClientContext): void {
     },
     canAddWorkspace: () =>
       ctx.get('workspaces') !== undefined && ctx.slots.entries('workspace.picker.directoryFlow').length > 0,
+    getTheme: () => ctx.get('theme'),
+    hasShortcut: (id) => ctx.shortcuts.catalog.getSnapshot().some((entry) => entry.id === id),
+    subscribeShortcuts: (listener) => ctx.shortcuts.catalog.subscribe(listener),
+    invokeShortcut: (id) => invokeShortcutCommand(ctx, id),
   });
   ctx.effect(() => commands.connect(), 'command-palette: command registry');
-  ctx.inject(['sidebarRight'], (scope) => {
-    scope.effect(() => commands.attachSidebarRight(scope.sidebarRight), 'command-palette: right sidebar action');
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
+    scope.effect(
+      () => commands.attachSidebarRight(scope.sidebarRight, scope.sidebarRightTabs),
+      'command-palette: right sidebar actions',
+    );
   });
 
   const registerShortcut = (
@@ -250,6 +304,7 @@ export function apply(ctx: ClientContext): void {
           sessions,
           commands,
           shortcuts: ctx.shortcuts.catalog,
+          fixedShortcuts: ctx.shortcuts.fixedCatalog,
           workspaceAdd,
           openSession: (sessionId) => {
             uiWorkspace.openSession(sessionId);

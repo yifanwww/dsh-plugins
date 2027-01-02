@@ -52,6 +52,7 @@ export interface CommandPaletteOverlayInjected {
   readonly sessions: SessionSearchClient;
   readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
   readonly shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
+  readonly fixedShortcuts?: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly workspaceAdd: WorkspaceAddController;
   readonly openSession: (sessionId: SessionId) => void;
   readonly startSession: (workspaceId: string) => void;
@@ -70,6 +71,12 @@ type Entry =
   | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice };
 
 type PaletteView = 'search' | 'workspaces';
+
+const EMPTY_SHORTCUTS: readonly ShortcutCatalogEntry[] = [];
+const EMPTY_SHORTCUT_CATALOG: ObservableSnapshot<readonly ShortcutCatalogEntry[]> = {
+  getSnapshot: () => EMPTY_SHORTCUTS,
+  subscribe: () => () => {},
+};
 
 function Segments({ segments }: { readonly segments: readonly TextSegment[] }): ReactNode {
   return (
@@ -128,6 +135,7 @@ function PaletteDialog({
   sessions,
   commands: commandRegistry,
   shortcuts: shortcutCatalog,
+  fixedShortcuts,
   openSession,
   startSession,
   useSessions,
@@ -148,6 +156,12 @@ function PaletteDialog({
     shortcutCatalog.subscribe,
     shortcutCatalog.getSnapshot,
     shortcutCatalog.getSnapshot,
+  );
+  const fixedShortcutCatalog = fixedShortcuts ?? EMPTY_SHORTCUT_CATALOG;
+  const registeredFixedShortcuts = useSyncExternalStore(
+    fixedShortcutCatalog.subscribe,
+    fixedShortcutCatalog.getSnapshot,
+    fixedShortcutCatalog.getSnapshot,
   );
   const [rawQuery, setRawQuery] = useState(initialInput);
   const [mode, setMode] = useState<PaletteMode>(() => paletteModeForInput(initialInput));
@@ -196,8 +210,8 @@ function PaletteDialog({
     [view, workspaceChoices, workspaceQuery],
   );
   const shortcutsById = useMemo(
-    () => new Map(registeredShortcuts.map((shortcut) => [shortcut.id, shortcut])),
-    [registeredShortcuts],
+    () => new Map([...registeredShortcuts, ...registeredFixedShortcuts].map((shortcut) => [shortcut.id, shortcut])),
+    [registeredShortcuts, registeredFixedShortcuts],
   );
   const entries = useMemo<readonly Entry[]>(() => {
     if (view === 'workspaces') {

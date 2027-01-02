@@ -3,9 +3,11 @@
 Search sessions and jump to views from a keyboard palette with Desktop `Ctrl+Shift+K`
 (`Cmd+Shift+K` on macOS) for session search and `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS)
 for command search. The palette is in private development: session search, **Go to**
-commands generated from current sidebar views, **Go to Settings**, and the **New session**,
-**New session in workspace**, **Add workspace**, **Toggle left sidebar** and **Toggle right
-sidebar** actions are implemented.
+commands generated from current sidebar views, **Go to Settings**, and palette actions for
+**Open keyboard shortcuts**, **Increase font size**, **Decrease font size**, **Restore to
+default font size**, **New session**, **New session in workspace**, **Add workspace**, **Workspace
+files**, **Browser**, **New terminal**, **Toggle left sidebar** and **Toggle right sidebar**
+are implemented.
 
 ## Install
 
@@ -41,22 +43,35 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   including unpinned panels and panels added by other plugins, plus **Go to Settings** when
   Settings navigation is available. The list updates while the palette is open, marks the
   current view, and filters and ranks destinations locally without contacting the Host.
-- Includes palette actions for **New session**, **New session in workspace**, **Add
-  workspace**, **Toggle left sidebar** and **Toggle right sidebar**. New session opens a new
-  Session in the current Workspace, inheriting dsh's current-then-recent Workspace fallback.
+- Includes palette actions for **Open keyboard shortcuts**, **Increase font size**, **Decrease
+  font size**, **Restore to default font size**, **New session**, **New session in workspace**,
+  **Add workspace**, **Workspace files**, **Browser**, **New terminal**, **Toggle left
+  sidebar** and **Toggle right sidebar**. Open keyboard shortcuts opens dsh's existing
+  Keyboard shortcuts dialog through its registered command, and falls back to general Settings
+  where the shortcuts row lives when that hook is unavailable. Increase font size and Decrease
+  font size step text, code and terminal font sizes together by one pixel within dsh's
+  per-role ranges. Restore to default font size returns text, code and terminal to their dsh
+  defaults of 14, 11 and 13 px. New session opens a new Session in the current Workspace,
+  inheriting dsh's current-then-recent Workspace fallback.
   **New session in workspace** keeps the same palette open and replaces its content with a
   workspace picker; selecting a Workspace starts its Session there. The picker lists every
   registered Workspace, follows additions, renames and removals, and filters locally by
   workspace name, path and ID. Workspaces sharing a display name show a distinguishing path
   suffix, or their Workspace ID when their paths also match. Escape or an outside press closes
   the whole palette from the picker, with no back step. Add workspace drives the existing
-  directory flow, then opens a new Session in the added or reused Workspace. Toggle left sidebar uses
-  the layout service. Toggle right sidebar appears whenever a session is on screen, including
-  a blank new session, and is absent on the no-session hero screen.
+  directory flow, then opens a new Session in the added or reused Workspace. Workspace files,
+  Browser and New terminal invoke the same right-sidebar page opening behavior as their dsh
+  commands. Toggle left sidebar uses the layout service. Toggle right sidebar and the three
+  right-sidebar tab actions appear whenever a session is on screen, including a blank new
+  session, and are absent on the no-session hero screen; each tab action also requires its dsh
+  tab provider to be loaded.
 - Shows the current shortcut keys on commands that have a corresponding dsh shortcut: **Go to
-  Settings**, **New session**, **Add workspace**, **Toggle left sidebar** and **Toggle right
-  sidebar**. The display follows live changes from **Settings → Keyboard shortcuts**; commands
-  without a corresponding shortcut, such as **New session in workspace**, show none.
+  Settings**, **Open keyboard shortcuts**, **Increase font size**, **Decrease font size**,
+  **New session**, **Add workspace**, **Workspace files**, **Browser**, **New terminal**,
+  **Toggle left sidebar** and **Toggle right sidebar**. Increase font size and Decrease font
+  size use dsh's fixed Desktop shortcuts where available. The display follows live changes
+  from **Settings → Keyboard shortcuts**; commands without a corresponding shortcut, such as
+  **New session in workspace** and **Restore to default font size**, show none.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
   highlighted session, navigates to the highlighted view or Settings, or runs the
   highlighted action; Escape or an outside press closes the palette and restores focus. IME
@@ -73,9 +88,10 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
    keyboard, to load additional rows automatically.
 5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
    leading `>` into session search. Type part of a view name, `settings`, `new session`, a
-   `workspace`, `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or
-   click a row, to close the palette and navigate or run the action. Select **New session** for
-   the current Workspace or **New session in workspace** to open a workspace picker in the same
+   `workspace`, `add workspace`, `shortcuts`, `font size`, `restore default`, `files`,
+   `browser`, `terminal`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or click a
+   row, to close the palette and navigate or run the action. Select **New session** for the
+   current Workspace or **New session in workspace** to open a workspace picker in the same
    palette. Type to filter the workspace picker by name, path or ID, then press `Enter` or click
    a Workspace to start its Session; `Escape` or an outside press closes the whole palette.
    Commands with a corresponding dsh shortcut show its current keys on the right. Typing or
@@ -89,6 +105,14 @@ palette** in **Settings → Keyboard shortcuts**.
 - Further actions such as Browse plugins and Create plugin are not included yet.
 - **Add workspace** is omitted when its workspace service or existing directory flow is
   unavailable.
+- **Workspace files**, **Browser** and **New terminal** are omitted without an on-screen
+  session or when their dsh tab provider is unavailable; dsh disables Browser by default on
+  Web.
+- **Open keyboard shortcuts** uses dsh's registered shortcut command through its internal
+  shortcut registry because dsh 0.4 exposes no public execution API; if that hook is
+  unavailable, it opens General Settings where the shortcuts row lives. **Workspace files**
+  uses the same registry to preserve the built-in behavior of focusing an already-open
+  preview navigator, and falls back to opening the files page if the hook is unavailable.
 - **Go to Settings** opens top-level Settings, not a specific Settings section.
 - Commands from other plugins are not accepted; only current sidebar panel registrations,
   Settings and the palette's built-in actions are surfaced.
@@ -96,7 +120,7 @@ palette** in **Settings → Keyboard shortcuts**.
   character switches to command search.
 - Opening a content hit opens its session; message-level jump and highlighting are outside
   this slice.
-- Archived sessions are excluded and there is no archived filter. Workspace files and
+- Archived sessions are excluded and there is no archived filter. Workspace file contents and
   plugin pages are not searched.
 - The Plugin Manager icon and preview illustration are starter placeholders until the
   palette behavior and its artwork are designed.
