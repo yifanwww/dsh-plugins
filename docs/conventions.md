@@ -2,8 +2,9 @@
 
 ## Package layout
 
-[The scaffold](../scripts/new-plugin.mjs) uses one slug across the package. Start with a
-lowercase letter, then use lowercase letters, digits and single hyphens between words.
+Keep one package per plugin. [The scaffold](../scripts/new-plugin.mjs) uses one slug across the
+package. Start with a lowercase letter, then use lowercase letters, digits and single hyphens
+between words.
 
 | Location                  | Convention                                                  | Example                                                            |
 | ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |

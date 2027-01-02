@@ -10,37 +10,15 @@ Start with the shared rules below, then follow the links for the package you are
   `plugin_manager` (`install_bundle` / `set_bundle` / `remove_bundle`) or the app's **Plugins**
   page. Do not run pnpm inside the profile yourself.
 - **Treat the dsh installation as read-only.** Inspect `app.asar` when investigating runtime behavior.
-- **Keep one package per plugin.** Extract shared code only when at least two plugins need it.
-  Keep helpers private, stateless and source-only under `packages/*`. Use `workspace:*` in
-  consumer `devDependencies` and [bundle runtime helpers](docs/conventions.md#dependencies) into
-  each consumer. Never publish shared packages or declare them in runtime `dependencies`;
-  test-only helpers stay out of runtime bundles.
 - **Update compatibility together.** On a dsh upgrade, follow [version gating](docs/reliability.md#version-gating)
   for the development target, every plugin and the starter.
 - **Check the plugin's stage.** Read [plugin-lifecycle.json](plugin-lifecycle.json) before planning
   work. Follow the [lifecycle guide](docs/lifecycle.md) when scope or support changes.
 - **Never edit generated runtime files.** Change runtime code under `src/` and regenerate `lib/`
   with `pnpm build`. Build before plugin validation, linking or packing. Never clean as a build step.
-- **Keep plugin assets in `assets/`.** Put files a plugin displays or reads at runtime,
-  including Plugin Manager detail documents, their images and bundled skill bodies, under
-  `plugins/<slug>/assets/`; keep developer notes in `docs/`. Follow the
-  [package layout](docs/conventions.md#package-layout).
-- **Try DSH's built-in icons first.** For client UI, check
-  `@deepseek-ai/dsh-client-ui-primitives` for a matching glyph before drawing or sharing a custom
-  icon. Create custom artwork only when no built-in fits, following
-  [icon conventions](docs/conventions.md#icons). Plugin Manager `icon.svg` remains package artwork.
-- **Keep changelogs release-only.** Record plugin slugs that need a release in
-  `pending-releases.json`. Leave package versions and `CHANGELOG.md` unchanged until release
-  preparation, which derives the dated changelog section from the changes since the last release
-  and removes the slug. For `0.x` versions, bump minor only for breaking changes and patch
-  otherwise. Before tagging or pushing a release, get the developer's approval of the new version
-  and changelog. Follow the [release conventions](docs/conventions.md#releases). List only
-  publishable plugins in the root README catalog; keep private plugins in this agent map.
-- **Keep guidance current.** Follow the [architecture map](ARCHITECTURE.md#choosing-a-plugin-boundary)
-  to the owning guide. Record [intent, decisions and open questions](.agents/skills/maintain-documents/SKILL.md#documenting-a-design)
-  there, even before implementation. Revisit proposals as evidence arrives. Update the guide
-  and its pointers when design, behavior, commands or boundaries change. Verify current claims
-  against the code and flag unmet requirements.
+- **Avoid large modules.** When a non-test file exceeds roughly 1,000 lines of code, add new
+  functionality in a new file rather than extending it, unless a strong documented reason says
+  otherwise.
 - **Learn from recurring mistakes.** Trace why the guidance or checks missed a repeated mistake
   or lasting correction. Make the smallest fix in scope, preferably a reliable check for an
   objective rule. Keep one-off requests local and flag uncertain policy changes for a decision.
@@ -63,19 +41,19 @@ Start with the shared rules below, then follow the links for the package you are
 
 ## Shared documents
 
-| File                                                               | When to Read                                                                                         |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                              |
-| [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.               |
-| [Lifecycle](docs/lifecycle.md)                                     | Proposing a plugin, assessing release readiness, changing support or retiring a plugin.              |
-| [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.               |
-| [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.               |
-| [Conventions](docs/conventions.md)                                 | Naming files and rows, choosing icons, bundling dependencies, editing metadata or cutting a release. |
-| [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.           |
-| [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.            |
-| [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                             |
-| [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.         |
-| [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Applying dsh conventions to the plugin catalog, guides, READMEs, artwork, templates and changelogs.  |
+| File                                                               | When to Read                                                                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [README](README.md)                                                | Finding a plugin, its install command or the development prerequisites.                                                                      |
+| [Architecture](ARCHITECTURE.md)                                    | Designing a feature, finding its owner or changing runtime boundaries and persistence.                                                       |
+| [Lifecycle](docs/lifecycle.md)                                     | Proposing a plugin, assessing release readiness, changing support or retiring a plugin.                                                      |
+| [Development](docs/development.md)                                 | Creating, linking, reloading or removing a plugin, or checking the definition of done.                                                       |
+| [Testing](docs/testing.md)                                         | Choosing checks, adding fixtures, verifying a UI change or reporting gaps in evidence.                                                       |
+| [Conventions](docs/conventions.md)                                 | Keeping one package per plugin, laying out packages or assets, choosing icons, bundling dependencies, editing metadata or cutting a release. |
+| [Reliability](docs/reliability.md)                                 | Upgrading dsh, debugging activation, or handling unavailable services and failed requests.                                                   |
+| [Quality](docs/quality.md)                                         | Comparing plugin and infrastructure risks or reassessing an area after a material change.                                                    |
+| [Technical debt](docs/tech-debt.md)                                | Recording a verified gap, finding evidence for a fix or closing an item.                                                                     |
+| [dsh reference](docs/references/plugin-development-notes.md)       | Checking dsh API names, patch precedence, module loading or historical install observations.                                                 |
+| [Plugin documentation](.agents/skills/maintain-documents/SKILL.md) | Recording designs, keeping guides current or applying plugin catalog, README, artwork, template and changelog conventions.                   |
 
 ## Plugin documents
 
