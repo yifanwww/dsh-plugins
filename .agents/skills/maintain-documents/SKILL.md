@@ -61,7 +61,13 @@ connection as proposed until both sides support it.
 ## Writing and maintenance
 
 - Lead READMEs with a human-readable title and the outcome. Keep agent routing, repeated build
-  explanations, dedicated formatting sections and publishing instructions out of them.
+  explanations, dedicated formatting sections and publishing instructions out of them. Keep
+  them concise user guides, not design documents: summarize usage and practical limits and
+  link to plugin `docs/` for full behavior contracts, algorithms, fallbacks and verification
+  history.
+- Keep Plugin Manager overviews short. Introduce the main outcome, starting action and
+  important first-use limits; do not mirror the README or enumerate every feature, command or
+  implementation detail.
 - Use the plugin README headings **Install**, **What it does**, **Usage**, **Limitations**,
   **Development** and **Changelog**. Write private and public plugin READMEs alike. Follow
   the [starter](../../../templates/plugin/README.md#install) for CLI and Desktop installation
