@@ -43,6 +43,8 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   including unpinned panels and panels added by other plugins, plus **Go to Settings** when
   Settings navigation is available. The list updates while the palette is open, marks the
   current view, and filters and ranks destinations locally without contacting the Host.
+  Command search matches each query token against the command's displayed label first, then
+  falls back to its keywords and id, so title matches lead keyword-only matches.
 - Includes palette actions for **Open keyboard shortcuts**, **Increase font size**, **Decrease
   font size**, **Restore to default font size**, **New session**, **New session in workspace**,
   **Add workspace**, **Workspace files**, **Browser**, **New terminal**, **Toggle left

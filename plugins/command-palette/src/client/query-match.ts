@@ -38,14 +38,20 @@ export function queryTokens(query: string): readonly string[] {
 export function bestQueryTier(tokens: readonly string[], fields: readonly string[]): number | undefined {
   let score = 0;
   for (const token of tokens) {
-    let best: number | undefined;
-    for (const value of fields) {
-      const tier = matchTier(token, foldText(value));
-      if (tier !== undefined && (best === undefined || tier < best)) best = tier;
-      if (best === 0) break;
-    }
-    if (best === undefined) return undefined;
-    score += best;
+    const tier = bestTokenTier(token, fields);
+    if (tier === undefined) return undefined;
+    score += tier;
   }
   return score;
+}
+
+/** Best tier for one folded query token across the given fields. */
+export function bestTokenTier(token: string, fields: readonly string[]): number | undefined {
+  let best: number | undefined;
+  for (const value of fields) {
+    const tier = matchTier(token, foldText(value));
+    if (tier !== undefined && (best === undefined || tier < best)) best = tier;
+    if (best === 0) break;
+  }
+  return best;
 }

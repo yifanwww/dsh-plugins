@@ -798,4 +798,74 @@ describe('command search ranking', () => {
     ]);
     expect(filterCommands(actions, 'alpha')).toEqual([]);
   });
+
+  test('ranks command-label matches ahead of keyword-only matches', () => {
+    const actions = [
+      makeCommand({
+        id: 'action:workspaceFiles',
+        title: 'Workspace files',
+        target: 'Workspace files',
+        keywords: ['workspace files', 'files', 'file tree', 'explorer', 'workspace', 'browse files'],
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'action:browser',
+        title: 'Browser',
+        target: 'Browser',
+        keywords: ['browser', 'web', 'webpage', 'web page', 'website'],
+        kind: 'action',
+      }),
+    ];
+    expect(filterCommands(actions, 'browse').map((command) => command.id)).toEqual([
+      'action:browser',
+      'action:workspaceFiles',
+    ]);
+    expect(filterCommands(actions, 'bro').map((command) => command.id)).toEqual([
+      'action:browser',
+      'action:workspaceFiles',
+    ]);
+    expect(filterCommands(actions, 'explorer').map((command) => command.id)).toEqual(['action:workspaceFiles']);
+  });
+
+  test('keeps mixed label and keyword tokens searchable while preferring label coverage', () => {
+    const actions = [
+      makeCommand({
+        id: 'action:openKeyboardShortcuts',
+        title: 'Open keyboard shortcuts',
+        target: 'Open keyboard shortcuts',
+        keywords: ['keyboard shortcuts', 'shortcuts', 'keybindings', 'hotkeys', 'keys'],
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'keyword-only',
+        title: 'Toolkit',
+        target: 'Toolkit',
+        keywords: ['open hotkeys'],
+        kind: 'action',
+      }),
+    ];
+    expect(filterCommands(actions, 'open hotkeys').map((command) => command.id)).toEqual([
+      'action:openKeyboardShortcuts',
+      'keyword-only',
+    ]);
+  });
+
+  test('prefers command-label matches even when a keyword matches at a stronger tier', () => {
+    const actions = [
+      makeCommand({
+        id: 'keyword-exact',
+        title: 'Toolbox',
+        target: 'Toolbox',
+        keywords: ['xyz'],
+        kind: 'action',
+      }),
+      makeCommand({
+        id: 'label-subsequence',
+        title: 'Extra yellow zebra',
+        target: 'Extra yellow zebra',
+        kind: 'action',
+      }),
+    ];
+    expect(filterCommands(actions, 'xyz').map((command) => command.id)).toEqual(['label-subsequence', 'keyword-exact']);
+  });
 });

@@ -312,12 +312,14 @@ enables the action; the hero screen with no selected Session, or a screen where 
 panel replaces the conversation, omits it.
 A command query of only `>` shows every currently available command and Go to entry; text
 filters and ranks them locally without Host requests. The destination label, generated
-title, id and keywords are searchable, with exact and prefix matches leading word,
-substring and subsequence matches. A command that opens another surface closes the palette
-first, then runs; a Go to command selects its panel through the layout service or opens
-Settings, a font-size action updates the theme service, and a right-sidebar action dispatches
-its built-in page opening through the captured target. Commands must never fake a keyboard
-event to trigger a shortcut.
+title, id and keywords are searchable. Each query token matches the displayed destination label
+or title first and only falls back to the command's keywords and id, so commands with full
+label coverage lead mixed matches, which lead keyword-only matches. Within those groups, exact
+and prefix matches lead word, substring and subsequence matches. A command that opens another
+surface closes the palette first, then runs; a Go to command selects its panel through the
+layout service or opens Settings, a font-size action updates the theme service, and a
+right-sidebar action dispatches its built-in page opening through the captured target. Commands
+must never fake a keyboard event to trigger a shortcut.
 
 Shortcut keys displayed on command rows come from the live catalogs, so rebinding or
 restoring defaults in **Settings → Keyboard shortcuts** updates an open palette without
@@ -469,7 +471,8 @@ Automated client tests cover:
 - **Command registry and search:** generated order and namespaced ids from live sidebar
   panel registrations, current-view marking, optional Settings availability and activation,
   live refresh on panel/locale/current-view changes, missing-registration handling, local
-  token ranking across labels, titles and keywords, default New session service calls, one
+  token ranking across labels, titles and keywords with command-label matches ahead of
+  keyword-only matches, default New session service calls, one
   workspace-picker action while valid Workspaces exist and its omission after the live list
   empties, corresponding dsh shortcut ids and the absence of one on the picker action,
   workspace picker deduplication, localized default Workspace naming and path fallback,
@@ -552,6 +555,10 @@ Workspace checks passed on 2027-01-02 after the new action set: `pnpm build`, `p
 check of the new actions and workspace picker was not repeated because the running window was
 in use; their behavior rests on the jsdom overlay tests and source-level service contract
 tests above rather than a live observation.
+After the command-label ranking change, `pnpm build`, `pnpm lint`, `pnpm test` (395 tests),
+`pnpm typecheck`, `pnpm check` and Prettier passed. The linked bundle remained enabled and its
+`shell.overlay` occupant active; the interactive ordering check was not repeated because the
+Desktop window was minimized and an interactive check would have required taking focus.
 
 ## Open questions
 
