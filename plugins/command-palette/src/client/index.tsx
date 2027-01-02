@@ -22,6 +22,7 @@ import {
 } from './CommandPaletteOverlay.js';
 import { en, NS, zh, type PaletteMessageKey, type PaletteTranslate } from './messages.js';
 import { PaletteController, type PaletteMode } from './palette-controller.js';
+import type { LocaleChoiceSource, ThemeChoiceSource } from './preference-picker.js';
 import type { ObservableSnapshot, SessionSearchClient, ShortcutCatalogEntry } from './types.js';
 import { WorkspaceAddController } from './workspace-add.js';
 
@@ -75,6 +76,7 @@ interface SidebarRightScope {
 
 interface ClientContext {
   effect(effect: () => void | (() => void), label: string): void;
+  on(name: 'theme/change', listener: () => void): () => void;
   get(name: 'settingsNavigation'): SettingsNavigationService | undefined;
   get(name: 'workspaces'): WorkspacesService | undefined;
   get(name: 'theme'): ThemeService | undefined;
@@ -96,6 +98,8 @@ interface ClientContext {
     ): () => void;
     bind(namespace: string): PaletteTranslate;
     subscribe(listener: () => void): () => void;
+    getSnapshot(): LocaleChoiceSource;
+    setLocale(id: string): void;
   };
   shortcuts: {
     readonly catalog: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
@@ -219,6 +223,7 @@ export function apply(ctx: ClientContext): void {
     },
     canAddWorkspace: () =>
       ctx.get('workspaces') !== undefined && ctx.slots.entries('workspace.picker.directoryFlow').length > 0,
+    getLocale: () => ctx.locale,
     getTheme: () => ctx.get('theme'),
     hasShortcut: (id) => ctx.shortcuts.catalog.getSnapshot().some((entry) => entry.id === id),
     subscribeShortcuts: (listener) => ctx.shortcuts.catalog.subscribe(listener),
@@ -292,6 +297,15 @@ export function apply(ctx: ClientContext): void {
     'command-palette: command shortcut',
   );
 
+  const locales: ObservableSnapshot<LocaleChoiceSource> = {
+    getSnapshot: () => ctx.locale.getSnapshot(),
+    subscribe: (listener) => ctx.locale.subscribe(listener),
+  };
+  const themes: ObservableSnapshot<ThemeChoiceSource | undefined> = {
+    getSnapshot: () => ctx.get('theme')?.getTheme(),
+    subscribe: (listener) => ctx.on('theme/change', listener),
+  };
+
   ctx.slots.inject('shell.overlay', () =>
     ctx.slots.register(
       {
@@ -305,12 +319,20 @@ export function apply(ctx: ClientContext): void {
           commands,
           shortcuts: ctx.shortcuts.catalog,
           fixedShortcuts: ctx.shortcuts.fixedCatalog,
+          locales,
+          themes,
           workspaceAdd,
           openSession: (sessionId) => {
             uiWorkspace.openSession(sessionId);
           },
           startSession: (workspaceId) => {
             uiWorkspace.startSession(workspaceId);
+          },
+          setLocale: (id) => {
+            ctx.locale.setLocale(id);
+          },
+          setTheme: (id) => {
+            ctx.get('theme')?.setTheme(id);
           },
         }),
       },

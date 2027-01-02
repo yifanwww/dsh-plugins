@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { filterCommands } from '../command-search.js';
 import { CommandRegistry } from '../command-registry.js';
 import type {
+  LocaleService,
   SettingsNavigationService,
   SidebarPanelRegistration,
   SidebarRightService,
@@ -26,6 +27,7 @@ function createRegistry(options: {
   readonly addWorkspace?: () => void;
   readonly toggleLeftSidebar?: () => void;
   readonly canAddWorkspace?: () => boolean;
+  readonly locale?: LocaleService;
   readonly theme?: ThemeService;
   readonly shortcutIds?: readonly string[];
   readonly invokeShortcut?: (id: string) => boolean;
@@ -34,6 +36,7 @@ function createRegistry(options: {
   let workspaces = [...(options.workspaces ?? [])];
   let activePanelId = options.activePanelId ?? null;
   let settings = options.settings;
+  let locale = options.locale;
   let theme = options.theme;
   let shortcutIds = [...(options.shortcutIds ?? [])];
   const panelListeners = new Set<() => void>();
@@ -89,6 +92,7 @@ function createRegistry(options: {
     addWorkspace,
     toggleLeftSidebar,
     canAddWorkspace,
+    getLocale: () => locale,
     getTheme: () => theme,
     hasShortcut: (id) => shortcutIds.includes(id),
     subscribeShortcuts: (listener) => {
@@ -123,6 +127,9 @@ function createRegistry(options: {
     },
     setSettings: (next: SettingsNavigationService | undefined) => {
       settings = next;
+    },
+    setLocaleService: (next: LocaleService | undefined) => {
+      locale = next;
     },
     setTheme: (next: ThemeService | undefined) => {
       theme = next;
@@ -497,12 +504,21 @@ describe('Go to command registry', () => {
       sizes = { ...sizes, [role]: px };
     });
     const theme: ThemeService = {
-      getTheme: () => ({ fontSizes: sizes }),
+      getTheme: () => ({
+        preference: 'light',
+        themes: [
+          { id: 'light', colorScheme: 'light' },
+          { id: 'dark', colorScheme: 'dark' },
+        ],
+        fontSizes: sizes,
+      }),
+      setTheme: vi.fn(),
       setFontSize,
     };
     const setup = createRegistry({ panels: [], theme });
     expect(setup.snapshot().map((command) => command.id)).toEqual([
       'action:newSession',
+      'action:changeTheme',
       'action:increaseFontSize',
       'action:decreaseFontSize',
       'action:restoreDefaultFontSize',
@@ -577,6 +593,75 @@ describe('Go to command registry', () => {
     increase?.run?.();
     restore?.run?.();
     expect(setFontSize).toHaveBeenCalledTimes(1);
+  });
+
+  test('adds Change language and Change theme picker actions while their services are live', () => {
+    let locales = [
+      { id: 'zh', label: '中文', fallback: 'en' },
+      { id: 'en', label: 'English' },
+    ];
+    const setLocale = vi.fn();
+    const locale: LocaleService = {
+      getSnapshot: () => ({ active: 'en', locales }),
+      subscribe: () => () => {},
+      setLocale,
+    };
+    const setTheme = vi.fn();
+    const theme: ThemeService = {
+      getTheme: () => ({
+        preference: 'system',
+        themes: [
+          { id: 'light', colorScheme: 'light' },
+          { id: 'dark', colorScheme: 'dark' },
+        ],
+        fontSizes: { text: 14, code: 11, terminal: 13 },
+      }),
+      setTheme,
+      setFontSize: vi.fn(),
+    };
+    const setup = createRegistry({ panels: [], locale, theme });
+    const ids = setup.snapshot().map((command) => command.id);
+    expect(ids.indexOf('action:changeLanguage')).toBeLessThan(ids.indexOf('action:increaseFontSize'));
+    expect(ids.indexOf('action:changeTheme')).toBeLessThan(ids.indexOf('action:increaseFontSize'));
+
+    const changeLanguage = setup.snapshot().find((command) => command.id === 'action:changeLanguage');
+    expect(changeLanguage).toMatchObject({
+      id: 'action:changeLanguage',
+      title: 'Change language',
+      target: 'Change language',
+      kind: 'action',
+      current: false,
+      followUp: 'languagePicker',
+    });
+    expect(changeLanguage).not.toHaveProperty('run');
+    expect(changeLanguage?.keywords).toEqual(expect.arrayContaining(['change language', 'language', 'locale']));
+    expect(changeLanguage?.canRun()).toBe(true);
+
+    const changeTheme = setup.snapshot().find((command) => command.id === 'action:changeTheme');
+    expect(changeTheme).toMatchObject({
+      id: 'action:changeTheme',
+      title: 'Change theme',
+      target: 'Change theme',
+      kind: 'action',
+      current: false,
+      followUp: 'themePicker',
+    });
+    expect(changeTheme).not.toHaveProperty('run');
+    expect(changeTheme?.keywords).toEqual(expect.arrayContaining(['change theme', 'theme', 'appearance', 'dark mode']));
+    expect(changeTheme?.canRun()).toBe(true);
+
+    locales = [];
+    expect(changeLanguage?.canRun()).toBe(false);
+    expect(changeTheme?.canRun()).toBe(true);
+
+    setup.setLocaleService(undefined);
+    expect(setup.snapshot().map((command) => command.id)).not.toContain('action:changeLanguage');
+    setup.setTheme(undefined);
+    expect(setup.snapshot().map((command) => command.id)).not.toContain('action:changeTheme');
+    expect(changeLanguage?.canRun()).toBe(false);
+    expect(changeTheme?.canRun()).toBe(false);
+    expect(setLocale).not.toHaveBeenCalled();
+    expect(setTheme).not.toHaveBeenCalled();
   });
 
   test('adds right-sidebar tab actions for live providers and on-screen sessions', () => {

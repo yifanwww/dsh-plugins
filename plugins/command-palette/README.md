@@ -6,8 +6,8 @@ for command search. The palette is in private development: session search, **Go 
 commands generated from current sidebar views, **Go to Settings**, and palette actions for
 **Open keyboard shortcuts**, **Increase font size**, **Decrease font size**, **Restore to
 default font size**, **New session**, **New session in workspace**, **Add workspace**, **Workspace
-files**, **Browser**, **New terminal**, **Toggle left sidebar** and **Toggle right sidebar**
-are implemented.
+files**, **Browser**, **New terminal**, **Change language**, **Change theme**, **Toggle left
+sidebar** and **Toggle right sidebar** are implemented.
 
 ## Install
 
@@ -47,8 +47,9 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   falls back to its keywords and id, so title matches lead keyword-only matches.
 - Includes palette actions for **Open keyboard shortcuts**, **Increase font size**, **Decrease
   font size**, **Restore to default font size**, **New session**, **New session in workspace**,
-  **Add workspace**, **Workspace files**, **Browser**, **New terminal**, **Toggle left
-  sidebar** and **Toggle right sidebar**. Open keyboard shortcuts opens dsh's existing
+  **Add workspace**, **Workspace files**, **Browser**, **New terminal**, **Change language**,
+  **Change theme**, **Toggle left sidebar** and **Toggle right sidebar**. Open keyboard
+  shortcuts opens dsh's existing
   Keyboard shortcuts dialog through its registered command, and falls back to general Settings
   where the shortcuts row lives when that hook is unavailable. Increase font size and Decrease
   font size step text, code and terminal font sizes together by one pixel within dsh's
@@ -67,13 +68,24 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   right-sidebar tab actions appear whenever a session is on screen, including a blank new
   session, and are absent on the no-session hero screen; each tab action also requires its dsh
   tab provider to be loaded.
+- **Change language** and **Change theme** keep the same palette open and replace its content
+  with a picker step, like **New session in workspace**. The language picker lists locales from
+  dsh's live locale service with each language's own label and marks the active locale;
+  selecting a language closes the palette and stores that preference through the locale
+  service. The theme picker lists **Light**, **Dark**, **System** and any custom themes
+  registered with dsh's live theme service, marks the current preference, and stores the
+  selection through the theme service after closing. Custom themes appear under their
+  registered IDs because dsh's theme definitions do not publish display labels. Both pickers
+  update while open, filter locally by label and ID, and close the whole palette on Escape or
+  an outside press; typing `>` there is ordinary picker-query text.
 - Shows the current shortcut keys on commands that have a corresponding dsh shortcut: **Go to
   Settings**, **Open keyboard shortcuts**, **Increase font size**, **Decrease font size**,
   **New session**, **Add workspace**, **Workspace files**, **Browser**, **New terminal**,
   **Toggle left sidebar** and **Toggle right sidebar**. Increase font size and Decrease font
   size use dsh's fixed Desktop shortcuts where available. The display follows live changes
   from **Settings → Keyboard shortcuts**; commands without a corresponding shortcut, such as
-  **New session in workspace** and **Restore to default font size**, show none.
+  **New session in workspace**, **Restore to default font size**, **Change language** and
+  **Change theme**, show none.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
   highlighted session, navigates to the highlighted view or Settings, or runs the
   highlighted action; Escape or an outside press closes the palette and restores focus. IME
@@ -90,14 +102,17 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
    keyboard, to load additional rows automatically.
 5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
    leading `>` into session search. Type part of a view name, `settings`, `new session`, a
-   `workspace`, `add workspace`, `shortcuts`, `font size`, `restore default`, `files`,
-   `browser`, `terminal`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or click a
-   row, to close the palette and navigate or run the action. Select **New session** for the
-   current Workspace or **New session in workspace** to open a workspace picker in the same
-   palette. Type to filter the workspace picker by name, path or ID, then press `Enter` or click
-   a Workspace to start its Session; `Escape` or an outside press closes the whole palette.
-   Commands with a corresponding dsh shortcut show its current keys on the right. Typing or
-   deleting the leading `>` switches modes and keeps the remaining query text.
+   `workspace`, `add workspace`, `shortcuts`, `font size`, `restore default`, `language`,
+   `theme`, `files`, `browser`, `terminal`, or `toggle left/right sidebar`; use `↑`/`↓` and
+   `Enter`, or click a row, to close the palette and navigate or run the action. Select
+   **New session** for the current Workspace or **New session in workspace** to open a
+   workspace picker in the same palette. Type to filter the workspace picker by name, path
+   or ID, then press `Enter` or click a Workspace to start its Session. Select **Change
+   language** or **Change theme** to open its picker in the same palette, filter by label
+   or ID, and press `Enter` or click a choice to apply it; `Escape` or an outside press
+   closes the whole palette. Commands with a corresponding dsh shortcut show its current
+   keys on the right. Typing or deleting the leading `>` switches modes and keeps the
+   remaining query text.
 
 On Web, first assign shortcuts to **Search sessions in palette** and **Search commands in
 palette** in **Settings → Keyboard shortcuts**.
@@ -133,7 +148,8 @@ The implementation lives under `src/client/`: local matching and result merging 
 `session-search.ts`, the Host stream state machine in `search-controller.ts`, the private
 command registry in `command-registry.ts`, command ranking in `command-search.ts`,
 shared local text scoring in `query-match.ts`, workspace picker choices and filtering in
-`workspace-picker.ts`, workspace-add state in `workspace-add.ts`, and the overlay in
+`workspace-picker.ts`, language and theme picker choices and filtering in
+`preference-picker.ts`, workspace-add state in `workspace-add.ts`, and the overlay in
 `CommandPaletteOverlay.tsx`.
 Run these commands from the
 [workspace root](../../docs/development.md).

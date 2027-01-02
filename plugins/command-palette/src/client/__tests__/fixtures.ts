@@ -1,4 +1,5 @@
-import type { PaletteCommand, PaletteCommandBase } from '../command-registry.js';
+import type { PaletteCommand, PaletteCommandBase, PaletteFollowUp } from '../command-registry.js';
+import type { LocaleChoiceSource, ThemeChoiceSource } from '../preference-picker.js';
 import type {
   ObservableSnapshot,
   SessionListState,
@@ -150,7 +151,7 @@ export function makeWorkspaceSnapshot(
 
 export type CommandOverrides = Partial<PaletteCommandBase> &
   Pick<PaletteCommandBase, 'id' | 'title'> & {
-    readonly followUp?: 'workspacePicker';
+    readonly followUp?: PaletteFollowUp;
     readonly run?: () => void;
   };
 
@@ -165,8 +166,8 @@ export function makeCommand(overrides: CommandOverrides): PaletteCommand {
     canRun: overrides.canRun ?? (() => true),
     ...(overrides.shortcutId === undefined ? {} : { shortcutId: overrides.shortcutId }),
   };
-  if (overrides.followUp === 'workspacePicker') {
-    return { ...common, followUp: 'workspacePicker' };
+  if (overrides.followUp !== undefined) {
+    return { ...common, followUp: overrides.followUp };
   }
   return { ...common, run: overrides.run ?? (() => {}) };
 }
@@ -210,6 +211,50 @@ export function makeShortcutCatalog(initial: readonly ShortcutCatalogEntry[] = [
     },
     set: (shortcuts) => {
       snapshot = shortcuts;
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+export interface MutableLocaleSource extends ObservableSnapshot<LocaleChoiceSource> {
+  set(snapshot: LocaleChoiceSource): void;
+}
+
+export function makeLocaleSource(initial: LocaleChoiceSource): MutableLocaleSource {
+  let snapshot = initial;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: (next) => {
+      snapshot = next;
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+export interface MutableThemeSource extends ObservableSnapshot<ThemeChoiceSource | undefined> {
+  set(snapshot: ThemeChoiceSource | undefined): void;
+}
+
+export function makeThemeSource(initial: ThemeChoiceSource | undefined): MutableThemeSource {
+  let snapshot = initial;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: (next) => {
+      snapshot = next;
       for (const listener of [...listeners]) listener();
     },
   };

@@ -8,9 +8,13 @@ export type PaletteMessageKey =
   | 'searchLabel'
   | 'searchCommandsLabel'
   | 'searchWorkspacesLabel'
+  | 'searchLanguagesLabel'
+  | 'searchThemesLabel'
   | 'placeholder'
   | 'placeholderCommands'
   | 'placeholderWorkspaces'
+  | 'placeholderLanguages'
+  | 'placeholderThemes'
   | 'emptyHint'
   | 'statusLoading'
   | 'statusUnavailable'
@@ -20,6 +24,8 @@ export type PaletteMessageKey =
   | 'statusNoMatches'
   | 'statusNoCommands'
   | 'statusNoWorkspaces'
+  | 'statusNoLanguages'
+  | 'statusNoThemes'
   | 'untitled'
   | 'noWorkspace'
   | 'defaultWorkspace'
@@ -27,6 +33,8 @@ export type PaletteMessageKey =
   | 'resultsLabel'
   | 'commandResultsLabel'
   | 'workspaceResultsLabel'
+  | 'languageResultsLabel'
+  | 'themeResultsLabel'
   | 'goToPanel'
   | 'goToSettings'
   | 'settingsDestination'
@@ -34,6 +42,12 @@ export type PaletteMessageKey =
   | 'increaseFontSize'
   | 'decreaseFontSize'
   | 'restoreDefaultFontSize'
+  | 'changeLanguage'
+  | 'changeTheme'
+  | 'themeLight'
+  | 'themeDark'
+  | 'themeSystem'
+  | 'currentPreference'
   | 'workspaceFiles'
   | 'browser'
   | 'newTerminal'
@@ -58,9 +72,13 @@ export const en: Record<PaletteMessageKey, string> = {
   searchLabel: 'Search sessions',
   searchCommandsLabel: 'Search commands',
   searchWorkspacesLabel: 'Search workspaces',
+  searchLanguagesLabel: 'Search languages',
+  searchThemesLabel: 'Search themes',
   placeholder: 'Search sessions by title, workspace, ID or message content',
   placeholderCommands: 'Search commands, views and actions',
   placeholderWorkspaces: 'Select a workspace',
+  placeholderLanguages: 'Select a language',
+  placeholderThemes: 'Select a theme',
   emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
   statusLoading: 'Searching sessions…',
   statusUnavailable: 'Message search is unavailable. Showing title, workspace and ID matches only.',
@@ -70,6 +88,8 @@ export const en: Record<PaletteMessageKey, string> = {
   statusNoMatches: 'No sessions found.',
   statusNoCommands: 'No commands found.',
   statusNoWorkspaces: 'No workspaces found.',
+  statusNoLanguages: 'No languages found.',
+  statusNoThemes: 'No themes found.',
   untitled: 'Untitled',
   noWorkspace: 'No workspace',
   defaultWorkspace: 'Default workspace',
@@ -77,6 +97,8 @@ export const en: Record<PaletteMessageKey, string> = {
   resultsLabel: 'Session results',
   commandResultsLabel: 'Command results',
   workspaceResultsLabel: 'Workspace results',
+  languageResultsLabel: 'Language results',
+  themeResultsLabel: 'Theme results',
   goToPanel: 'Go to {name}',
   goToSettings: 'Go to Settings',
   settingsDestination: 'Settings',
@@ -84,6 +106,12 @@ export const en: Record<PaletteMessageKey, string> = {
   increaseFontSize: 'Increase font size',
   decreaseFontSize: 'Decrease font size',
   restoreDefaultFontSize: 'Restore to default font size',
+  changeLanguage: 'Change language',
+  changeTheme: 'Change theme',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  themeSystem: 'System',
+  currentPreference: 'Current',
   workspaceFiles: 'Workspace files',
   browser: 'Browser',
   newTerminal: 'New terminal',
@@ -109,9 +137,13 @@ export const zh: Record<PaletteMessageKey, string> = {
   searchLabel: '搜索会话',
   searchCommandsLabel: '搜索命令',
   searchWorkspacesLabel: '搜索工作区',
+  searchLanguagesLabel: '搜索语言',
+  searchThemesLabel: '搜索主题',
   placeholder: '按标题、工作区、ID 或消息内容搜索会话',
   placeholderCommands: '搜索命令、视图和操作',
   placeholderWorkspaces: '选择工作区',
+  placeholderLanguages: '选择语言',
+  placeholderThemes: '选择主题',
   emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
   statusLoading: '正在搜索会话…',
   statusUnavailable: '消息全文搜索不可用，仅显示标题、工作区和 ID 匹配结果。',
@@ -121,6 +153,8 @@ export const zh: Record<PaletteMessageKey, string> = {
   statusNoMatches: '未找到会话。',
   statusNoCommands: '未找到命令。',
   statusNoWorkspaces: '未找到工作区。',
+  statusNoLanguages: '未找到语言。',
+  statusNoThemes: '未找到主题。',
   untitled: '未命名',
   noWorkspace: '无工作区',
   defaultWorkspace: '默认工作区',
@@ -128,6 +162,8 @@ export const zh: Record<PaletteMessageKey, string> = {
   resultsLabel: '会话结果',
   commandResultsLabel: '命令结果',
   workspaceResultsLabel: '工作区结果',
+  languageResultsLabel: '语言结果',
+  themeResultsLabel: '主题结果',
   goToPanel: '前往 {name}',
   goToSettings: '前往设置',
   settingsDestination: '设置',
@@ -135,6 +171,12 @@ export const zh: Record<PaletteMessageKey, string> = {
   increaseFontSize: '增大字号',
   decreaseFontSize: '减小字号',
   restoreDefaultFontSize: '恢复默认字号',
+  changeLanguage: '切换语言',
+  changeTheme: '切换主题',
+  themeLight: '浅色',
+  themeDark: '深色',
+  themeSystem: '跟随系统',
+  currentPreference: '当前',
   workspaceFiles: '工作区文件',
   browser: '浏览器',
   newTerminal: '新建终端',

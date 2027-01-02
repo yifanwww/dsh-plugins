@@ -7,11 +7,19 @@ import {
   ShortcutKeys,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { filterCommands } from './command-search.js';
-import type { PaletteCommand } from './command-registry.js';
+import type { PaletteCommand, PaletteFollowUp } from './command-registry.js';
 import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
 import { metadataSegments, snippetSegments } from './highlight.js';
 import type { TextSegment } from './highlight.js';
-import type { PaletteTranslate } from './messages.js';
+import type { PaletteMessageKey, PaletteTranslate } from './messages.js';
+import {
+  buildLanguagePickerChoices,
+  buildThemePickerChoices,
+  filterPreferencePickerChoices,
+  type LocaleChoiceSource,
+  type PreferencePickerChoice,
+  type ThemeChoiceSource,
+} from './preference-picker.js';
 import { buildSessionIndex, deriveSearchResults, matchSessionMetadata, sanitizeSearchQuery } from './session-search.js';
 import type { SessionSearchResult } from './session-search.js';
 import type { SessionSearchState } from './search-controller.js';
@@ -53,9 +61,13 @@ export interface CommandPaletteOverlayInjected {
   readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
   readonly shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly fixedShortcuts?: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
+  readonly locales: ObservableSnapshot<LocaleChoiceSource>;
+  readonly themes: ObservableSnapshot<ThemeChoiceSource | undefined>;
   readonly workspaceAdd: WorkspaceAddController;
   readonly openSession: (sessionId: SessionId) => void;
   readonly startSession: (workspaceId: string) => void;
+  readonly setLocale: (id: string) => void;
+  readonly setTheme: (id: string) => void;
 }
 
 export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjected {
@@ -68,9 +80,53 @@ export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjecte
 type Entry =
   | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
   | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
-  | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice };
+  | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice }
+  | {
+      readonly key: string;
+      readonly kind: 'preference';
+      readonly view: 'languages' | 'themes';
+      readonly choice: PreferencePickerChoice;
+    };
 
-type PaletteView = 'search' | 'workspaces';
+type PaletteView = 'search' | 'workspaces' | 'languages' | 'themes';
+type PickerView = Exclude<PaletteView, 'search'>;
+
+const PICKER_VIEWS: Readonly<Record<PaletteFollowUp, PickerView>> = {
+  workspacePicker: 'workspaces',
+  languagePicker: 'languages',
+  themePicker: 'themes',
+};
+
+const PICKER_COPY: Readonly<
+  Record<
+    PickerView,
+    {
+      readonly searchLabel: PaletteMessageKey;
+      readonly placeholder: PaletteMessageKey;
+      readonly resultsLabel: PaletteMessageKey;
+      readonly empty: PaletteMessageKey;
+    }
+  >
+> = {
+  workspaces: {
+    searchLabel: 'searchWorkspacesLabel',
+    placeholder: 'placeholderWorkspaces',
+    resultsLabel: 'workspaceResultsLabel',
+    empty: 'statusNoWorkspaces',
+  },
+  languages: {
+    searchLabel: 'searchLanguagesLabel',
+    placeholder: 'placeholderLanguages',
+    resultsLabel: 'languageResultsLabel',
+    empty: 'statusNoLanguages',
+  },
+  themes: {
+    searchLabel: 'searchThemesLabel',
+    placeholder: 'placeholderThemes',
+    resultsLabel: 'themeResultsLabel',
+    empty: 'statusNoThemes',
+  },
+};
 
 const EMPTY_SHORTCUTS: readonly ShortcutCatalogEntry[] = [];
 const EMPTY_SHORTCUT_CATALOG: ObservableSnapshot<readonly ShortcutCatalogEntry[]> = {
@@ -136,8 +192,12 @@ function PaletteDialog({
   commands: commandRegistry,
   shortcuts: shortcutCatalog,
   fixedShortcuts,
+  locales: localeCatalog,
+  themes: themeCatalog,
   openSession,
   startSession,
+  setLocale,
+  setTheme,
   useSessions,
   useWorkspaces,
   t,
@@ -163,13 +223,23 @@ function PaletteDialog({
     fixedShortcutCatalog.getSnapshot,
     fixedShortcutCatalog.getSnapshot,
   );
+  const localeSnapshot = useSyncExternalStore(
+    localeCatalog.subscribe,
+    localeCatalog.getSnapshot,
+    localeCatalog.getSnapshot,
+  );
+  const themeSnapshot = useSyncExternalStore(
+    themeCatalog.subscribe,
+    themeCatalog.getSnapshot,
+    themeCatalog.getSnapshot,
+  );
   const [rawQuery, setRawQuery] = useState(initialInput);
   const [mode, setMode] = useState<PaletteMode>(() => paletteModeForInput(initialInput));
   const [view, setView] = useState<PaletteView>('search');
   const [commandQuery, setCommandQuery] = useState(() =>
     paletteModeForInput(initialInput) === 'commands' ? initialInput.slice(COMMAND_PREFIX.length) : '',
   );
-  const [workspaceQuery, setWorkspaceQuery] = useState('');
+  const [pickerQuery, setPickerQuery] = useState('');
   const [composing, setComposing] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeRef = useRef<HTMLElement | null>(null);
@@ -206,8 +276,21 @@ function PaletteDialog({
     [workspaceSnapshot.items, defaultWorkspaceLabel],
   );
   const workspaceResults = useMemo(
-    () => (view === 'workspaces' ? filterWorkspacePickerChoices(workspaceChoices, workspaceQuery) : []),
-    [view, workspaceChoices, workspaceQuery],
+    () => (view === 'workspaces' ? filterWorkspacePickerChoices(workspaceChoices, pickerQuery) : []),
+    [view, workspaceChoices, pickerQuery],
+  );
+  const languageChoices = useMemo(() => buildLanguagePickerChoices(localeSnapshot), [localeSnapshot]);
+  const languageResults = useMemo(
+    () => (view === 'languages' ? filterPreferencePickerChoices(languageChoices, pickerQuery) : []),
+    [view, languageChoices, pickerQuery],
+  );
+  const themeChoices = useMemo(
+    () => (themeSnapshot === undefined ? [] : buildThemePickerChoices(themeSnapshot, t)),
+    [themeSnapshot, t, localeSnapshot],
+  );
+  const themeResults = useMemo(
+    () => (view === 'themes' ? filterPreferencePickerChoices(themeChoices, pickerQuery) : []),
+    [view, themeChoices, pickerQuery],
   );
   const shortcutsById = useMemo(
     () => new Map([...registeredShortcuts, ...registeredFixedShortcuts].map((shortcut) => [shortcut.id, shortcut])),
@@ -219,6 +302,22 @@ function PaletteDialog({
         key: `workspace:${workspace.workspaceId}`,
         kind: 'workspace',
         workspace,
+      }));
+    }
+    if (view === 'languages') {
+      return languageResults.map((choice) => ({
+        key: `language:${choice.id}`,
+        kind: 'preference',
+        view: 'languages',
+        choice,
+      }));
+    }
+    if (view === 'themes') {
+      return themeResults.map((choice) => ({
+        key: `theme:${choice.id}`,
+        kind: 'preference',
+        view: 'themes',
+        choice,
       }));
     }
     if (mode === 'commands') {
@@ -234,16 +333,25 @@ function PaletteDialog({
       result,
     }));
     return sessionEntries;
-  }, [view, workspaceResults, mode, commandResults, results]);
+  }, [view, workspaceResults, languageResults, themeResults, mode, commandResults, results]);
 
   const foundIndex = activeKey === null ? -1 : entries.findIndex((entry) => entry.key === activeKey);
   const activeIndex = entries.length === 0 ? -1 : foundIndex >= 0 ? foundIndex : 0;
   const hasSessionQuery = query !== '';
-  const showContent = view === 'workspaces' || mode === 'commands' || hasSessionQuery;
+  const pickerCopy = view === 'search' ? undefined : PICKER_COPY[view];
+  const pickerChoices =
+    view === 'workspaces'
+      ? workspaceResults
+      : view === 'languages'
+        ? languageResults
+        : view === 'themes'
+          ? themeResults
+          : [];
+  const showContent = view !== 'search' || mode === 'commands' || hasSessionQuery;
   const loading = view === 'search' && mode === 'sessions' && search.state.status === 'loading';
   const tone =
-    view === 'workspaces'
-      ? workspaceResults.length === 0
+    pickerCopy !== undefined
+      ? pickerChoices.length === 0
         ? 'warning'
         : 'muted'
       : mode === 'commands'
@@ -252,9 +360,9 @@ function PaletteDialog({
           : 'muted'
         : statusTone(search.state, results.items.length > 0);
   const status =
-    view === 'workspaces'
-      ? workspaceResults.length === 0
-        ? t('statusNoWorkspaces')
+    pickerCopy !== undefined
+      ? pickerChoices.length === 0
+        ? t(pickerCopy.empty)
         : ''
       : mode === 'commands'
         ? commandResults.length === 0
@@ -264,20 +372,20 @@ function PaletteDialog({
           ? statusText(search.state, results.items.length, results.hasMore, t)
           : '';
   const searchAriaLabel =
-    view === 'workspaces'
-      ? t('searchWorkspacesLabel')
+    pickerCopy !== undefined
+      ? t(pickerCopy.searchLabel)
       : mode === 'commands'
         ? t('searchCommandsLabel')
         : t('searchLabel');
   const inputPlaceholder =
-    view === 'workspaces'
-      ? t('placeholderWorkspaces')
+    pickerCopy !== undefined
+      ? t(pickerCopy.placeholder)
       : mode === 'commands'
         ? t('placeholderCommands')
         : t('placeholder');
   const resultsAriaLabel =
-    view === 'workspaces'
-      ? t('workspaceResultsLabel')
+    pickerCopy !== undefined
+      ? t(pickerCopy.resultsLabel)
       : mode === 'commands'
         ? t('commandResultsLabel')
         : t('resultsLabel');
@@ -298,27 +406,56 @@ function PaletteDialog({
     setActiveKey(key);
   }, []);
 
-  const openWorkspacePicker = useCallback((): void => {
-    setView('workspaces');
-    setRawQuery('');
-    setCommandQuery('');
-    setWorkspaceQuery('');
-    setActiveKey(null);
-    setComposing(false);
-    search.setQuery('');
-  }, [search]);
+  const openPicker = useCallback(
+    (nextView: PickerView): void => {
+      setView(nextView);
+      setRawQuery('');
+      setCommandQuery('');
+      setPickerQuery('');
+      setActiveKey(null);
+      setComposing(false);
+      search.setQuery('');
+    },
+    [search],
+  );
 
   const activate = useCallback(
     (entry: Entry | undefined): void => {
       if (entry === undefined) return;
       if (entry.kind === 'command') {
         if (!entry.command.canRun()) return;
-        if (entry.command.followUp === 'workspacePicker') {
-          openWorkspacePicker();
+        if (entry.command.followUp !== undefined) {
+          openPicker(PICKER_VIEWS[entry.command.followUp]);
           return;
         }
         palette.close();
         entry.command.run();
+        return;
+      }
+      if (entry.kind === 'preference') {
+        const id = entry.choice.id;
+        if (entry.view === 'languages') {
+          if (!localeSnapshot.locales.some((locale) => locale.id === id)) return;
+          palette.close();
+          try {
+            setLocale(id);
+          } catch {
+            // The locale service can disappear between activation and run.
+          }
+          return;
+        }
+        if (
+          themeSnapshot === undefined ||
+          (id !== 'system' && !themeSnapshot.themes.some((theme) => theme.id === id))
+        ) {
+          return;
+        }
+        palette.close();
+        try {
+          setTheme(id);
+        } catch {
+          // The theme service can disappear between activation and run.
+        }
         return;
       }
       if (entry.kind === 'workspace') {
@@ -335,7 +472,17 @@ function PaletteDialog({
       palette.close();
       openSession(entry.result.id);
     },
-    [openSession, openWorkspacePicker, palette, startSession, workspaceSnapshot.items],
+    [
+      localeSnapshot.locales,
+      openSession,
+      openPicker,
+      palette,
+      setLocale,
+      setTheme,
+      startSession,
+      themeSnapshot,
+      workspaceSnapshot.items,
+    ],
   );
 
   const loadMoreAtEnd = useCallback((): void => {
@@ -365,10 +512,10 @@ function PaletteDialog({
     [palette, search],
   );
 
-  const applyWorkspaceQuery = useCallback((value: string): void => {
+  const applyPickerQuery = useCallback((value: string): void => {
     const sanitized = sanitizeSearchQuery(value);
     setRawQuery(sanitized);
-    setWorkspaceQuery(sanitized);
+    setPickerQuery(sanitized);
     setActiveKey(null);
   }, []);
 
@@ -376,7 +523,7 @@ function PaletteDialog({
     if (requestIdRef.current === requestId) return;
     requestIdRef.current = requestId;
     setView('search');
-    setWorkspaceQuery('');
+    setPickerQuery('');
     applyQuery(initialInput);
   }, [applyQuery, initialInput, requestId]);
 
@@ -386,7 +533,7 @@ function PaletteDialog({
       setRawQuery(sanitized);
       return;
     }
-    if (view === 'workspaces') applyWorkspaceQuery(value);
+    if (view !== 'search') applyPickerQuery(value);
     else applyQuery(value);
   };
 
@@ -396,7 +543,7 @@ function PaletteDialog({
 
   const onCompositionEnd = (event: ReactCompositionEvent<HTMLInputElement>): void => {
     setComposing(false);
-    if (view === 'workspaces') applyWorkspaceQuery(event.currentTarget.value);
+    if (view !== 'search') applyPickerQuery(event.currentTarget.value);
     else applyQuery(event.currentTarget.value);
   };
 
@@ -584,15 +731,55 @@ function PaletteDialog({
                     >
                       <span className={styles.rowContent}>
                         <span className={styles.rowTitle}>
-                          <Segments segments={metadataSegments(workspace.title, workspaceQuery)} />
+                          <Segments segments={metadataSegments(workspace.title, pickerQuery)} />
                         </span>
                         {workspace.path !== '' && (
                           <span className={styles.rowMeta}>
                             <span className={styles.workspace}>
-                              <Segments segments={metadataSegments(workspace.path, workspaceQuery)} />
+                              <Segments segments={metadataSegments(workspace.path, pickerQuery)} />
                             </span>
                           </span>
                         )}
+                      </span>
+                    </div>
+                  );
+                }
+                if (entry.kind === 'preference') {
+                  const choice = entry.choice;
+                  const accessibilityLabel = [choice.label, ...(choice.active ? [t('currentPreference')] : [])].join(
+                    ' — ',
+                  );
+                  return (
+                    <div
+                      key={entry.key}
+                      id={optionId(position)}
+                      ref={
+                        active
+                          ? (node) => {
+                              activeRef.current = node;
+                            }
+                          : undefined
+                      }
+                      role="option"
+                      aria-selected={active}
+                      aria-label={accessibilityLabel}
+                      className={styles.row}
+                      data-active={active ? 'true' : undefined}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                      }}
+                      onMouseMove={() => {
+                        setActive(entry.key);
+                      }}
+                      onClick={() => {
+                        activate(entry);
+                      }}
+                    >
+                      <span className={styles.rowContent}>
+                        <span className={styles.rowTitle}>
+                          <Segments segments={metadataSegments(choice.label, pickerQuery)} />
+                        </span>
+                        {choice.active && <span className={styles.rowMeta}>{t('currentPreference')}</span>}
                       </span>
                     </div>
                   );

@@ -15,8 +15,10 @@ import {
   createSearchHarness,
   makeCommand,
   makeCommandsObservable,
+  makeLocaleSource,
   makeSessionList,
   makeShortcutCatalog,
+  makeThemeSource,
   makeWorkspaceSnapshot,
   scriptedSearchClient,
 } from './fixtures.js';
@@ -27,6 +29,28 @@ const t: PaletteTranslate = (key, params = {}) =>
 let palette: PaletteController;
 let openSession: ReturnType<typeof vi.fn<(sessionId: string) => void>>;
 let startSession: ReturnType<typeof vi.fn<(workspaceId: string) => void>>;
+
+const defaultLocales = makeLocaleSource({
+  active: 'en',
+  locales: [
+    { id: 'zh', label: '中文', fallback: 'en' },
+    { id: 'en', label: 'English' },
+  ],
+});
+const defaultThemes = makeThemeSource({
+  preference: 'light',
+  themes: [
+    { id: 'light', colorScheme: 'light' },
+    { id: 'dark', colorScheme: 'dark' },
+  ],
+});
+
+interface PreferenceProps {
+  readonly locales?: CommandPaletteOverlayProps['locales'];
+  readonly themes?: CommandPaletteOverlayProps['themes'];
+  readonly setLocale?: (id: string) => void;
+  readonly setTheme?: (id: string) => void;
+}
 
 function props(
   sessions: CommandPaletteOverlayProps['sessions'],
@@ -40,6 +64,7 @@ function props(
   renderFactorySlot: DirectoryFlowRenderer = () => null,
   shortcuts: CommandPaletteOverlayProps['shortcuts'] = makeShortcutCatalog(),
   fixedShortcuts?: CommandPaletteOverlayProps['fixedShortcuts'],
+  preferences: PreferenceProps = {},
 ): CommandPaletteOverlayProps {
   return {
     palette,
@@ -47,10 +72,14 @@ function props(
     commands,
     shortcuts,
     fixedShortcuts,
+    locales: preferences.locales ?? defaultLocales,
+    themes: preferences.themes ?? defaultThemes,
     workspaceAdd,
     renderFactorySlot,
     openSession,
     startSession,
+    setLocale: preferences.setLocale ?? vi.fn(),
+    setTheme: preferences.setTheme ?? vi.fn(),
     useSessions: (selector) => selector(sessionList),
     useWorkspaces: (selector) => selector(workspaceSnapshot),
     t,
@@ -93,6 +122,27 @@ function workspacePickerCommands(runNewSession: () => void = vi.fn()) {
       keywords: ['new session', 'workspace', 'select workspace'],
       kind: 'action',
       followUp: 'workspacePicker',
+    }),
+  ]);
+}
+
+function preferencePickerCommands() {
+  return makeCommandsObservable([
+    makeCommand({
+      id: 'action:changeLanguage',
+      title: 'Change language',
+      target: 'Change language',
+      keywords: ['change language', 'language', 'locale'],
+      kind: 'action',
+      followUp: 'languagePicker',
+    }),
+    makeCommand({
+      id: 'action:changeTheme',
+      title: 'Change theme',
+      target: 'Change theme',
+      keywords: ['change theme', 'theme', 'appearance'],
+      kind: 'action',
+      followUp: 'themePicker',
     }),
   ]);
 }
@@ -565,6 +615,208 @@ describe('command palette overlay', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByRole('status').textContent).toContain('No workspaces found');
     expect(palette.getSnapshot().open).toBe(true);
+  });
+
+  test('opens the language picker in the same palette, follows live locales, filters locally and changes the locale', async () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const locales = makeLocaleSource({
+      active: 'en',
+      locales: [
+        { id: 'zh', label: '中文', fallback: 'en' },
+        { id: 'en', label: 'English' },
+        { id: 'ja', label: '日本語', fallback: 'en' },
+      ],
+    });
+    const setLocale = vi.fn((_id: string) => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    const commands = preferencePickerCommands();
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { locales, setLocale },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>language' } });
+    expect(screen.getByRole('option', { name: 'Change language' })).toBeTruthy();
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(palette.getSnapshot().open).toBe(true);
+    expect(palette.getSnapshot().mode).toBe('commands');
+    expect(screen.getByRole('combobox', { name: 'Search languages' })).toBe(input);
+    expect((input as HTMLInputElement).value).toBe('');
+    expect(input.getAttribute('placeholder')).toBe('Select a language');
+    expect(screen.getByRole('listbox', { name: 'Language results' })).toBeTruthy();
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      '中文',
+      'English — Current',
+      '日本語',
+    ]);
+
+    act(() => {
+      locales.set({
+        active: 'zh',
+        locales: [
+          { id: 'zh', label: '中文', fallback: 'en' },
+          { id: 'en', label: 'English' },
+          { id: 'ja', label: '日本語', fallback: 'en' },
+          { id: 'fr', label: 'Français', fallback: 'en' },
+        ],
+      });
+    });
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      '中文 — Current',
+      'English',
+      '日本語',
+      'Français',
+    ]);
+
+    fireEvent.change(input, { target: { value: '>zzzz' } });
+    expect(screen.getByRole('combobox', { name: 'Search languages' })).toBe(input);
+    expect(palette.getSnapshot().mode).toBe('commands');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toContain('No languages found');
+
+    fireEvent.change(input, { target: { value: '日本' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: '日本語' }).querySelector('mark')?.textContent).toBe('日本');
+    expect(harness.calls).toHaveLength(0);
+    await advance(300);
+    expect(harness.calls).toHaveLength(0);
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(setLocale).toHaveBeenCalledWith('ja');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('opens the theme picker in the same palette, follows live themes, filters locally and changes the theme', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const themes = makeThemeSource({
+      preference: 'system',
+      themes: [
+        { id: 'light', colorScheme: 'light' },
+        { id: 'dark', colorScheme: 'dark' },
+      ],
+    });
+    const setTheme = vi.fn((_id: string) => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    const commands = preferencePickerCommands();
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { themes, setTheme },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>theme' } });
+    expect(screen.getByRole('option', { name: 'Change theme' })).toBeTruthy();
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(palette.getSnapshot().open).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Search themes' })).toBe(input);
+    expect((input as HTMLInputElement).value).toBe('');
+    expect(input.getAttribute('placeholder')).toBe('Select a theme');
+    expect(screen.getByRole('listbox', { name: 'Theme results' })).toBeTruthy();
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Light',
+      'Dark',
+      'System — Current',
+    ]);
+
+    act(() => {
+      themes.set({
+        preference: 'dark',
+        themes: [
+          { id: 'light', colorScheme: 'light' },
+          { id: 'dark', colorScheme: 'dark' },
+          { id: 'solarized-dark', colorScheme: 'dark' },
+        ],
+      });
+    });
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Light',
+      'Dark — Current',
+      'System',
+      'solarized-dark',
+    ]);
+
+    fireEvent.change(input, { target: { value: 'solar' } });
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'solarized-dark',
+    ]);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(setTheme).toHaveBeenCalledWith('solarized-dark');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closes the whole palette from the language and theme pickers on Escape or outside press', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const setLocale = vi.fn();
+    const setTheme = vi.fn();
+    const commands = preferencePickerCommands();
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { setLocale, setTheme },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>language' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByRole('combobox', { name: 'Search languages' })).toBe(input);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(setLocale).not.toHaveBeenCalled();
+
+    act(() => {
+      palette.open('commands');
+    });
+    const reopened = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(reopened, { target: { value: '>theme' } });
+    fireEvent.keyDown(reopened, { key: 'Enter' });
+    expect(screen.getByRole('combobox', { name: 'Search themes' })).toBe(reopened);
+    fireEvent.click(document.querySelector('[data-test-modal-mask]') as HTMLElement);
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(setTheme).not.toHaveBeenCalled();
   });
 
   test('shows action rows and runs Toggle right sidebar after closing', () => {

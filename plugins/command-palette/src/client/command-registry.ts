@@ -4,6 +4,7 @@
  * service; palette-owned actions compose other public client services.
  */
 import type { PaletteTranslate } from './messages.js';
+import type { LocaleChoiceSource, ThemeChoiceSource } from './preference-picker.js';
 import type { ObservableSnapshot } from './types.js';
 
 export interface SidebarPanelRegistration {
@@ -18,8 +19,13 @@ export interface SettingsNavigationService {
 
 export type FontRole = 'text' | 'code' | 'terminal';
 
+export interface LocaleService extends ObservableSnapshot<LocaleChoiceSource> {
+  setLocale(id: string): void;
+}
+
 export interface ThemeService {
-  getTheme(): { readonly fontSizes: Readonly<Record<FontRole, number>> };
+  getTheme(): ThemeChoiceSource & { readonly fontSizes: Readonly<Record<FontRole, number>> };
+  setTheme(id: string): void;
   setFontSize(role: FontRole, px: number): void;
 }
 
@@ -66,13 +72,15 @@ export interface PaletteActionCommand extends PaletteCommandBase {
   run(): void;
 }
 
-export interface PaletteWorkspacePickerCommand extends PaletteCommandBase {
-  /** Keep the palette open and replace its content with the workspace picker. */
-  readonly followUp: 'workspacePicker';
+export type PaletteFollowUp = 'workspacePicker' | 'languagePicker' | 'themePicker';
+
+export interface PaletteFollowUpCommand extends PaletteCommandBase {
+  /** Keep the palette open and replace its content with the follow-up picker. */
+  readonly followUp: PaletteFollowUp;
   readonly run?: undefined;
 }
 
-export type PaletteCommand = PaletteActionCommand | PaletteWorkspacePickerCommand;
+export type PaletteCommand = PaletteActionCommand | PaletteFollowUpCommand;
 
 export interface CommandRegistryOptions {
   readonly t: PaletteTranslate;
@@ -90,6 +98,7 @@ export interface CommandRegistryOptions {
   readonly addWorkspace: () => void;
   readonly toggleLeftSidebar: () => void;
   readonly canAddWorkspace: () => boolean;
+  readonly getLocale?: () => LocaleService | undefined;
   readonly getTheme?: () => ThemeService | undefined;
   readonly hasShortcut?: (id: string) => boolean;
   readonly subscribeShortcuts?: (listener: () => void) => () => void;
@@ -132,6 +141,7 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly PaletteCommand[];
   private settingsAvailable: boolean;
+  private localeAvailable: boolean;
   private themeAvailable: boolean;
   private sidebarRight: SidebarRightService | undefined;
   private sidebarRightTabs: SidebarRightTabsService | undefined;
@@ -140,15 +150,22 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
   constructor(options: CommandRegistryOptions) {
     this.options = options;
     this.settingsAvailable = options.getSettingsNavigation() !== undefined;
+    this.localeAvailable = options.getLocale?.() !== undefined;
     this.themeAvailable = options.getTheme?.() !== undefined;
     this.snapshot = this.build();
   }
 
   readonly getSnapshot = (): readonly PaletteCommand[] => {
     const settingsAvailable = this.options.getSettingsNavigation() !== undefined;
+    const localeAvailable = this.options.getLocale?.() !== undefined;
     const themeAvailable = this.options.getTheme?.() !== undefined;
-    if (settingsAvailable !== this.settingsAvailable || themeAvailable !== this.themeAvailable) {
+    if (
+      settingsAvailable !== this.settingsAvailable ||
+      localeAvailable !== this.localeAvailable ||
+      themeAvailable !== this.themeAvailable
+    ) {
       this.settingsAvailable = settingsAvailable;
+      this.localeAvailable = localeAvailable;
       this.themeAvailable = themeAvailable;
       this.snapshot = this.build();
     }
@@ -352,8 +369,54 @@ export class CommandRegistry implements ObservableSnapshot<readonly PaletteComma
       });
     }
 
+    const locale = this.options.getLocale?.();
+    if (locale !== undefined) {
+      commands.push({
+        id: 'action:changeLanguage',
+        title: t('changeLanguage'),
+        target: t('changeLanguage'),
+        keywords: [
+          'change language',
+          'switch language',
+          'select language',
+          'language',
+          'languages',
+          'locale',
+          'locale settings',
+        ],
+        kind: 'action',
+        current: false,
+        followUp: 'languagePicker',
+        canRun: () => {
+          const service = this.options.getLocale?.();
+          return service !== undefined && service.getSnapshot().locales.length > 0;
+        },
+      });
+    }
+
     const theme = this.options.getTheme?.();
     if (theme !== undefined) {
+      commands.push({
+        id: 'action:changeTheme',
+        title: t('changeTheme'),
+        target: t('changeTheme'),
+        keywords: [
+          'change theme',
+          'switch theme',
+          'select theme',
+          'theme',
+          'themes',
+          'appearance',
+          'color scheme',
+          'dark mode',
+          'light mode',
+          'system theme',
+        ],
+        kind: 'action',
+        current: false,
+        followUp: 'themePicker',
+        canRun: () => this.options.getTheme?.() !== undefined,
+      });
       commands.push({
         id: 'action:increaseFontSize',
         shortcutId: 'fontSize.increase',

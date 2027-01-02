@@ -1,5 +1,5 @@
 /**
- * Local text scoring shared by command search and the workspace picker.
+ * Local text scoring shared by command search and the palette's picker steps.
  * Matching is case-, width- and diacritic-insensitive, requires every query
  * token to match one field, and never contacts the Host.
  */

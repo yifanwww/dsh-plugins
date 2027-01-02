@@ -78,13 +78,41 @@ describe('command palette client wiring', () => {
     };
     const invokeShortcut = vi.fn<(id: string, context: unknown) => void>();
     let themeSizes = { text: 14, code: 11, terminal: 13 };
+    let themePreference = 'light';
+    const themeListeners = new Set<() => void>();
+    const themeThemes = [
+      { id: 'light', colorScheme: 'light' as const },
+      { id: 'dark', colorScheme: 'dark' as const },
+    ];
     const setFontSize = vi.fn((role: 'text' | 'code' | 'terminal', px: number) => {
       themeSizes = { ...themeSizes, [role]: px };
     });
+    const setTheme = vi.fn((id: string) => {
+      themePreference = id;
+      for (const listener of [...themeListeners]) listener();
+    });
     const theme = {
-      getTheme: () => ({ fontSizes: themeSizes }),
+      getTheme: () => ({ preference: themePreference, themes: themeThemes, fontSizes: themeSizes }),
+      setTheme,
       setFontSize,
     };
+    let localeSnapshot: {
+      active: string;
+      locales: { id: string; label: string; fallback?: string }[];
+      revision: number;
+    } = {
+      active: 'en',
+      locales: [
+        { id: 'zh', label: '中文', fallback: 'en' },
+        { id: 'en', label: 'English' },
+      ],
+      revision: 0,
+    };
+    const localeListeners = new Set<() => void>();
+    const setLocale = vi.fn((id: string) => {
+      localeSnapshot = { ...localeSnapshot, active: id, revision: localeSnapshot.revision + 1 };
+      for (const listener of [...localeListeners]) listener();
+    });
     const sidebarTarget = { sessionId: 'session-1', paneId: 'pane-1', host: 'dock' };
     const commandTarget = vi.fn(() => sidebarTarget);
     const openTabFromTarget = vi.fn();
@@ -102,6 +130,13 @@ describe('command palette client wiring', () => {
     const ctx = {
       effect(effect: () => void | (() => void)) {
         cleanup.push(effect());
+      },
+      on(name: string, listener: () => void) {
+        if (name !== 'theme/change') return () => {};
+        themeListeners.add(listener);
+        return () => {
+          themeListeners.delete(listener);
+        };
       },
       get(name: string) {
         if (name === 'settingsNavigation') return { open: openSettings };
@@ -174,9 +209,16 @@ describe('command palette client wiring', () => {
         bind() {
           return (key: keyof typeof en, params?: Record<string, unknown>) => translate(en[key], params);
         },
-        subscribe() {
-          return () => {};
+        subscribe(listener: () => void) {
+          localeListeners.add(listener);
+          return () => {
+            localeListeners.delete(listener);
+          };
         },
+        getSnapshot() {
+          return localeSnapshot;
+        },
+        setLocale,
       },
       shortcuts: {
         catalog: shortcutCatalog,
@@ -249,12 +291,22 @@ describe('command palette client wiring', () => {
           };
           shortcuts: unknown;
           fixedShortcuts: unknown;
+          locales: {
+            getSnapshot(): { active: string; locales: readonly { id: string; label: string }[] };
+            subscribe(listener: () => void): () => void;
+          };
+          themes: {
+            getSnapshot(): { preference: string; themes: readonly { id: string }[] } | undefined;
+            subscribe(listener: () => void): () => void;
+          };
           workspaceAdd: {
             getSnapshot(): { open: boolean; busy: boolean; error: string | null };
             picked(path: string): void;
           };
           openSession(id: string): void;
           startSession(workspaceId: string): void;
+          setLocale(id: string): void;
+          setTheme(id: string): void;
         };
       };
       component: unknown;
@@ -278,6 +330,8 @@ describe('command palette client wiring', () => {
       'New session',
       'New session in workspace',
       'Add workspace',
+      'Change language',
+      'Change theme',
       'Increase font size',
       'Decrease font size',
       'Restore to default font size',
@@ -303,9 +357,13 @@ describe('command palette client wiring', () => {
       'action',
       'action',
       'action',
+      'action',
+      'action',
     ]);
     expect(commands.map((command) => command.current)).toEqual([
       true,
+      false,
+      false,
       false,
       false,
       false,
@@ -370,6 +428,24 @@ describe('command palette client wiring', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(createWorkspace).toHaveBeenCalledWith({ path: '/work/project' });
     expect(startSession).toHaveBeenLastCalledWith('workspace-1', { clearPreviousDraft: false });
+    const changeLanguage = command('action:changeLanguage');
+    expect(changeLanguage).toMatchObject({
+      id: 'action:changeLanguage',
+      title: 'Change language',
+      kind: 'action',
+      followUp: 'languagePicker',
+    });
+    expect(changeLanguage?.canRun()).toBe(true);
+    expect(changeLanguage).not.toHaveProperty('run');
+    const changeTheme = command('action:changeTheme');
+    expect(changeTheme).toMatchObject({
+      id: 'action:changeTheme',
+      title: 'Change theme',
+      kind: 'action',
+      followUp: 'themePicker',
+    });
+    expect(changeTheme?.canRun()).toBe(true);
+    expect(changeTheme).not.toHaveProperty('run');
     command('action:increaseFontSize')?.run?.();
     expect(setFontSize.mock.calls).toEqual([
       ['text', 15],
@@ -450,6 +526,22 @@ describe('command palette client wiring', () => {
 
     injected.openSession('session-1');
     expect(openSession).toHaveBeenCalledWith('session-1');
+
+    const localeSubscriber = vi.fn();
+    const disposeLocales = injected.locales.subscribe(localeSubscriber);
+    injected.setLocale('zh');
+    expect(setLocale).toHaveBeenCalledWith('zh');
+    expect(injected.locales.getSnapshot().active).toBe('zh');
+    expect(localeSubscriber).toHaveBeenCalledTimes(1);
+    disposeLocales();
+
+    const themeSubscriber = vi.fn();
+    const disposeThemes = injected.themes.subscribe(themeSubscriber);
+    injected.setTheme('dark');
+    expect(setTheme).toHaveBeenCalledWith('dark');
+    expect(injected.themes.getSnapshot()?.preference).toBe('dark');
+    expect(themeSubscriber).toHaveBeenCalledTimes(1);
+    disposeThemes();
 
     expect(sessionShortcut.resolve({ modal: 'other' })).toEqual({
       status: 'blocked',
