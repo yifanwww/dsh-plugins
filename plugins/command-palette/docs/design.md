@@ -34,6 +34,8 @@ A user should be able to stay on the keyboard to:
 - open the keyboard shortcut reference, change font sizes, and open the workspace files,
   browser and terminal surfaces without leaving the keyboard.
 - change the interface language or theme from the same in-palette picker flow.
+- repeat commands chosen in earlier command searches, with matching recent commands leading
+  the list and removable from it.
 
 The palette reuses dsh's existing search index, navigation services, slot registrations,
 shortcut arbitration, theme and locale. It must not build a second index, replace the
@@ -120,6 +122,9 @@ can be typed, pasted and deleted like any other character.
 - Shortcut keycaps on command rows whose command has a corresponding dsh shortcut, read from
   the live `ctx.shortcuts.catalog` and `ctx.shortcuts.fixedCatalog` so the display follows
   rebinding in Settings while fixed font-size keys stay visible.
+- Browser-local recent command history: accepted command picks are recorded newest first up
+  to 50 ids, matching recent commands lead command search, and recent rows provide a
+  non-activating remove button. Storage failures fall back to page memory.
 - Session matches from local metadata and streamed Host full-text search. Searching an
   empty session query does not contact the Host; command search does not contact the Host
   either.
@@ -139,7 +144,8 @@ can be typed, pasted and deleted like any other character.
   and semantics.
 - Public command contributions from other plugins. The first registry remains private
   while the UX is evaluated; see [Command search](#command-search).
-- Persisted recent commands or other plugin-owned storage.
+- A recent-command limit setting, a clear-all action, or syncing command history across
+  browsers or machines.
 - Plugin Manager artwork and release metadata, which belong to later implementation and
   release steps.
 
@@ -148,7 +154,8 @@ can be typed, pasted and deleted like any other character.
 The plugin uses slug `command-palette` and package name `@dshai/command-palette`. Like
 [Composer focus](../../composer-focus/README.md), it is browser behavior with a minimal
 no-op Host entry so the profile can load an enabled row. It adds no Host service, HTTP
-route, storage namespace or session-log event.
+route, storage namespace or session-log event. The browser keeps recent command ids in
+origin-scoped `localStorage`; see [Recently used commands](#recently-used-commands).
 
 ```mermaid
 flowchart TB
@@ -178,13 +185,14 @@ steps, shortcut reference, font sizes and right-sidebar tab actions, are impleme
 Host session search index and the client navigation, layout, right-sidebar, workspace,
 directory-flow, theme and shortcut services exist; this plugin composes them.
 
-The browser module owns only transient interaction state: open mode, command-search view,
-input, active row, current result set, the live command list, the live workspace, language
-and theme picker rows and transient workspace-add state. dsh remains the owner of panels,
-layout, right-sidebar surfaces, sessions and their search index, workspace data, directory
-flows, shortcut preferences, theme and locale. Closing the palette clears the input, query and selection;
+The browser module owns transient interaction state: open mode, command-search view, input,
+active row, current result set, the live command list, the live workspace, language and theme
+picker rows and workspace-add state. It also owns one persisted browser-local value: the
+bounded recent-command id list. dsh remains the owner of panels, layout, right-sidebar
+surfaces, sessions and their search index, workspace data, directory flows, shortcut
+preferences, theme and locale. Closing the palette clears the input, query and selection;
 reopening from a shortcut sets that shortcut's initial mode and input; page reload rebuilds
-the command list.
+the command list and reloads recent commands from browser storage.
 
 ## Shortcuts and overlay
 
@@ -257,8 +265,9 @@ automatically from either registry.
 
 For the MVP, the palette keeps a small private registry of command definitions: stable id,
 localized title, optional aliases/keywords and description, an optional dsh shortcut id, an
-availability check, an action callback or a follow-up view, and no persisted state. The
-implemented registry contains:
+availability check, an action callback or a follow-up view, and no persisted state of its
+own. The overlay records accepted command ids in the separate browser-local history described
+under [Recently used commands](#recently-used-commands). The implemented registry contains:
 
 - Go to entries generated from current panel registrations and Settings.
 - **Open keyboard shortcuts**, listed only while the live shortcut catalog publishes
@@ -328,15 +337,59 @@ panel replaces the conversation, omits it.
 A command query of only `>` shows every currently available command and Go to entry; text
 filters and ranks them locally without Host requests. The destination label, generated
 title, id and keywords are searchable. Each query token matches the displayed destination label
-or title first and only falls back to the command's keywords and id, so commands with full
-label coverage lead mixed matches, which lead keyword-only matches. Within those groups, exact
-and prefix matches lead word, substring and subsequence matches. A command that opens another
-surface closes the palette first, then runs; a Go to command selects its panel through the
-layout service or opens Settings, a font-size action updates the theme service, and a
+or title first and only falls back to the command's keywords and id, so among non-recent
+commands full label coverage leads mixed matches, which lead keyword-only matches. Within
+those groups, exact and prefix matches lead word, substring and subsequence matches.
+Previously used commands that match are a leading tier: they appear newest first ahead of all
+non-recent matches, regardless of the match tier that found them, while nonmatching recent ids
+never surface. See [Recently used commands](#recently-used-commands). A command that opens
+another surface closes the palette first, then runs; a Go to command selects its panel through
+the layout service or opens Settings, a font-size action updates the theme service, and a
 right-sidebar action dispatches its built-in page opening through the captured target.
 Follow-up commands keep the palette open and replace its list with a picker, where selection
 closes the palette first and then calls the locale, theme or workspace service. Commands
 must never fake a keyboard event to trigger a shortcut.
+
+### Recently used commands
+
+The palette keeps a browser-local most-recently-used list of command ids, following VS Code's
+MRU-first command-palette ordering. It does not reuse VS Code's storage layout or its
+shutdown-only write schedule.
+
+- **Recording.** Activating a command that can run records its stable id before the action or
+  follow-up picker opens. Follow-up picker choices are not commands and are not recorded.
+  Palette activation is the only recorder: commands run through their own dsh shortcuts are
+  not recorded, and a command whose `canRun()` returns false is not recorded.
+- **Ordering.** History only reorders commands that are currently registered and match. With
+  an empty query, registered history ids lead newest first, then the remaining commands keep
+  their live registry order. With a query, matching recent commands lead newest first, then
+  the remaining matches keep the relevance tiers above. Stale ids are ignored but not deleted,
+  so a command that returns later keeps its prior position until it is evicted.
+- **Presentation and removal.** Instead of separate header rows, the first row of the recent
+  group shows a localized **Recently used** label at the trailing right side of that row, and
+  the first non-recent row after the group shows **Other commands** in the same position.
+  These labels are part of those option rows and are appended to their accessible names, so no
+  extra non-option rows are added and keyboard navigation still moves only between options.
+  The selected recent row renders the remove button after any shortcut keycaps and group label;
+  unselected recent rows do not reserve that space, so a group label sits at the row's right
+  edge until the button appears. A slightly inset horizontal divider using the stronger
+  secondary border token marks the boundary between the groups, with even space above and
+  below; it is hidden from assistive technology and is not part of keyboard navigation.
+  Clicking the button deletes only that history entry without activating the row, keeps the
+  palette open, and leaves the command in the non-recent results when it still matches. The
+  button is deliberately outside the Tab order so focus stays in the shared input, as with the
+  palette's other rows.
+- **Storage.** The history is a newest-first JSON string array under the origin-scoped
+  `dsh.command-palette.recent-commands.v1` localStorage key. It is shared across dsh
+  workspaces opened in that browser origin, survives reloads, and is not stored in dsh's Host
+  or profile files; it does not sync across browsers or machines. The 50-entry cap matches
+  VS Code's default `workbench.commandPalette.history`, with no setting or clear-all action
+  in this slice. Loads ignore invalid JSON, non-arrays, non-string entries and blanks, then
+  deduplicate and cap the list. Every change writes immediately. Read or write failures keep
+  the current session working from page memory without an error surface.
+  `src/client/command-history.ts` owns these rules and `src/client/command-search.ts` applies
+  the ordering; their unit tests cover persistence, validation, eviction, recording and
+  ordering, and the overlay tests cover the inline group labels and remove-button behavior.
 
 Shortcut keys displayed on command rows come from the live catalogs, so rebinding or
 restoring defaults in **Settings → Keyboard shortcuts** updates an open palette without
@@ -382,9 +435,10 @@ rows change. This mirrors VS Code's **Snippets: Configure Snippets** quick-input
   `uiWorkspace.startSession(workspaceId)`, `locale.setLocale(id)` or `theme.setTheme(id)` with
   that explicit target; a Workspace, locale or theme that disappears before activation cannot
   run. Window, sidebar and composer focus behavior stays in the shared overlay.
-- There is no back arrow, title bar, step counter or stored command history. `Escape` or an
-  outside press closes the whole palette, just like VS Code's Snippets quick pick. Inside a
-  picker step the leading `>` is ordinary query text and never switches palette modes.
+- There is no back arrow, title bar, step counter or per-step selection history, and recent
+  commands never reorder or label picker choices. `Escape` or an outside press closes the
+  whole palette, just like VS Code's Snippets quick pick. Inside a picker step the leading
+  `>` is ordinary query text and never switches palette modes.
   Invoking a palette shortcut while a picker is open keeps the existing shortcut rules:
   the active command shortcut closes the palette, while the session shortcut switches to
   session search and resets the picker.
@@ -456,9 +510,9 @@ search shows only commands and Go to entries. An empty session query shows a sho
 and does not contact the Host. A command query of just `>` shows all currently available
 commands and Go to entries, also without contacting the Host. Session results keep the
 ranking and automatic page loading above; the current session-search page is 20 rows, and
-reaching the end of the list reveals the next page. Command-search caps, whether
-destinations or actions lead on the same match, and whether either mode should favor
-recents are tuning decisions for use, not MVP blockers.
+reaching the end of the list reveals the next page. Command search has no fixed result cap;
+matching recent commands lead as described above, and whether destinations or actions lead
+on the same non-recent match remains a tuning decision for use, not an MVP blocker.
 
 Command rows with a bound shortcut show its keycaps right-aligned beside the title. The
 keycaps do not replace the title in the accessible option name; the effective shortcut is
@@ -482,7 +536,7 @@ The slug is in `private-development` in
 session search, the overlay, both palette shortcuts, the leading `>` mode switch, generated
 Go to entries, Go to Settings and the palette actions, including the workspace, language and
 theme picker steps, shortcut reference, font-size actions and right-sidebar tab actions, are
-implemented. Do not
+implemented, along with browser-local recent commands, their ordering and per-row removal. Do not
 add the plugin to the root README catalog, add release entries or write a changelog before
 release preparation.
 
@@ -520,6 +574,12 @@ Automated client tests cover:
   stepping, restoring defaults and per-role clamping with live theme availability, live
   right-sidebar tab provider registration, target handoff, Workspace files registered-command
   preference and public fallback, stale provider guards and error swallowing.
+- **Recent commands:** browser-local storage loading, validation, deduplication, the
+  50-entry cap, persistence, read/write failure fallback, recording on accepted command picks
+  (including follow-ups, excluding unavailable commands and later picker rows), recency-first
+  ordering for empty and typed queries, match-only reordering with stale ids omitted, inline
+  first-row group labels including accessible names, the between-group divider, the
+  selected-row-only remove button, and non-activating removal.
 - **Overlay, shortcuts and mode switching:** immediate metadata results, streamed snippet
   highlighting, automatic next-page loading on pointer scroll and keyboard navigation to
   the last row, arrow/Enter activation, Escape, outside press, focus restoration, IME
@@ -588,6 +648,10 @@ Still unverified live:
   Workspace files/Browser/New terminal opening or focusing their right-sidebar surfaces
   (including a docked preview navigator), their fixed keycaps, and their live omission when
   the session or tab provider disappears;
+- recent commands in the running Desktop app: recording a command pick, seeing the **Recently
+  used** and **Other commands** trailing labels on their groups' first rows after reopening,
+  removing it with the × button without running it, persistence across a page reload, and both
+  locales;
 - archived exclusion, metadata-only fallback, both locales and the dark theme.
 
 Workspace checks passed on 2027-01-02 after the new action set: `pnpm build`, `pnpm lint`,
@@ -609,6 +673,13 @@ After the language and theme picker change on 2027-01-02, `pnpm build`, `pnpm li
 its `command-palette` occupant active. The interactive Desktop check of the new pickers was not
 repeated because the Desktop window was focused and in use; their behavior rests on the jsdom
 overlay tests and source-level service contract tests above rather than a live observation.
+After adding browser-local recent commands on 2027-01-02, `pnpm build`, `pnpm lint`,
+`pnpm test` (414 tests), `pnpm typecheck`, `pnpm check` and Prettier passed. The linked
+`@dshai/command-palette` bundle remained enabled and the client `shell.overlay` slot reported
+its `command-palette` occupant active. The interactive Desktop check of recent commands was
+not repeated because the Desktop window was open to this conversation and in use; their
+behavior rests on the storage, ranking and jsdom overlay tests above rather than a live
+observation.
 
 ## Open questions
 
@@ -624,6 +695,7 @@ overlay tests and source-level service contract tests above rather than a live o
 | Should unavailable commands be omitted or shown disabled with a reason?               | Omit a command until its service and session surface are available                                                                                                                                                      | Observe whether users look for Toggle right sidebar on the no-session screen; show a disabled row with a reason if discovery matters.                                                                         |
 | Should palette commands include **More** actions and specific Settings sections?      | Omit **More**; add top-level Settings only                                                                                                                                                                              | Check demand during the trial. Browse/Create plugin and specific Settings sections already have services or slots and can be added as action commands or generated Go to entries without a new Host contract. |
 | Should registered custom themes appear in the theme picker, and how are they labeled? | Yes; list Light, Dark, System and registered themes, using the registered id when dsh publishes no display label                                                                                                        | Dsh's theme definitions gain display labels, or Settings begins exposing custom themes; then align labels and ordering with that surface.                                                                     |
+| Should matching recent commands always lead, even when they match only keywords?      | Yes; matching recent commands lead newest first, as in VS Code, while non-recent results keep label-over-keyword ranking                                                                                                | Trial feedback: if recency lets keyword-only matches hide direct label matches too often, make recency a tie-breaker inside the existing relevance tiers instead.                                             |
 | Should follow-up pickers gain a back step or shortcut navigation back?                | No; Escape or an outside press closes the whole flow, matching VS Code's Snippets quick pick                                                                                                                            | Observe during the trial whether users try to return to the command list; add an explicit back affordance only with evidence.                                                                                 |
 
 ## See also

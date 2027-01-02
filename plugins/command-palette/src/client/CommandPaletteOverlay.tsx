@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CompositionEvent as ReactCompositionEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { IconCloseOutlineMedium, IconSearchOutlineMedium, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import { filterCommands } from './command-search.js';
+import type { CommandHistory } from './command-history.js';
+import { searchCommands } from './command-search.js';
 import type { PaletteCommand } from './command-contracts.js';
 import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
 import type { PaletteTranslate } from './messages.js';
@@ -54,6 +55,7 @@ export interface CommandPaletteOverlayInjected {
   readonly palette: PaletteController;
   readonly sessions: SessionSearchClient;
   readonly commands: ObservableSnapshot<readonly PaletteCommand[]>;
+  readonly recentCommands: CommandHistory;
   readonly shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly fixedShortcuts?: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly locales: ObservableSnapshot<LocaleChoiceSource>;
@@ -100,6 +102,7 @@ function PaletteDialog({
   palette,
   sessions,
   commands: commandRegistry,
+  recentCommands,
   shortcuts: shortcutCatalog,
   fixedShortcuts,
   locales: localeCatalog,
@@ -121,6 +124,11 @@ function PaletteDialog({
     commandRegistry.subscribe,
     commandRegistry.getSnapshot,
     commandRegistry.getSnapshot,
+  );
+  const recentCommandIds = useSyncExternalStore(
+    recentCommands.subscribe,
+    recentCommands.getSnapshot,
+    recentCommands.getSnapshot,
   );
   const registeredShortcuts = useSyncExternalStore(
     shortcutCatalog.subscribe,
@@ -177,8 +185,8 @@ function PaletteDialog({
     ],
   );
   const commandResults = useMemo(
-    () => filterCommands(registeredCommands, commandQuery),
-    [registeredCommands, commandQuery],
+    () => searchCommands(registeredCommands, commandQuery, recentCommandIds),
+    [registeredCommands, commandQuery, recentCommandIds],
   );
   const workspaceChoices = useMemo(
     () => buildWorkspacePickerChoices(workspaceSnapshot.items, defaultWorkspaceLabel),
@@ -279,6 +287,7 @@ function PaletteDialog({
       if (entry === undefined) return;
       if (entry.kind === 'command') {
         if (!entry.command.canRun()) return;
+        recentCommands.record(entry.command.id);
         if (entry.command.followUp !== undefined) {
           openPicker(PICKER_VIEWS[entry.command.followUp]);
           return;
@@ -332,6 +341,7 @@ function PaletteDialog({
       openSession,
       openPicker,
       palette,
+      recentCommands,
       setLocale,
       setTheme,
       startSession,
@@ -507,6 +517,7 @@ function PaletteDialog({
             commandQuery={commandQuery}
             pickerQuery={pickerQuery}
             shortcutsById={shortcutsById}
+            onRemoveRecent={recentCommands.remove}
             onActivate={activate}
             onHover={setActive}
             t={t}

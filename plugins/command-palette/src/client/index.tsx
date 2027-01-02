@@ -6,6 +6,7 @@
  * palette-owned actions share the overlay and input.
  */
 import type { ComponentType } from 'react';
+import { CommandHistory } from './command-history.js';
 import { CommandRegistry } from './command-registry.js';
 import type {
   SettingsNavigationService,
@@ -158,6 +159,7 @@ function invokeShortcutCommand(ctx: ClientContext, id: string): boolean {
 
 export function apply(ctx: ClientContext): void {
   const palette = new PaletteController();
+  const recentCommands = new CommandHistory();
   const t = ctx.locale.bind(NS);
   const sessions = ctx.sessions;
   const uiWorkspace = ctx.uiWorkspace;
@@ -317,6 +319,7 @@ export function apply(ctx: ClientContext): void {
           palette,
           sessions,
           commands,
+          recentCommands,
           shortcuts: ctx.shortcuts.catalog,
           fixedShortcuts: ctx.shortcuts.fixedCatalog,
           locales,

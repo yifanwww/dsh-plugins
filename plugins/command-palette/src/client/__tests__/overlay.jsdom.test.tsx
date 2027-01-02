@@ -6,6 +6,7 @@ import type {
   DirectoryFlowOwnerProps,
   DirectoryFlowRenderer,
 } from '../CommandPaletteOverlay.js';
+import { CommandHistory, RECENT_COMMANDS_STORAGE_KEY, type RecentCommandsStorage } from '../command-history.js';
 import { en } from '../messages.js';
 import type { PaletteTranslate } from '../messages.js';
 import { PaletteController } from '../palette-controller.js';
@@ -50,6 +51,7 @@ interface PreferenceProps {
   readonly themes?: CommandPaletteOverlayProps['themes'];
   readonly setLocale?: (id: string) => void;
   readonly setTheme?: (id: string) => void;
+  readonly recentCommands?: CommandPaletteOverlayProps['recentCommands'];
 }
 
 function props(
@@ -70,6 +72,7 @@ function props(
     palette,
     sessions,
     commands,
+    recentCommands: preferences.recentCommands ?? new CommandHistory(null),
     shortcuts,
     fixedShortcuts,
     locales: preferences.locales ?? defaultLocales,
@@ -149,7 +152,7 @@ function preferencePickerCommands() {
 
 function openWorkspacePickerFromCommands(input: HTMLElement): void {
   fireEvent.change(input, { target: { value: '>workspace' } });
-  expect(screen.getByRole('option', { name: 'New session in workspace' })).toBeTruthy();
+  expect(screen.getByRole('option', { name: /New session in workspace/ })).toBeTruthy();
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(palette.getSnapshot().open).toBe(true);
 }
@@ -165,6 +168,10 @@ async function advance(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+}
+
+function groupDividers(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-group-divider="true"]'));
 }
 
 beforeEach(() => {
@@ -1047,6 +1054,7 @@ describe('command palette overlay', () => {
     const { sessionList, workspaceSnapshot } = fixtureData();
     const harness = createSearchHarness();
     const run = vi.fn();
+    const recentCommands = new CommandHistory(null);
     const commands = makeCommandsObservable([
       makeCommand({
         id: 'goto:panel:plugins',
@@ -1057,11 +1065,237 @@ describe('command palette overlay', () => {
       }),
     ]);
     palette.open('commands');
-    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands },
+        )}
+      />,
+    );
     const input = screen.getByRole('combobox', { name: 'Search commands' });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(palette.getSnapshot().open).toBe(true);
     expect(run).not.toHaveBeenCalled();
+    expect(recentCommands.getSnapshot()).toEqual([]);
+  });
+
+  test('remembers accepted commands, shows recent sections first, and removes entries without running them', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    let stored: string | null = null;
+    const storage: RecentCommandsStorage = {
+      getItem: (key) => (key === RECENT_COMMANDS_STORAGE_KEY ? stored : null),
+      setItem: (key, value) => {
+        if (key === RECENT_COMMANDS_STORAGE_KEY) stored = value;
+      },
+    };
+    const recentCommands = new CommandHistory(storage);
+    const runSettings = vi.fn(() => {
+      expect(palette.getSnapshot().open).toBe(false);
+      expect(recentCommands.getSnapshot()).toEqual(['goto:settings']);
+    });
+    const commands = makeCommandsObservable([
+      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
+      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History', target: 'Git History' }),
+      makeCommand({ id: 'goto:settings', title: 'Go to Settings', target: 'Settings', run: runSettings }),
+    ]);
+    palette.open('commands');
+    const view = render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Go to Plugins',
+      'Go to Git History',
+      'Go to Settings',
+    ]);
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
+
+    fireEvent.change(input, { target: { value: '>settings' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(runSettings).toHaveBeenCalledTimes(1);
+    expect(stored).toBe(JSON.stringify(['goto:settings']));
+    expect(palette.getSnapshot().open).toBe(false);
+
+    const reloaded = new CommandHistory(storage);
+    expect(reloaded.getSnapshot()).toEqual(['goto:settings']);
+    view.rerender(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands: reloaded },
+        )}
+      />,
+    );
+    act(() => {
+      palette.open('commands');
+    });
+    const reopened = screen.getByRole('combobox', { name: 'Search commands' });
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Go to Settings — Recently used',
+      'Go to Plugins — Other commands',
+      'Go to Git History',
+    ]);
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.getByText('Recently used').closest('[role="option"]')).toBe(options[0]);
+    expect(screen.getByText('Other commands').closest('[role="option"]')).toBe(options[1]);
+    expect(options[2]?.textContent).not.toContain('Other commands');
+    const dividers = groupDividers();
+    expect(dividers).toHaveLength(1);
+    expect(dividers[0]?.getAttribute('aria-hidden')).toBe('true');
+    expect(dividers[0]?.previousElementSibling).toBe(options[0]);
+    expect(dividers[0]?.nextElementSibling).toBe(options[1]);
+    expect(screen.queryByRole('button', { name: 'Remove Go to Plugins from recently used' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Go to Settings from recently used' }));
+    expect(palette.getSnapshot().open).toBe(true);
+    expect(document.activeElement).toBe(reopened);
+    expect(runSettings).toHaveBeenCalledTimes(1);
+    expect(reloaded.getSnapshot()).toEqual([]);
+    expect(stored).toBe('[]');
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Go to Plugins',
+      'Go to Git History',
+      'Go to Settings',
+    ]);
+    expect(screen.queryByText('Recently used')).toBeNull();
+    expect(screen.queryByText('Other commands')).toBeNull();
+    expect(groupDividers()).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
+  });
+
+  test('shows the remove button only on the selected recent command', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const recentCommands = new CommandHistory(null);
+    recentCommands.record('goto:panel:plugins');
+    recentCommands.record('goto:settings');
+    const commands = makeCommandsObservable([
+      makeCommand({ id: 'goto:panel:plugins', title: 'Go to Plugins', target: 'Plugins' }),
+      makeCommand({ id: 'goto:panel:git-history', title: 'Go to Git History', target: 'Git History' }),
+      makeCommand({ id: 'goto:settings', title: 'Go to Settings', target: 'Settings' }),
+    ]);
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands },
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Go to Settings — Recently used',
+      'Go to Plugins',
+      'Go to Git History — Other commands',
+    ]);
+    const recentLabel = screen.getByText('Recently used');
+    const removeSettings = screen.getByRole('button', { name: 'Remove Go to Settings from recently used' });
+    expect(recentLabel.closest('[role="option"]')).toBe(options[0]);
+    expect(recentLabel.compareDocumentPosition(removeSettings) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(screen.getByText('Other commands').closest('[role="option"]')).toBe(options[2]);
+    const dividers = groupDividers();
+    expect(dividers).toHaveLength(1);
+    expect(dividers[0]?.previousElementSibling).toBe(options[1]);
+    expect(dividers[0]?.nextElementSibling).toBe(options[2]);
+    expect(screen.queryByRole('button', { name: 'Remove Go to Plugins from recently used' })).toBeNull();
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getByRole('button', { name: 'Remove Go to Plugins from recently used' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove Go to Settings from recently used' })).toBeNull();
+    expect(recentLabel.parentElement?.lastElementChild).toBe(recentLabel);
+    expect(screen.queryByRole('button', { name: 'Remove Go to Git History from recently used' })).toBeNull();
+    expect(recentCommands.getSnapshot()).toEqual(['goto:settings', 'goto:panel:plugins']);
+  });
+
+  test('records follow-up commands when chosen, not the picker rows selected afterward', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const recentCommands = new CommandHistory(null);
+    recentCommands.record('action:changeTheme');
+    const setLocale = vi.fn();
+    const commands = preferencePickerCommands();
+    palette.open('commands');
+    render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          workspaceSnapshot,
+          commands,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { recentCommands, setLocale },
+        )}
+      />,
+    );
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Change theme — Recently used',
+      'Change language — Other commands',
+    ]);
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.getByText('Recently used').closest('[role="option"]')).toBe(options[0]);
+    expect(screen.getByText('Other commands').closest('[role="option"]')).toBe(options[1]);
+    const dividers = groupDividers();
+    expect(dividers).toHaveLength(1);
+    expect(dividers[0]?.previousElementSibling).toBe(options[0]);
+    expect(dividers[0]?.nextElementSibling).toBe(options[1]);
+
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    fireEvent.change(input, { target: { value: '>language' } });
+    expect(screen.getByRole('option', { name: 'Change language' })).toBeTruthy();
+    expect(screen.queryByText('Recently used')).toBeNull();
+    expect(screen.queryByText('Other commands')).toBeNull();
+    expect(groupDividers()).toHaveLength(0);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Search languages' })).toBe(input);
+    expect(recentCommands.getSnapshot()).toEqual(['action:changeLanguage', 'action:changeTheme']);
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(setLocale).toHaveBeenCalledWith('zh');
+    expect(recentCommands.getSnapshot()).toEqual(['action:changeLanguage', 'action:changeTheme']);
   });
 
   test('switches modes from a leading > while preserving text and cancels Host search', async () => {

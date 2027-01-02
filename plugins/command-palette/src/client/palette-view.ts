@@ -4,6 +4,7 @@
  * status text and empty-state presentation from the active view.
  */
 import type { PaletteCommand, PaletteFollowUp } from './command-contracts.js';
+import type { CommandSearchResult } from './command-search.js';
 import type { PaletteMessageKey, PaletteTranslate } from './messages.js';
 import type { PaletteMode } from './palette-controller.js';
 import type { PreferencePickerChoice } from './preference-picker.js';
@@ -13,7 +14,12 @@ import type { WorkspacePickerChoice } from './workspace-picker.js';
 
 export type PaletteEntry =
   | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
-  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
+  | {
+      readonly key: string;
+      readonly kind: 'command';
+      readonly command: PaletteCommand;
+      readonly recent: boolean;
+    }
   | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice }
   | {
       readonly key: string;
@@ -65,7 +71,7 @@ export interface PaletteEntrySources {
   readonly workspaceResults: readonly WorkspacePickerChoice[];
   readonly languageResults: readonly PreferencePickerChoice[];
   readonly themeResults: readonly PreferencePickerChoice[];
-  readonly commandResults: readonly PaletteCommand[];
+  readonly commandResults: readonly CommandSearchResult[];
   readonly sessionResults: SessionSearchResultSet;
 }
 
@@ -96,10 +102,11 @@ export function buildPaletteEntries(sources: PaletteEntrySources): readonly Pale
     }));
   }
   if (mode === 'commands') {
-    return sources.commandResults.map((command) => ({
+    return sources.commandResults.map(({ command, recent }) => ({
       key: `command:${command.id}`,
       kind: 'command',
       command,
+      recent,
     }));
   }
   return sources.sessionResults.items.map((result) => ({

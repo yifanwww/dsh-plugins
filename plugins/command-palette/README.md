@@ -24,6 +24,9 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   **New session**, **New session in workspace**, **Add workspace**, **Workspace files**,
   **Browser**, **New terminal**, **Open keyboard shortcuts**, the font-size actions,
   **Change language**, **Change theme** and the sidebar toggles.
+- **Repeat recent commands.** Commands you run from the palette come back first, latest first;
+  the first recent row shows **Recently used** beside it. The selected recent row shows ×;
+  click it to remove that command from the list.
 - **Pick a choice.** **New session in workspace**, **Change language** and **Change theme**
   open a filterable picker in the same palette.
 
@@ -35,8 +38,11 @@ Commands with a dsh shortcut show its current keys. See the
 1. Press `Ctrl+Shift+K` (`Cmd+Shift+K` on macOS Desktop) and type to search sessions. Use
    `↑`/`↓` and `Enter`, or click a row, to open a session.
 2. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type `>` at the start of a
-   session query, to search commands. Type to filter views and actions, then press `Enter`
-   or click a row to run one.
+   session query, to search commands. Matching commands you have used recently appear first
+   with **Recently used** beside the first recent row; leave the query at just `>` to see every
+   command with recent ones first. Type to filter views and actions, then press `Enter` or
+   click a row to run one. The selected recent row shows ×; click it to remove that command
+   from the list without running it.
 3. In **New session in workspace**, **Change language** or **Change theme**, filter the
    picker and press `Enter` or click a choice. `Escape` or a click outside closes the
    palette.
@@ -53,6 +59,9 @@ palette** in **Settings → Keyboard shortcuts**.
   literally.
 - Commands from other plugins are not included; only current sidebar views, Settings and
   the palette's built-in actions are available.
+- Recent command history is kept in this browser (the 50 most recent commands), not in the
+  dsh profile. It is not shared across browsers or machines; if browser storage is unavailable,
+  it lasts only for the current page.
 - **Add workspace** is omitted when its directory flow is unavailable. **Workspace files**,
   **Browser** and **New terminal** need an on-screen session and their tab provider; dsh
   disables Browser by default on Web. **Go to Settings** opens top-level Settings.

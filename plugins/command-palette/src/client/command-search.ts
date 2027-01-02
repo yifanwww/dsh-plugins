@@ -7,6 +7,12 @@ interface CommandMatch {
   readonly score: number;
 }
 
+export interface CommandSearchResult {
+  readonly command: PaletteCommand;
+  /** The command is in recent history and leads the non-recent matches. */
+  readonly recent: boolean;
+}
+
 /**
  * Match each token against the command's displayed label first, then fall back
  * to keywords and its id. Tokens that match the label always outrank
@@ -31,21 +37,83 @@ function matchCommand(tokens: readonly string[], command: PaletteCommand): Comma
   return { labelMisses, score };
 }
 
-/** Filter and rank commands for one command-search query. */
-export function filterCommands(commands: readonly PaletteCommand[], query: string): readonly PaletteCommand[] {
-  const tokens = queryTokens(query);
-  if (tokens.length === 0) return commands;
-  const matches: Array<{ command: PaletteCommand; index: number; match: CommandMatch }> = [];
+interface MatchedCommand {
+  readonly command: PaletteCommand;
+  readonly index: number;
+  readonly match: CommandMatch;
+}
+
+function compareMatches(left: MatchedCommand, right: MatchedCommand): number {
+  return (
+    left.match.labelMisses - right.match.labelMisses || left.match.score - right.match.score || left.index - right.index
+  );
+}
+
+function matchCommands(tokens: readonly string[], commands: readonly PaletteCommand[]): MatchedCommand[] {
+  const matches: MatchedCommand[] = [];
   commands.forEach((command, index) => {
     const match = matchCommand(tokens, command);
-    if (match === undefined) return;
-    matches.push({ command, index, match });
+    if (match !== undefined) matches.push({ command, index, match });
   });
-  matches.sort(
-    (left, right) =>
-      left.match.labelMisses - right.match.labelMisses ||
-      left.match.score - right.match.score ||
-      left.index - right.index,
-  );
-  return matches.map(({ command }) => command);
+  return matches;
+}
+
+/**
+ * Filter command search and mark which results come from recent history.
+ * Matching recently used commands lead in recency order (newest first); the
+ * remaining matches keep the relevance order described above. With an empty
+ * query, the remaining commands keep their live registry order.
+ */
+export function searchCommands(
+  commands: readonly PaletteCommand[],
+  query: string,
+  recentIds: readonly string[] = [],
+): readonly CommandSearchResult[] {
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) {
+    const recent: CommandSearchResult[] = [];
+    const recentCommands = new Set<PaletteCommand>();
+    const seenIds = new Set<string>();
+    for (const id of recentIds) {
+      if (seenIds.has(id)) continue;
+      const command = commands.find((candidate) => candidate.id === id);
+      if (command === undefined) continue;
+      seenIds.add(id);
+      recentCommands.add(command);
+      recent.push({ command, recent: true });
+    }
+    return [
+      ...recent,
+      ...commands.filter((command) => !recentCommands.has(command)).map((command) => ({ command, recent: false })),
+    ];
+  }
+
+  const matches = matchCommands(tokens, commands);
+  const recent: CommandSearchResult[] = [];
+  const pulled = new Set<MatchedCommand>();
+  const seenIds = new Set<string>();
+  for (const id of recentIds) {
+    if (seenIds.has(id)) continue;
+    const entry = matches.find((candidate) => candidate.command.id === id && !pulled.has(candidate));
+    if (entry === undefined) continue;
+    seenIds.add(id);
+    pulled.add(entry);
+    recent.push({ command: entry.command, recent: true });
+  }
+  const rest = matches.filter((entry) => !pulled.has(entry));
+  rest.sort(compareMatches);
+  return [...recent, ...rest.map(({ command }) => ({ command, recent: false }))];
+}
+
+/**
+ * Filter and rank commands for one command-search query. Omitting history
+ * preserves the relevance-only ordering used by callers without recent state.
+ */
+export function filterCommands(
+  commands: readonly PaletteCommand[],
+  query: string,
+  recentIds: readonly string[] = [],
+): readonly PaletteCommand[] {
+  if (recentIds.length === 0 && queryTokens(query).length === 0) return commands;
+  return searchCommands(commands, query, recentIds).map(({ command }) => command);
 }

@@ -141,6 +141,20 @@
   outline: none;
 }
 
+.groupLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.groupDivider {
+  flex: none;
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--dsw-alias-border-l2);
+}
+
 .row {
   display: flex;
   align-items: flex-start;
@@ -183,6 +197,42 @@
   flex: none;
   align-items: center;
   align-self: center;
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+}
+
+.removeRecent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-block: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .removeRecent:hover {
+    background: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-2));
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.removeRecent:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
 }
 
 /* Every row's second line inherits secondary color from this single rule. */

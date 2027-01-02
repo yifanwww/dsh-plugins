@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ShortcutKeys } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Fragment, type ReactNode } from 'react';
+import { IconCloseOutlineMedium, ShortcutKeys } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { ShortcutCatalogEntry } from './types.js';
 import { metadataSegments, snippetSegments } from './highlight.js';
 import type { TextSegment } from './highlight.js';
@@ -18,6 +18,7 @@ export interface PaletteResultListProps {
   readonly commandQuery: string;
   readonly pickerQuery: string;
   readonly shortcutsById: ReadonlyMap<string, ShortcutCatalogEntry>;
+  readonly onRemoveRecent: (commandId: string) => void;
   readonly onActivate: (entry: PaletteEntry) => void;
   readonly onHover: (key: string) => void;
   readonly t: PaletteTranslate;
@@ -105,6 +106,7 @@ export function PaletteResultList({
   commandQuery,
   pickerQuery,
   shortcutsById,
+  onRemoveRecent,
   onActivate,
   onHover,
   t,
@@ -126,28 +128,63 @@ export function PaletteResultList({
             onActivate(entry);
           },
         };
+        const previous = position > 0 ? entries[position - 1] : undefined;
+        const previousWasRecent = previous?.kind === 'command' && previous.recent;
+        const startsRecent = entry.kind === 'command' && entry.recent && !previousWasRecent;
+        const startsOther = entry.kind === 'command' && !entry.recent && previousWasRecent;
         if (entry.kind === 'command') {
           const command = entry.command;
+          const groupLabel = startsRecent ? t('recentlyUsed') : startsOther ? t('otherCommands') : undefined;
           const shortcut = command.shortcutId === undefined ? undefined : shortcutsById.get(command.shortcutId);
           const shortcutKeys = shortcut !== undefined && shortcut.keys.length > 0 ? shortcut.keys : undefined;
           const currentView = command.current ? t('currentView') : undefined;
-          const accessibilityLabel = [command.title, ...(currentView === undefined ? [] : [currentView])].join(' — ');
+          const accessibilityLabel = [
+            command.title,
+            ...(currentView === undefined ? [] : [currentView]),
+            ...(groupLabel === undefined ? [] : [groupLabel]),
+          ].join(' — ');
+          const removeLabel = t('removeFromRecentlyUsed', { command: command.title });
           return (
-            <PaletteOption
-              key={entry.key}
-              {...common}
-              ariaLabel={accessibilityLabel}
-              ariaKeyShortcuts={shortcutKeys === undefined ? undefined : shortcut?.aria}
-              title={<Segments segments={metadataSegments(command.title, commandQuery)} />}
-              secondary={currentView}
-              trailing={
-                shortcutKeys === undefined ? undefined : (
-                  <span className={styles.rowShortcut} aria-hidden="true">
-                    <ShortcutKeys keys={shortcutKeys} />
-                  </span>
-                )
-              }
-            />
+            <Fragment key={entry.key}>
+              {startsOther && <div className={styles.groupDivider} data-group-divider="true" aria-hidden="true" />}
+              <PaletteOption
+                {...common}
+                ariaLabel={accessibilityLabel}
+                ariaKeyShortcuts={shortcutKeys === undefined ? undefined : shortcut?.aria}
+                title={<Segments segments={metadataSegments(command.title, commandQuery)} />}
+                secondary={currentView}
+                trailing={
+                  shortcutKeys === undefined && groupLabel === undefined && !entry.recent ? undefined : (
+                    <span className={styles.rowActions}>
+                      {shortcutKeys !== undefined && (
+                        <span className={styles.rowShortcut} aria-hidden="true">
+                          <ShortcutKeys keys={shortcutKeys} />
+                        </span>
+                      )}
+                      {groupLabel !== undefined && <span className={styles.groupLabel}>{groupLabel}</span>}
+                      {entry.recent && active && (
+                        <button
+                          type="button"
+                          className={styles.removeRecent}
+                          aria-label={removeLabel}
+                          title={removeLabel}
+                          tabIndex={-1}
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                          }}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onRemoveRecent(command.id);
+                          }}
+                        >
+                          <IconCloseOutlineMedium size={12} />
+                        </button>
+                      )}
+                    </span>
+                  )
+                }
+              />
+            </Fragment>
           );
         }
         if (entry.kind === 'workspace') {

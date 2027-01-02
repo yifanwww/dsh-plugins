@@ -289,6 +289,12 @@ describe('command palette client wiring', () => {
           commands: {
             getSnapshot(): readonly RegisteredCommand[];
           };
+          recentCommands: {
+            getSnapshot(): readonly string[];
+            subscribe(listener: () => void): () => void;
+            record(commandId: string): void;
+            remove(commandId: string): void;
+          };
           shortcuts: unknown;
           fixedShortcuts: unknown;
           locales: {
@@ -320,6 +326,11 @@ describe('command palette client wiring', () => {
     expect(injected.sessions).toBe(scripts.client);
     expect(injected.shortcuts).toBe(shortcutCatalog);
     expect(injected.fixedShortcuts).toBe(fixedShortcutCatalog);
+    expect(injected.recentCommands.getSnapshot()).toEqual([]);
+    injected.recentCommands.record('goto:panel:plugins');
+    expect(injected.recentCommands.getSnapshot()).toEqual(['goto:panel:plugins']);
+    injected.recentCommands.remove('goto:panel:plugins');
+    expect(injected.recentCommands.getSnapshot()).toEqual([]);
 
     const commands = injected.commands.getSnapshot();
     expect(commands.map((command) => command.title)).toEqual([

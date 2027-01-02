@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { filterCommands } from '../command-search.js';
+import { filterCommands, searchCommands } from '../command-search.js';
 import { CommandRegistry } from '../command-registry.js';
 import type {
   LocaleService,
@@ -952,5 +952,95 @@ describe('command search ranking', () => {
       }),
     ];
     expect(filterCommands(actions, 'xyz').map((command) => command.id)).toEqual(['label-subsequence', 'keyword-exact']);
+  });
+});
+
+describe('recently used command ordering', () => {
+  const commands = [
+    makeCommand({
+      id: 'goto:panel:plugins',
+      title: 'Go to Plugins',
+      target: 'Plugins',
+      keywords: ['plugins', 'go to', 'goto'],
+    }),
+    makeCommand({
+      id: 'goto:panel:git-history',
+      title: 'Go to Git History',
+      target: 'Git History',
+      keywords: ['git-history', 'go to', 'goto'],
+    }),
+    makeCommand({
+      id: 'goto:panel:schedules',
+      title: 'Go to Automation tasks',
+      target: 'Automation tasks',
+      keywords: ['schedules', 'go to', 'goto'],
+    }),
+    makeCommand({
+      id: 'goto:settings',
+      title: 'Go to Settings',
+      target: 'Settings',
+      keywords: ['settings', 'preferences', 'go to', 'goto'],
+    }),
+  ];
+
+  test('puts available recent commands first for an empty query and keeps registry order for the rest', () => {
+    const results = searchCommands(commands, '', ['goto:settings', 'missing', 'goto:settings', 'goto:panel:plugins']);
+    expect(results.map(({ command }) => command.id)).toEqual([
+      'goto:settings',
+      'goto:panel:plugins',
+      'goto:panel:git-history',
+      'goto:panel:schedules',
+    ]);
+    expect(results.map(({ recent }) => recent)).toEqual([true, true, false, false]);
+    expect(filterCommands(commands, '', ['goto:settings', 'goto:panel:plugins']).map(({ id }) => id)).toEqual([
+      'goto:settings',
+      'goto:panel:plugins',
+      'goto:panel:git-history',
+      'goto:panel:schedules',
+    ]);
+    expect(filterCommands(commands, '')).toBe(commands);
+  });
+
+  test('leads with matching recent commands regardless of match tier and omits non-matching recent commands', () => {
+    const keywordOnly = makeCommand({
+      id: 'keyword-only',
+      title: 'Toolbox',
+      target: 'Toolbox',
+      keywords: ['xyz'],
+      kind: 'action',
+    });
+    const labelSubsequence = makeCommand({
+      id: 'label-subsequence',
+      title: 'Extra yellow zebra',
+      target: 'Extra yellow zebra',
+      kind: 'action',
+    });
+    const candidates = [labelSubsequence, keywordOnly];
+    expect(
+      searchCommands(candidates, 'xyz', ['keyword-only']).map(({ command, recent }) => ({ id: command.id, recent })),
+    ).toEqual([
+      { id: 'keyword-only', recent: true },
+      { id: 'label-subsequence', recent: false },
+    ]);
+    expect(filterCommands(candidates, 'xyz').map(({ id }) => id)).toEqual(['label-subsequence', 'keyword-only']);
+    expect(filterCommands(candidates, 'xyz', ['keyword-only']).map(({ id }) => id)).toEqual([
+      'keyword-only',
+      'label-subsequence',
+    ]);
+
+    const settingsOnly = searchCommands(commands, 'settings', ['goto:panel:plugins', 'goto:settings']);
+    expect(settingsOnly.map(({ command, recent }) => ({ id: command.id, recent }))).toEqual([
+      { id: 'goto:settings', recent: true },
+    ]);
+  });
+
+  test('orders multiple matching recent commands by recency before relevance-ranked matches', () => {
+    const results = searchCommands(commands, 'go', ['goto:panel:schedules', 'goto:panel:plugins']);
+    expect(results.map(({ command, recent }) => ({ id: command.id, recent }))).toEqual([
+      { id: 'goto:panel:schedules', recent: true },
+      { id: 'goto:panel:plugins', recent: true },
+      { id: 'goto:panel:git-history', recent: false },
+      { id: 'goto:settings', recent: false },
+    ]);
   });
 });

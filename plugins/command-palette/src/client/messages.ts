@@ -60,6 +60,9 @@ export type PaletteMessageKey =
   | 'workspaceServiceUnavailable'
   | 'dismiss'
   | 'currentView'
+  | 'recentlyUsed'
+  | 'otherCommands'
+  | 'removeFromRecentlyUsed'
   | 'hintNavigate'
   | 'hintOpen'
   | 'hintClose';
@@ -124,6 +127,9 @@ export const en: Record<PaletteMessageKey, string> = {
   workspaceServiceUnavailable: 'Workspace service is unavailable.',
   dismiss: 'Close',
   currentView: 'Current view',
+  recentlyUsed: 'Recently used',
+  otherCommands: 'Other commands',
+  removeFromRecentlyUsed: 'Remove {command} from recently used',
   hintNavigate: 'Navigate',
   hintOpen: 'Select',
   hintClose: 'Close',
@@ -189,6 +195,9 @@ export const zh: Record<PaletteMessageKey, string> = {
   workspaceServiceUnavailable: '工作区服务不可用。',
   dismiss: '关闭',
   currentView: '当前视图',
+  recentlyUsed: '最近使用',
+  otherCommands: '其他命令',
+  removeFromRecentlyUsed: '从最近使用中移除“{command}”',
   hintNavigate: '导航',
   hintOpen: '选择',
   hintClose: '关闭',
