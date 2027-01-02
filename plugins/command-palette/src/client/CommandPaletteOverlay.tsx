@@ -1,28 +1,27 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CompositionEvent as ReactCompositionEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import {
-  IconCloseOutlineMedium,
-  IconSearchOutlineMedium,
-  Modal,
-  ShortcutKeys,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconCloseOutlineMedium, IconSearchOutlineMedium, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { filterCommands } from './command-search.js';
-import type { PaletteCommand, PaletteFollowUp } from './command-registry.js';
+import type { PaletteCommand } from './command-contracts.js';
 import { COMMAND_PREFIX, paletteModeForInput, type PaletteController, type PaletteMode } from './palette-controller.js';
-import { metadataSegments, snippetSegments } from './highlight.js';
-import type { TextSegment } from './highlight.js';
-import type { PaletteMessageKey, PaletteTranslate } from './messages.js';
+import type { PaletteTranslate } from './messages.js';
+import {
+  buildPaletteEntries,
+  describePaletteView,
+  PICKER_VIEWS,
+  type PaletteEntry,
+  type PaletteView,
+  type PickerView,
+} from './palette-view.js';
+import { PaletteResultList } from './PaletteResultList.js';
 import {
   buildLanguagePickerChoices,
   buildThemePickerChoices,
   filterPreferencePickerChoices,
   type LocaleChoiceSource,
-  type PreferencePickerChoice,
   type ThemeChoiceSource,
 } from './preference-picker.js';
 import { buildSessionIndex, deriveSearchResults, matchSessionMetadata, sanitizeSearchQuery } from './session-search.js';
-import type { SessionSearchResult } from './session-search.js';
-import type { SessionSearchState } from './search-controller.js';
 import type {
   SessionId,
   SessionListState,
@@ -34,11 +33,7 @@ import type {
 } from './types.js';
 import { useSessionSearch } from './use-session-search.js';
 import type { WorkspaceAddController } from './workspace-add.js';
-import {
-  buildWorkspacePickerChoices,
-  filterWorkspacePickerChoices,
-  type WorkspacePickerChoice,
-} from './workspace-picker.js';
+import { buildWorkspacePickerChoices, filterWorkspacePickerChoices } from './workspace-picker.js';
 import styles from './CommandPaletteOverlay.module.css';
 
 export interface DirectoryFlowOwnerProps {
@@ -77,78 +72,11 @@ export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjecte
   readonly t: PaletteTranslate;
 }
 
-type Entry =
-  | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
-  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
-  | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice }
-  | {
-      readonly key: string;
-      readonly kind: 'preference';
-      readonly view: 'languages' | 'themes';
-      readonly choice: PreferencePickerChoice;
-    };
-
-type PaletteView = 'search' | 'workspaces' | 'languages' | 'themes';
-type PickerView = Exclude<PaletteView, 'search'>;
-
-const PICKER_VIEWS: Readonly<Record<PaletteFollowUp, PickerView>> = {
-  workspacePicker: 'workspaces',
-  languagePicker: 'languages',
-  themePicker: 'themes',
-};
-
-const PICKER_COPY: Readonly<
-  Record<
-    PickerView,
-    {
-      readonly searchLabel: PaletteMessageKey;
-      readonly placeholder: PaletteMessageKey;
-      readonly resultsLabel: PaletteMessageKey;
-      readonly empty: PaletteMessageKey;
-    }
-  >
-> = {
-  workspaces: {
-    searchLabel: 'searchWorkspacesLabel',
-    placeholder: 'placeholderWorkspaces',
-    resultsLabel: 'workspaceResultsLabel',
-    empty: 'statusNoWorkspaces',
-  },
-  languages: {
-    searchLabel: 'searchLanguagesLabel',
-    placeholder: 'placeholderLanguages',
-    resultsLabel: 'languageResultsLabel',
-    empty: 'statusNoLanguages',
-  },
-  themes: {
-    searchLabel: 'searchThemesLabel',
-    placeholder: 'placeholderThemes',
-    resultsLabel: 'themeResultsLabel',
-    empty: 'statusNoThemes',
-  },
-};
-
 const EMPTY_SHORTCUTS: readonly ShortcutCatalogEntry[] = [];
 const EMPTY_SHORTCUT_CATALOG: ObservableSnapshot<readonly ShortcutCatalogEntry[]> = {
   getSnapshot: () => EMPTY_SHORTCUTS,
   subscribe: () => () => {},
 };
-
-function Segments({ segments }: { readonly segments: readonly TextSegment[] }): ReactNode {
-  return (
-    <>
-      {segments.map((segment, index) =>
-        segment.marked ? (
-          <mark key={index} className={styles.mark}>
-            {segment.text}
-          </mark>
-        ) : (
-          <span key={index}>{segment.text}</span>
-        ),
-      )}
-    </>
-  );
-}
 
 function SkeletonRows(): ReactNode {
   return (
@@ -161,24 +89,6 @@ function SkeletonRows(): ReactNode {
       ))}
     </div>
   );
-}
-
-function statusTone(state: SessionSearchState, hasResults: boolean): string {
-  if (state.status === 'error') return 'error';
-  if (state.status === 'unavailable' || state.status === 'loading') return 'warning';
-  if (!state.complete) return 'warning';
-  return hasResults ? 'muted' : 'warning';
-}
-
-function statusText(state: SessionSearchState, resultCount: number, hasMore: boolean, t: PaletteTranslate): string {
-  if (state.status === 'loading') return t('statusLoading');
-  if (state.status === 'unavailable') return t('statusUnavailable');
-  if (state.status === 'error') return t('statusError');
-  if (!state.complete) {
-    return state.progress?.state === 'indexing' ? t('statusIndexing') : t('statusIncomplete');
-  }
-  if (resultCount === 0 && !hasMore) return t('statusNoMatches');
-  return '';
 }
 
 interface PaletteDialogProps extends CommandPaletteOverlayProps {
@@ -246,7 +156,6 @@ function PaletteDialog({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const requestIdRef = useRef(requestId);
   const listId = useId();
-  const optionId = (index: number): string => `${listId}-option-${index}`;
 
   const query = search.state.query;
   const defaultWorkspaceLabel = t('defaultWorkspace');
@@ -296,99 +205,41 @@ function PaletteDialog({
     () => new Map([...registeredShortcuts, ...registeredFixedShortcuts].map((shortcut) => [shortcut.id, shortcut])),
     [registeredShortcuts, registeredFixedShortcuts],
   );
-  const entries = useMemo<readonly Entry[]>(() => {
-    if (view === 'workspaces') {
-      return workspaceResults.map((workspace) => ({
-        key: `workspace:${workspace.workspaceId}`,
-        kind: 'workspace',
-        workspace,
-      }));
-    }
-    if (view === 'languages') {
-      return languageResults.map((choice) => ({
-        key: `language:${choice.id}`,
-        kind: 'preference',
-        view: 'languages',
-        choice,
-      }));
-    }
-    if (view === 'themes') {
-      return themeResults.map((choice) => ({
-        key: `theme:${choice.id}`,
-        kind: 'preference',
-        view: 'themes',
-        choice,
-      }));
-    }
-    if (mode === 'commands') {
-      return commandResults.map((command) => ({
-        key: `command:${command.id}`,
-        kind: 'command',
-        command,
-      }));
-    }
-    const sessionEntries: Entry[] = results.items.map((result) => ({
-      key: `session:${result.id}`,
-      kind: 'session',
-      result,
-    }));
-    return sessionEntries;
-  }, [view, workspaceResults, languageResults, themeResults, mode, commandResults, results]);
+  const entries = useMemo<readonly PaletteEntry[]>(
+    () =>
+      buildPaletteEntries({
+        view,
+        mode,
+        workspaceResults,
+        languageResults,
+        themeResults,
+        commandResults,
+        sessionResults: results,
+      }),
+    [view, workspaceResults, languageResults, themeResults, mode, commandResults, results],
+  );
 
   const foundIndex = activeKey === null ? -1 : entries.findIndex((entry) => entry.key === activeKey);
   const activeIndex = entries.length === 0 ? -1 : foundIndex >= 0 ? foundIndex : 0;
   const hasSessionQuery = query !== '';
-  const pickerCopy = view === 'search' ? undefined : PICKER_COPY[view];
-  const pickerChoices =
-    view === 'workspaces'
-      ? workspaceResults
-      : view === 'languages'
-        ? languageResults
-        : view === 'themes'
-          ? themeResults
-          : [];
-  const showContent = view !== 'search' || mode === 'commands' || hasSessionQuery;
-  const loading = view === 'search' && mode === 'sessions' && search.state.status === 'loading';
-  const tone =
-    pickerCopy !== undefined
-      ? pickerChoices.length === 0
-        ? 'warning'
-        : 'muted'
-      : mode === 'commands'
-        ? commandResults.length === 0
-          ? 'warning'
-          : 'muted'
-        : statusTone(search.state, results.items.length > 0);
-  const status =
-    pickerCopy !== undefined
-      ? pickerChoices.length === 0
-        ? t(pickerCopy.empty)
-        : ''
-      : mode === 'commands'
-        ? commandResults.length === 0
-          ? t('statusNoCommands')
-          : ''
-        : hasSessionQuery
-          ? statusText(search.state, results.items.length, results.hasMore, t)
-          : '';
-  const searchAriaLabel =
-    pickerCopy !== undefined
-      ? t(pickerCopy.searchLabel)
-      : mode === 'commands'
-        ? t('searchCommandsLabel')
-        : t('searchLabel');
-  const inputPlaceholder =
-    pickerCopy !== undefined
-      ? t(pickerCopy.placeholder)
-      : mode === 'commands'
-        ? t('placeholderCommands')
-        : t('placeholder');
-  const resultsAriaLabel =
-    pickerCopy !== undefined
-      ? t(pickerCopy.resultsLabel)
-      : mode === 'commands'
-        ? t('commandResultsLabel')
-        : t('resultsLabel');
+  const {
+    showContent,
+    loading,
+    tone,
+    status,
+    searchLabel: searchAriaLabel,
+    placeholder: inputPlaceholder,
+    resultsLabel: resultsAriaLabel,
+  } = describePaletteView({
+    view,
+    mode,
+    hasSessionQuery,
+    searchState: search.state,
+    sessionResultCount: results.items.length,
+    sessionHasMore: results.hasMore,
+    entryCount: entries.length,
+    t,
+  });
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -406,6 +257,10 @@ function PaletteDialog({
     setActiveKey(key);
   }, []);
 
+  const setActiveOptionRef = useCallback((node: HTMLDivElement | null): void => {
+    activeRef.current = node;
+  }, []);
+
   const openPicker = useCallback(
     (nextView: PickerView): void => {
       setView(nextView);
@@ -420,7 +275,7 @@ function PaletteDialog({
   );
 
   const activate = useCallback(
-    (entry: Entry | undefined): void => {
+    (entry: PaletteEntry | undefined): void => {
       if (entry === undefined) return;
       if (entry.kind === 'command') {
         if (!entry.command.canRun()) return;
@@ -606,7 +461,7 @@ function PaletteDialog({
           aria-expanded={entries.length > 0}
           aria-autocomplete="list"
           aria-controls={listId}
-          aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+          aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
           placeholder={inputPlaceholder}
           value={rawQuery}
           spellCheck={false}
@@ -642,216 +497,20 @@ function PaletteDialog({
         </div>
       ) : (
         <div className={styles.body} ref={bodyRef} onScroll={onBodyScroll}>
-          {entries.length > 0 && (
-            <div id={listId} className={styles.list} role="listbox" aria-label={resultsAriaLabel}>
-              {entries.map((entry, position) => {
-                const active = position === activeIndex;
-                if (entry.kind === 'command') {
-                  const command = entry.command;
-                  const shortcut = command.shortcutId === undefined ? undefined : shortcutsById.get(command.shortcutId);
-                  const shortcutKeys = shortcut !== undefined && shortcut.keys.length > 0 ? shortcut.keys : undefined;
-                  const accessibilityLabel = [command.title, ...(command.current ? [t('currentView')] : [])].join(
-                    ' — ',
-                  );
-                  return (
-                    <div
-                      key={entry.key}
-                      id={optionId(position)}
-                      ref={
-                        active
-                          ? (node) => {
-                              activeRef.current = node;
-                            }
-                          : undefined
-                      }
-                      role="option"
-                      aria-selected={active}
-                      aria-label={accessibilityLabel}
-                      aria-keyshortcuts={shortcutKeys === undefined ? undefined : shortcut?.aria}
-                      className={styles.row}
-                      data-active={active ? 'true' : undefined}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                      }}
-                      onMouseMove={() => {
-                        setActive(entry.key);
-                      }}
-                      onClick={() => {
-                        activate(entry);
-                      }}
-                    >
-                      <span className={styles.rowContent}>
-                        <span className={styles.rowTitle}>
-                          <Segments segments={metadataSegments(command.title, commandQuery)} />
-                        </span>
-                        {command.current && (
-                          <span className={styles.rowMeta}>
-                            <span className={styles.currentView}>{t('currentView')}</span>
-                          </span>
-                        )}
-                      </span>
-                      {shortcutKeys !== undefined && (
-                        <span className={styles.rowShortcut} aria-hidden="true">
-                          <ShortcutKeys keys={shortcutKeys} />
-                        </span>
-                      )}
-                    </div>
-                  );
-                }
-                if (entry.kind === 'workspace') {
-                  const workspace = entry.workspace;
-                  const accessibilityLabel = [workspace.title, ...(workspace.path !== '' ? [workspace.path] : [])].join(
-                    ' — ',
-                  );
-                  return (
-                    <div
-                      key={entry.key}
-                      id={optionId(position)}
-                      ref={
-                        active
-                          ? (node) => {
-                              activeRef.current = node;
-                            }
-                          : undefined
-                      }
-                      role="option"
-                      aria-selected={active}
-                      aria-label={accessibilityLabel}
-                      className={styles.row}
-                      data-active={active ? 'true' : undefined}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                      }}
-                      onMouseMove={() => {
-                        setActive(entry.key);
-                      }}
-                      onClick={() => {
-                        activate(entry);
-                      }}
-                    >
-                      <span className={styles.rowContent}>
-                        <span className={styles.rowTitle}>
-                          <Segments segments={metadataSegments(workspace.title, pickerQuery)} />
-                        </span>
-                        {workspace.path !== '' && (
-                          <span className={styles.rowMeta}>
-                            <span className={styles.workspace}>
-                              <Segments segments={metadataSegments(workspace.path, pickerQuery)} />
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  );
-                }
-                if (entry.kind === 'preference') {
-                  const choice = entry.choice;
-                  const accessibilityLabel = [choice.label, ...(choice.active ? [t('currentPreference')] : [])].join(
-                    ' — ',
-                  );
-                  return (
-                    <div
-                      key={entry.key}
-                      id={optionId(position)}
-                      ref={
-                        active
-                          ? (node) => {
-                              activeRef.current = node;
-                            }
-                          : undefined
-                      }
-                      role="option"
-                      aria-selected={active}
-                      aria-label={accessibilityLabel}
-                      className={styles.row}
-                      data-active={active ? 'true' : undefined}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                      }}
-                      onMouseMove={() => {
-                        setActive(entry.key);
-                      }}
-                      onClick={() => {
-                        activate(entry);
-                      }}
-                    >
-                      <span className={styles.rowContent}>
-                        <span className={styles.rowTitle}>
-                          <Segments segments={metadataSegments(choice.label, pickerQuery)} />
-                        </span>
-                        {choice.active && <span className={styles.rowMeta}>{t('currentPreference')}</span>}
-                      </span>
-                    </div>
-                  );
-                }
-                const result = entry.result;
-                const title = result.title || t('untitled');
-                const workspace = result.workspace || t('noWorkspace');
-                const hasSnippet =
-                  result.field !== undefined &&
-                  result.field !== 'title' &&
-                  result.snippet !== undefined &&
-                  result.snippet !== '';
-                const accessibilityLabel = [title, workspace, ...(hasSnippet ? [result.snippet as string] : [])].join(
-                  ' — ',
-                );
-                return (
-                  <div
-                    key={entry.key}
-                    id={optionId(position)}
-                    ref={
-                      active
-                        ? (node) => {
-                            activeRef.current = node;
-                          }
-                        : undefined
-                    }
-                    role="option"
-                    aria-selected={active}
-                    aria-label={accessibilityLabel}
-                    className={styles.row}
-                    data-active={active ? 'true' : undefined}
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                    }}
-                    onMouseMove={() => {
-                      setActive(entry.key);
-                    }}
-                    onClick={() => {
-                      activate(entry);
-                    }}
-                  >
-                    <span className={styles.rowContent}>
-                      <span className={styles.rowTitle}>
-                        <Segments segments={metadataSegments(title, query)} />
-                      </span>
-                      <span className={styles.rowMeta}>
-                        <span className={styles.workspace}>
-                          <Segments segments={metadataSegments(workspace, query)} />
-                        </span>
-                        {hasSnippet && (
-                          <>
-                            <span className={styles.metaDot} aria-hidden="true">
-                              ·
-                            </span>
-                            <span className={styles.snippet}>
-                              <Segments
-                                segments={snippetSegments(
-                                  result.snippet as string,
-                                  result.highlights ?? [],
-                                  result.field as NonNullable<SessionSearchResult['field']>,
-                                )}
-                              />
-                            </span>
-                          </>
-                        )}
-                      </span>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <PaletteResultList
+            entries={entries}
+            activeIndex={activeIndex}
+            activeOptionRef={setActiveOptionRef}
+            listId={listId}
+            resultsLabel={resultsAriaLabel}
+            query={query}
+            commandQuery={commandQuery}
+            pickerQuery={pickerQuery}
+            shortcutsById={shortcutsById}
+            onActivate={activate}
+            onHover={setActive}
+            t={t}
+          />
           {loading && entries.length === 0 && <SkeletonRows />}
         </div>
       )}

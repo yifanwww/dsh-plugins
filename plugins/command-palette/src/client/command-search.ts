@@ -1,5 +1,5 @@
 /** Local ranking for palette commands; see `query-match.ts` for matching rules. */
-import type { PaletteCommand } from './command-registry.js';
+import type { PaletteCommand } from './command-contracts.js';
 import { bestTokenTier, queryTokens } from './query-match.js';
 
 interface CommandMatch {

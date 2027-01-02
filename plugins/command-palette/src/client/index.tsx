@@ -6,15 +6,15 @@
  * palette-owned actions share the overlay and input.
  */
 import type { ComponentType } from 'react';
-import {
-  CommandRegistry,
-  type SettingsNavigationService,
-  type SidebarPanelRegistration,
-  type SidebarRightService,
-  type SidebarRightTabsService,
-  type ThemeService,
-  type WorkspacesService,
-} from './command-registry.js';
+import { CommandRegistry } from './command-registry.js';
+import type {
+  SettingsNavigationService,
+  SidebarPanelRegistration,
+  SidebarRightService,
+  SidebarRightTabsService,
+  ThemeService,
+  WorkspacesService,
+} from './command-contracts.js';
 import {
   CommandPaletteOverlay,
   type CommandPaletteOverlayInjected,
