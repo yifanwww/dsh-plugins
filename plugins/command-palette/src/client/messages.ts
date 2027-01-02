@@ -7,8 +7,10 @@ export type PaletteMessageKey =
   | 'title'
   | 'searchLabel'
   | 'searchCommandsLabel'
+  | 'searchWorkspacesLabel'
   | 'placeholder'
   | 'placeholderCommands'
+  | 'placeholderWorkspaces'
   | 'emptyHint'
   | 'statusLoading'
   | 'statusUnavailable'
@@ -17,12 +19,14 @@ export type PaletteMessageKey =
   | 'statusError'
   | 'statusNoMatches'
   | 'statusNoCommands'
+  | 'statusNoWorkspaces'
   | 'untitled'
   | 'noWorkspace'
   | 'defaultWorkspace'
   | 'close'
   | 'resultsLabel'
   | 'commandResultsLabel'
+  | 'workspaceResultsLabel'
   | 'goToPanel'
   | 'goToSettings'
   | 'settingsDestination'
@@ -46,8 +50,10 @@ export const en: Record<PaletteMessageKey, string> = {
   title: 'Command palette',
   searchLabel: 'Search sessions',
   searchCommandsLabel: 'Search commands',
+  searchWorkspacesLabel: 'Search workspaces',
   placeholder: 'Search sessions by title, workspace, ID or message content',
   placeholderCommands: 'Search commands, views and actions',
+  placeholderWorkspaces: 'Select a workspace',
   emptyHint: 'Type to search session titles, workspaces, IDs, and message content.',
   statusLoading: 'Searching sessions…',
   statusUnavailable: 'Message search is unavailable. Showing title, workspace and ID matches only.',
@@ -56,17 +62,19 @@ export const en: Record<PaletteMessageKey, string> = {
   statusError: 'Message search failed. Showing available metadata matches only.',
   statusNoMatches: 'No sessions found.',
   statusNoCommands: 'No commands found.',
+  statusNoWorkspaces: 'No workspaces found.',
   untitled: 'Untitled',
   noWorkspace: 'No workspace',
   defaultWorkspace: 'Default workspace',
   close: 'Close command palette',
   resultsLabel: 'Session results',
   commandResultsLabel: 'Command results',
+  workspaceResultsLabel: 'Workspace results',
   goToPanel: 'Go to {name}',
   goToSettings: 'Go to Settings',
   settingsDestination: 'Settings',
   newSession: 'New session',
-  newSessionInWorkspace: 'New session in {workspace}',
+  newSessionInWorkspace: 'New session in workspace',
   addWorkspace: 'Add workspace',
   toggleLeftSidebar: 'Toggle left sidebar',
   toggleRightSidebar: 'Toggle right sidebar',
@@ -86,8 +94,10 @@ export const zh: Record<PaletteMessageKey, string> = {
   title: '命令面板',
   searchLabel: '搜索会话',
   searchCommandsLabel: '搜索命令',
+  searchWorkspacesLabel: '搜索工作区',
   placeholder: '按标题、工作区、ID 或消息内容搜索会话',
   placeholderCommands: '搜索命令、视图和操作',
+  placeholderWorkspaces: '选择工作区',
   emptyHint: '输入关键词搜索会话标题、工作区、ID 和消息内容。',
   statusLoading: '正在搜索会话…',
   statusUnavailable: '消息全文搜索不可用，仅显示标题、工作区和 ID 匹配结果。',
@@ -96,17 +106,19 @@ export const zh: Record<PaletteMessageKey, string> = {
   statusError: '消息搜索失败，仅显示可用的元数据匹配结果。',
   statusNoMatches: '未找到会话。',
   statusNoCommands: '未找到命令。',
+  statusNoWorkspaces: '未找到工作区。',
   untitled: '未命名',
   noWorkspace: '无工作区',
   defaultWorkspace: '默认工作区',
   close: '关闭命令面板',
   resultsLabel: '会话结果',
   commandResultsLabel: '命令结果',
+  workspaceResultsLabel: '工作区结果',
   goToPanel: '前往 {name}',
   goToSettings: '前往设置',
   settingsDestination: '设置',
   newSession: '新建会话',
-  newSessionInWorkspace: '在“{workspace}”中新建会话',
+  newSessionInWorkspace: '在工作区中新建会话',
   addWorkspace: '添加工作区',
   toggleLeftSidebar: '展开／收起左侧栏',
   toggleRightSidebar: '展开／收起右侧栏',

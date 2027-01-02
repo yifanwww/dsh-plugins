@@ -153,9 +153,8 @@ export function apply(ctx: ClientContext): void {
     selectPanel: (panelId) => {
       ctx.layout.selectPanel(panelId);
     },
-    newSession: (workspaceId) => {
-      if (workspaceId === undefined) ctx.uiWorkspace.startSession();
-      else ctx.uiWorkspace.startSession(workspaceId);
+    newSession: () => {
+      ctx.uiWorkspace.startSession();
     },
     readWorkspaces: () => {
       const workspaces = ctx.get('workspaces');
@@ -254,6 +253,9 @@ export function apply(ctx: ClientContext): void {
           workspaceAdd,
           openSession: (sessionId) => {
             uiWorkspace.openSession(sessionId);
+          },
+          startSession: (workspaceId) => {
+            uiWorkspace.startSession(workspaceId);
           },
         }),
       },

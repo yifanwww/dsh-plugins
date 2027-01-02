@@ -26,6 +26,11 @@ import type {
 } from './types.js';
 import { useSessionSearch } from './use-session-search.js';
 import type { WorkspaceAddController } from './workspace-add.js';
+import {
+  buildWorkspacePickerChoices,
+  filterWorkspacePickerChoices,
+  type WorkspacePickerChoice,
+} from './workspace-picker.js';
 import styles from './CommandPaletteOverlay.module.css';
 
 export interface DirectoryFlowOwnerProps {
@@ -49,6 +54,7 @@ export interface CommandPaletteOverlayInjected {
   readonly shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>;
   readonly workspaceAdd: WorkspaceAddController;
   readonly openSession: (sessionId: SessionId) => void;
+  readonly startSession: (workspaceId: string) => void;
 }
 
 export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjected {
@@ -60,7 +66,10 @@ export interface CommandPaletteOverlayProps extends CommandPaletteOverlayInjecte
 
 type Entry =
   | { readonly key: string; readonly kind: 'session'; readonly result: SessionSearchResult }
-  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand };
+  | { readonly key: string; readonly kind: 'command'; readonly command: PaletteCommand }
+  | { readonly key: string; readonly kind: 'workspace'; readonly workspace: WorkspacePickerChoice };
+
+type PaletteView = 'search' | 'workspaces';
 
 function Segments({ segments }: { readonly segments: readonly TextSegment[] }): ReactNode {
   return (
@@ -120,6 +129,7 @@ function PaletteDialog({
   commands: commandRegistry,
   shortcuts: shortcutCatalog,
   openSession,
+  startSession,
   useSessions,
   useWorkspaces,
   t,
@@ -141,9 +151,11 @@ function PaletteDialog({
   );
   const [rawQuery, setRawQuery] = useState(initialInput);
   const [mode, setMode] = useState<PaletteMode>(() => paletteModeForInput(initialInput));
+  const [view, setView] = useState<PaletteView>('search');
   const [commandQuery, setCommandQuery] = useState(() =>
     paletteModeForInput(initialInput) === 'commands' ? initialInput.slice(COMMAND_PREFIX.length) : '',
   );
+  const [workspaceQuery, setWorkspaceQuery] = useState('');
   const [composing, setComposing] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeRef = useRef<HTMLElement | null>(null);
@@ -175,11 +187,26 @@ function PaletteDialog({
     () => filterCommands(registeredCommands, commandQuery),
     [registeredCommands, commandQuery],
   );
+  const workspaceChoices = useMemo(
+    () => buildWorkspacePickerChoices(workspaceSnapshot.items, defaultWorkspaceLabel),
+    [workspaceSnapshot.items, defaultWorkspaceLabel],
+  );
+  const workspaceResults = useMemo(
+    () => (view === 'workspaces' ? filterWorkspacePickerChoices(workspaceChoices, workspaceQuery) : []),
+    [view, workspaceChoices, workspaceQuery],
+  );
   const shortcutsById = useMemo(
     () => new Map(registeredShortcuts.map((shortcut) => [shortcut.id, shortcut])),
     [registeredShortcuts],
   );
   const entries = useMemo<readonly Entry[]>(() => {
+    if (view === 'workspaces') {
+      return workspaceResults.map((workspace) => ({
+        key: `workspace:${workspace.workspaceId}`,
+        kind: 'workspace',
+        workspace,
+      }));
+    }
     if (mode === 'commands') {
       return commandResults.map((command) => ({
         key: `command:${command.id}`,
@@ -193,32 +220,58 @@ function PaletteDialog({
       result,
     }));
     return sessionEntries;
-  }, [mode, commandResults, results]);
+  }, [view, workspaceResults, mode, commandResults, results]);
 
   const foundIndex = activeKey === null ? -1 : entries.findIndex((entry) => entry.key === activeKey);
   const activeIndex = entries.length === 0 ? -1 : foundIndex >= 0 ? foundIndex : 0;
   const hasSessionQuery = query !== '';
-  const showContent = mode === 'commands' || hasSessionQuery;
-  const loading = mode === 'sessions' && search.state.status === 'loading';
+  const showContent = view === 'workspaces' || mode === 'commands' || hasSessionQuery;
+  const loading = view === 'search' && mode === 'sessions' && search.state.status === 'loading';
   const tone =
-    mode === 'commands'
-      ? commandResults.length === 0
+    view === 'workspaces'
+      ? workspaceResults.length === 0
         ? 'warning'
         : 'muted'
-      : statusTone(search.state, results.items.length > 0);
+      : mode === 'commands'
+        ? commandResults.length === 0
+          ? 'warning'
+          : 'muted'
+        : statusTone(search.state, results.items.length > 0);
   const status =
-    mode === 'commands'
-      ? commandResults.length === 0
-        ? t('statusNoCommands')
+    view === 'workspaces'
+      ? workspaceResults.length === 0
+        ? t('statusNoWorkspaces')
         : ''
-      : hasSessionQuery
-        ? statusText(search.state, results.items.length, results.hasMore, t)
-        : '';
+      : mode === 'commands'
+        ? commandResults.length === 0
+          ? t('statusNoCommands')
+          : ''
+        : hasSessionQuery
+          ? statusText(search.state, results.items.length, results.hasMore, t)
+          : '';
+  const searchAriaLabel =
+    view === 'workspaces'
+      ? t('searchWorkspacesLabel')
+      : mode === 'commands'
+        ? t('searchCommandsLabel')
+        : t('searchLabel');
+  const inputPlaceholder =
+    view === 'workspaces'
+      ? t('placeholderWorkspaces')
+      : mode === 'commands'
+        ? t('placeholderCommands')
+        : t('placeholder');
+  const resultsAriaLabel =
+    view === 'workspaces'
+      ? t('workspaceResultsLabel')
+      : mode === 'commands'
+        ? t('commandResultsLabel')
+        : t('resultsLabel');
 
   useEffect(() => {
     const body = bodyRef.current;
     if (body !== null) body.scrollTop = 0;
-  }, [rawQuery]);
+  }, [rawQuery, view]);
 
   useEffect(() => {
     const active = activeRef.current;
@@ -231,25 +284,50 @@ function PaletteDialog({
     setActiveKey(key);
   }, []);
 
+  const openWorkspacePicker = useCallback((): void => {
+    setView('workspaces');
+    setRawQuery('');
+    setCommandQuery('');
+    setWorkspaceQuery('');
+    setActiveKey(null);
+    setComposing(false);
+    search.setQuery('');
+  }, [search]);
+
   const activate = useCallback(
     (entry: Entry | undefined): void => {
       if (entry === undefined) return;
       if (entry.kind === 'command') {
         if (!entry.command.canRun()) return;
+        if (entry.command.followUp === 'workspacePicker') {
+          openWorkspacePicker();
+          return;
+        }
         palette.close();
         entry.command.run();
+        return;
+      }
+      if (entry.kind === 'workspace') {
+        const workspaceId = entry.workspace.workspaceId;
+        if (!workspaceSnapshot.items.some((workspace) => workspace.workspaceId === workspaceId)) return;
+        palette.close();
+        try {
+          startSession(workspaceId);
+        } catch {
+          // The workspace navigation service can disappear between activation and run.
+        }
         return;
       }
       palette.close();
       openSession(entry.result.id);
     },
-    [openSession, palette, search],
+    [openSession, openWorkspacePicker, palette, startSession, workspaceSnapshot.items],
   );
 
   const loadMoreAtEnd = useCallback((): void => {
-    if (mode !== 'sessions' || !results.hasMore || search.state.status === 'loading') return;
+    if (view !== 'search' || mode !== 'sessions' || !results.hasMore || search.state.status === 'loading') return;
     search.loadMore();
-  }, [mode, results.hasMore, search]);
+  }, [view, mode, results.hasMore, search]);
 
   const onBodyScroll = (): void => {
     const body = bodyRef.current;
@@ -273,18 +351,29 @@ function PaletteDialog({
     [palette, search],
   );
 
+  const applyWorkspaceQuery = useCallback((value: string): void => {
+    const sanitized = sanitizeSearchQuery(value);
+    setRawQuery(sanitized);
+    setWorkspaceQuery(sanitized);
+    setActiveKey(null);
+  }, []);
+
   useEffect(() => {
     if (requestIdRef.current === requestId) return;
     requestIdRef.current = requestId;
+    setView('search');
+    setWorkspaceQuery('');
     applyQuery(initialInput);
   }, [applyQuery, initialInput, requestId]);
 
   const onInputChange = (value: string): void => {
+    const sanitized = sanitizeSearchQuery(value);
     if (composing) {
-      setRawQuery(sanitizeSearchQuery(value));
+      setRawQuery(sanitized);
       return;
     }
-    applyQuery(value);
+    if (view === 'workspaces') applyWorkspaceQuery(value);
+    else applyQuery(value);
   };
 
   const onCompositionStart = (): void => {
@@ -293,7 +382,8 @@ function PaletteDialog({
 
   const onCompositionEnd = (event: ReactCompositionEvent<HTMLInputElement>): void => {
     setComposing(false);
-    applyQuery(event.currentTarget.value);
+    if (view === 'workspaces') applyWorkspaceQuery(event.currentTarget.value);
+    else applyQuery(event.currentTarget.value);
   };
 
   const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
@@ -351,12 +441,12 @@ function PaletteDialog({
           className={styles.input}
           type="text"
           role="combobox"
-          aria-label={mode === 'commands' ? t('searchCommandsLabel') : t('searchLabel')}
+          aria-label={searchAriaLabel}
           aria-expanded={entries.length > 0}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          placeholder={mode === 'commands' ? t('placeholderCommands') : t('placeholder')}
+          placeholder={inputPlaceholder}
           value={rawQuery}
           spellCheck={false}
           autoComplete="off"
@@ -392,12 +482,7 @@ function PaletteDialog({
       ) : (
         <div className={styles.body} ref={bodyRef} onScroll={onBodyScroll}>
           {entries.length > 0 && (
-            <div
-              id={listId}
-              className={styles.list}
-              role="listbox"
-              aria-label={mode === 'commands' ? t('commandResultsLabel') : t('resultsLabel')}
-            >
+            <div id={listId} className={styles.list} role="listbox" aria-label={resultsAriaLabel}>
               {entries.map((entry, position) => {
                 const active = position === activeIndex;
                 if (entry.kind === 'command') {
@@ -449,6 +534,52 @@ function PaletteDialog({
                           <ShortcutKeys keys={shortcutKeys} />
                         </span>
                       )}
+                    </div>
+                  );
+                }
+                if (entry.kind === 'workspace') {
+                  const workspace = entry.workspace;
+                  const accessibilityLabel = [workspace.title, ...(workspace.path !== '' ? [workspace.path] : [])].join(
+                    ' — ',
+                  );
+                  return (
+                    <div
+                      key={entry.key}
+                      id={optionId(position)}
+                      ref={
+                        active
+                          ? (node) => {
+                              activeRef.current = node;
+                            }
+                          : undefined
+                      }
+                      role="option"
+                      aria-selected={active}
+                      aria-label={accessibilityLabel}
+                      className={styles.row}
+                      data-active={active ? 'true' : undefined}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                      }}
+                      onMouseMove={() => {
+                        setActive(entry.key);
+                      }}
+                      onClick={() => {
+                        activate(entry);
+                      }}
+                    >
+                      <span className={styles.rowContent}>
+                        <span className={styles.rowTitle}>
+                          <Segments segments={metadataSegments(workspace.title, workspaceQuery)} />
+                        </span>
+                        {workspace.path !== '' && (
+                          <span className={styles.rowMeta}>
+                            <span className={styles.workspace}>
+                              <Segments segments={metadataSegments(workspace.path, workspaceQuery)} />
+                            </span>
+                          </span>
+                        )}
+                      </span>
                     </div>
                   );
                 }

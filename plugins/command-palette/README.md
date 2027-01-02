@@ -4,7 +4,7 @@ Search sessions and jump to views from a keyboard palette with Desktop `Ctrl+Shi
 (`Cmd+Shift+K` on macOS) for session search and `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS)
 for command search. The palette is in private development: session search, **Go to**
 commands generated from current sidebar views, **Go to Settings**, and the **New session**,
-**New session in {workspace}**, **Add workspace**, **Toggle left sidebar** and **Toggle right
+**New session in workspace**, **Add workspace**, **Toggle left sidebar** and **Toggle right
 sidebar** actions are implemented.
 
 ## Install
@@ -41,20 +41,22 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
   including unpinned panels and panels added by other plugins, plus **Go to Settings** when
   Settings navigation is available. The list updates while the palette is open, marks the
   current view, and filters and ranks destinations locally without contacting the Host.
-- Includes palette actions for **New session**, **New session in {workspace}**, **Add
+- Includes palette actions for **New session**, **New session in workspace**, **Add
   workspace**, **Toggle left sidebar** and **Toggle right sidebar**. New session opens a new
   Session in the current Workspace, inheriting dsh's current-then-recent Workspace fallback.
-  **New session in {workspace}** lists every registered Workspace, follows additions, renames
-  and removals, and starts its Session in that specific Workspace; workspace names, paths and
-  IDs are searchable. Workspaces sharing a display name show a distinguishing path suffix, or
-  their Workspace ID when their paths also match. Add workspace drives the existing directory
-  flow, then opens a new Session in the added or reused Workspace. Toggle left sidebar uses
+  **New session in workspace** keeps the same palette open and replaces its content with a
+  workspace picker; selecting a Workspace starts its Session there. The picker lists every
+  registered Workspace, follows additions, renames and removals, and filters locally by
+  workspace name, path and ID. Workspaces sharing a display name show a distinguishing path
+  suffix, or their Workspace ID when their paths also match. Escape or an outside press closes
+  the whole palette from the picker, with no back step. Add workspace drives the existing
+  directory flow, then opens a new Session in the added or reused Workspace. Toggle left sidebar uses
   the layout service. Toggle right sidebar appears whenever a session is on screen, including
   a blank new session, and is absent on the no-session hero screen.
 - Shows the current shortcut keys on commands that have a corresponding dsh shortcut: **Go to
   Settings**, **New session**, **Add workspace**, **Toggle left sidebar** and **Toggle right
   sidebar**. The display follows live changes from **Settings → Keyboard shortcuts**; commands
-  without a corresponding shortcut, such as **New session in {workspace}**, show none.
+  without a corresponding shortcut, such as **New session in workspace**, show none.
 - Keeps keyboard focus in the search field: arrows move across rows, Enter opens the
   highlighted session, navigates to the highlighted view or Settings, or runs the
   highlighted action; Escape or an outside press closes the palette and restores focus. IME
@@ -71,9 +73,11 @@ To uninstall, use **Plugins** on Desktop or run `dsh plugin remove @dshai/comman
    keyboard, to load additional rows automatically.
 5. For command search, press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS Desktop), or type a
    leading `>` into session search. Type part of a view name, `settings`, `new session`, a
-   workspace name or path, `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and
-   `Enter`, or click a row, to close the palette and navigate or run the action. Select **New
-   session** for the current Workspace or **New session in {workspace}** for a specific one.
+   `workspace`, `add workspace`, or `toggle left/right sidebar`; use `↑`/`↓` and `Enter`, or
+   click a row, to close the palette and navigate or run the action. Select **New session** for
+   the current Workspace or **New session in workspace** to open a workspace picker in the same
+   palette. Type to filter the workspace picker by name, path or ID, then press `Enter` or click
+   a Workspace to start its Session; `Escape` or an outside press closes the whole palette.
    Commands with a corresponding dsh shortcut show its current keys on the right. Typing or
    deleting the leading `>` switches modes and keeps the remaining query text.
 
@@ -102,7 +106,9 @@ palette** in **Settings → Keyboard shortcuts**.
 The implementation lives under `src/client/`: local matching and result merging in
 `session-search.ts`, the Host stream state machine in `search-controller.ts`, the private
 command registry in `command-registry.ts`, command ranking in `command-search.ts`,
-workspace-add state in `workspace-add.ts`, and the overlay in `CommandPaletteOverlay.tsx`.
+shared local text scoring in `query-match.ts`, workspace picker choices and filtering in
+`workspace-picker.ts`, workspace-add state in `workspace-add.ts`, and the overlay in
+`CommandPaletteOverlay.tsx`.
 Run these commands from the
 [workspace root](../../docs/development.md).
 

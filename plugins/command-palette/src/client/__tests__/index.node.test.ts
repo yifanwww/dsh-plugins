@@ -26,8 +26,9 @@ interface RegisteredCommand {
   title: string;
   kind: string;
   current: boolean;
+  followUp?: string;
   canRun(): boolean;
-  run(): void;
+  run?(): void;
 }
 
 describe('command palette client wiring', () => {
@@ -201,6 +202,7 @@ describe('command palette client wiring', () => {
             picked(path: string): void;
           };
           openSession(id: string): void;
+          startSession(workspaceId: string): void;
         };
       };
       component: unknown;
@@ -220,7 +222,7 @@ describe('command palette client wiring', () => {
       'Go to Git History',
       'Go to Settings',
       'New session',
-      'New session in Alpha',
+      'New session in workspace',
       'Add workspace',
       'Toggle left sidebar',
       'Toggle right sidebar',
@@ -237,32 +239,44 @@ describe('command palette client wiring', () => {
     ]);
     expect(commands.map((command) => command.current)).toEqual([true, false, false, false, false, false, false, false]);
     expect(commands[0]?.canRun()).toBe(true);
-    commands[0]?.run();
+    commands[0]?.run?.();
     expect(selectPanel).toHaveBeenCalledWith('plugins');
-    commands[2]?.run();
+    commands[2]?.run?.();
     expect(openSettings).toHaveBeenCalledWith({ section: 'general' });
-    commands[3]?.run();
+    commands[3]?.run?.();
     expect(startSession).toHaveBeenCalledTimes(1);
     expect(startSession).toHaveBeenLastCalledWith();
-    commands[4]?.run();
-    expect(startSession).toHaveBeenCalledTimes(2);
-    expect(startSession).toHaveBeenLastCalledWith('ws-alpha');
+    expect(commands[4]).toMatchObject({
+      id: 'action:newSessionInWorkspace',
+      title: 'New session in workspace',
+      followUp: 'workspacePicker',
+    });
+    expect(commands[4]?.canRun()).toBe(true);
     expect(commands[5]?.canRun()).toBe(true);
-    commands[5]?.run();
+    commands[5]?.run?.();
     expect(injected.workspaceAdd.getSnapshot().open).toBe(true);
     injected.workspaceAdd.picked('/work/project');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(createWorkspace).toHaveBeenCalledWith({ path: '/work/project' });
     expect(startSession).toHaveBeenLastCalledWith('workspace-1', { clearPreviousDraft: false });
-    commands[6]?.run();
+    commands[6]?.run?.();
     expect(toggleSidebar).toHaveBeenCalledTimes(1);
     expect(commands[7]?.canRun()).toBe(true);
-    commands[7]?.run();
+    commands[7]?.run?.();
     expect(toggleExpanded).toHaveBeenCalledTimes(1);
+    injected.startSession('ws-alpha');
+    expect(startSession).toHaveBeenLastCalledWith('ws-alpha');
 
     workspaceItems = [...workspaceItems, { workspaceId: 'ws-beta', title: 'Beta', path: '/work/beta' }];
     for (const listener of workspaceListeners) listener();
-    expect(injected.commands.getSnapshot().map((command) => command.title)).toContain('New session in Beta');
+    expect(
+      injected.commands.getSnapshot().filter((command) => command.id === 'action:newSessionInWorkspace'),
+    ).toHaveLength(1);
+    workspaceItems = [];
+    for (const listener of workspaceListeners) listener();
+    expect(
+      injected.commands.getSnapshot().filter((command) => command.id === 'action:newSessionInWorkspace'),
+    ).toHaveLength(0);
 
     injected.openSession('session-1');
     expect(openSession).toHaveBeenCalledWith('session-1');

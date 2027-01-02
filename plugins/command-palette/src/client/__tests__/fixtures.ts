@@ -1,4 +1,4 @@
-import type { PaletteCommand } from '../command-registry.js';
+import type { PaletteCommand, PaletteCommandBase } from '../command-registry.js';
 import type {
   ObservableSnapshot,
   SessionListState,
@@ -148,16 +148,27 @@ export function makeWorkspaceSnapshot(
   };
 }
 
-export function makeCommand(overrides: Partial<PaletteCommand> & Pick<PaletteCommand, 'id' | 'title'>): PaletteCommand {
-  return {
-    target: overrides.title,
-    keywords: [],
-    kind: 'navigate',
-    current: false,
-    canRun: () => true,
-    run: () => {},
-    ...overrides,
+export type CommandOverrides = Partial<PaletteCommandBase> &
+  Pick<PaletteCommandBase, 'id' | 'title'> & {
+    readonly followUp?: 'workspacePicker';
+    readonly run?: () => void;
   };
+
+export function makeCommand(overrides: CommandOverrides): PaletteCommand {
+  const common: PaletteCommandBase = {
+    id: overrides.id,
+    title: overrides.title,
+    target: overrides.target ?? overrides.title,
+    keywords: overrides.keywords ?? [],
+    kind: overrides.kind ?? 'navigate',
+    current: overrides.current ?? false,
+    canRun: overrides.canRun ?? (() => true),
+    ...(overrides.shortcutId === undefined ? {} : { shortcutId: overrides.shortcutId }),
+  };
+  if (overrides.followUp === 'workspacePicker') {
+    return { ...common, followUp: 'workspacePicker' };
+  }
+  return { ...common, run: overrides.run ?? (() => {}) };
 }
 
 export interface MutableCommands extends ObservableSnapshot<readonly PaletteCommand[]> {

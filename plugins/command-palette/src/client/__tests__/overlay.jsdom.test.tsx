@@ -26,6 +26,7 @@ const t: PaletteTranslate = (key, params = {}) =>
 
 let palette: PaletteController;
 let openSession: ReturnType<typeof vi.fn<(sessionId: string) => void>>;
+let startSession: ReturnType<typeof vi.fn<(workspaceId: string) => void>>;
 
 function props(
   sessions: CommandPaletteOverlayProps['sessions'],
@@ -47,6 +48,7 @@ function props(
     workspaceAdd,
     renderFactorySlot,
     openSession,
+    startSession,
     useSessions: (selector) => selector(sessionList),
     useWorkspaces: (selector) => selector(workspaceSnapshot),
     t,
@@ -72,6 +74,34 @@ function fixtureData(): {
   return { sessionList, workspaceSnapshot };
 }
 
+function workspacePickerCommands(runNewSession: () => void = vi.fn()) {
+  return makeCommandsObservable([
+    makeCommand({
+      id: 'action:newSession',
+      title: 'New session',
+      target: 'New session',
+      keywords: ['new session'],
+      kind: 'action',
+      run: runNewSession,
+    }),
+    makeCommand({
+      id: 'action:newSessionInWorkspace',
+      title: 'New session in workspace',
+      target: 'New session in workspace',
+      keywords: ['new session', 'workspace', 'select workspace'],
+      kind: 'action',
+      followUp: 'workspacePicker',
+    }),
+  ]);
+}
+
+function openWorkspacePickerFromCommands(input: HTMLElement): void {
+  fireEvent.change(input, { target: { value: '>workspace' } });
+  expect(screen.getByRole('option', { name: 'New session in workspace' })).toBeTruthy();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(palette.getSnapshot().open).toBe(true);
+}
+
 async function flush(): Promise<void> {
   await act(async () => {
     await Promise.resolve();
@@ -89,6 +119,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   palette = new PaletteController();
   openSession = vi.fn<(sessionId: string) => void>();
+  startSession = vi.fn<(workspaceId: string) => void>();
 });
 
 afterEach(() => {
@@ -406,6 +437,132 @@ describe('command palette overlay', () => {
     expect(runSettings).toHaveBeenCalledTimes(1);
   });
 
+  test('opens the workspace picker in the same palette, filters locally and starts the chosen session', async () => {
+    const { sessionList } = fixtureData();
+    const workspaceSnapshot = makeWorkspaceSnapshot([
+      { workspaceId: 'ws-alpha', title: 'Alpha', path: '/work/alpha' },
+      { workspaceId: 'ws-beta', title: 'Beta', path: '/work/beta' },
+      { workspaceId: 'ws-app-a', title: 'app', path: 'C:\\a\\app' },
+      { workspaceId: 'ws-app-b', title: 'app', path: 'D:\\b\\app' },
+    ]);
+    const harness = createSearchHarness();
+    const commands = workspacePickerCommands();
+    startSession.mockImplementation(() => {
+      expect(palette.getSnapshot().open).toBe(false);
+    });
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'New session',
+      'New session in workspace',
+    ]);
+
+    openWorkspacePickerFromCommands(input);
+    const pickerInput = screen.getByRole('combobox', { name: 'Search workspaces' });
+    expect(pickerInput).toBe(input);
+    expect((input as HTMLInputElement).value).toBe('');
+    expect(input.getAttribute('placeholder')).toBe('Select a workspace');
+    expect(screen.getByRole('listbox', { name: 'Workspace results' })).toBeTruthy();
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Alpha — /work/alpha',
+      'Beta — /work/beta',
+      'app (a\\app) — C:\\a\\app',
+      'app (b\\app) — D:\\b\\app',
+    ]);
+
+    fireEvent.change(input, { target: { value: '>alpha' } });
+    expect(screen.getByRole('combobox', { name: 'Search workspaces' })).toBe(input);
+    expect(palette.getSnapshot().mode).toBe('commands');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toContain('No workspaces found');
+
+    fireEvent.change(input, { target: { value: '/work/beta' } });
+    const beta = screen.getByRole('option', { name: 'Beta — /work/beta' });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(beta.querySelector('mark')?.textContent).toBe('/work/beta');
+    expect(harness.calls).toHaveLength(0);
+    await advance(300);
+    expect(harness.calls).toHaveLength(0);
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(startSession).toHaveBeenCalledWith('ws-beta');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closes the whole palette from the workspace picker on Escape or outside press', () => {
+    const { sessionList, workspaceSnapshot } = fixtureData();
+    const harness = createSearchHarness();
+    const commands = workspacePickerCommands();
+    palette.open('commands');
+    render(<CommandPaletteOverlay {...props(harness.client, sessionList, workspaceSnapshot, commands)} />);
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    openWorkspacePickerFromCommands(input);
+    expect(screen.getByRole('combobox', { name: 'Search workspaces' })).toBe(input);
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(startSession).not.toHaveBeenCalled();
+
+    act(() => {
+      palette.open('commands');
+    });
+    const reopened = screen.getByRole('combobox', { name: 'Search commands' });
+    openWorkspacePickerFromCommands(reopened);
+    fireEvent.click(document.querySelector('[data-test-modal-mask]') as HTMLElement);
+    expect(palette.getSnapshot().open).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
+  test('follows workspace renames, additions and removals while the picker is open', () => {
+    const { sessionList } = fixtureData();
+    const harness = createSearchHarness();
+    const commands = workspacePickerCommands();
+    palette.open('commands');
+    const view = render(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          makeWorkspaceSnapshot([{ workspaceId: 'ws-alpha', title: 'Alpha', path: '/work/alpha' }]),
+          commands,
+        )}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Search commands' });
+    openWorkspacePickerFromCommands(input);
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Alpha — /work/alpha',
+    ]);
+
+    view.rerender(
+      <CommandPaletteOverlay
+        {...props(
+          harness.client,
+          sessionList,
+          makeWorkspaceSnapshot([
+            { workspaceId: 'ws-alpha', title: 'Alpha renamed', path: '/work/alpha' },
+            { workspaceId: 'ws-beta', title: 'Beta', path: '/work/beta' },
+          ]),
+          commands,
+        )}
+      />,
+    );
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('aria-label'))).toEqual([
+      'Alpha renamed — /work/alpha',
+      'Beta — /work/beta',
+    ]);
+
+    view.rerender(<CommandPaletteOverlay {...props(harness.client, sessionList, makeWorkspaceSnapshot(), commands)} />);
+    expect(screen.getByRole('combobox', { name: 'Search workspaces' })).toBe(input);
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toContain('No workspaces found');
+    expect(palette.getSnapshot().open).toBe(true);
+  });
+
   test('shows action rows and runs Toggle right sidebar after closing', () => {
     const { sessionList, workspaceSnapshot } = fixtureData();
     const harness = createSearchHarness();
@@ -456,8 +613,8 @@ describe('command palette overlay', () => {
         kind: 'action',
       }),
       makeCommand({
-        id: 'action:newSessionInWorkspace:ws',
-        title: 'New session in Alpha',
+        id: 'action:newSessionInWorkspace',
+        title: 'New session in workspace',
         kind: 'action',
       }),
       makeCommand({
@@ -479,7 +636,7 @@ describe('command palette overlay', () => {
     expect(settingsOption.querySelector('[aria-hidden="true"]')?.textContent).toBe('Ctrl+Shift+,');
     const newSessionOption = screen.getByRole('option', { name: 'New session' });
     expect(newSessionOption.querySelector('[aria-hidden="true"]')?.textContent).toBe('Ctrl+N');
-    const workspaceOption = screen.getByRole('option', { name: 'New session in Alpha' });
+    const workspaceOption = screen.getByRole('option', { name: 'New session in workspace' });
     expect(workspaceOption.hasAttribute('aria-keyshortcuts')).toBe(false);
     expect(workspaceOption.querySelector('[aria-hidden="true"]')).toBeNull();
     const addWorkspaceOption = screen.getByRole('option', { name: 'Add workspace' });

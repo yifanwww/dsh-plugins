@@ -4,11 +4,12 @@ The command palette is in private development. The `@dshai/command-palette` pack
 implements the modal overlay, session search and its shortcut with local metadata matching
 and Host full-text search, the shared-input two-mode keyboard model with both palette
 shortcuts, and command search for generated **Go to** entries, **Go to Settings** and the
-palette-owned **New session**, **New session in {workspace}**, **Add workspace**, **Toggle
+palette-owned **New session**, **New session in workspace**, **Add workspace**, **Toggle
 left sidebar** and **Toggle right sidebar** actions. The plugin is browser-first and opens a
 keyboard palette with two modes sharing one overlay and input: session search and command
-search. This guide owns the design: the goal, the agreed MVP boundaries, the dsh contracts it
-relies on, and the questions left for real use to settle.
+search. Command search can also continue into a workspace picker step in the same overlay.
+This guide owns the design: the goal, the agreed MVP boundaries, the dsh contracts it relies
+on, and the questions left for real use to settle.
 
 The dsh client details below were checked against the running **dsh 0.4.0-rc.2** Desktop
 profile; the workspace development target remains 0.4.0-rc.1. Session search, both palette
@@ -36,14 +37,20 @@ keyboard events.
 
 The palette has two exclusive modes sharing one overlay and one input:
 
-| Mode               | Source                                                                                                                                                                                                                                                                        | Selecting a row                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Session search** | Local session metadata and the Host session search stream                                                                                                                                                                                                                     | Close the palette and open the session                                                                             |
-| **Command search** | A palette-private registry with **Go to** entries generated from current `sidebar.panellist` registrations, Settings when its navigation service is available, and the palette-owned New session actions, Add workspace, Toggle left sidebar and Toggle right sidebar actions | Close the palette, then select the registered main panel with the layout service, open Settings, or run the action |
+| Mode               | Source                                                                                                                                                                                                                                                                                          | Selecting a row                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Session search** | Local session metadata and the Host session search stream                                                                                                                                                                                                                                       | Close the palette and open the session                                                                                                    |
+| **Command search** | A palette-private registry with **Go to** entries generated from current `sidebar.panellist` registrations, Settings when its navigation service is available, and the palette-owned New session, New session in workspace, Add workspace, Toggle left sidebar and Toggle right sidebar actions | Close the palette and navigate or run the action; **New session in workspace** instead keeps the palette open for a workspace picker step |
 
 Only one mode is active at a time; session results never mix with commands. The design
 follows VS Code's quick-input pattern: separate shortcuts choose the initial mode, and a
 leading `>` prefix on the shared input lets the user switch modes while typing.
+
+The workspace picker is not a third top-level mode and not a second palette. It is a nested
+view of command search that replaces the overlay's content in place, like VS Code's
+**Snippets: Configure Snippets** flow: selecting that command keeps the same quick input
+open and shows a second set of choices with its own placeholder. Session results never mix
+with commands or workspace choices.
 
 **Go to** is not a separate mode or group. Navigation destinations are commands generated
 from the current sidebar panel registrations, so actions and destinations share the
@@ -89,10 +96,11 @@ can be typed, pasted and deleted like any other character.
   panels added by other plugins while the palette is open.
 - Settings as a Go to command.
 - Palette-owned action commands sharing one list with the Go to commands: New session in the
-  current Workspace, New session in {workspace} for each registered Workspace, Add workspace,
-  Toggle left sidebar and Toggle right sidebar, each through an existing public client
-  service. The workspace-targeted actions follow the live Workspace list. Toggle right
-  sidebar is available while an on-screen session exists, including a blank Session.
+  current Workspace, New session in workspace opening a workspace picker in the same
+  palette, Add workspace, Toggle left sidebar and Toggle right sidebar, each through an
+  existing public client service. The workspace picker follows the live Workspace list.
+  Toggle right sidebar is available while an on-screen session exists, including a blank
+  Session.
 - Shortcut keycaps on command rows whose command has a corresponding dsh shortcut, read from
   the live `ctx.shortcuts.catalog` so the display follows rebinding in Settings.
 - Session matches from local metadata and streamed Host full-text search. Searching an
@@ -133,7 +141,10 @@ flowchart TB
   palette -->|empty or session query| sessions[Session search mode]
   commands --> registry[Private command registry]
   registry --> gotos[Generated Go to entries]
-  registry --> actions["New session, workspace targets, Add workspace, sidebar toggles"]
+  registry --> actions["New session, workspace picker, Add workspace, sidebar toggles"]
+  actions -->|New session in workspace| picker[Workspace picker step in the same overlay]
+  picker --> workspaces[Live Workspace list and local filtering]
+  picker --> services
   gotos --> panels[Registered sidebar panels]
   gotos --> settings[Settings navigation]
   gotos --> layout[Layout selection]
@@ -145,16 +156,17 @@ flowchart TB
 
 The overlay, session search's local metadata matching, its Host search connections,
 session search, both palette shortcuts, the leading `>` switch, generated Go to entries,
-Go to Settings and the palette actions, including workspace-targeted new sessions, are
+Go to Settings and the palette actions, including the workspace picker step, are
 implemented. The Host session search index and the client navigation, layout, right-sidebar,
 workspace and directory-flow services exist; this plugin composes them.
 
-The browser module owns only transient interaction state: open mode, input, active row,
-current result set, the live command list and transient workspace-add state. dsh remains
-the owner of panels, layout, right-sidebar surfaces, sessions and their search index,
-workspace data, directory flows, shortcut preferences, theme and locale. Closing the
-palette clears the input, query and selection; reopening from a shortcut sets that
-shortcut's initial mode and input; page reload rebuilds the command list.
+The browser module owns only transient interaction state: open mode, command-search view,
+input, active row, current result set, the live command list, the live workspace picker rows
+and transient workspace-add state. dsh remains the owner of panels, layout, right-sidebar
+surfaces, sessions and their search index, workspace data, directory flows, shortcut
+preferences, theme and locale. Closing the palette clears the input, query and selection;
+reopening from a shortcut sets that shortcut's initial mode and input; page reload rebuilds
+the command list.
 
 ## Shortcuts and overlay
 
@@ -227,26 +239,26 @@ automatically from either registry.
 
 For the MVP, the palette keeps a small private registry of command definitions: stable id,
 localized title, optional aliases/keywords and description, an optional dsh shortcut id, an
-availability check with a reason, and an action callback. The implemented registry contains
-the Go to entries generated from current panel registrations and Settings, plus the
-palette-owned New session, New session in {workspace}, Add workspace, Toggle left sidebar
-and Toggle right sidebar actions. Commands with a corresponding shortcut carry its id: **Go
-to Settings** uses `settings.open`, **New session** uses `session.new`, **Add workspace**
-uses `workspace.add`, **Toggle left sidebar** uses `sidebar.left.toggle`, and **Toggle right
-sidebar** uses `sidebar.right.toggle`. The overlay joins these ids with `ctx.shortcuts.catalog`
-and displays the effective keycaps and `aria-keyshortcuts` when the shortcut is bound;
-unbound shortcuts, missing catalog rows and workspace-targeted New session commands show no
-keys. New session calls `uiWorkspace.startSession()`, inheriting dsh's current Session
-Workspace and then most-recent-Workspace fallback, and Toggle left sidebar calls
-`ctx.layout.toggleSidebar()`. The registry reads and subscribes to the live `workspaces.list`
-snapshot: each registered Workspace contributes a **New session in {workspace}** action with
-a stable namespaced id, its display label (including dsh's automatic first-use default
-Workspace name), and its label, path and Workspace id as search terms. Running one calls
-`uiWorkspace.startSession(workspaceId)` with that explicit target; a Workspace that disappears
-before activation cannot run. The default New session remains ahead of the targeted commands
-for a `new session` query, while a Workspace name, path or id surfaces its targeted command.
-Same-titled Workspaces show the shortest distinguishing trailing path suffix in the command
-title; if their paths also match, the Workspace id distinguishes the rows. Add workspace is
+availability check with a reason, an action callback or a follow-up view, and no persisted
+state. The implemented registry contains the Go to entries generated from current panel
+registrations and Settings, plus the palette-owned New session, New session in workspace,
+Add workspace, Toggle left sidebar and Toggle right sidebar actions. Commands with a
+corresponding shortcut carry its id: **Go to Settings** uses `settings.open`, **New
+session** uses `session.new`, **Add workspace** uses `workspace.add`, **Toggle left
+sidebar** uses `sidebar.left.toggle`, and **Toggle right sidebar** uses
+`sidebar.right.toggle`. The overlay joins these ids with `ctx.shortcuts.catalog` and displays
+the effective keycaps and `aria-keyshortcuts` when the shortcut is bound; unbound shortcuts,
+missing catalog rows and the workspace-picker entry show no keys. New session calls
+`uiWorkspace.startSession()`, inheriting dsh's current Session Workspace and then
+most-recent-Workspace fallback, and Toggle left sidebar calls `ctx.layout.toggleSidebar()`.
+The registry reads and subscribes to the live `workspaces.list` snapshot only to expose one
+**New session in workspace** action while at least one valid Workspace exists: it has the
+stable id `action:newSessionInWorkspace`, is omitted when the Workspace service is absent or
+the live list becomes empty, and does not generate a command per Workspace. Activating it
+does not run a service callback; the overlay keeps the palette open and switches to the
+workspace picker step described below. The default New session remains ahead of the picker
+action for a `new session` query, and the command list length no longer grows with Workspaces.
+Add workspace is
 listed only while the workspaces service exists and the existing
 `workspace.picker.directoryFlow` slot has an occupant; it closes the palette, renders the
 existing `directory.browser` Factory for that flow, adopts the picked path through
@@ -269,6 +281,38 @@ Shortcut keys displayed on command rows come from the live `ctx.shortcuts.catalo
 rebinding or restoring defaults in **Settings → Keyboard shortcuts** updates an open palette
 without rebuilding the command registry. A row without a bound shortcut omits the keycaps;
 the command still runs through its own public service, never by synthesizing shortcut input.
+
+## Workspace picker step
+
+Selecting **New session in workspace** keeps the same modal overlay, input, focus, listbox,
+footer and fixed top position, clears the input, and replaces the command list with workspace
+choices. Only the placeholder, accessible names and rows change. This mirrors VS Code's
+**Snippets: Configure Snippets** quick-input replacement (the user-observed built-in flow)
+rather than opening a second palette or a wizard.
+
+- The picker rows come from the live Workspace snapshot; additions, renames and removals
+  refresh while the picker is open. Each row shows the Workspace display label and its path.
+  Display labels keep dsh's automatic first-use default Workspace name and path fallback.
+  Same-titled Workspaces show the shortest distinguishing trailing path suffix; when their
+  paths also match, the Workspace id distinguishes the rows.
+- Typing filters and ranks choices locally by display label, path and Workspace id using the
+  same case-, width- and diacritic-insensitive token tiers as command search; an empty query
+  preserves the live Workspace order. No Host request is made. If the query or live list has
+  no choices, the picker shows **No workspaces found.**
+- `↑`/`↓`, `Home`/`End`, `Enter`, pointer hover and click use the same listbox and active-row
+  behavior as other palette results. Enter or click closes the palette first, then calls
+  `uiWorkspace.startSession(workspaceId)` with that explicit target; a Workspace that
+  disappears before activation cannot run. Window, sidebar and composer focus behavior stays
+  in the shared overlay.
+- There is no back arrow, title bar, step counter or stored command history. `Escape` or an
+  outside press closes the whole palette, just like VS Code's Snippets quick pick. Inside this
+  step the leading `>` is ordinary workspace-query text and never switches palette modes.
+  Invoking a palette shortcut while the picker is open keeps the existing shortcut rules:
+  the active command shortcut closes the palette, while the session shortcut switches to
+  session search and resets the picker.
+- The picker adds no Host service, route, storage or session-log event; it composes the same
+  Workspace snapshot and `uiWorkspace.startSession(workspaceId)` service as the former
+  per-workspace commands.
 
 Exposing a palette service to other plugins is deferred until the UX and command shape
 settle. If dsh adds a public browser command registry, or exposes execution for its
@@ -345,10 +389,11 @@ also exposed through `aria-keyshortcuts`, and rows without a bound shortcut omit
 
 Keyboard focus stays in the shared input. Arrow keys move one active row within the current
 mode, Enter activates it, Escape closes and restores focus, and IME composition owns its
-keys. The leading `>` visibly changes the input, and mode-specific placeholder and status
-text convey the active mode without relying on color or results alone. The input and
-result list form one accessible combobox/listbox interaction; the active row is
-programmatically identified and visible. Pointer hover and click use the same rows.
+keys. The leading `>` visibly changes the input, and mode- or view-specific placeholder and
+status text convey the active mode or workspace step without relying on color or results
+alone. The input and result list form one accessible combobox/listbox interaction; the
+active row is programmatically identified and visible. Pointer hover and click use the same
+rows.
 Loading, indexing, metadata-only, no-match and error states must be distinguishable in
 text.
 
@@ -358,8 +403,8 @@ The slug is in `private-development` in
 [plugin-lifecycle.json](../../../plugin-lifecycle.json) and the private package lives at
 `plugins/command-palette`. The package is built and linked into the development profile;
 session search, the overlay, both palette shortcuts, the leading `>` mode switch, generated
-Go to entries, Go to Settings and the palette actions, including workspace-targeted new
-sessions, are implemented. Do not add the plugin to the root README catalog, add release
+Go to entries, Go to Settings and the palette actions, including the workspace picker step,
+are implemented. Do not add the plugin to the root README catalog, add release
 entries or write a changelog before release preparation.
 
 The next steps are settling the Web shortcut defaults and using the palette for a short
@@ -379,30 +424,36 @@ Automated client tests cover:
 - **Command registry and search:** generated order and namespaced ids from live sidebar
   panel registrations, current-view marking, optional Settings availability and activation,
   live refresh on panel/locale/current-view changes, missing-registration handling, local
-  token ranking across labels, titles and keywords, default New session and explicit
-  workspace-targeted New session service calls, live Workspace list additions and removals,
-  localized default Workspace naming and path fallback, same-titled Workspace path-suffix and
-  Workspace-id disambiguation, stale Workspace guards, corresponding dsh shortcut ids and the
-  absence of one on workspace-targeted new sessions, Toggle left sidebar service calls, Add
-  workspace availability and directory-flow hosting/adoption/error state, Toggle right sidebar
-  attach, mounted-session availability (including a blank Session), service invocation,
-  disposal and omission without a session.
+  token ranking across labels, titles and keywords, default New session service calls, one
+  workspace-picker action while valid Workspaces exist and its omission after the live list
+  empties, corresponding dsh shortcut ids and the absence of one on the picker action,
+  workspace picker deduplication, localized default Workspace naming and path fallback,
+  same-titled Workspace path-suffix and Workspace-id disambiguation, local title/path/id
+  filtering and ranking, Toggle left sidebar service calls, Add workspace availability and
+  directory-flow hosting/adoption/error state, Toggle right sidebar attach, mounted-session
+  availability (including a blank Session), service invocation, disposal and omission
+  without a session.
 - **Overlay, shortcuts and mode switching:** immediate metadata results, streamed snippet
   highlighting, automatic next-page loading on pointer scroll and keyboard navigation to
   the last row, arrow/Enter activation, Escape, outside press, focus restoration, IME
   composition, status messages, modal gating, both shortcut definitions and labels,
   shortcut-driven mode switching, leading `>` switching with preserved text and Host
   cancellation, command activation closing the palette first for Go to, Settings and action
-  rows, Action-kind presentation, the directory-flow host and workspace error dialog,
-  dynamic command updates while open, effective shortcut keycaps and `aria-keyshortcuts` on
-  linked rows, omission for unbound or unlinked commands, live shortcut catalog updates while
-  open, and slot registration.
+  rows, opening the workspace picker in the same input and overlay, its placeholder and
+  accessible names, local filtering and highlighting including literal `>` input, starting
+  the chosen Workspace after closing, stale Workspace guards, Escape and outside-press
+  closing the whole flow, live rename/add/remove refresh and the empty state, Action-kind
+  presentation, the directory-flow host and workspace error dialog, dynamic command updates
+  while open, effective shortcut keycaps and `aria-keyshortcuts` on linked rows, omission for
+  unbound or unlinked commands, live shortcut catalog updates while open, and slot
+  registration.
 
 Live check history (dsh 0.4.0-rc.2 Desktop): on 2027-01-02, command search opened with
 `Ctrl+Shift+P`, showed the `>`-prefixed query and all command entries, including **New
-session** and **New session in {workspace}** for every registered workspace; selecting **New
-session in tradee** closed the palette and opened a blank New Session under `tradee`, with
-the workspace picker showing `tradee`. A later check on the same day confirmed bound command
+session** and per-workspace **New session in {workspace}** rows (the behavior before the
+workspace picker step); selecting **New session in tradee** closed the palette and opened a
+blank New Session under `tradee`, with the workspace picker showing `tradee`. A later check on
+the same day confirmed bound command
 rows showed `Ctrl+,` for **Go to Settings**, `Ctrl+N` for **New session**, `Ctrl+O` for **Add
 workspace**, `Ctrl+B` for **Toggle left sidebar** and `Ctrl+Alt+B` for **Toggle right
 sidebar**, while workspace-targeted **New session** rows showed none; filtering with `>toggle`
@@ -415,7 +466,7 @@ snippets for `palette` with the indexing warning, arrow/`End` + `Enter` navigati
 revealing another page through the former **Show more** row, and session opening. Those
 earlier observations predate the Go to slice, automatic page loading and workspace-targeted
 new sessions; Go to activation, the default New session action and auto-load behavior still
-need a live check.
+need a live check. Those observations also predate the workspace picker step.
 
 Still unverified live:
 
@@ -433,28 +484,34 @@ Still unverified live:
   Toggle left sidebar, Toggle right sidebar appearing for an active or blank Session and
   being omitted on the no-session hero screen, and each action's service call/error
   presentation;
-- New session in {workspace} while Workspaces are renamed, added or removed, and path/ID
-  search ranking, same-titled Workspace disambiguation and the default Workspace label in both
-  locales;
+- the workspace picker step: opening it from **New session in workspace** in the same
+  overlay, local name/path/id filtering and ranking, starting the chosen Session there,
+  same-titled Workspace disambiguation and the default Workspace label, live Workspace
+  renames/additions/removals, and Escape/outside-press closing the whole palette;
 - archived exclusion, metadata-only fallback, both locales and the dark theme.
 
-Workspace checks passed on 2027-01-02: `pnpm build`, `pnpm lint`, `pnpm test`,
-`pnpm typecheck`, `pnpm check` and Prettier, following the
-[testing guide](../../../docs/testing.md#workspace-checks) and the
-[definition of done](../../../docs/development.md#definition-of-done).
+Workspace checks passed on 2027-01-02 after the workspace-picker change: `pnpm build`,
+`pnpm lint`, `pnpm test` (387 tests), `pnpm typecheck`, `pnpm check` and Prettier, following
+the [testing guide](../../../docs/testing.md#workspace-checks) and the
+[definition of done](../../../docs/development.md#definition-of-done). The linked
+`@dshai/command-palette` bundle was confirmed enabled from this checkout, and the client
+`shell.overlay` slot reported its `command-palette` occupant active. The interactive Desktop
+check of the workspace picker was not repeated because the running window was in use; its
+behavior rests on the jsdom overlay tests above rather than a live observation.
 
 ## Open questions
 
-| Question                                                                         | MVP position                                                                                                                      | What would settle it                                                                                                                                                                                          |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Should session queries beginning with `>` be searchable literally?               | No; a leading `>` always enters command search                                                                                    | Check whether users need to find session titles beginning with `>`; an escape or a different prefix would be needed before adding one.                                                                        |
-| Should clickable mode controls supplement the shortcuts and leading `>`?         | No; shortcuts and the leading `>` prefix are the only mode controls                                                               | Observe during the trial whether new or mouse users fail to discover modes; add a visible affordance only with evidence.                                                                                      |
-| Should activating a content hit jump to its matching message?                    | Open the session only, matching sidebar search                                                                                    | Observe whether users must search again inside the opened conversation. A message-level jump also needs a supported event target/navigation contract from dsh.                                                |
-| What should the Web shortcut defaults be?                                        | Desktop `primary+shift+CodeP` for command search and `primary+shift+CodeK` for session search; both unbound on Web until tested   | Delivery checks in Chromium-based Web on Windows/macOS/Linux for both chords, including whether the browser consumes them. Choose the smallest safe defaults, or rely on Settings rebinding.                  |
-| Where do commands come from longer term?                                         | Private registry with generated Go to entries and palette actions; workspace-targeted new sessions follow the live Workspace list | Whether other plugins need to contribute; whether dsh exposes a general browser command registry or shortcut invocation. If dsh provides one, migrate to it instead of keeping a parallel registry.           |
-| Should **Go to** entries remain inside command search or regain their own group? | One command-search list; destinations are generated Go to commands                                                                | A short real-use trial: note whether mixing destinations with actions makes either harder to find or select. Revisit grouping before adding another section.                                                  |
-| Should unavailable commands be omitted or shown disabled with a reason?          | Omit a command until its service and session surface are available                                                                | Observe whether users look for Toggle right sidebar on the no-session screen; show a disabled row with a reason if discovery matters.                                                                         |
-| Should palette commands include **More** actions and specific Settings sections? | Omit **More**; add top-level Settings only                                                                                        | Check demand during the trial. Browse/Create plugin and specific Settings sections already have services or slots and can be added as action commands or generated Go to entries without a new Host contract. |
+| Question                                                                         | MVP position                                                                                                                    | What would settle it                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Should session queries beginning with `>` be searchable literally?               | No; a leading `>` always enters command search                                                                                  | Check whether users need to find session titles beginning with `>`; an escape or a different prefix would be needed before adding one.                                                                        |
+| Should clickable mode controls supplement the shortcuts and leading `>`?         | No; shortcuts and the leading `>` prefix are the only mode controls                                                             | Observe during the trial whether new or mouse users fail to discover modes; add a visible affordance only with evidence.                                                                                      |
+| Should activating a content hit jump to its matching message?                    | Open the session only, matching sidebar search                                                                                  | Observe whether users must search again inside the opened conversation. A message-level jump also needs a supported event target/navigation contract from dsh.                                                |
+| What should the Web shortcut defaults be?                                        | Desktop `primary+shift+CodeP` for command search and `primary+shift+CodeK` for session search; both unbound on Web until tested | Delivery checks in Chromium-based Web on Windows/macOS/Linux for both chords, including whether the browser consumes them. Choose the smallest safe defaults, or rely on Settings rebinding.                  |
+| Where do commands come from longer term?                                         | Private registry with generated Go to entries and palette actions; the workspace picker follows the live Workspace list         | Whether other plugins need to contribute; whether dsh exposes a general browser command registry or shortcut invocation. If dsh provides one, migrate to it instead of keeping a parallel registry.           |
+| Should **Go to** entries remain inside command search or regain their own group? | One command-search list; destinations are generated Go to commands                                                              | A short real-use trial: note whether mixing destinations with actions makes either harder to find or select. Revisit grouping before adding another section.                                                  |
+| Should unavailable commands be omitted or shown disabled with a reason?          | Omit a command until its service and session surface are available                                                              | Observe whether users look for Toggle right sidebar on the no-session screen; show a disabled row with a reason if discovery matters.                                                                         |
+| Should palette commands include **More** actions and specific Settings sections? | Omit **More**; add top-level Settings only                                                                                      | Check demand during the trial. Browse/Create plugin and specific Settings sections already have services or slots and can be added as action commands or generated Go to entries without a new Host contract. |
+| Should the workspace picker gain a back step or shortcut navigation back?        | No; Escape or an outside press closes the whole flow, matching VS Code's Snippets quick pick                                    | Observe during the trial whether users try to return to the command list; add an explicit back affordance only with evidence.                                                                                 |
 
 ## See also
 
